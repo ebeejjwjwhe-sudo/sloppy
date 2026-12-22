@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "alti_parmak_kedi"
+entry_name = "6 Parmakli Kedi"
+flavor_text = "Patisi biraz fazla detayli cizilmis."
+rarity_tier = "Common"
+rarity_color = Color(0.6901961, 0.7450980, 0.7725490, 1)
+drop_odds = 12
+bonus_type = "damage_mult"
+bonus_value = 0.15
+icon_color = Color(1.0000000, 0.6196078, 0.7333333, 1)

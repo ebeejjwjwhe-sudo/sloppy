@@ -65,6 +65,9 @@ func _process(delta: float) -> void:
 
 
 func _step(delta: float, cursor: Vector2) -> void:
+	if GameManager.is_any_panel_open():
+		_previous_cursor = cursor
+		return
 	_scatter_left = maxf(0.0, _scatter_left - delta)
 	if not GameManager.can_collect_bytes():
 		_release_magnet()

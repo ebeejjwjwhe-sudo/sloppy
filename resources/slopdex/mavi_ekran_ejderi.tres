@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mavi_ekran_ejderi"
+entry_name = "Mavi Ekran Ejderi"
+flavor_text = "Floppy'nin derinliklerinde uyuyan fatal error."
+rarity_tier = "Mythic"
+rarity_color = Color(1.0000000, 0.8313725, 0.2313725, 1)
+drop_odds = 150
+bonus_type = "byte_mult"
+bonus_value = 0.6
+icon_color = Color(0.3960784, 0.6078431, 1.0000000, 1)

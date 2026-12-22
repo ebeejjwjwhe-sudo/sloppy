@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "karides_heykeli"
+entry_name = "Karides Heykeli"
+flavor_text = "Facebook gruplarinda binlerce begni aldi."
+rarity_tier = "Rare"
+rarity_color = Color(0.3019608, 0.6705882, 0.9686275, 1)
+drop_odds = 25
+bonus_type = "byte_mult"
+bonus_value = 0.2
+icon_color = Color(1.0000000, 0.4666667, 0.4156863, 1)

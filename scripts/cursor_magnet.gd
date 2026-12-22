@@ -6,12 +6,14 @@ var _full := false
 
 func _ready() -> void:
 	GameManager.skill_tree_changed.connect(_on_tree_changed)
+	GameManager.slopdex_panel_changed.connect(_on_tree_changed)
 	GameManager.upgrades_changed.connect(_refresh)
-	_on_tree_changed(GameManager.is_skill_tree_open)
+	_on_tree_changed(GameManager.is_any_panel_open())
 
 
 func _on_tree_changed(open: bool) -> void:
 	visible = not open
+	set_process(not open)
 	_refresh()
 
 

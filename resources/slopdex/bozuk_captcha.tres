@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bozuk_captcha"
+entry_name = "Bozuk Captcha"
+flavor_text = "Trafik lambasi olmayan kareyi secin."
+rarity_tier = "Rare"
+rarity_color = Color(0.3019608, 0.6705882, 0.9686275, 1)
+drop_odds = 35
+bonus_type = "slop_luck"
+bonus_value = 0.35
+icon_color = Color(0.3960784, 0.9372549, 0.7490196, 1)

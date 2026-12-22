@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plastik_sise_at"
+entry_name = "Plastik Sise At"
+flavor_text = "Kucuk bir cocuk bunu kendi elleriyle yapti!"
+rarity_tier = "Epic"
+rarity_color = Color(0.8000000, 0.3647059, 0.9098039, 1)
+drop_odds = 75
+bonus_type = "byte_mult"
+bonus_value = 0.35
+icon_color = Color(0.8666667, 0.6784314, 1.0000000, 1)

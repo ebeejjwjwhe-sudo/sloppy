@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Godot 4.8, 640×360. `game_manager.gd` ve `hud.gd` depoyu `storage_changed` ve `storage_full` ile günceller. `byte_drop.gd` ve `cursor_magnet.gd` fiziksel Byte toplama sistemini yönetir.
-- `slop_spawner.gd` dört obje üretir. `slop_object.gd` basılı sürüklemeyi ve Bozuk Yumurta → Veri Piramidi → Glitch Kupu zincirini destekler. `object_destroyed` sonrası 0,5 saniyede yeni yumurta doğar.
-- `skill_tree_ui.gd` altı yükseltme sunar. WinRAR 6 seviyede 352 Byte sağlar. `swarm_manager.gd` ve `swarm_bot.gd` ile Swarm It! en fazla beş bot üretir. `upgrades_changed` bot sayısını günceller, `skill_tree_changed` menüyü yönetir.
-- Görev 4.5 — `byte_drop.gd` imlecin kareler arasındaki yolunu tarar. Kilitlenen Byte parlar, 420’den 1400 px/sn’ye hızlanır ve 18 px içinde toplanır. `storage_full` kilidi çözer. Godot 4.8’de 30, 60 ve 144 FPS süpürme testleri ile yavaşlama ve kısmi toplama testleri geçti.
+- Godot 4.8, 640×360. `slop_object.gd` üç katmanda 1 / 1,5 / 2,5 şansla zar atar. `byte_drop.gd` çarpanlı Byte’ları toplar, `storage_full` mıknatıs kilidini çözer.
+- `game_manager.gd` altı `SlopdexEntryData` kaydının bulunma sayılarını `user://slopdex.cfg` dosyasında saklar. Benzersiz keşifler Byte, oyuncu ve bot hasarı veya şans bonusu verir.
+- `hud.gd` ve `slopdex_ui.gd` bildirimleri ve 3×2 koleksiyonu `slopdex_discovered` ve `slopdex_changed` ile günceller. `slopdex_panel_changed` ve `skill_tree_changed` menü geçişlerini yönetir.
+- `skill_tree_ui.gd` yedi yükseltme sunar. Deepfake sonrası Algoritma Sansi dört seviyede +%200 şans verir. Godot 4.8’de katman, bonus, kayıt, bildirim ve panel sınırı testleri geçti.

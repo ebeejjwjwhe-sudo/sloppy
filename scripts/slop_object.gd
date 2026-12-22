@@ -8,6 +8,7 @@ const GROUP := &"slop_objects"
 @export var data: SlopObjectData
 
 var _hp: float
+var _stage_index := 0
 var _cooldown := 0.0
 var _hit_tween: Tween
 var _shape := RectangleShape2D.new()
@@ -72,7 +73,7 @@ func _process(delta: float) -> void:
 
 
 func _player_hit() -> void:
-	if GameManager.is_skill_tree_open or not can_take_damage():
+	if GameManager.is_any_panel_open() or not can_take_damage():
 		return
 	_cooldown = GameManager.hold_attack_interval
 	take_damage(GameManager.click_damage)
@@ -83,9 +84,9 @@ func can_take_damage() -> bool:
 
 
 func take_damage(amount: float, is_bot: bool = false) -> void:
-	if GameManager.is_skill_tree_open or amount <= 0.0 or not can_take_damage():
+	if GameManager.is_any_panel_open() or amount <= 0.0 or not can_take_damage():
 		return
-	var message := "-" + String.num(minf(_hp, amount)).trim_suffix(".0")
+	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
 	if is_bot:
 		_show_popup(message, Color("76f4ff"), -3.0, 11)
 	else:
@@ -103,7 +104,11 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 	_hit_tween.tween_property(_block, "scale", Vector2.ONE, 0.04)
 
 	if _hp <= 0.0:
-		var reward := data.byte_reward
+		var stage_luck := 1.0
+		if _stage_index > 0:
+			stage_luck = 2.5 if data.next_stage == null else 1.5
+		GameManager.try_roll_slopdex(stage_luck)
+		var reward: float = data.byte_reward * GameManager.byte_multiplier
 		if randf() < GameManager.double_drop_chance:
 			reward *= 2.0
 			_show_popup("DEEPFAKE x2!", Color.GOLD, -20.0)
@@ -130,6 +135,7 @@ func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_si
 
 func _advance_stage() -> void:
 	if data.next_stage != null:
+		_stage_index += 1
 		_load_stage(data.next_stage)
 		return
 	object_destroyed.emit(self)
