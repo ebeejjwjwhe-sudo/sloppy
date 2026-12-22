@@ -85,8 +85,13 @@ func _add_card(data: UpgradeData) -> void:
 		var line := Line2D.new()
 		var start := parent.tree_position + CARD * Vector2(1.0, 0.5)
 		var end := data.tree_position + CARD * Vector2(0.0, 0.5)
-		var mid := (start.x + end.x) * 0.5
-		line.points = PackedVector2Array([start, Vector2(mid, start.y), Vector2(mid, end.y), end])
+		if parent.tree_position.x == data.tree_position.x:
+			start = parent.tree_position + CARD * Vector2(0.5, 1.0)
+			end = data.tree_position + CARD * Vector2(0.5, 0.0)
+			line.points = PackedVector2Array([start, end])
+		else:
+			var mid := (start.x + end.x) * 0.5
+			line.points = PackedVector2Array([start, Vector2(mid, start.y), Vector2(mid, end.y), end])
 		line.width = 3.0
 		_panel.add_child(line)
 		_links[data.id] = line

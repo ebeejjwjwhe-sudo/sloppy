@@ -67,13 +67,15 @@ func _contains_point(point: Vector2) -> bool:
 
 
 func _process(delta: float) -> void:
+	if not GameManager.is_gameplay_active():
+		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _contains_point(get_local_mouse_position()):
 		_player_hit()
 
 
 func _player_hit() -> void:
-	if GameManager.is_any_panel_open() or not can_take_damage():
+	if not GameManager.is_gameplay_active() or not can_take_damage():
 		return
 	_cooldown = GameManager.hold_attack_interval
 	take_damage(GameManager.click_damage)
@@ -84,7 +86,7 @@ func can_take_damage() -> bool:
 
 
 func take_damage(amount: float, is_bot: bool = false) -> void:
-	if GameManager.is_any_panel_open() or amount <= 0.0 or not can_take_damage():
+	if not GameManager.is_gameplay_active() or amount <= 0.0 or not can_take_damage():
 		return
 	AudioManager.play_hit(is_bot)
 	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
@@ -105,6 +107,7 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 	_hit_tween.tween_property(_block, "scale", Vector2.ONE, 0.04)
 
 	if _hp <= 0.0:
+		GameManager.run_objects_broken += 1
 		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
 		if _stage_index > 0:

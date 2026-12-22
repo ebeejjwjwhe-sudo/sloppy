@@ -25,7 +25,7 @@ func _draw() -> void:
 
 
 func _process(delta: float) -> void:
-	if GameManager.is_any_panel_open():
+	if not GameManager.is_gameplay_active():
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _bounce_left > 0.0:

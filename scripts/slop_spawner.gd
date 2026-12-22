@@ -10,7 +10,23 @@ var _active: Array[SlopObject] = []
 
 func _ready() -> void:
 	GameManager.world_changed.connect(_load_world)
+	GameManager.run_started.connect(_start)
+	GameManager.run_ended.connect(_finish)
+	_start()
+
+
+func _start() -> void:
 	_load_world(GameManager.current_world)
+
+
+func _finish(_summary: Dictionary) -> void:
+	modulate.a = 0.42
+	for child in get_children():
+		if child is ByteDrop:
+			child.discard()
+		elif child is Timer:
+			child.stop()
+			child.queue_free()
 
 
 func _load_world(world: WorldData) -> void:
@@ -23,6 +39,9 @@ func _load_world(world: WorldData) -> void:
 			continue
 		remove_child(child)
 		child.queue_free()
+	if GameManager.run_state == GameManager.RunState.HUB:
+		return
+	modulate.a = 1.0
 	for i in world.max_active_objects:
 		_spawn()
 
@@ -31,7 +50,7 @@ func _spawn() -> void:
 	if _active.size() >= _world.max_active_objects:
 		return
 	for attempt in 64:
-		var point := Vector2(randi_range(70, 570), randi_range(104, 315))
+		var point := Vector2(randi_range(70, 570), randi_range(104, 292))
 		if not _is_free(point):
 			continue
 		var obj := SlopObject.new()
@@ -48,9 +67,6 @@ func _spawn() -> void:
 
 
 func _is_free(point: Vector2) -> bool:
-	# Sağ alttaki ses ve sıfırlama düğmelerini açık bırak.
-	if point.x > 420.0 and point.y > 292.0:
-		return false
 	# En büyük katman ve üstündeki can çubuğu için de boşluk bırak.
 	if absf(point.x - 320.0) < 150.0 and point.y < 120.0:
 		return false

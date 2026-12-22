@@ -19,6 +19,9 @@
 [ext_resource type="Script" path="res://scripts/world_scene.gd" id="15_world"]
 [ext_resource type="Script" path="res://scripts/hardware_map_ui.gd" id="16_map"]
 
+[ext_resource type="Resource" path="res://resources/upgrades/kacak_wifi.tres" id="17_wifi"]
+[ext_resource type="Script" path="res://scripts/run_summary_ui.gd" id="18_summary"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -38,7 +41,7 @@ script = ExtResource("3_hud")
 [node name="SkillTreeUI" type="CanvasLayer" parent="."]
 layer = 2
 script = ExtResource("5_tree")
-upgrades = Array[ExtResource("6_data")]([ExtResource("7_altinci_parmak"), ExtResource("8_winrar"), ExtResource("9_clickbait"), ExtResource("10_ctrl_cv"), ExtResource("11_deepfake"), ExtResource("12_swarm_it"), ExtResource("13_luck")])
+upgrades = Array[ExtResource("6_data")]([ExtResource("7_altinci_parmak"), ExtResource("8_winrar"), ExtResource("9_clickbait"), ExtResource("10_ctrl_cv"), ExtResource("11_deepfake"), ExtResource("12_swarm_it"), ExtResource("13_luck"), ExtResource("17_wifi")])
 
 [node name="SlopdexUI" type="CanvasLayer" parent="."]
 layer = 2
@@ -48,3 +51,7 @@ script = ExtResource("14_dex")
 [node name="HardwareMapUI" type="CanvasLayer" parent="."]
 layer = 2
 script = ExtResource("16_map")
+
+[node name="RunSummaryUI" type="CanvasLayer" parent="."]
+layer = 1
+script = ExtResource("18_summary")

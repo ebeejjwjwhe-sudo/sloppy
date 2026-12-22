@@ -12,6 +12,20 @@ signal slopdex_panel_changed(open: bool)
 signal slopdex_discovered(entry: SlopdexEntryData, is_new: bool)
 signal slopdex_changed()
 signal progress_restored()
+signal run_started()
+signal run_ended(summary: Dictionary)
+signal run_timer_changed(time_left: float, max_time: float)
+
+enum RunState { HUB, ACTIVE }
+
+var run_state: RunState = RunState.HUB
+var base_run_duration: float = 12.0
+var max_run_duration: float = 12.0
+var run_time_left: float = 12.0
+var run_bytes_collected: float = 0.0
+var run_objects_broken: int = 0
+var run_slopdex_found: int = 0
+var total_runs: int = 0
 
 const SAVE_PATH := "user://sloppy_save.json"
 const LEGACY_PATH := "user://slopdex.cfg"
@@ -78,6 +92,56 @@ var is_hardware_map_open := false:
 var magnet_speed: float = 420.0
 
 
+func is_gameplay_active() -> bool:
+	return run_state == RunState.ACTIVE and not is_any_panel_open()
+
+
+func _reset_run() -> void:
+	run_bytes_collected = 0.0
+	run_objects_broken = 0
+	run_slopdex_found = 0
+	run_time_left = max_run_duration
+
+
+func start_run() -> void:
+	if run_state != RunState.HUB:
+		return
+	is_skill_tree_open = false
+	is_slopdex_open = false
+	is_hardware_map_open = false
+	_reset_run()
+	run_state = RunState.ACTIVE
+	AudioManager.play_run_start()
+	run_started.emit()
+	run_timer_changed.emit(run_time_left, max_run_duration)
+
+
+func end_run(reason: String = "time_up") -> void:
+	if run_state != RunState.ACTIVE:
+		return
+	run_state = RunState.HUB
+	total_runs += 1
+	save_game()
+	AudioManager.play_run_end()
+	run_ended.emit({
+		"bytes": run_bytes_collected, "objects": run_objects_broken,
+		"slopdex": run_slopdex_found, "reason": reason,
+	})
+
+
+func _process(delta: float) -> void:
+	if not is_gameplay_active():
+		return
+	var previous := run_time_left
+	run_time_left = maxf(0.0, previous - delta)
+	for second in range(3, 0, -1):
+		if previous > second and run_time_left <= second:
+			AudioManager.play_timer_tick()
+	run_timer_changed.emit(run_time_left, max_run_duration)
+	if run_time_left <= 0.0:
+		end_run()
+
+
 func format_bytes(value: float) -> String:
 	const UNITS := ["B", "KB", "MB", "GB", "TB", "PB"]
 	var unit := 0
@@ -134,6 +198,7 @@ func _save_pending_bytes() -> void:
 func save_game() -> void:
 	var state := {
 		"save_version": 1,
+		"total_runs": total_runs,
 		"current_bytes": current_bytes,
 		"upgrade_levels": upgrade_levels,
 		"discovered_slopdex": discovered_slopdex,
@@ -210,6 +275,8 @@ func _count(values: Variant, key: String) -> int:
 
 func _restore(state: Dictionary) -> void:
 	debounce_save_timer.stop()
+	run_state = RunState.HUB
+	total_runs = _count(state, "total_runs")
 	save_dirty = false
 	is_skill_tree_open = false
 	is_slopdex_open = false
@@ -241,6 +308,7 @@ func _restore(state: Dictionary) -> void:
 			upgrade_levels[upgrade.id] = level
 			_purchased[upgrade.id] = upgrade
 	_recalculate_stats()
+	_reset_run()
 	current_bytes = minf(_number(state.get("current_bytes")), max_storage)
 	AudioManager.set_muted(is_same(state.get("is_muted"), true))
 	progress_restored.emit()
@@ -311,6 +379,8 @@ func try_roll_slopdex(stage_luck_mult: float = 1.0) -> SlopdexEntryData:
 		if randf() < (slop_luck * stage_luck_mult) / float(entry.drop_odds):
 			var count: int = discovered_slopdex.get(entry.id, 0)
 			discovered_slopdex[entry.id] = count + 1
+			if is_gameplay_active():
+				run_slopdex_found += 1
 			if count == 0:
 				_recalculate_stats()
 			save_game()
@@ -333,6 +403,8 @@ func add_bytes(amount: float) -> void:
 	var previous_bytes := current_bytes
 	current_bytes = minf(snappedf(current_bytes + amount, 0.000001), max_storage)
 	if current_bytes != previous_bytes:
+		if is_gameplay_active():
+			run_bytes_collected = snappedf(run_bytes_collected + (current_bytes - previous_bytes), 0.000001)
 		save_dirty = true
 		if debounce_save_timer.is_stopped():
 			debounce_save_timer.start()
@@ -394,6 +466,8 @@ func _recalculate_stats() -> void:
 	magnet_radius = BASE_MAGNET_RADIUS
 	double_drop_chance = 0.0
 	swarm_count = 0
+	var previous_duration := max_run_duration
+	max_run_duration = base_run_duration
 	var speed_bonus := 0.0
 	for data: UpgradeData in _purchased.values():
 		var bonus := data.effect_value * get_upgrade_level(data.id)
@@ -402,6 +476,8 @@ func _recalculate_stats() -> void:
 				slop_luck += bonus
 			"click_damage":
 				click_damage += bonus
+			"run_duration":
+				max_run_duration += bonus
 			"max_storage":
 				max_storage += bonus
 			"magnet_radius":
@@ -412,6 +488,11 @@ func _recalculate_stats() -> void:
 				swarm_count += int(bonus)
 			"double_drop":
 				double_drop_chance += bonus
+	if run_state == RunState.HUB:
+		run_time_left = max_run_duration
+	elif previous_duration != max_run_duration:
+		run_time_left += max_run_duration - previous_duration
+		run_timer_changed.emit(run_time_left, max_run_duration)
 	var hardware := worlds[0]
 	for world in worlds:
 		if unlocked_worlds.has(world.id) and world.world_index > hardware.world_index:

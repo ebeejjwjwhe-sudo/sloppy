@@ -29,6 +29,21 @@ func _ready() -> void:
 	_sounds[&"mythic"] = _notes([392.0, 523.25, 659.25, 1046.5], 0.145)
 	_sounds[&"unlock"] = _notes([196.0, 293.66, 392.0, 493.88], 0.6, true)
 	_sounds[&"full"] = _notes([330.0, 247.0], 0.085)
+	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
+	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
+	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+
+
+func play_run_start() -> void:
+	_play(&"connect", -12.0)
+
+
+func play_timer_tick() -> void:
+	_play(&"tick", -16.0)
+
+
+func play_run_end() -> void:
+	_play(&"disconnect", -12.0)
 
 
 func _wav(samples: PackedByteArray) -> AudioStreamWAV:

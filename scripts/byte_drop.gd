@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 
 
 func _step(delta: float, cursor: Vector2) -> void:
-	if GameManager.is_any_panel_open():
+	if not GameManager.is_gameplay_active():
 		_previous_cursor = cursor
 		return
 	_scatter_left = maxf(0.0, _scatter_left - delta)
@@ -120,6 +120,7 @@ func _collect() -> void:
 
 
 func discard() -> void:
+	hide()
 	if is_in_group(GROUP):
 		remove_from_group(GROUP)
 	set_process(false)

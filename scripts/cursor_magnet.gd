@@ -5,16 +5,20 @@ var _full := false
 
 
 func _ready() -> void:
-	GameManager.skill_tree_changed.connect(_on_tree_changed)
-	GameManager.slopdex_panel_changed.connect(_on_tree_changed)
-	GameManager.upgrades_changed.connect(_refresh)
-	_on_tree_changed(GameManager.is_any_panel_open())
+	GameManager.run_started.connect(_sync)
+	GameManager.run_ended.connect(_sync.unbind(1))
+	GameManager.progress_restored.connect(_sync)
+	GameManager.skill_tree_changed.connect(_sync.unbind(1))
+	GameManager.slopdex_panel_changed.connect(_sync.unbind(1))
+	GameManager.hardware_map_changed.connect(_sync.unbind(1))
+	_sync()
 
 
-func _on_tree_changed(open: bool) -> void:
-	visible = not open
-	set_process(not open)
-	_refresh()
+func _sync() -> void:
+	visible = GameManager.is_gameplay_active()
+	set_process(visible)
+	if visible:
+		_process(0.0)
 
 
 func _process(_delta: float) -> void:

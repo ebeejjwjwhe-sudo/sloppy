@@ -5,7 +5,10 @@ var _world := Label.new()
 var _upgrades := Button.new()
 var _storage := ProgressBar.new()
 var _amount := Label.new()
-var _warning := Label.new()
+var _finish := Button.new()
+var _bar := ProgressBar.new()
+var _time := Label.new()
+var _fill := StyleBoxFlat.new()
 var _dex := Button.new()
 var _toast := Label.new()
 var _animation: Tween
@@ -75,21 +78,71 @@ func _ready() -> void:
 	_amount.add_theme_font_size_override("font_size", 14)
 	_amount.add_theme_constant_override("outline_size", 4)
 
-	_storage.add_child(_warning)
-	_warning.text = "DEPOLAMA DOLU!"
-	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_warning.position = Vector2(195, 25)
-	_warning.size.x = _storage.size.x
-	_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_warning.add_theme_font_size_override("font_size", 22)
-	_warning.add_theme_color_override("font_color", Color.ORANGE_RED)
-	_warning.add_theme_constant_override("outline_size", 6)
-
+	_build_timer()
 	GameManager.storage_changed.connect(_update_storage)
-	GameManager.storage_full.connect(_warning.show)
+	GameManager.run_started.connect(_sync_run)
+	GameManager.run_ended.connect(_on_end)
+	GameManager.progress_restored.connect(_sync_run)
+	GameManager.run_timer_changed.connect(_update_timer)
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_build_settings()
 	_on_panel_changed(GameManager.is_any_panel_open())
+
+
+func _build_timer() -> void:
+	add_child(_time)
+	_time.position = Vector2(246, 45)
+	_time.size = Vector2(148, 20)
+	_time.pivot_offset = _time.size * 0.5
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_time.add_theme_font_size_override("font_size", 13)
+	_time.add_theme_constant_override("outline_size", 3)
+	_time.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time.add_child(_bar)
+	_bar.position.y = 21
+	_bar.step = 0.0
+	_bar.show_percentage = false
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("394659")
+	_bar.add_theme_stylebox_override("background", track)
+	_bar.add_theme_stylebox_override("fill", _fill)
+	_bar.size = Vector2(148, 6)
+	add_child(_finish)
+	_finish.position = Vector2(207, 330)
+	_finish.size = Vector2(226, 24)
+	_finish.focus_mode = Control.FOCUS_NONE
+	_finish.add_theme_font_size_override("font_size", 12)
+	_finish.pressed.connect(_end_manual)
+
+
+func _update_timer(left: float, maximum: float) -> void:
+	var urgent := left <= 3.0
+	var tint := Color("ff585f") if urgent else Color("70ffe1")
+	_fill.bg_color = tint
+	_time.self_modulate = tint
+	_time.text = "BAGLANTI   %.1fs" % maxf(0.1, left)
+	_bar.max_value = maximum
+	_bar.value = left
+	_time.scale = Vector2.ONE * (1.0 + 0.065 * absf(cos(left * PI)) if urgent else 1.0)
+
+
+func _sync_run() -> void:
+	_finish.visible = GameManager.is_gameplay_active()
+	_time.visible = _finish.visible
+	var navigation: bool = _time.visible or GameManager.is_any_panel_open()
+	_hardware.visible = navigation
+	_upgrades.visible = navigation
+	_dex.visible = navigation
+
+
+func _on_end(_summary: Dictionary) -> void:
+	_clear_feedback()
+	_sync_run()
+
+
+func _end_manual() -> void:
+	GameManager.end_run("manual" if GameManager.can_collect_bytes() else "storage_full")
 
 
 func _build_settings() -> void:
@@ -154,13 +207,20 @@ func _update_storage(current: float, max_cap: float) -> void:
 	_storage.max_value = max_cap
 	_storage.value = current
 	_amount.text = "%s / %s" % [GameManager.format_bytes(current), GameManager.format_bytes(max_cap)]
-	_warning.visible = current >= max_cap
-	var tint := Color("ffba42") if _warning.visible else Color("70ffe1")
+	var full := current >= max_cap
+	_finish.text = "DEPO DOLU!   TURU BITIR [E]" if full else "TURU BITIR [E]"
+	var tint := Color("ffba42") if full else Color("70ffe1")
+	_finish.add_theme_color_override("font_color", tint)
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
 		_upgrades.add_theme_color_override(state, tint)
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
+		if GameManager.is_gameplay_active():
+			get_viewport().set_input_as_handled()
+			_end_manual()
+		return
 	if event is InputEventKey and event.keycode in [KEY_TAB, KEY_I, KEY_M]:
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
@@ -173,6 +233,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _toggle_tree() -> void:
+	if not GameManager.is_skill_tree_open and not GameManager.can_collect_bytes():
+		GameManager.end_run("storage_full")
 	GameManager.is_skill_tree_open = not GameManager.is_skill_tree_open
 
 
@@ -185,6 +247,7 @@ func _update_count() -> void:
 
 
 func _on_panel_changed(open: bool) -> void:
+	_sync_run()
 	_settings.visible = not open
 	if open:
 		_cancel_reset()

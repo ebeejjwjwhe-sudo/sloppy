@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `game_manager.gd` Byte değişince `save_dirty` işaretler. Tek seferlik `debounce_save_timer` yeni toplamalarda başa dönmez ve 1 saniye sonra bekleyen değişiklikleri kaydeder. 10 saniyelik ve olay bazlı kayıtlar sürer.
-- `NOTIFICATION_WM_CLOSE_REQUEST` önce `save_game()`, ardından `quit()` çağırır. `NOTIFICATION_EXIT_TREE` çıkışta tekrar kaydeder. JSON yazılırken `flush()` çağrılır.
-- `audio_manager.gd` bellekte 10 retro efekt üretir. `hud.gd` ses ve çift onaylı sıfırlama düğmelerini `mute_changed` ve `progress_restored` sinyalleriyle günceller.
-- Godot 4.8 testlerinde sürekli toplama, sıfırlama, kapanış bildirimi ve sahne ağacından çıkış sonrası son Byte değerinin yeniden yüklenmesi doğrulandı.
+- `game_manager.gd` HUB ve ACTIVE durumlarını, `run_started`, `run_timer_changed`, `run_ended` sinyallerini ve kalıcı `total_runs` sayacını yönetir. Menüler süreyi duraklatır.
+- `hud.gd` ve `run_summary_ui.gd` süreyi, depo uyarısını ve tur sonuçlarını gösterir. SPACE tur başlatır, E bitirir. `audio_manager.gd` bağlantı, son üç saniye ve kopuş seslerini üretir.
+- `slop_spawner.gd` her turda sahneyi yeniler. Saldırı, botlar ve mıknatıs `is_gameplay_active()` ile çalışır. Özete depoya giren Byte, kırılan katmanlar ve Slopdex buluntuları eklenir.
+- `kacak_wifi.tres` süreyi seviye başına 3 saniye artırır (12–27 sn). Godot 4.8'de 640×360 yerleşim, süre sonu, elle çıkış, dolu depo, kayıt yükleme ve sıfırlama test edildi.
