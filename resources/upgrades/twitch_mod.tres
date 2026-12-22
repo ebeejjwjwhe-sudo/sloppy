@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "twitch_mod"
+title = "Sifir Maasli Twitch Modu"
+description = "Sigortasiz, maassiz ve sadece yesil kilic ikonu ugruna senin yerine agir tokat atar."
+base_cost = 90.0
+cost_multiplier = 1.9
+max_level = 3
+required_upgrade_id = "ps2_mouse_kiri"
+effect_type = "companion_twitch_mod"
+effect_value = 1.0
+tree_position = Vector2(212, 198)

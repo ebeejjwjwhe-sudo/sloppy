@@ -18,7 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 AudioManager="*res://scripts/audio_manager.gd"
-GameManager="*uid://bax8vhsswn5f5"
+GameManager="*res://scripts/game_manager.gd"
 
 [display]
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "glove_rgb_eldiven"
+title = "Parmaksiz RGB Eldiven"
+description = "Siyah kesik parmak + RGB serit: hiz odakli eldiven. (+%45 Hiz, +%5 Kritik)"
+base_cost = 42.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "glove_bulasik_eldiveni"
+effect_type = "unlock_glove"
+effect_value = 1.0
+tree_position = Vector2(-212, 132)

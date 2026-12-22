@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `game_manager.gd` tur içi menüleri kilitler, eski kayıtları yükler ve `hardware_map_unlocked` sinyalini yayar. `hud.gd`, `run_summary_ui.gd` ve `slopdex_ui.gd` donanım açılana kadar ikinci dünyayı gizler.
-- `skill_tree_ui.gd` 16 yükseltmeyi aşamalı gösterir. TreeCanvas sürüklenebilir, ORTALA köke döner. CD-ROM düğümü WinRAR 2’de görünür.
-- `byte_drop.gd` ve `cursor_magnet.gd` mıknatıssız başlar. Basılı saldırı aralığı 0,55 sn. `slop_object.gd` kritik vuruşta `play_crit()`, `request_screen_shake` ve AI yazı efektini kullanır.
-- Godot 4.8’de ayrı kayıtla 640×360 arayüz, menü kilidi, tur sonu, sürükleme, Byte toplama, kritik çarpanlar, eski kayıt ve ikinci dünyaya geçiş doğrulandı.
+- `glove_data.gd` ve dört kaynak ana eldivenleri tanımlar. `game_manager.gd` takılı eldiveni kaydeder, bonusları hesaplar ve `glove_changed` sinyalini yayar.
+- `glove_cursor.gd`, `slop_object.gd` üzerinden gelen `player_slapped` ile tokat ve kritik parlama animasyonunu oynatır. Tur sonunda ve odak kaybında sistem imleci geri gelir.
+- `companion_gloves.gd` üç seviyeli PS/2 ve Twitch yancılarını yönetir. `skill_tree_ui.gd` 22 düğüm ve ücretsiz eldiven değişimi sunar. `run_summary_ui.gd` takılı eldiveni gösterir.
+- Altı şeffaf 24×24 PNG, 640×360 arayüz, kayıt yükleme, yancı hedefleri, menü kilidi ve mıknatıs Godot 4.8’de ayrı test kaydıyla doğrulandı.

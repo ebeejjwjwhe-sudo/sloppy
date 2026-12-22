@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
+const Art := preload("res://scripts/pixel_art.gd")
 const GREEN := Color("66f5ac")
 const CYAN := Color("86e5ff")
 
@@ -9,14 +10,16 @@ var _panel := Panel.new()
 var _heading := Label.new()
 var _details := Label.new()
 var _stats := Label.new()
+var _glove := Label.new()
+var _icon := TextureRect.new()
 var _connect := Button.new()
 var _dex := Button.new()
 var _hardware := Button.new()
 
 
 func _ready() -> void:
-	_panel.position = Vector2(109, 69)
-	_panel.size = Vector2(422, 222)
+	_panel.position = Vector2(109, 54)
+	_panel.size = Vector2(422, 252)
 	var frame := PixelUI.frame(Color("10192a"), Color("3e6074"))
 	frame.shadow_size = 12
 	frame.shadow_color = Color("00000070")
@@ -25,13 +28,19 @@ func _ready() -> void:
 	_label(_heading, 13, 21, GREEN)
 	_label(_details, 49, 16, Color.WHITE)
 	_label(_stats, 79, 14, CYAN)
-	_button(_connect, Rect2(14, 116, 194, 46), GameManager.start_run, true)
+	_label(_glove, 109, 14, Color.WHITE)
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_icon)
+	GameManager.glove_changed.connect(_show_glove)
+	_show_glove(GameManager.get_equipped_glove())
+	_button(_connect, Rect2(14, 146, 194, 46), GameManager.start_run, true)
 	var upgrades := Button.new()
-	_button(upgrades, Rect2(214, 116, 194, 46), _open_tree, true)
+	_button(upgrades, Rect2(214, 146, 194, 46), _open_tree, true)
 	upgrades.text = "UPGRADES [TAB]"
-	_button(_dex, Rect2(80, 175, 126, 30), _open_dex)
+	_button(_dex, Rect2(80, 205, 126, 30), _open_dex)
 	_dex.text = "SLOPDEX [I]"
-	_button(_hardware, Rect2(216, 175, 126, 30), _open_map)
+	_button(_hardware, Rect2(216, 205, 126, 30), _open_map)
 	_hardware.text = "DONANIM [M]"
 
 	GameManager.run_started.connect(hide)
@@ -43,6 +52,15 @@ func _ready() -> void:
 	GameManager.world_changed.connect(_sync.unbind(1))
 	GameManager.upgrades_changed.connect(_sync)
 	_reset()
+
+
+func _show_glove(glove: GloveData) -> void:
+	_icon.visible = glove != null
+	_glove.text = "Eldiven: " + (glove.glove_name if glove != null else "Yok")
+	_glove.modulate = glove.accent_color if glove != null else Color("95a9c2")
+	if glove != null:
+		_icon.texture = Art.texture(glove.sprite_path)
+		_icon.position = Vector2(roundf(211 - _glove.get_minimum_size().x * 0.5) - 30, 112)
 
 
 func _label(label: Label, y: float, font_size: int, tint: Color) -> void:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "glove_ai_anatomi"
+title = "AI Anatomi Hatasi (7 Parmak)"
+description = "Yapay zeka parmak saymayi bilemedigi icin 7 parmakli agir eldiven filizlendi. (+4 Hasar, +0.6x Crit Dmg)"
+base_cost = 115.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "glove_rgb_eldiven"
+effect_type = "unlock_glove"
+effect_value = 1.0
+tree_position = Vector2(-212, 198)

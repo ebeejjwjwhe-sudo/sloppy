@@ -9,6 +9,10 @@ const GROUP := &"slop_objects"
 
 @export var data: SlopObjectData
 
+var current_hp: float:
+	get:
+		return _hp
+
 var _hp: float
 var _stage_index := 0
 var _cooldown := 0.0
@@ -96,6 +100,7 @@ func _player_hit() -> void:
 	_cooldown = GameManager.hold_attack_interval
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	take_damage(hit.damage, false, hit.is_crit, hit.glitch_text)
+	GameManager.player_slapped.emit(global_position, hit.is_crit)
 
 
 func can_take_damage() -> bool:

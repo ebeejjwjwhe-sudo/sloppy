@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GloveData" format=3]
+
+[ext_resource type="Script" path="res://resources/glove_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ai_anatomi"
+glove_name = "Erken Surum AI Anatomi"
+description = "Dirseginin yanindan filizlenen 7 parmakli agir eldiven. (+4 Hasar, +0.60x Kritik Hasar, -%10 Hiz)"
+sprite_path = "res://assets/sprites/gloves/ai_anatomi.png"
+damage_bonus = 4.0
+attack_speed_bonus = -0.1
+crit_chance_bonus = 0.05
+crit_damage_bonus = 0.6
+byte_mult_bonus = 0.0
+accent_color = Color(0.89803922, 0.6, 0.96862745, 1)

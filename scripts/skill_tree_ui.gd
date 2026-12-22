@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
+const Art := preload("res://scripts/pixel_art.gd")
 const CARD := Vector2(190, 52)
 const MARGIN := Vector2(9, 7)
 const LOCKED := Color("485165")
@@ -24,6 +25,7 @@ var _balance := Label.new()
 var _title := Label.new()
 var _status := Label.new()
 var _description := Label.new()
+var _hint := Label.new()
 var _cards: Dictionary[String, Button] = {}
 var _links: Dictionary[String, Line2D] = {}
 var _by_id: Dictionary[String, UpgradeData] = {}
@@ -76,10 +78,8 @@ func _ready() -> void:
 	_label(_description, Vector2(20, 282), Vector2(600, 44), 14)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_description.modulate = Color("d0daef")
-	var hint := Label.new()
-	_label(hint, Vector2(20, 328), Vector2(600, 20), 12)
-	hint.text = "Gezmek için sürükle     /     Satın almak için karta tıkla"
-	hint.modulate = Color("86b6cf")
+	_label(_hint, Vector2(20, 328), Vector2(600, 20), 12)
+	_hint.modulate = Color("86b6cf")
 	for data in GameManager.get_upgrades():
 		_by_id[data.id] = data
 		if data.required_upgrade_id.is_empty():
@@ -90,6 +90,7 @@ func _ready() -> void:
 	GameManager.skill_tree_changed.connect(_set_open)
 	GameManager.storage_changed.connect(_on_storage_changed)
 	GameManager.upgrades_changed.connect(_refresh)
+	GameManager.glove_changed.connect(_refresh.unbind(1))
 	_set_open(GameManager.is_skill_tree_open)
 
 
@@ -119,6 +120,9 @@ func _add_card(data: UpgradeData) -> void:
 		var end := data.tree_position + CARD * 0.5
 		var mid := (start.x + end.x) * 0.5
 		line.points = PackedVector2Array([start, Vector2(mid, start.y), Vector2(mid, end.y), end])
+		if parent.effect_type == "unlock_glove":
+			var fork := (start.y + end.y) * 0.5
+			line.points = PackedVector2Array([start, Vector2(start.x, fork), Vector2(end.x, fork), end])
 		line.width = 3.0
 		line.show_behind_parent = true
 		_canvas.add_child(line)
@@ -132,6 +136,20 @@ func _add_card(data: UpgradeData) -> void:
 	button.mouse_entered.connect(_inspect.bind(data))
 	_canvas.add_child(button)
 	_cards[data.id] = button
+	var path := ""
+	if data.effect_type == "unlock_glove":
+		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
+		if glove != null:
+			path = glove.sprite_path
+	elif data.effect_type in ["companion_ps2", "companion_twitch_mod"]:
+		path = "res://assets/sprites/gloves/%s.png" % data.id
+	if not path.is_empty():
+		var icon := TextureRect.new()
+		icon.texture = Art.texture(path)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.position = Vector2(10, 23)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(icon)
 
 
 func _close() -> void:
@@ -226,11 +244,18 @@ func _refresh() -> void:
 			price = "MAKS"
 		elif available:
 			color = READY
+		var wearable := data.effect_type == "unlock_glove" and level > 0
+		var equipped := wearable and data.id == "glove_" + GameManager.equipped_glove_id
+		if wearable:
+			color = GOLD if equipped else MAXED
+			price = "TAKILI" if equipped else "TAK"
 		if _links.has(data.id):
 			_links[data.id].default_color = color
 		var button := _cards[data.id]
 		button.text = "%s\n%d/%d   ·   %s" % [data.title, level, data.max_level, price]
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available else Control.CURSOR_ARROW
+		if wearable:
+			button.text = data.title + "\n" + price
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available or (wearable and not equipped) else Control.CURSOR_ARROW
 		PixelUI.button(button, color, Color("121a2b").lerp(color, 0.11))
 		button.add_theme_color_override("font_color", WAITING if locked else color)
 		button.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -243,9 +268,26 @@ func _inspect(data: UpgradeData) -> void:
 	var level: int = GameManager.get_upgrade_level(data.id)
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
 	_description.text = data.description
+	_hint.text = "Gezmek için sürükle     /     Satın almak için karta tıkla"
+	if data.effect_type == "unlock_glove":
+		var item := GameManager.get_glove(data.id.trim_prefix("glove_"))
+		if item != null:
+			_hint.text = "Eldivenler   /   Hasar +%s    Hız %+d%%    Kritik +%d%%    Kritik hasar +%.2fx    Byte +%d%%" % [
+				String.num(item.damage_bonus, 1), roundi(item.attack_speed_bonus * 100.0),
+				roundi(item.crit_chance_bonus * 100.0), item.crit_damage_bonus, roundi(item.byte_mult_bonus * 100.0)]
+	elif data.effect_type == "companion_ps2":
+		_hint.text = "Eldivenler   /   En yakın hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
+	elif data.effect_type == "companion_twitch_mod":
+		_hint.text = "Eldivenler   /   Canı en yüksek hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
 	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
 	_status.modulate = GOLD
-	if level >= data.max_level:
+	if data.effect_type == "unlock_glove" and level > 0:
+		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
+		if glove != null:
+			_description.text = glove.description
+			_status.text = "[Su an takili]" if glove.id == GameManager.equipped_glove_id else "[Tikla: Tak]"
+			_status.modulate = glove.accent_color
+	elif level >= data.max_level:
 		_status.text = "Maksimum seviye"
 	elif not GameManager.is_upgrade_unlocked(data):
 		var parent: UpgradeData = _by_id.get(data.required_upgrade_id)
@@ -262,6 +304,9 @@ func _inspect(data: UpgradeData) -> void:
 
 func _buy(data: UpgradeData) -> void:
 	_inspect(data)
+	if data.effect_type == "unlock_glove" and GameManager.get_upgrade_level(data.id) > 0:
+		GameManager.equip_glove(data.id.trim_prefix("glove_"))
+		return
 	var hidden_children: Array[Button] = []
 	for child: UpgradeData in _by_id.values():
 		if child.required_upgrade_id == data.id and not _cards[child.id].visible:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GloveData" format=3]
+
+[ext_resource type="Script" path="res://resources/glove_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bulasik_eldiveni"
+glove_name = "Sari Bulasik Eldiveni"
+description = "Ucuz mutfak eldiveni ama hantal baslangici kirar. (+1 Hasar, +%20 Hiz)"
+sprite_path = "res://assets/sprites/gloves/bulasik_eldiveni.png"
+damage_bonus = 1.0
+attack_speed_bonus = 0.2
+crit_chance_bonus = 0.0
+crit_damage_bonus = 0.0
+byte_mult_bonus = 0.0
+accent_color = Color(1.0, 0.83137255, 0.23137255, 1)

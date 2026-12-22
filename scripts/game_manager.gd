@@ -1,5 +1,7 @@
 extends Node
 
+signal glove_changed(glove: GloveData)
+signal player_slapped(world_pos: Vector2, is_crit: bool)
 signal storage_changed(current: float, max_cap: float)
 signal storage_full()
 signal request_screen_shake(intensity: float, duration: float)
@@ -52,6 +54,15 @@ var crit_multiplier: float = 1.75
 var ai_font_crit_level: int = 0
 var is_hardware_map_unlocked: bool = false
 var double_drop_chance := 0.0
+var gloves: Array[GloveData] = [
+	preload("res://resources/gloves/bulasik_eldiveni.tres"),
+	preload("res://resources/gloves/rgb_eldiven.tres"),
+	preload("res://resources/gloves/temu_altin.tres"),
+	preload("res://resources/gloves/ai_anatomi.tres"),
+]
+var equipped_glove_id: String = ""
+var ps2_companion_level: int = 0
+var twitch_mod_level: int = 0
 var swarm_count: int = 0
 var swarm_damage: float = 1.0
 var upgrade_levels: Dictionary[String, int] = {}
@@ -217,6 +228,7 @@ func save_game() -> void:
 		"is_hardware_map_unlocked": is_hardware_map_unlocked,
 		"current_bytes": current_bytes,
 		"upgrade_levels": upgrade_levels,
+		"equipped_glove_id": equipped_glove_id,
 		"discovered_slopdex": discovered_slopdex,
 		"unlocked_worlds": unlocked_worlds,
 		"world_breaks": world_breaks,
@@ -323,12 +335,15 @@ func _restore(state: Dictionary) -> void:
 		if level > 0:
 			upgrade_levels[upgrade.id] = level
 			_purchased[upgrade.id] = upgrade
+	var saved_glove: Variant = state.get("equipped_glove_id")
+	equipped_glove_id = saved_glove if saved_glove is String and is_glove_unlocked(saved_glove) else ""
 	is_hardware_map_unlocked = is_same(state.get("is_hardware_map_unlocked"), true) or unlocked_worlds.has(worlds[1].id)
 	_recalculate_stats()
 	_reset_run()
 	current_bytes = minf(_number(state.get("current_bytes")), max_storage)
 	AudioManager.set_muted(is_same(state.get("is_muted"), true))
 	progress_restored.emit()
+	glove_changed.emit(get_equipped_glove())
 	upgrades_changed.emit()
 	slopdex_changed.emit()
 	world_changed.emit(current_world)
@@ -466,10 +481,39 @@ func is_upgrade_unlocked(data: UpgradeData) -> bool:
 	return data.required_upgrade_id.is_empty() or get_upgrade_level(data.required_upgrade_id) > 0
 
 
+func get_glove(glove_id: String) -> GloveData:
+	for glove in gloves:
+		if glove.id == glove_id:
+			return glove
+	return null
+
+
+func get_equipped_glove() -> GloveData:
+	return get_glove(equipped_glove_id)
+
+
+func is_glove_unlocked(glove_id: String) -> bool:
+	return get_glove(glove_id) != null and get_upgrade_level("glove_" + glove_id) > 0
+
+
+func equip_glove(glove_id: String) -> bool:
+	if run_state != RunState.HUB or not is_glove_unlocked(glove_id):
+		return false
+	if equipped_glove_id == glove_id:
+		return true
+	equipped_glove_id = glove_id
+	_recalculate_stats()
+	glove_changed.emit(get_equipped_glove())
+	AudioManager.play_upgrade()
+	save_game()
+	return true
+
+
 func can_buy_upgrade(data: UpgradeData) -> bool:
 	return (
 		run_state == RunState.HUB and data != null and is_upgrade_unlocked(data)
 		and not (data.effect_type == "unlock_hardware_map" and is_hardware_map_unlocked)
+		and (data.effect_type != "unlock_glove" or get_glove(data.id.trim_prefix("glove_")) != null)
 		and get_upgrade_level(data.id) < data.max_level
 		and current_bytes >= get_upgrade_cost(data)
 	)
@@ -481,6 +525,11 @@ func buy_upgrade(data: UpgradeData) -> bool:
 	current_bytes -= get_upgrade_cost(data)
 	upgrade_levels[data.id] = get_upgrade_level(data.id) + 1
 	_purchased[data.id] = data
+	if data.effect_type == "unlock_glove":
+		equip_glove(data.id.trim_prefix("glove_"))
+		storage_changed.emit(current_bytes, max_storage)
+		upgrades_changed.emit()
+		return true
 	_recalculate_stats()
 	storage_changed.emit(current_bytes, max_storage)
 	upgrades_changed.emit()
@@ -514,6 +563,8 @@ func _recalculate_stats() -> void:
 	crit_multiplier = 1.75
 	ai_font_crit_level = 0
 	double_drop_chance = 0.0
+	ps2_companion_level = 0
+	twitch_mod_level = 0
 	swarm_count = 0
 	var previous_duration := max_run_duration
 	max_run_duration = base_run_duration
@@ -544,10 +595,21 @@ func _recalculate_stats() -> void:
 				is_hardware_map_unlocked = true
 			"attack_speed":
 				speed_bonus += bonus
+			"companion_ps2":
+				ps2_companion_level = int(bonus)
+			"companion_twitch_mod":
+				twitch_mod_level = int(bonus)
 			"swarm_count":
 				swarm_count += int(bonus)
 			"double_drop":
 				double_drop_chance += bonus
+	var glove := get_equipped_glove()
+	if glove != null:
+		click_damage += glove.damage_bonus
+		speed_bonus += glove.attack_speed_bonus
+		crit_chance += glove.crit_chance_bonus
+		crit_multiplier += glove.crit_damage_bonus
+		byte_multiplier += glove.byte_mult_bonus
 	if run_state == RunState.HUB:
 		run_time_left = max_run_duration
 	elif previous_duration != max_run_duration:
