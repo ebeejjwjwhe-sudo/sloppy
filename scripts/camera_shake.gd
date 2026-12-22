@@ -21,7 +21,7 @@ func shake(intensity: float, duration: float) -> void:
 func _process(delta: float) -> void:
 	if _remaining <= 0.0:
 		return
-	_remaining = maxf(0.0, _remaining - delta) if GameManager.is_gameplay_active() else 0.0
+	_remaining = maxf(0.0, _remaining - delta) if GameManager.is_gameplay_active() or GameManager.victory_open else 0.0
 	if _remaining == 0.0:
 		offset = Vector2.ZERO
 		_strength = 0.0

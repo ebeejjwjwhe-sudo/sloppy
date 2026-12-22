@@ -25,6 +25,8 @@
 
 [ext_resource type="Script" path="res://scripts/base_zone.gd" id="25_base"]
 
+[ext_resource type="Script" path="res://scripts/boss_victory_ui.gd" id="26_victory"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -78,3 +80,7 @@ script = ExtResource("20_cursor")
 [node name="AdminPanelUI" type="CanvasLayer" parent="."]
 layer = 100
 script = ExtResource("22_admin")
+
+[node name="BossVictoryUI" type="CanvasLayer" parent="."]
+layer = 90
+script = ExtResource("26_victory")

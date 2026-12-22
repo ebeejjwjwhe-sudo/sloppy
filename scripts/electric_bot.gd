@@ -31,12 +31,16 @@ func _process(delta: float) -> void:
 	_sprite.position.y = roundf(2.0 * sin(_phase))
 	_cooldown = maxf(0.0, _cooldown - delta * GameManager.bot_speed)
 	var candidates: Array[Node2D] = []
-	for node in get_tree().get_nodes_in_group(SlopObject.GROUP):
+	var orb_group := &"bridge_orbs" if GameManager.boss_active else SlopObject.GROUP
+	for node in get_tree().get_nodes_in_group(orb_group):
 		if node is SlopObject and node.can_take_damage():
 			candidates.append(node)
 	for node in get_tree().get_nodes_in_group(Cockroach.GROUP):
 		if node is Cockroach and node.can_take_damage():
 			candidates.append(node)
+	for boss: BossCockroach in get_tree().get_nodes_in_group(&"boss"):
+		if boss.can_take_damage():
+			candidates.append(boss)
 	var target := Targets.nearest(global_position, candidates)
 	if target == null:
 		return

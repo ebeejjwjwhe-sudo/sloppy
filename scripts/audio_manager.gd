@@ -20,6 +20,11 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"boss_intro"] = _notes([110.0, 82.4, 110.0, 164.8, 123.5], 0.21)
+	_sounds[&"boss_phase"] = _notes([165.0, 220.0, 311.0, 440.0], 0.14)
+	_sounds[&"boss_stun"] = _notes([784.0, 554.0, 392.0, 196.0], 0.09)
+	_sounds[&"boss_defeat"] = _notes([130.8, 196.0, 261.6, 329.6, 392.0, 523.2, 784.0], 0.16)
+	_sounds[&"evade"] = _notes([520.0, 840.0, 1240.0], 0.043)
 	_sounds[&"charge"] = _notes([330.0, 440.0, 660.0, 880.0, 1320.0], 0.11)
 	_sounds[&"parry"] = _notes([852.0, 1457.0, 2365.0, 3495.0], 0.32, true)
 	_sounds[&"ready"] = _notes([587.33, 880.0, 1174.66], 0.08)
@@ -45,6 +50,26 @@ func _ready() -> void:
 	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
 	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
 	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+
+
+func play_boss_intro() -> void:
+	_play(&"boss_intro", -7)
+
+
+func play_boss_phase() -> void:
+	_play(&"boss_phase", -7)
+
+
+func play_boss_stun() -> void:
+	_play(&"boss_stun", -7)
+
+
+func play_boss_defeat() -> void:
+	_play(&"boss_defeat", -7)
+
+
+func play_sniper_evade() -> void:
+	_play(&"evade", -10)
 
 
 func play_sniper_charge() -> void:

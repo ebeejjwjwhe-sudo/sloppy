@@ -44,6 +44,7 @@ func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> vo
 	hp = HEALTH[kind] * (1.2 if late and kind != Type.BABY else 1.0)
 	max_hp = hp
 	if kind == Type.SNIPER:
+		_aim_point = goal
 		destination = BaseZone.CONTACT.get_center()
 		_sprite.rotation = position.direction_to(destination).angle() + PI * 0.5
 	_bite_timer = 0.75 if kind == Type.FAST else 1.0
@@ -73,6 +74,9 @@ func _process(delta: float) -> void:
 			queue_free()
 		return
 	if kind == Type.SNIPER:
+		if _evade(delta):
+			_phase = 0
+			return
 		if _phase >= 2.8 and not _charging:
 			_charging = true
 			AudioManager.play_sniper_charge()
@@ -164,7 +168,56 @@ func _process(delta: float) -> void:
 	_sprite.rotation = (position - previous).angle() + PI * 0.5 + 0.09 * sin(_phase * 30.0)
 
 
+var evade_cooldown := 0.0
+var _aim_point: Vector2
+var _hop := 0.0
+
+
+func _evade(delta: float) -> bool:
+	queue_redraw()
+	if _hop > 0:
+		var previous := _hop
+		_hop = maxf(0, _hop - delta)
+		var t := clampf(1.0 - _hop / 0.35, 0, 1)
+		position = _origin.lerp(_aim_point, t) + Vector2.UP * sin(PI * t) * 24
+		_sprite.scale = Vector2(1.1, 0.65) if _hop > 0.35 else Vector2.ONE * (1 + 0.22 * sin(PI * t))
+		if previous > 0.21 and _hop <= 0.21:
+			var shot := RaidProjectile.new()
+			get_parent().add_child(shot)
+			shot.speed = 195.0
+			shot.launch(self)
+		if _hop <= 0:
+			position = _aim_point
+			evade_cooldown = 4.5
+			Art.burst(get_parent(), global_position, Color.TAN, false)
+		return true
+	if position != _aim_point:
+		_sprite.rotation = position.direction_to(_aim_point).angle() + PI / 2 + sin(Time.get_ticks_msec() * 0.04) * 0.12
+		position = position.move_toward(_aim_point, 108 * delta)
+		return true
+	_sprite.rotation = position.direction_to(destination).angle() + PI / 2
+	evade_cooldown = maxf(0, evade_cooldown - delta)
+	var away := -get_local_mouse_position()
+	if evade_cooldown > 0 or away.length() > 68:
+		return false
+	_origin = position
+	var distance := randf_range(95, 145)
+	for i in 25:
+		var angle := away.angle() + ceilf(i / 2.0) * PI / 12 * (-1 if i % 2 else 1)
+		_aim_point = (position + Vector2.from_angle(angle) * distance).clamp(Vector2(56,54), Vector2(584,210))
+		if position.distance_to(_aim_point) >= 95:
+			break
+	_charging = false
+	_hop = 0.42
+	_flash(Color(4, 3, 2))
+	AudioManager.play_sniper_evade()
+	return true
+
+
 func _draw() -> void:
+	if evade_cooldown > 0 and hp > 0:
+		draw_rect(Rect2(-10,-16,20,2), Color.DIM_GRAY)
+		draw_rect(Rect2(-10,-16,20 * evade_cooldown / 4.5,2), Color.GOLD)
 	if _charging and hp > 0:
 		var mouth := position.direction_to(destination) * 11.0
 		draw_dashed_line(mouth, destination - position, Color("ffee84bb"), 1.0, 5.0)
@@ -178,10 +231,10 @@ func _draw() -> void:
 				var foot := joint + Vector2(side * 6, 3 * signf(sin(_phase * 36.0 + i * PI)))
 				draw_line(joint, foot, Color("0e0e14"), 3.0)
 				draw_line(joint, foot, Color("ce99a0"), 1.0)
-	if _flight > 0.0:
+	if _flight > 0.0 or _hop > 0:
 		draw_set_transform(Vector2.ZERO, _sprite.rotation)
 		for side: int in [-1, 1]:
-			var spread := side * (13.0 + roundf(sin(_phase * 44.0) * 3.0))
+			var spread := side * (13.0 + roundf(sin((_phase + _hop) * 44.0) * 3.0))
 			draw_colored_polygon(PackedVector2Array([Vector2(0, -4), Vector2(spread, 1),
 				Vector2(spread, 7), Vector2(0, 4)]), Color("ffdf8edd"))
 
@@ -191,6 +244,9 @@ func _bite() -> void:
 	AudioManager.play_roach_bite()
 	GameManager.screen_bitten.emit()
 	GameManager.request_screen_shake.emit(1.7, 0.12)
+	if GameManager.boss_active:
+		GameManager.take_player_damage(GameManager.max_hp * 0.02)
+		return
 	GameManager.take_player_damage((26.0 if kind == Type.CARRIER else BITE[kind]) * (1.0 - GameManager.damage_reduction))
 
 
@@ -224,7 +280,8 @@ func take_damage(amount: float, _bot := false, electric := false, parried := fal
 
 
 func _squish(electric: bool, parried: bool) -> void:
-	var airborne := _flight > 0.0
+	var airborne := _flight > 0.0 or _hop > 0
+	_hop = 0
 	_flight = 0.0
 	queue_redraw()
 	splat_age = 0.0

@@ -5,8 +5,12 @@ const Art := preload("res://scripts/pixel_art.gd")
 const Targets := preload("res://scripts/chain_targets.gd")
 const SPEED := 125.0
 const RETURN_SPEED := 275.0
+var boss: BossCockroach
+var velocity: Vector2
+var damage_ratio := 0.0
 var _target: Cockroach
 var _origin: Vector2
+var speed := SPEED
 var _age := 0.0
 var _returning := false
 var _perfect := false
@@ -14,10 +18,23 @@ var _cut: Array[int] = []
 var _sprite := Sprite2D.new()
 
 
+func launch_boss(source: BossCockroach, motion: Vector2, ratio: float) -> void:
+	boss = source
+	velocity = motion
+	damage_ratio = ratio
+	_origin = source.global_position
+	_setup()
+	global_position = _origin + motion.normalized() * 20
+
+
 func launch(shooter: Cockroach) -> void:
-	add_to_group(&"raid_bullets")
 	_target = shooter
 	_origin = shooter.global_position
+	_setup()
+
+
+func _setup() -> void:
+	add_to_group(&"raid_bullets")
 	global_position = _origin.move_toward(BaseZone.CONTACT.get_center(), 11)
 	z_index = 7
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -53,12 +70,18 @@ func _process(delta: float) -> void:
 		return
 	_sprite.self_modulate = Color(12, 12, 12) if _flashing() else Color.WHITE
 	queue_redraw()
-	global_position = global_position.move_toward(BaseZone.CONTACT.get_center(), SPEED * delta)
+	if boss != null:
+		global_position += velocity * delta
+		if not Rect2(-10,-10,660,380).has_point(global_position):
+			queue_free()
+			return
+	else:
+		global_position = global_position.move_toward(BaseZone.CONTACT.get_center(), speed * delta)
 	if BaseZone.CONTACT.has_point(global_position):
 		queue_free()
 		AudioManager.play_roach_bite()
 		GameManager.screen_bitten.emit()
-		GameManager.take_player_damage(12.0 * (1.0 - GameManager.damage_reduction))
+		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if boss != null else 12.0 * (1.0 - GameManager.damage_reduction))
 
 
 func deflect(point: Vector2, combo: int) -> void:
@@ -69,7 +92,7 @@ func deflect(point: Vector2, combo: int) -> void:
 	_sprite.hide()
 	queue_redraw()
 	GameManager.add_xp(4)
-	GameManager.add_rage(25 if _perfect else 15)
+	GameManager.add_rage(35 if _perfect else 22)
 	if _perfect:
 		GameManager.reward_perfect_parry()
 	AudioManager.play_parry(combo, _perfect)
@@ -93,6 +116,12 @@ func deflect(point: Vector2, combo: int) -> void:
 
 
 func _return_step(delta: float) -> void:
+	if is_instance_valid(boss):
+		global_position = global_position.move_toward(boss.global_position, 320 * delta)
+		if global_position.distance_to(boss.global_position) <= 18:
+			queue_free()
+			boss.reflected()
+		return
 	if not is_instance_valid(_target) or not _target.can_take_damage():
 		var living: Array[Node2D] = []
 		for bug: Cockroach in get_tree().get_nodes_in_group(Cockroach.GROUP):
@@ -110,6 +139,8 @@ func _return_step(delta: float) -> void:
 		if bounds.has_point(orb.to_local(nearest)):
 			_cut.append(orb.get_instance_id())
 			orb.take_damage(orb.current_hp, false, true, false, "", 1.5 if _perfect else 1.0)
+			if is_queued_for_deletion():
+				return
 	if global_position.distance_to(goal) <= 5:
 		_impact()
 		queue_free()

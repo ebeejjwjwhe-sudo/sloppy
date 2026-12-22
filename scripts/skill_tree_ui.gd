@@ -36,6 +36,7 @@ var _status := Label.new()
 var _description := Label.new()
 var _hint := Label.new()
 var _levels: Dictionary[String, Label] = {}
+var _icons: Dictionary[String, TextureRect] = {}
 var _cards: Dictionary[String, Button] = {}
 var _links: Dictionary[String, Line2D] = {}
 var _by_id: Dictionary[String, UpgradeData] = {}
@@ -47,19 +48,19 @@ func _ready() -> void:
 	_panel.size = Vector2(640, 360)
 	add_child(_panel)
 	_rect(Vector2.ZERO, Vector2(640, 28), Color("171f31"))
-	_label(_balance, Vector2(8, 2), Vector2(84, 24), 11)
+	_label(_balance, Vector2(8, 2), Vector2(84, 24), 10)
 	_balance.modulate = READY
-	_label(_count, Vector2(94, 2), Vector2(60, 24), 11)
+	_label(_count, Vector2(94, 2), Vector2(60, 24), 10)
 	_count.modulate = GOLD
 	_nav(Button.new(), "-", 153, 22, _zoom_center.bind(-1))
-	_label(_zoom_label, Vector2(180, 2), Vector2(70, 24), 11)
+	_label(_zoom_label, Vector2(180, 2), Vector2(70, 24), 10)
 	_nav(Button.new(), "+", 249, 22, _zoom_center.bind(1))
-	_nav(Button.new(), "MERKEZE DON", 276, 96, _center)
-	_nav(_reset, "JP SIFIRLA (Ucretsiz)", 377, 128, _respec)
+	_nav(Button.new(), "MERKEZ", 276, 96, _center)
+	_nav(_reset, "JP SIFIRLA", 377, 128, _respec)
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel)
-	_nav(Button.new(), "SLOPDEX [I]", 510, 89, func() -> void: GameManager.is_slopdex_open = true)
+	_nav(Button.new(), "SLOPDEX", 510, 89, func() -> void: GameManager.is_slopdex_open = true)
 	_nav(Button.new(), "X", 604, 26, _close)
 	_window.position = Vector2(10, 32)
 	_window.size = Vector2(620, 272)
@@ -103,7 +104,8 @@ func _ready() -> void:
 
 func _nav(button: Button, caption: String, x: int, width: int, action: Callable) -> void:
 	PixelUI.button(button)
-	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_font_size_override("font_size", 10)
+	button.clip_text = true
 	button.position = Vector2(x, 3)
 	button.text = caption
 	button.size = Vector2(width, 22)
@@ -123,6 +125,7 @@ func _rect(pos: Vector2, extent: Vector2, color: Color) -> void:
 
 func _label(label: Label, pos: Vector2, extent: Vector2, font_size: int) -> void:
 	label.add_theme_font_size_override("font_size", font_size)
+	label.clip_text = true
 	label.position = pos
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -139,6 +142,7 @@ func _draw_grid() -> void:
 func _region(caption: String, pos: Vector2, tint: Color) -> void:
 	var label := Label.new()
 	label.text = caption
+	label.z_index = 1
 	label.position = pos
 	label.modulate = tint
 	label.add_theme_font_size_override("font_size", 11)
@@ -168,11 +172,7 @@ func _zoom_at(step: int, focus: Vector2) -> void:
 		label.add_theme_font_size_override("font_size", 19 if _zoom == 0 else 11)
 	for id in _levels:
 		var badge := _levels[id]
-		if _by_id[id].currency_type == "jp":
-			badge.add_theme_font_size_override("font_size", 16 if _zoom == 0 else 9)
-			badge.reset_size()
-			badge.position.x = (36 - badge.size.x) * 0.5
-		else:
+		if _by_id[id].currency_type != "jp":
 			badge.visible = _zoom > 0
 
 
@@ -221,12 +221,12 @@ func _navigate(event: InputEvent) -> void:
 
 func _cancel() -> void:
 	_confirm.stop()
-	_reset.text = "JP SIFIRLA (Ucretsiz)"
+	_reset.text = "JP SIFIRLA"
 
 
 func _respec() -> void:
 	if _confirm.is_stopped():
-		_reset.text = "ONAYLA? (Tekrar)"
+		_reset.text = "ONAYLA?"
 		_confirm.start(3)
 	else:
 		_cancel()
@@ -263,6 +263,7 @@ func _add_card(data: UpgradeData) -> void:
 			"max_shield":
 				line.points = PackedVector2Array([a, Vector2(122, 174), b])
 		line.width = 3 if jp else 2
+		line.z_index = 0
 		line.show_behind_parent = true
 		_canvas.add_child(line)
 		_links[data.id] = line
@@ -275,6 +276,7 @@ func _add_card(data: UpgradeData) -> void:
 			line.add_child(border)
 
 	var button := Button.new()
+	button.z_index = 1
 	button.size = Vector2.ONE * (36 if jp else 28)
 	button.position = data.tree_position - button.size / 2
 	button.focus_mode = Control.FOCUS_NONE
@@ -298,9 +300,10 @@ func _add_card(data: UpgradeData) -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(16, 16)
-	icon.position = Vector2(10, 9) if jp else Vector2(3, 6)
+	icon.position = Vector2(10, 10) if jp else Vector2(3, 6)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
+	_icons[data.id] = icon
 	var badge := Label.new()
 	badge.name = "Level"
 	badge.position = Vector2(15, 14)
@@ -309,10 +312,23 @@ func _add_card(data: UpgradeData) -> void:
 	badge.add_theme_font_size_override("font_size", 9)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if jp:
-		badge.position = Vector2(-4, 24)
-		badge.custom_minimum_size.x = 44
-		badge.add_theme_stylebox_override("normal", PixelUI.frame(Color("321949"), GOLD))
-	button.add_child(badge)
+		var tag := Panel.new()
+		tag.position = Vector2(6, 37)
+		tag.size = Vector2(24, 10)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(tag)
+		tag.add_child(badge)
+		badge.position = Vector2(0, -1)
+		badge.add_theme_font_size_override("font_size", 7)
+		var frame := PixelUI.frame(Color("21142f"), GOLD)
+		frame.set_border_width_all(1)
+		frame.set_corner_radius_all(0)
+		frame.set_content_margin_all(0)
+		tag.add_theme_stylebox_override("panel", frame)
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.size = Vector2(24, 12)
+	else:
+		button.add_child(badge)
 	_levels[data.id] = badge
 	var arrow := TextureRect.new()
 	arrow.texture = Icons.texture("arrow")
@@ -380,12 +396,14 @@ func _refresh() -> void:
 		elif available:
 			color = NEW if level == 0 else READY
 		if data.currency_type == "jp":
-			button.modulate = Color.WHITE if shown else Color("ffffff65")
+			button.modulate = Color.WHITE
+			button.self_modulate = Color.WHITE if shown else Color("827792")
+			_icons[data.id].modulate = button.self_modulate
 			if available:
 				_pulse.append(button)
 			_arrows[data.id].hide()
 			_levels[data.id].text = "OK" if maxed else "%d JP" % GameManager.get_upgrade_cost(data)
-			_levels[data.id].modulate = READY if maxed else GOLD
+			_levels[data.id].add_theme_color_override("font_color", READY if maxed else GOLD)
 			_links[data.id].modulate.a = 1.0 if shown else 0.25
 			_links[data.id].default_color = GOLD
 			continue

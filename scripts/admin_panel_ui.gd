@@ -18,8 +18,8 @@ func _ready() -> void:
 	if not OS.is_debug_build():
 		set_process_input(false)
 		return
-	_panel.position = Vector2(378, 11)
-	_panel.size = Vector2(254, 337)
+	_panel.position = Vector2(378, 1)
+	_panel.size = Vector2(254, 358)
 	var frame := PixelUI.frame(Color("0c1323"), RED)
 	frame.set_corner_radius_all(0)
 	_panel.add_theme_stylebox_override("panel", frame)
@@ -46,7 +46,11 @@ func _ready() -> void:
 	_button("Turu Bitir (HUB)", 126, 228, 118, GameManager.end_run.bind("manual"))
 	_button("4 Bocek Cagir", 10, 282, 112, _roaches.bind(true))
 	_button("Bocek Temizle", 126, 282, 118, _roaches.bind(false))
-	_reset = _button("Save Sifirla", 10, 309, 234, _request_reset)
+	_button("Boss Baslat", 10, 308, 112, _start_boss)
+	_button("Boss -%35 HP", 126, 308, 118, _damage_boss)
+	_button("+1 Kasa Anahtari", 10, 332, 112, _token)
+	_reset = _button("Save Sifirla", 126, 332, 118, _request_reset)
+	GameManager.boss_victory.connect(_hide_admin.unbind(1))
 	_reset.add_theme_color_override("font_color", RED)
 	add_child(_confirm)
 	_confirm.one_shot = true
@@ -92,6 +96,28 @@ func _input(event: InputEvent) -> void:
 func _exit_tree() -> void:
 	if GameManager.is_admin_open:
 		GameManager.is_admin_open = false
+
+
+func _hide_admin() -> void:
+	hide()
+	GameManager.is_admin_open = false
+
+
+func _start_boss() -> void:
+	GameManager.start_run()
+	GameManager.start_boss_fight()
+	_hide_admin()
+
+
+func _damage_boss() -> void:
+	var king := get_tree().get_first_node_in_group(&"boss") as BossCockroach
+	if king != null:
+		king.take_damage(BossCockroach.BOSS_HP * 0.35, true, false, false, true)
+
+
+func _token() -> void:
+	GameManager.boss_tokens += 1
+	GameManager.save_game()
 
 
 func _sniper() -> void:
@@ -157,7 +183,7 @@ func _state(button: Button, caption: String, enabled: bool) -> void:
 
 func _request_reset() -> void:
 	if _confirm.is_stopped():
-		_reset.text = "Emin misin? Tekrar tikla"
+		_reset.text = "Onayla?"
 		_confirm.start(3.0)
 	else:
 		_cancel_reset()

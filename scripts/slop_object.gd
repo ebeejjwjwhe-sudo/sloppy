@@ -7,6 +7,7 @@ const PixelUI := preload("res://scripts/pixel_ui.gd")
 const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"slop_objects"
 
+var bridge := false
 @export var data: SlopObjectData
 
 var current_hp: float:
@@ -37,7 +38,7 @@ func _ready() -> void:
 	PixelUI.meter(_health, Color("66f5ac"))
 	_health.step = 0.0
 	add_child(_health)
-	add_to_group(GROUP)
+	add_to_group(&"bridge_orbs" if bridge else GROUP)
 	_load_stage(data)
 	if is_golden:
 		_tint = Color(1.9, 1.22, 0.36)
@@ -159,6 +160,10 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			GameManager.request_screen_shake.emit(1.2, 0.09)
 	else:
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
+		if bridge:
+			object_destroyed.emit(self)
+			queue_free()
+			return
 		var final_stage := data.next_stage == null
 		GameManager.request_screen_shake.emit(6.5 if final_stage else 3.5, 0.22 if final_stage else 0.14)
 		var xp := 4.0 if final_stage else (1.0 if _stage_index == 0 else 2.0)

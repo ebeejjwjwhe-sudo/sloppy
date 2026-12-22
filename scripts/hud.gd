@@ -254,7 +254,9 @@ func _build_meters() -> void:
 	_warning.size = Vector2(640, 360)
 	_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_warning)
-	_banner.text = "BOSS HAZIR: THE COCKROACH NOBODY INVITED (Yakinda!)"
+	_build_king_bar()
+	GameManager.boss_banner.connect(_announce)
+	GameManager.boss_vitals.connect(_vitals)
 	_banner.add_theme_font_size_override("font_size", 13)
 	_banner.add_theme_stylebox_override("normal", PixelUI.frame(Color("341428"), Color("ff785a")))
 	_banner.modulate = Color("ffe577")
@@ -272,7 +274,7 @@ func _build_meters() -> void:
 	_banner_timer.timeout.connect(_banner.hide)
 	GameManager.hp_changed.connect(_update_hp)
 	GameManager.boss_progress_changed.connect(_update_boss)
-	GameManager.boss_ready.connect(_show_boss)
+	GameManager.boss_ready.connect(_sync_run)
 	GameManager.overtime_changed.connect(_overtime)
 	_overtime(false)
 
@@ -303,14 +305,51 @@ func _update_boss(progress: float, goal: float) -> void:
 
 
 func _layout_boss(admin_open: bool) -> void:
-	_banner.position = Vector2(12, 94) if admin_open else Vector2(90, 94)
-	_banner.size = Vector2(354, 44) if admin_open else Vector2(460, 30)
+	_banner.position = Vector2(12 if admin_open else 90, 151)
+	_banner.size = Vector2(354 if admin_open else 460, 46)
 	_boss.position.x = 228.0 if admin_open else 246.0
 
 
-func _show_boss() -> void:
+var _king := ProgressBar.new()
+var _king_text := Label.new()
+var _balance := ProgressBar.new()
+var _balance_text := Label.new()
+
+
+func _build_king_bar() -> void:
+	for bar: ProgressBar in [_king, _balance]:
+		var health := bar == _king
+		var label := _king_text if health else _balance_text
+		bar.position = Vector2(231, 7 if health else 36)
+		bar.size = Vector2(302, 27 if health else 14)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.show_percentage = false
+		bar.step = 0
+		PixelUI.meter(bar, Color("aa2134") if health else Color("d5942a"))
+		bar.add_theme_stylebox_override("background", PixelUI.frame(Color("310f1c"),Color("e8b55b")))
+		add_child(bar)
+		bar.add_child(label)
+		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 9)
+		label.add_theme_constant_override("outline_size", 3)
+		bar.hide()
+
+
+func _vitals(ratio: float, phase: String, balance: float) -> void:
+	_king.value = ratio * 100
+	_king_text.text = "%s\n%s   %d%%" % [BossCockroach.TITLE, phase, ceili(ratio * 100)]
+	_balance.visible = balance >= 0
+	_balance.value = balance
+	_balance_text.text = "KANAT DENGESI   %d / 100" % balance
+
+
+func _announce(title: String, quote: String) -> void:
+	_banner.text = title + "\n" + quote
 	_banner.show()
-	_banner_timer.start(3.0)
+	_banner_timer.start(2.0)
 
 
 func _overtime(active: bool) -> void:
@@ -352,6 +391,7 @@ func _build_timer() -> void:
 	_finish.position = Vector2(438, 10)
 	_finish.size = Vector2(190, 26)
 	_finish.focus_mode = Control.FOCUS_NONE
+	_finish.clip_text = true
 	_finish.add_theme_font_size_override("font_size", 12)
 	_finish.pressed.connect(_end_manual)
 
@@ -369,7 +409,13 @@ func _update_timer(left: float, maximum: float) -> void:
 
 func _sync_run() -> void:
 	_finish.visible = GameManager.is_gameplay_active()
-	_time.visible = _finish.visible
+	_time.visible = _finish.visible and not GameManager.boss_active
+	_king.visible = GameManager.boss_active
+	if not GameManager.boss_active:
+		_balance.hide()
+	_finish.position.x = 541 if GameManager.boss_active else 438
+	_finish.size.x = 87 if GameManager.boss_active else 190
+	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_hp.visible = _finish.visible
 	_xp.position.y = 48 if _finish.visible else 30
 	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
@@ -377,7 +423,7 @@ func _sync_run() -> void:
 	_rage.size.x = 212 if _finish.visible else 92
 	_rage_text.size.x = _rage.size.x
 	_shield.visible = _finish.visible and GameManager.max_shield > 0.0
-	_boss.visible = _finish.visible
+	_boss.visible = _time.visible
 	if not _finish.visible:
 		_banner.hide()
 		_banner_timer.stop()
@@ -457,7 +503,7 @@ func _update_storage(current: float, max_cap: float) -> void:
 	_storage.value = 0.0 if GameManager.debug_infinite_storage else current
 	_amount.text = "%s / %s" % [GameManager.format_bytes(current), GameManager.storage_limit_text()]
 	var full := not GameManager.can_collect_bytes()
-	_finish.text = "DEPO DOLU!   TURU BITIR [E]" if full else "TURU BITIR [E]"
+	_finish.text = "BITIR [E]" if GameManager.boss_active else ("DEPO DOLU!   TURU BITIR [E]" if full else "TURU BITIR [E]")
 	var tint := Color("ffba42") if full else Color("70ffe1")
 	_finish.add_theme_color_override("font_color", tint)
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:

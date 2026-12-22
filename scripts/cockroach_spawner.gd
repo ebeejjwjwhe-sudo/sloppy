@@ -24,12 +24,23 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.add_child(_arrows)
 	_arrows.draw.connect(_draw_arrows)
+	GameManager.boss_ready.connect(_begin_boss)
 	GameManager.run_started.connect(_reset)
 	GameManager.run_ended.connect(_reset.unbind(1))
 	GameManager.progress_restored.connect(_reset)
 
 
+var boss: BossCockroach
+
+
+func _begin_boss() -> void:
+	_reset()
+	boss = BossCockroach.new()
+	add_child(boss)
+
+
 func _reset() -> void:
+	boss = null
 	_hitstop_id += 1
 	Engine.time_scale = 1.0
 	_window_left = 0
@@ -46,7 +57,7 @@ func clear_roaches() -> void:
 	_warnings.clear()
 	_arrows.queue_redraw()
 	for child in get_children():
-		if child is CanvasLayer:
+		if child is CanvasLayer or child == boss:
 			continue
 		child.queue_free()
 		remove_child(child)
@@ -75,6 +86,8 @@ func _process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_try_hit(get_local_mouse_position(), false)
+	if GameManager.boss_active or not GameManager.is_gameplay_active():
+		return
 	var tier := _tier()
 	if _warmup > 0.0:
 		_warmup -= delta
@@ -111,14 +124,9 @@ func request_sniper() -> void:
 func _warn(kind: Cockroach.Type) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	if GameManager.boss_active:
+		return
 	var point := _edge()
-	if kind == Cockroach.Type.SNIPER:
-		var living := _snipers()
-		var left := randf() < 0.5 if living.is_empty() else living[0].position.x > 320
-		for warning in _warnings:
-			if warning.kind == Cockroach.Type.SNIPER:
-				left = warning.point.x > 320
-		point = Vector2(6 if left else 634, randf_range(148, 185))
 	if kind == Cockroach.Type.FAST:
 		point.y = minf(point.y, 148)
 	_warnings.append({"kind": kind, "point": point, "left": 0.6})
@@ -147,28 +155,17 @@ func _edge() -> Vector2:
 func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	var goal := BaseZone.contact_point(origin)
 	if kind == Cockroach.Type.SNIPER:
 		if _snipers().size() >= 2:
 			return
-		var center := BaseZone.CONTACT.get_center()
-		var side := -1 if origin.x < center.x else 1
-		var orbs := get_tree().get_nodes_in_group(SlopObject.GROUP)
-		var best_gap := -1.0
-		for attempt in 16:
-			var offset := randf_range(49, 119) * side
-			var min_y := center.y - sqrt(210.0 ** 2 - offset ** 2)
-			var candidate := Vector2(center.x + offset, randf_range(min_y, 185))
-			var gap := INF
-			for orb: SlopObject in orbs:
-				gap = minf(gap, candidate.distance_to(orb.global_position))
-			if gap > best_gap:
-				origin = candidate
-				best_gap = gap
-			if gap >= 52:
-				break
+		origin += Vector2.UP * 24 if origin.y == 6 else Vector2.RIGHT * signf(origin.x - 320) * 24
+		goal = Vector2(randf_range(56, 300), randf_range(54, 210))
+		if origin.x > 320:
+			goal.x = 640 - goal.x
 	var bug := Cockroach.new()
 	bug.position = origin
-	bug.setup(kind, BaseZone.contact_point(origin), _tier() == 3, scatter)
+	bug.setup(kind, goal, _tier() == 3, scatter)
 	bug.brood.connect(_spawn_babies)
 	add_child(bug)
 
@@ -189,10 +186,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var point := make_canvas_position_local(event.position)
 		if GameManager.is_gameplay_active() and GameManager.parry_unlocked and not GameManager.is_admin_open:
-			if _window_left <= 0 and _miss_delay <= 0:
+			if GameManager.boss_active or (_window_left <= 0 and _miss_delay <= 0):
 				_window_left = 0.18 + 0.04 * GameManager.get_upgrade_level("jp_parry_window")
 				_aim = point
 				if _catch_bullet():
+					_cooldown = GameManager.hold_attack_interval
 					get_viewport().set_input_as_handled()
 					return
 		if _try_hit(point, true):
@@ -208,6 +206,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _try_hit(point: Vector2, pressed: bool) -> bool:
 	if GameManager.is_admin_open or not GameManager.is_gameplay_active():
 		return false
+	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= 24 * GameManager.hit_scale:
+		if GameManager.boss_slow > 0 and _cooldown > 0:
+			return true
+		_cooldown = GameManager.hold_attack_interval
+		var strike := GameManager.roll_player_hit_damage(GameManager.click_damage)
+		GameManager.player_slapped.emit(boss.global_position, strike.is_crit)
+		boss.take_damage(strike.damage)
+		return true
 	var level := GameManager.anne_terligi_level
 	var closest := (14.0 + 10.0 * level) * GameManager.hit_scale
 	var target: Cockroach
@@ -272,6 +278,8 @@ func _nova(enabled: bool) -> void:
 	if not enabled:
 		return
 	AudioManager.play_rage_nova()
+	if boss != null:
+		boss.take_damage(maxf(12, GameManager.click_damage * 5), true)
 	shockwave(Vector2(320, 180), 380, Color("ff742a"), 0.48)
 	shockwave(Vector2(320, 180), 380, Color("ffdf73"), 0.55)
 	for group: StringName in [SlopObject.GROUP, Cockroach.GROUP]:

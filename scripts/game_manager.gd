@@ -20,6 +20,17 @@ signal hp_changed(current_hp: float, max_hp: float, current_shield: float, max_s
 signal overtime_changed(active: bool)
 signal boss_progress_changed(progress: float, goal: float)
 signal boss_ready()
+signal boss_banner(title: String, quote: String)
+signal boss_vitals(ratio: float, phase: String, balance: float)
+signal boss_victory(tokens: int)
+signal victory_closed()
+
+var chapter1_boss_defeated := false
+var chapter2_unlocked := false
+var boss_tokens := 0
+var boss_active := false
+var boss_slow := 0.0
+var victory_open := false
 
 signal upgrades_changed()
 signal skill_tree_changed(open: bool)
@@ -126,7 +137,7 @@ var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var hold_attack_interval: float:
 	get:
 		var speed := 1.60 + 0.10 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
-		return maxf(0.05, _attack_interval / (1.0 + double_tap_speed_bonus)) / speed
+		return maxf(0.05, _attack_interval / (1.0 + double_tap_speed_bonus)) / speed * (1.6 if boss_slow > 0 else 1.0)
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
 var crit_chance: float = 0.0:
@@ -275,6 +286,8 @@ func _exit_tree() -> void:
 
 
 func _reset_run() -> void:
+	_clear_boss()
+	victory_open = false
 	run_xp_gained = 0.0
 	run_roaches_squished = 0
 	_shield_elapsed = 0.0
@@ -294,11 +307,13 @@ func _reset_run() -> void:
 
 
 func start_run() -> void:
-	if run_state != RunState.HUB:
+	if run_state != RunState.HUB or victory_open:
 		return
 	is_skill_tree_open = false
 	is_slopdex_open = false
 	_reset_run()
+	rage_current = 0.0
+	_stop_rage(false)
 	run_state = RunState.ACTIVE
 	AudioManager.play_run_start()
 	run_started.emit()
@@ -310,7 +325,8 @@ func end_run(reason: String = "time_up") -> void:
 	if run_state != RunState.ACTIVE:
 		return
 	run_state = RunState.HUB
-	rage_current *= 0.5
+	_clear_boss()
+	rage_current = 0.0
 	_stop_rage(false)
 	double_tap_speed_timer = 0.0
 	double_tap_speed_bonus = 0.0
@@ -319,7 +335,8 @@ func end_run(reason: String = "time_up") -> void:
 		overtime_changed.emit(false)
 	total_runs += 1
 	save_game()
-	AudioManager.play_run_end()
+	if reason != "boss":
+		AudioManager.play_run_end()
 	run_ended.emit({
 		"xp": run_xp_gained, "bytes": run_bytes_collected, "objects": run_objects_broken,
 		"roaches": run_roaches_squished, "slopdex": run_slopdex_found, "reason": reason,
@@ -351,6 +368,9 @@ func _process(delta: float) -> void:
 			_shield_elapsed -= 9.0
 			current_shield = minf(max_shield, current_shield + shield_regen_amount)
 			hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+	if boss_active:
+		boss_slow = maxf(0, boss_slow - delta)
+		return
 	if debug_freeze_timer:
 		return
 	var previous := run_time_left
@@ -404,7 +424,7 @@ func on_roach_killed(_was_electric: bool, was_midair: bool, parried := false) ->
 	if not is_gameplay_active():
 		return
 	run_roaches_squished += 1
-	add_rage(4.0)
+	add_rage(9.0)
 	heal_player(roach_lifesteal)
 	add_bytes((2.0 + pecete_ganimet_level) * byte_multiplier * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0))
 
@@ -420,14 +440,52 @@ func add_boss_progress(amount: float) -> void:
 	if not is_gameplay_active() or boss_triggered_in_run or amount <= 0.0:
 		return
 	boss_progress = minf(boss_goal, boss_progress + amount)
-	boss_triggered_in_run = boss_progress >= boss_goal
+	if boss_progress >= boss_goal:
+		start_boss_fight()
+	else:
+		boss_progress_changed.emit(boss_progress, boss_goal)
+
+
+func start_boss_fight() -> void:
+	if not is_gameplay_active() or boss_triggered_in_run:
+		return
+	boss_triggered_in_run = true
+	boss_active = true
+	boss_progress = boss_goal
 	boss_progress_changed.emit(boss_progress, boss_goal)
-	if boss_triggered_in_run:
-		boss_ready.emit()
+	is_overtime = false
+	overtime_changed.emit(false)
+	current_hp = max_hp
+	current_shield = max_shield
+	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+	parry_unlocked = true
+	if rage_unlocked:
+		_stop_rage(false)
+		add_rage(rage_max)
+	AudioManager.play_boss_intro()
+	boss_ready.emit()
+
+
+func _clear_boss() -> void:
+	boss_active = false
+	boss_slow = 0
+	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
+
+
+func defeat_boss() -> void:
+	if not boss_active:
+		return
+	chapter1_boss_defeated = true
+	chapter2_unlocked = true
+	boss_tokens += 1
+	victory_open = true
+	end_run("boss")
+	AudioManager.play_boss_defeat()
+	boss_victory.emit(boss_tokens)
 
 
 func record_layer_break(final_stage: bool, advanced := false) -> void:
-	add_rage(2.5 if advanced else 1.5)
+	add_rage(6.0 if advanced or final_stage else 3.5)
 	run_objects_broken += 1
 	add_boss_progress(3.5 if final_stage else 1.5)
 	heal_player(lifesteal_per_break)
@@ -492,11 +550,13 @@ func _save_pending_bytes() -> void:
 func save_game() -> void:
 	var state := {
 		"save_version": 3,
-		"rage_carry": rage_current if run_state == RunState.HUB else rage_current * 0.5,
 		"player_level": player_level, "current_xp": current_xp,
 		"xp_to_next_level": xp_to_next_level, "run_xp_gained": run_xp_gained,
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
 		"total_runs": total_runs,
+		"boss_tokens": boss_tokens,
+		"chapter1_boss_defeated": chapter1_boss_defeated,
+		"chapter2_unlocked": chapter2_unlocked,
 		"current_bytes": minf(current_bytes, max_storage) if debug_infinite_storage else current_bytes,
 		"upgrade_levels": upgrade_levels,
 		"equipped_glove_id": equipped_glove_id,
@@ -564,11 +624,14 @@ func _count(values: Variant, key: String) -> int:
 
 func _restore(state: Dictionary) -> void:
 	Engine.time_scale = 1.0
-	rage_current = minf(rage_max * 0.5, _number(state.get("rage_carry")))
+	rage_current = 0.0
 	_stop_rage(false)
 	debounce_save_timer.stop()
 	run_state = RunState.HUB
 	total_runs = _count(state, "total_runs")
+	boss_tokens = _count(state, "boss_tokens")
+	chapter1_boss_defeated = state.get("chapter1_boss_defeated", false) == true
+	chapter2_unlocked = state.get("chapter2_unlocked", false) == true
 	save_dirty = false
 	is_skill_tree_open = false
 	is_slopdex_open = false
@@ -664,7 +727,7 @@ func debug_unlock_gloves() -> void:
 
 
 func debug_start_overtime() -> void:
-	if is_gameplay_active() and not is_overtime:
+	if is_gameplay_active() and not is_overtime and not boss_active:
 		run_time_left = 0.2
 		run_timer_changed.emit(run_time_left, max_run_duration)
 
@@ -808,7 +871,7 @@ func buy_upgrade(data: UpgradeData) -> bool:
 
 
 func _recalculate_stats() -> void:
-	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
+	parry_unlocked = boss_active or get_upgrade_level("jp_parry_unlock") > 0
 	rage_unlocked = get_upgrade_level("jp_rage_unlock") > 0
 	if not rage_unlocked:
 		rage_current = 0.0

@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- cockroach.gd, cockroach_spawner.gd ve raid_projectile.gd Raid Sniper, Alt+F4 Refleksi, Perfect Parry ve seken merminin Orb hasarını yönetir.
-- GameManager rage_changed, rage_triggered ve rage_ended sinyalleriyle CAPS LOCK göstergesini, bot hızını ve Son Yumruk etkisini yönetir. Rage’in yarısı sonraki tura kaydedilir.
-- skill_tree_ui.gd 39 Byte ve 16 JP düğümünü, A/B seçim kilidini, çift önkoşulu ve ücretsiz JP iadesini destekler. F1 panelinden Sniper çağrılır ve Rage doldurulur.
-- Godot 4.8’de ayrı kayıtla 640×360 alan, üç zoom kademesi, kayıt yükleme, JP, Parry, Altın Refleks, CAPS LOCK, Overtime ve tur sonu hız sıfırlaması test edildi.
+- skill_tree_ui.gd 640 px çubukları ve 24×10 JP etiketlerini düzenler. CAPS LOCK her tur sıfırdan dolar. Raid Sniper yürür ve kaçarken ateş eder.
+- boss_cockroach.gd üç fazı, altı saldırıyı, Parry ve kanat dengesini yönetir. boss_ready, boss_banner ve boss_vitals sinyalleri arenayı ve HUD’u günceller.
+- boss_victory_ui.gd boss_victory ile Bölüm 2 önizlemesini açar. GameManager kasa anahtarlarını ve bölüm durumunu kaydeder. F1 panelinde üç yeni test düğmesi var.
+- Godot 4.8’de ayrı kayıtla 110 saniyelik savaş, köprü yenilenmesi, fazlar, sersemleme, zafer, yenilgi, HUB dönüşü ve kayıt sıfırlama test edildi.

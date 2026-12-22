@@ -50,6 +50,7 @@ func _ready() -> void:
 	_button(_dex, Rect2(148, 205, 126, 30), _open_dex)
 	_dex.text = "SLOPDEX [I]"
 
+	GameManager.victory_closed.connect(_sync)
 	GameManager.run_started.connect(hide)
 	GameManager.run_ended.connect(_show_result)
 	GameManager.progress_restored.connect(_reset)
@@ -114,7 +115,7 @@ func _show_result(summary: Dictionary) -> void:
 
 
 func _sync() -> void:
-	visible = GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open()
+	visible = not GameManager.victory_open and GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open()
 	_details.text = "1. Bölüm   /   %s   /   %d sn" % [GameManager.current_world.world_name, GameManager.max_run_duration]
 	_update_notice()
 

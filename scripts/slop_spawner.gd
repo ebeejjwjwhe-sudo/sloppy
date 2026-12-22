@@ -9,12 +9,23 @@ var _active: Array[SlopObject] = []
 
 
 func _ready() -> void:
+	GameManager.boss_ready.connect(_arena)
 	GameManager.debug_golden_requested.connect(_spawn_golden)
 	GameManager.golden_orb_requested.connect(_spawn_golden)
 	GameManager.world_changed.connect(_load_world)
 	GameManager.run_started.connect(_start)
 	GameManager.run_ended.connect(_finish)
 	_start()
+
+
+func _arena() -> void:
+	for obj in _active:
+		obj.queue_free()
+	_active.clear()
+	_pending.clear()
+	for x in [160, 480]:
+		_spawn(Vector2(x, 200))
+	queue_redraw()
 
 
 func _start() -> void:
@@ -55,16 +66,19 @@ func _pick_starter(progress: float, roll: float) -> SlopObjectData:
 
 
 func _spawn_golden() -> void:
-	if GameManager.is_gameplay_active():
+	if GameManager.is_gameplay_active() and not GameManager.boss_active:
 		_spawn(_find_point(), true)
 
 
 func _spawn(point: Vector2, force_gold := false) -> void:
-	if not force_gold and _active.size() >= GameManager.max_active_orbs:
+	if not GameManager.boss_active and not force_gold and _active.size() >= GameManager.max_active_orbs:
 		return
 	var obj := SlopObject.new()
 	obj.is_golden = force_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
-	obj.data = _pick_starter(GameManager.boss_progress, randf())
+	obj.bridge = GameManager.boss_active
+	if obj.bridge:
+		obj.is_golden = false
+	obj.data = _world.starter_object if obj.bridge else _pick_starter(GameManager.boss_progress, randf())
 	obj.position = point
 	obj.scale = Vector2.ONE * 0.15
 	obj.object_destroyed.connect(_on_destroyed)
@@ -108,6 +122,10 @@ func _too_close(a: Vector2, b: Vector2) -> bool:
 
 func _on_destroyed(obj: SlopObject) -> void:
 	_active.erase(obj)
+	if GameManager.boss_active:
+		if obj.bridge:
+			_pending[obj.position] = 6.0
+		return
 	if _active.size() + _pending.size() >= GameManager.max_active_orbs:
 		return
 	_pending[_find_point()] = GameManager.orb_respawn_time
@@ -127,7 +145,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for point in _pending:
-		var progress := 1.0 - _pending[point] / GameManager.orb_respawn_time
+		var progress := 1.0 - _pending[point] / (6.0 if GameManager.boss_active else GameManager.orb_respawn_time)
 		for i in 16:
 			var offset := (Vector2.UP.rotated(i * TAU / 16.0) * 11.0).round()
 			var tint := Color("73ffdbce") if i < progress * 16 else Color("b6cde558")
