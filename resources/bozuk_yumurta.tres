@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/veri_piramidi.tres" id="2_pyramid"]
+
+[resource]
+script = ExtResource("1_data")
+object_name = "Bozuk Yumurta"
+max_hp = 5.0
+byte_reward = 4.0
+color = Color(1, 0.831373, 0.231373, 1)
+size = Vector2(48, 48)
+next_stage = ExtResource("2_pyramid")

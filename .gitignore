@@ -1,0 +1,9 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+*.translation
+
+# Exported builds & temp files
+export_presets.cfg
+*.tmp
+*.bak
