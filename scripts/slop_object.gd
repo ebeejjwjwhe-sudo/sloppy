@@ -86,6 +86,7 @@ func can_take_damage() -> bool:
 func take_damage(amount: float, is_bot: bool = false) -> void:
 	if GameManager.is_any_panel_open() or amount <= 0.0 or not can_take_damage():
 		return
+	AudioManager.play_hit(is_bot)
 	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
 	if is_bot:
 		_show_popup(message, Color("76f4ff"), -3.0, 11)
@@ -104,6 +105,7 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 	_hit_tween.tween_property(_block, "scale", Vector2.ONE, 0.04)
 
 	if _hp <= 0.0:
+		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
 		if _stage_index > 0:
 			stage_luck = 2.5 if data.next_stage == null else 1.5

@@ -48,6 +48,9 @@ func _spawn() -> void:
 
 
 func _is_free(point: Vector2) -> bool:
+	# Sağ alttaki ses ve sıfırlama düğmelerini açık bırak.
+	if point.x > 420.0 and point.y > 292.0:
+		return false
 	# En büyük katman ve üstündeki can çubuğu için de boşluk bırak.
 	if absf(point.x - 320.0) < 150.0 and point.y < 120.0:
 		return false

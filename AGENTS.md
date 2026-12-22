@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `world_data.gd` ve iki `.tres` dünyayı tanımlar. `world_changed` ile `world_scene.gd` arka planı değiştirir, `slop_spawner.gd` eski nesneleri temizleyip 4 veya 5 nesne doğurur.
-- `game_manager.gd` B–PB biçimini, en yüksek donanım kapasitesini ve dünyaya özel Slopdex havuzlarını yönetir. Açılan donanımlar, aktif dünya, keşifler ve son katman sayaçları `user://slopdex.cfg` içinde saklanır.
-- `hardware_map_ui.gd` (M), Slopdex sekmeleri (I) ve yükseltmeler (Tab) tek tek açılır. `hardware_map_changed` ve `world_progress_changed` haritayı günceller. Tamamlanan her dünya kalıcı +%25 Byte verir.
-- Godot 4.8 testleri geçti. Eski kayıt, 250 B transfer, CD-R katmanları, geri dönüş kapasitesi, iki bonus, yeniden yükleme ve 640×360 panel sınırları doğrulandı.
+- `game_manager.gd` Byte değişince `save_dirty` işaretler. Tek seferlik `debounce_save_timer` yeni toplamalarda başa dönmez ve 1 saniye sonra bekleyen değişiklikleri kaydeder. 10 saniyelik ve olay bazlı kayıtlar sürer.
+- `NOTIFICATION_WM_CLOSE_REQUEST` önce `save_game()`, ardından `quit()` çağırır. `NOTIFICATION_EXIT_TREE` çıkışta tekrar kaydeder. JSON yazılırken `flush()` çağrılır.
+- `audio_manager.gd` bellekte 10 retro efekt üretir. `hud.gd` ses ve çift onaylı sıfırlama düğmelerini `mute_changed` ve `progress_restored` sinyalleriyle günceller.
+- Godot 4.8 testlerinde sürekli toplama, sıfırlama, kapanış bildirimi ve sahne ağacından çıkış sonrası son Byte değerinin yeniden yüklenmesi doğrulandı.

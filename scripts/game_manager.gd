@@ -11,8 +11,10 @@ signal skill_tree_changed(open: bool)
 signal slopdex_panel_changed(open: bool)
 signal slopdex_discovered(entry: SlopdexEntryData, is_new: bool)
 signal slopdex_changed()
+signal progress_restored()
 
-const COLLECTION_PATH := "user://slopdex.cfg"
+const SAVE_PATH := "user://sloppy_save.json"
+const LEGACY_PATH := "user://slopdex.cfg"
 
 const BASE_CLICK_DAMAGE := 1.0
 const BASE_MAX_STORAGE := 64.0
@@ -20,6 +22,8 @@ const BASE_MAGNET_RADIUS := 65.0
 const BASE_HOLD_ATTACK_INTERVAL := 0.15
 
 var current_bytes: float = 0.0
+var save_dirty := false
+var debounce_save_timer := Timer.new()
 var max_storage := BASE_MAX_STORAGE
 var click_damage := BASE_CLICK_DAMAGE
 var hold_attack_interval := BASE_HOLD_ATTACK_INTERVAL
@@ -28,6 +32,7 @@ var double_drop_chance := 0.0
 var swarm_count: int = 0
 var swarm_damage: float = 1.0
 var upgrade_levels: Dictionary[String, int] = {}
+var _upgrades: Dictionary[String, UpgradeData] = {}
 var _purchased: Dictionary[String, UpgradeData] = {}
 var worlds: Array[WorldData] = [
 	preload("res://resources/worlds/world_1_floppy.tres"),
@@ -85,43 +90,172 @@ func format_bytes(value: float) -> String:
 
 
 func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+	debounce_save_timer.wait_time = 1.0
+	debounce_save_timer.one_shot = true
+	debounce_save_timer.ignore_time_scale = true
+	debounce_save_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	debounce_save_timer.timeout.connect(_save_pending_bytes)
+	add_child(debounce_save_timer)
+
 	for world in worlds:
 		# Nadir kayıtları önce dene.
 		world.slopdex_entries.sort_custom(func(a: SlopdexEntryData, b: SlopdexEntryData) -> bool:
 			return a.drop_odds > b.drop_odds
 		)
 		slopdex_entries.append_array(world.slopdex_entries)
-	var save := ConfigFile.new()
-	var error := save.load(COLLECTION_PATH)
-	if error == OK:
-		for world in worlds:
-			if save.get_value("unlocked", world.id, false) == true:
-				unlocked_worlds[world.id] = true
-			var breaks: Variant = save.get_value("breaks", world.id, 0)
-			if breaks is int and breaks > 0:
-				world_breaks[world.id] = breaks
-			if unlocked_worlds.has(world.id) and save.get_value("hardware", "active", "") == world.id:
-				current_world_index = worlds.find(world)
-		for entry in slopdex_entries:
-			var count: Variant = save.get_value("counts", entry.id, 0)
-			if count is int and count > 0:
-				discovered_slopdex[entry.id] = count
-	elif error != ERR_FILE_NOT_FOUND:
-		push_warning("Slopdex okunamadı: " + error_string(error))
-	_recalculate_stats()
+	for file_name in ResourceLoader.list_directory("res://resources/upgrades"):
+		if file_name.ends_with(".tres"):
+			var upgrade := load("res://resources/upgrades/" + file_name) as UpgradeData
+			if upgrade != null:
+				_upgrades[upgrade.id] = upgrade
+	load_game()
+	var autosave := Timer.new()
+	autosave.wait_time = 10.0
+	autosave.timeout.connect(save_game)
+	add_child(autosave)
+	autosave.start()
 
 
-func _save_progress() -> void:
-	var save := ConfigFile.new()
-	for id in discovered_slopdex:
-		save.set_value("counts", id, discovered_slopdex[id])
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			save_game()
+			get_tree().quit()
+		NOTIFICATION_EXIT_TREE:
+			save_game()
+
+
+func _save_pending_bytes() -> void:
+	if save_dirty:
+		save_game()
+
+
+func save_game() -> void:
+	var state := {
+		"save_version": 1,
+		"current_bytes": current_bytes,
+		"upgrade_levels": upgrade_levels,
+		"discovered_slopdex": discovered_slopdex,
+		"unlocked_worlds": unlocked_worlds,
+		"world_breaks": world_breaks,
+		"current_world_index": current_world_index,
+		"is_muted": AudioManager.is_muted,
+	}
+	# Eksik yazılan bir dosya sağlam kaydın yerini almasın.
+	var temp := SAVE_PATH + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		push_warning("Kayıt dosyası açılamadı.")
+		return
+	var written := file.store_string(JSON.stringify(state, "", true, true))
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if not written or error != OK or DirAccess.rename_absolute(temp, SAVE_PATH) != OK:
+		push_warning("Oyun kaydedilemedi.")
+		return
+	save_dirty = false
+
+
+func load_game() -> void:
+	var state: Dictionary = {}
+	var migrate := false
+	if FileAccess.file_exists(SAVE_PATH):
+		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if file != null:
+			var json := JSON.new()
+			if json.parse(file.get_as_text()) == OK and json.data is Dictionary:
+				state = json.data
+	elif FileAccess.file_exists(LEGACY_PATH):
+		state = _legacy_state()
+		migrate = not state.is_empty()
+	_restore(state)
+	if migrate:
+		save_game()
+
+
+func _legacy_state() -> Dictionary:
+	var config := ConfigFile.new()
+	if config.load(LEGACY_PATH) != OK:
+		return {}
+	var counts := {}
+	var unlocked := {}
+	var breaks := {}
+	var active := 0
 	for world in worlds:
-		save.set_value("unlocked", world.id, unlocked_worlds.has(world.id))
-		save.set_value("breaks", world.id, world_breaks.get(world.id, 0))
-	save.set_value("hardware", "active", current_world.id)
-	var error := save.save(COLLECTION_PATH)
-	if error != OK:
-		push_warning("İlerleme kaydedilemedi: " + error_string(error))
+		unlocked[world.id] = config.get_value("unlocked", world.id, false)
+		breaks[world.id] = config.get_value("breaks", world.id, 0)
+		if config.get_value("hardware", "active", "") == world.id:
+			active = worlds.find(world)
+	for entry in slopdex_entries:
+		counts[entry.id] = config.get_value("counts", entry.id, 0)
+	return {
+		"discovered_slopdex": counts, "unlocked_worlds": unlocked,
+		"world_breaks": breaks, "current_world_index": active,
+	}
+
+
+func _number(value: Variant) -> float:
+	if (value is int or value is float) and is_finite(float(value)) and value >= 0:
+		return float(value)
+	return 0.0
+
+
+func _count(values: Variant, key: String) -> int:
+	if values is Dictionary:
+		return int(minf(_number(values.get(key)), 2147483647.0))
+	return 0
+
+
+func _restore(state: Dictionary) -> void:
+	debounce_save_timer.stop()
+	save_dirty = false
+	is_skill_tree_open = false
+	is_slopdex_open = false
+	is_hardware_map_open = false
+	upgrade_levels.clear()
+	_purchased.clear()
+	discovered_slopdex.clear()
+	world_breaks.clear()
+	unlocked_worlds.clear()
+	unlocked_worlds[worlds[0].id] = true
+	current_world_index = 0
+	var unlocked: Variant = state.get("unlocked_worlds")
+	var active := _number(state.get("current_world_index"))
+	for world in worlds:
+		if unlocked is Dictionary and is_same(unlocked.get(world.id), true):
+			unlocked_worlds[world.id] = true
+		if active == worlds.find(world) and unlocked_worlds.has(world.id):
+			current_world_index = worlds.find(world)
+		var breaks := _count(state.get("world_breaks"), world.id)
+		if breaks > 0:
+			world_breaks[world.id] = breaks
+	for entry in slopdex_entries:
+		var count := _count(state.get("discovered_slopdex"), entry.id)
+		if count > 0:
+			discovered_slopdex[entry.id] = count
+	for upgrade: UpgradeData in _upgrades.values():
+		var level := mini(_count(state.get("upgrade_levels"), upgrade.id), upgrade.max_level)
+		if level > 0:
+			upgrade_levels[upgrade.id] = level
+			_purchased[upgrade.id] = upgrade
+	_recalculate_stats()
+	current_bytes = minf(_number(state.get("current_bytes")), max_storage)
+	AudioManager.set_muted(is_same(state.get("is_muted"), true))
+	progress_restored.emit()
+	upgrades_changed.emit()
+	slopdex_changed.emit()
+	world_changed.emit(current_world)
+	world_progress_changed.emit()
+	storage_changed.emit(current_bytes, max_storage)
+
+
+func reset_save() -> void:
+	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp"]:
+		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+			push_warning("Kayıt silinemedi: " + path)
+	_restore({})
 
 
 func unlock_world(world: WorldData) -> bool:
@@ -131,6 +265,7 @@ func unlock_world(world: WorldData) -> bool:
 	unlocked_worlds[world.id] = true
 	_recalculate_stats()
 	switch_world(world)
+	AudioManager.play_world_unlock()
 	storage_changed.emit(current_bytes, max_storage)
 	return true
 
@@ -140,7 +275,7 @@ func switch_world(world: WorldData) -> void:
 	if index < 0 or index == current_world_index or not unlocked_worlds.has(world.id):
 		return
 	current_world_index = index
-	_save_progress()
+	save_game()
 	world_changed.emit(world)
 
 
@@ -149,7 +284,7 @@ func record_world_break() -> void:
 	world_breaks[id] = world_breaks.get(id, 0) + 1
 	if world_breaks[id] == current_world.break_goal:
 		_recalculate_stats()
-	_save_progress()
+	save_game()
 	world_progress_changed.emit()
 
 
@@ -178,7 +313,9 @@ func try_roll_slopdex(stage_luck_mult: float = 1.0) -> SlopdexEntryData:
 			discovered_slopdex[entry.id] = count + 1
 			if count == 0:
 				_recalculate_stats()
-			_save_progress()
+			save_game()
+			if count == 0 or entry.rarity_tier in ["Rare", "Epic", "Mythic"]:
+				AudioManager.play_slopdex(entry.rarity_tier)
 			slopdex_discovered.emit(entry, count == 0)
 			slopdex_changed.emit()
 			return entry
@@ -193,9 +330,15 @@ func add_bytes(amount: float) -> void:
 	if amount <= 0.0 or not can_collect_bytes():
 		return
 
+	var previous_bytes := current_bytes
 	current_bytes = minf(snappedf(current_bytes + amount, 0.000001), max_storage)
+	if current_bytes != previous_bytes:
+		save_dirty = true
+		if debounce_save_timer.is_stopped():
+			debounce_save_timer.start()
 	storage_changed.emit(current_bytes, max_storage)
 	if current_bytes >= max_storage:
+		AudioManager.play_storage_full()
 		storage_full.emit()
 
 
@@ -228,6 +371,8 @@ func buy_upgrade(data: UpgradeData) -> bool:
 	_recalculate_stats()
 	storage_changed.emit(current_bytes, max_storage)
 	upgrades_changed.emit()
+	AudioManager.play_upgrade()
+	save_game()
 	return true
 
 

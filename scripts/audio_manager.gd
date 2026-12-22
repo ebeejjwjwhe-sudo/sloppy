@@ -1,0 +1,147 @@
+extends Node
+
+signal mute_changed(muted: bool)
+
+const RATE := 22050
+const POOL_SIZE := 10
+
+var is_muted := false
+var _players: Array[AudioStreamPlayer] = []
+var _sounds: Dictionary[StringName, AudioStreamWAV] = {}
+var _random := RandomNumberGenerator.new()
+var _last_collect := -1000
+var _last_full := -1500
+var _combo := 0
+
+
+func _ready() -> void:
+	for i in POOL_SIZE:
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		_players.append(player)
+	_sounds[&"hit"] = _impact(0.065, 210.0, 0.12)
+	_sounds[&"break"] = _impact(0.14, 310.0, 0.66)
+	_sounds[&"final"] = _impact(0.24, 168.0, 0.44)
+	_sounds[&"collect"] = _notes([880.0], 0.085)
+	_sounds[&"upgrade"] = _notes([523.25, 784.0], 0.12)
+	_sounds[&"discovery"] = _notes([659.25, 988.0], 0.105)
+	_sounds[&"epic"] = _notes([523.25, 659.25, 1046.5], 0.13)
+	_sounds[&"mythic"] = _notes([392.0, 523.25, 659.25, 1046.5], 0.145)
+	_sounds[&"unlock"] = _notes([196.0, 293.66, 392.0, 493.88], 0.6, true)
+	_sounds[&"full"] = _notes([330.0, 247.0], 0.085)
+
+
+func _wav(samples: PackedByteArray) -> AudioStreamWAV:
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+
+func _impact(duration: float, frequency: float, noise_mix: float) -> AudioStreamWAV:
+	var frames := roundi(duration * RATE)
+	var samples := PackedByteArray()
+	samples.resize(frames * 2)
+	var phase := 0.0
+	var noise := 0.0
+	for i in frames:
+		var progress := float(i) / frames
+		phase += TAU * frequency * (1.0 - 0.83 * progress) / RATE
+		noise = lerpf(noise, _random.randf_range(-1.0, 1.0), 0.55)
+		var envelope := minf(1.0, i / 32.0) * pow(1.0 - progress, 2.5)
+		var sample := lerpf(sin(phase), noise, noise_mix)
+		samples.encode_s16(i * 2, roundi(24000.0 * sample * envelope))
+	return _wav(samples)
+
+
+func _notes(frequencies: Array[float], seconds: float, chord := false) -> AudioStreamWAV:
+	var frames := roundi(seconds * RATE)
+	var samples := PackedByteArray()
+	samples.resize(2 * frames * (1 if chord else frequencies.size()))
+	for i in frames:
+		var t := float(i) / RATE
+		var envelope := minf(1.0, t / 0.004) * pow(1.0 - t / seconds, 1.6)
+		var mix := 0.0
+		for n in frequencies.size():
+			var phase := TAU * frequencies[n] * t
+			var tone := (sin(phase) + 0.24 * sin(3.0 * phase)) * envelope
+			if chord:
+				mix += tone / frequencies.size()
+			else:
+				samples.encode_s16(2 * (n * frames + i), roundi(20000.0 * tone))
+		if chord:
+			samples.encode_s16(2 * i, roundi(24000.0 * mix))
+	return _wav(samples)
+
+
+func _play(key: StringName, db: float, pitch := 1.0) -> void:
+	if is_muted:
+		return
+	for player in _players:
+		if not player.playing:
+			player.stream = _sounds[key]
+			player.volume_db = db
+			player.pitch_scale = pitch
+			player.play()
+			return
+
+
+func play_hit(is_bot: bool = false) -> void:
+	var pitch := _random.randf_range(0.92, 1.12)
+	_play(&"hit", -24.0 if is_bot else -15.0, pitch * (1.18 if is_bot else 1.0))
+
+
+func play_break(is_final_stage: bool = false) -> void:
+	if is_final_stage:
+		_play(&"final", -10.0)
+	else:
+		_play(&"break", -13.0)
+
+
+func play_collect() -> void:
+	var now := Time.get_ticks_msec()
+	var elapsed := now - _last_collect
+	if is_muted or elapsed < 35:
+		return
+	_combo = mini(_combo + 1, 6) if elapsed <= 250 else 0
+	_last_collect = now
+	_play(&"collect", -19.0, 1.0 + 0.125 * _combo)
+
+
+func play_upgrade() -> void:
+	_play(&"upgrade", -14.0)
+
+
+func play_slopdex(rarity_tier: String) -> void:
+	match rarity_tier:
+		"Epic": _play(&"epic", -12.0)
+		"Mythic": _play(&"mythic", -11.0)
+		_: _play(&"discovery", -15.0)
+
+
+func play_world_unlock() -> void:
+	_play(&"unlock", -8.0)
+
+
+func play_storage_full() -> void:
+	var now := Time.get_ticks_msec()
+	if is_muted or now - _last_full < 1500:
+		return
+	_last_full = now
+	_play(&"full", -16.0)
+
+
+func set_muted(muted: bool) -> void:
+	is_muted = muted
+	if muted:
+		for player in _players:
+			player.stop()
+		_last_collect = -1000
+		_last_full = -1500
+	mute_changed.emit(muted)
+
+
+func toggle_mute() -> void:
+	set_muted(not is_muted)

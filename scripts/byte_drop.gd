@@ -108,6 +108,9 @@ func _release_magnet() -> void:
 
 func _collect() -> void:
 	var space: float = GameManager.max_storage - GameManager.current_bytes
+	if space <= 0.0 or byte_value <= 0.0:
+		return
+	AudioManager.play_collect()
 	if byte_value > space:
 		byte_value -= space
 		GameManager.add_bytes(space)

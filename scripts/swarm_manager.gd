@@ -7,6 +7,10 @@ func _ready() -> void:
 
 
 func _sync_bots() -> void:
+	while get_child_count() > GameManager.swarm_count:
+		var extra := get_child(-1)
+		remove_child(extra)
+		extra.queue_free()
 	while get_child_count() < GameManager.swarm_count:
 		var bot := SwarmBot.new()
 		var index := get_child_count()

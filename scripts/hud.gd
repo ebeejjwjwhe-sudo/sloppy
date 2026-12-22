@@ -10,6 +10,10 @@ var _dex := Button.new()
 var _toast := Label.new()
 var _animation: Tween
 var _pending: Array[Callable] = []
+var _settings := HBoxContainer.new()
+var _sound := Button.new()
+var _reset := Button.new()
+var _confirm := Timer.new()
 
 
 func _ready() -> void:
@@ -51,7 +55,7 @@ func _ready() -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast.add_theme_font_size_override("font_size", 15)
-	_toast.position = Vector2(94, 312)
+	_toast.position = Vector2(94, 282)
 	_toast.size = Vector2(452, 36)
 	_toast.hide()
 	add_child(_toast)
@@ -84,7 +88,66 @@ func _ready() -> void:
 	GameManager.storage_changed.connect(_update_storage)
 	GameManager.storage_full.connect(_warning.show)
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
+	_build_settings()
 	_on_panel_changed(GameManager.is_any_panel_open())
+
+
+func _build_settings() -> void:
+	add_child(_settings)
+	_settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_settings.position = get_viewport().get_visible_rect().size - Vector2(172, 30)
+	_settings.add_theme_constant_override("separation", 4)
+	for button: Button in [_sound, _reset]:
+		_settings.add_child(button)
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(70 if button == _sound else 90, 22)
+		button.add_theme_font_size_override("font_size", 11)
+		button.modulate.a = 0.72
+		button.mouse_entered.connect(func() -> void: button.modulate.a = 1.0)
+		button.mouse_exited.connect(func() -> void: button.modulate.a = 0.72)
+	_sound.add_theme_color_override("font_color", Color("70ffe1"))
+	_sound.pressed.connect(_toggle_sound)
+	AudioManager.mute_changed.connect(_show_mute)
+	_show_mute(AudioManager.is_muted)
+	add_child(_confirm)
+	_confirm.one_shot = true
+	_confirm.ignore_time_scale = true
+	_confirm.timeout.connect(_cancel_reset)
+	_reset.pressed.connect(_request_reset)
+	_cancel_reset()
+	GameManager.progress_restored.connect(_clear_feedback)
+
+
+func _toggle_sound() -> void:
+	AudioManager.toggle_mute()
+	GameManager.save_game()
+
+
+func _show_mute(muted: bool) -> void:
+	_sound.text = "SFX: OFF" if muted else "SFX: ON"
+
+
+func _request_reset() -> void:
+	if not _confirm.is_stopped():
+		GameManager.reset_save()
+		return
+	_reset.text = "EMIN MISIN?"
+	_reset.self_modulate = Color("ff5757")
+	_confirm.start(3.0)
+
+
+func _cancel_reset() -> void:
+	_confirm.stop()
+	_reset.text = "SIFIRLA"
+	_reset.self_modulate = Color.WHITE
+
+
+func _clear_feedback() -> void:
+	_cancel_reset()
+	if _animation != null:
+		_animation.kill()
+	_pending.clear()
+	_toast.hide()
 
 
 func _update_storage(current: float, max_cap: float) -> void:
@@ -122,6 +185,9 @@ func _update_count() -> void:
 
 
 func _on_panel_changed(open: bool) -> void:
+	_settings.visible = not open
+	if open:
+		_cancel_reset()
 	_storage.visible = not open
 	_world.visible = not open
 	if _animation != null and _animation.is_valid():
