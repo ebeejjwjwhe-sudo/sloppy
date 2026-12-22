@@ -16,7 +16,11 @@
 [ext_resource type="Resource" path="res://resources/upgrades/algoritma_sansi.tres" id="13_luck"]
 [ext_resource type="Script" path="res://scripts/slopdex_ui.gd" id="14_dex"]
 
+[ext_resource type="Script" path="res://scripts/world_scene.gd" id="15_world"]
+[ext_resource type="Script" path="res://scripts/hardware_map_ui.gd" id="16_map"]
+
 [node name="WorldScene" type="Node2D"]
+script = ExtResource("15_world")
 
 [node name="SlopSpawner" type="Node2D" parent="."]
 script = ExtResource("1_spawner")
@@ -39,3 +43,8 @@ upgrades = Array[ExtResource("6_data")]([ExtResource("7_altinci_parmak"), ExtRes
 [node name="SlopdexUI" type="CanvasLayer" parent="."]
 layer = 2
 script = ExtResource("14_dex")
+
+
+[node name="HardwareMapUI" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("16_map")

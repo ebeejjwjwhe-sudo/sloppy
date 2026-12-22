@@ -113,7 +113,11 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 			reward *= 2.0
 			_show_popup("DEEPFAKE x2!", Color.GOLD, -20.0)
 		ByteDrop.scatter(get_parent(), global_position, reward)
-		_hit_tween.tween_callback(_advance_stage)
+		if data.next_stage == null:
+			object_destroyed.emit(self)
+			_hit_tween.tween_callback(queue_free)
+		else:
+			_hit_tween.tween_callback(_advance_stage)
 
 
 func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_size := 14) -> void:
@@ -134,9 +138,5 @@ func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_si
 
 
 func _advance_stage() -> void:
-	if data.next_stage != null:
-		_stage_index += 1
-		_load_stage(data.next_stage)
-		return
-	object_destroyed.emit(self)
-	queue_free()
+	_stage_index += 1
+	_load_stage(data.next_stage)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "donan_winamp"
+entry_name = "Donan Winamp"
+flavor_text = "Nakaratta takildi: d-d-d-d..."
+rarity_tier = "Common"
+rarity_color = Color(0.69019608, 0.74509804, 0.77254902, 1)
+drop_odds = 10
+bonus_type = "byte_mult"
+bonus_value = 0.2
+icon_color = Color(0.59607843, 0.96862745, 0.41960784, 1)

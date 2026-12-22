@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://resources/world_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/bozuk_yumurta.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/slopdex/spagetti_adam.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/slopdex/alti_parmak_kedi.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/slopdex/karides_heykeli.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/slopdex/bozuk_captcha.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/slopdex/plastik_sise_at.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/slopdex/mavi_ekran_ejderi.tres" id="9"]
+
+[resource]
+script = ExtResource("1")
+id = "world_1_floppy"
+world_index = 1
+world_name = "Kuflu Floppy"
+subtitle = "1.44 MB hayaliyle baslayan yolculuk"
+background_color = Color(0.08627451, 0.10588235, 0.09411765, 1)
+accent_color = Color(0.31764706, 0.81176471, 0.40000000, 1)
+unlock_cost_bytes = 0.0
+base_storage_bonus = 0.0
+storage_multiplier = 1
+max_active_objects = 4
+starter_object = ExtResource("3")
+break_goal = 10
+slopdex_entries = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])

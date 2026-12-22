@@ -27,15 +27,15 @@ func _ready() -> void:
 	_rect(Vector2.ZERO, Vector2(640, 54), Color("171f31"))
 	_rect(Vector2(0, 53), Vector2(640, 1), Color("374662"))
 	var heading := Label.new()
-	_label(heading, Vector2(16, 10), Vector2(134, 34), 15)
+	_label(heading, Vector2(12, 4), Vector2(185, 23), 13)
 	heading.text = "TROL SKILL TREE"
-	_label(_balance, Vector2(150, 10), Vector2(124, 34), 14)
-	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label(_balance, Vector2(12, 28), Vector2(185, 24), 13)
+	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_balance.modulate = READY
 	var close := Button.new()
 	close.text = "X"
 	close.focus_mode = Control.FOCUS_NONE
-	close.position = Vector2(284, 12)
+	close.position = Vector2(208, 12)
 	close.size = Vector2(32, 30)
 	close.pressed.connect(_close)
 	_panel.add_child(close)
@@ -122,14 +122,14 @@ func _on_storage_changed(_current: float, _capacity: float) -> void:
 
 
 func _refresh() -> void:
-	_balance.text = "%s / %s B" % [String.num(GameManager.current_bytes, 2).trim_suffix(".0"), String.num(GameManager.max_storage, 0)]
+	_balance.text = "%s / %s" % [GameManager.format_bytes(GameManager.current_bytes), GameManager.format_bytes(GameManager.max_storage)]
 	for data: UpgradeData in _by_id.values():
 		var level: int = GameManager.get_upgrade_level(data.id)
 		var locked: bool = not GameManager.is_upgrade_unlocked(data)
 		var maxed := level >= data.max_level
 		var available: bool = GameManager.can_buy_upgrade(data)
 		var color := WAITING
-		var price := "%d B" % GameManager.get_upgrade_cost(data)
+		var price: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
 		if locked:
 			color = LOCKED
 			price = "Kilitli"
@@ -165,19 +165,19 @@ func _inspect(data: UpgradeData) -> void:
 	var level: int = GameManager.get_upgrade_level(data.id)
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
 	_description.text = data.description
-	var cost: int = GameManager.get_upgrade_cost(data)
+	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
 	_status.modulate = GOLD
 	if level >= data.max_level:
 		_status.text = "Maksimum seviye"
 	elif not GameManager.is_upgrade_unlocked(data):
 		var parent: UpgradeData = _by_id.get(data.required_upgrade_id)
 		var requirement := parent.title if parent != null else data.required_upgrade_id
-		_status.text = "Önce %s al   ·   %d B" % [requirement, cost]
+		_status.text = "Önce %s al   ·   %s" % [requirement, cost]
 	elif GameManager.can_buy_upgrade(data):
-		_status.text = "Satın almak için tıkla   ·   %d B" % cost
+		_status.text = "Satın almak için tıkla   ·   %s" % cost
 		_status.modulate = READY
 	else:
-		_status.text = "Yetersiz Byte   ·   %d B" % cost
+		_status.text = "Yetersiz Byte   ·   %s" % cost
 
 
 func _buy(data: UpgradeData) -> void:

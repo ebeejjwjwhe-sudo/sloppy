@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Korsan ISO"
+max_hp = 95.0
+byte_reward = 240.0
+color = Color(1.00000000, 0.87843137, 0.40000000, 1)
+size = Vector2(62, 62)

@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Godot 4.8, 640×360. `slop_object.gd` üç katmanda 1 / 1,5 / 2,5 şansla zar atar. `byte_drop.gd` çarpanlı Byte’ları toplar, `storage_full` mıknatıs kilidini çözer.
-- `game_manager.gd` altı `SlopdexEntryData` kaydının bulunma sayılarını `user://slopdex.cfg` dosyasında saklar. Benzersiz keşifler Byte, oyuncu ve bot hasarı veya şans bonusu verir.
-- `hud.gd` ve `slopdex_ui.gd` bildirimleri ve 3×2 koleksiyonu `slopdex_discovered` ve `slopdex_changed` ile günceller. `slopdex_panel_changed` ve `skill_tree_changed` menü geçişlerini yönetir.
-- `skill_tree_ui.gd` yedi yükseltme sunar. Deepfake sonrası Algoritma Sansi dört seviyede +%200 şans verir. Godot 4.8’de katman, bonus, kayıt, bildirim ve panel sınırı testleri geçti.
+- `world_data.gd` ve iki `.tres` dünyayı tanımlar. `world_changed` ile `world_scene.gd` arka planı değiştirir, `slop_spawner.gd` eski nesneleri temizleyip 4 veya 5 nesne doğurur.
+- `game_manager.gd` B–PB biçimini, en yüksek donanım kapasitesini ve dünyaya özel Slopdex havuzlarını yönetir. Açılan donanımlar, aktif dünya, keşifler ve son katman sayaçları `user://slopdex.cfg` içinde saklanır.
+- `hardware_map_ui.gd` (M), Slopdex sekmeleri (I) ve yükseltmeler (Tab) tek tek açılır. `hardware_map_changed` ve `world_progress_changed` haritayı günceller. Tamamlanan her dünya kalıcı +%25 Byte verir.
+- Godot 4.8 testleri geçti. Eski kayıt, 250 B transfer, CD-R katmanları, geri dönüş kapasitesi, iki bonus, yeniden yükleme ve 640×360 panel sınırları doğrulandı.

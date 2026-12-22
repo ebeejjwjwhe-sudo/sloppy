@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dis_macunlu_cd"
+entry_name = "Dis Macunlu CD"
+flavor_text = "Cizikler gecsin diye naneli surulmus."
+rarity_tier = "Epic"
+rarity_color = Color(0.80000000, 0.36470588, 0.90980392, 1)
+drop_odds = 70
+bonus_type = "slop_luck"
+bonus_value = 0.6
+icon_color = Color(0.45882353, 0.98431373, 0.86666667, 1)

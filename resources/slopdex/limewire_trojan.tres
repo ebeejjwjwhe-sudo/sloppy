@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "limewire_trojan"
+entry_name = "Numb_Full.mp3.exe"
+flavor_text = "14 KB sarki mi olur ama indirdin."
+rarity_tier = "Rare"
+rarity_color = Color(0.30196078, 0.67058824, 0.96862745, 1)
+drop_odds = 28
+bonus_type = "damage_mult"
+bonus_value = 0.3
+icon_color = Color(0.76862745, 0.98039216, 0.34509804, 1)

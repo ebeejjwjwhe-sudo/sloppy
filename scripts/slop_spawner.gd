@@ -1,28 +1,41 @@
 extends Node2D
 
-const FIRST_STAGE: SlopObjectData = preload("res://resources/bozuk_yumurta.tres")
 const MIN_DISTANCE := 75.0
 const RESPAWN_DELAY := 0.5
 
-@export var max_active_objects: int = 4
+var _world: WorldData
 
 var _active: Array[SlopObject] = []
 
 
 func _ready() -> void:
-	for i in max_active_objects:
+	GameManager.world_changed.connect(_load_world)
+	_load_world(GameManager.current_world)
+
+
+func _load_world(world: WorldData) -> void:
+	_world = world
+	_active.clear()
+	# Bu düğüm yalnızca dünyaya ait nesneleri, efektleri ve zamanlayıcıları taşır.
+	for child in get_children():
+		if child is ByteDrop:
+			child.discard()
+			continue
+		remove_child(child)
+		child.queue_free()
+	for i in world.max_active_objects:
 		_spawn()
 
 
 func _spawn() -> void:
-	if _active.size() >= max_active_objects:
+	if _active.size() >= _world.max_active_objects:
 		return
 	for attempt in 64:
-		var point := Vector2(randi_range(70, 570), randi_range(95, 315))
+		var point := Vector2(randi_range(70, 570), randi_range(104, 315))
 		if not _is_free(point):
 			continue
 		var obj := SlopObject.new()
-		obj.data = FIRST_STAGE
+		obj.data = _world.starter_object
 		obj.position = point
 		obj.scale = Vector2.ONE * 0.15
 		obj.object_destroyed.connect(_on_destroyed)
@@ -40,15 +53,21 @@ func _is_free(point: Vector2) -> bool:
 		return false
 	for obj in _active:
 		var gap := (obj.position - point).abs()
-		if gap.length() < MIN_DISTANCE or (gap.x < 60.0 and gap.y < 70.0):
+		if gap.length() < MIN_DISTANCE or (gap.x < 66.0 and gap.y < 78.0):
 			return false
 	return true
 
 
 func _on_destroyed(obj: SlopObject) -> void:
 	_active.erase(obj)
+	GameManager.record_world_break()
 	_schedule_spawn()
 
 
 func _schedule_spawn() -> void:
-	get_tree().create_timer(RESPAWN_DELAY).timeout.connect(_spawn)
+	var timer := Timer.new()
+	timer.one_shot = true
+	add_child(timer)
+	timer.timeout.connect(_spawn)
+	timer.timeout.connect(timer.queue_free)
+	timer.start(RESPAWN_DELAY)

@@ -112,6 +112,12 @@ func _collect() -> void:
 		byte_value -= space
 		GameManager.add_bytes(space)
 		return
-	remove_from_group(GROUP)
-	queue_free()
+	discard()
 	GameManager.add_bytes(byte_value)
+
+
+func discard() -> void:
+	if is_in_group(GROUP):
+		remove_from_group(GROUP)
+	set_process(false)
+	queue_free()

@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+var _hardware := Button.new()
+var _world := Label.new()
 var _upgrades := Button.new()
 var _storage := ProgressBar.new()
 var _amount := Label.new()
@@ -11,17 +13,31 @@ var _pending: Array[Callable] = []
 
 
 func _ready() -> void:
-	_upgrades.text = "UPGRADES [TAB]"
-	_upgrades.position = Vector2(482, 12)
-	_upgrades.size = Vector2(146, 30)
+	_world.position = Vector2(12, 2)
+	_world.add_theme_font_size_override("font_size", 12)
+	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_world)
+	_hardware.position = Vector2(248, 12)
+	_hardware.focus_mode = Control.FOCUS_NONE
+	_hardware.add_theme_font_size_override("font_size", 13)
+	_hardware.size = Vector2(108, 32)
+	_hardware.pressed.connect(_toggle_map)
+	add_child(_hardware)
+	_hardware.text = "DONANIM [M]"
+	GameManager.hardware_map_changed.connect(_on_panel_changed)
+	GameManager.world_changed.connect(_show_world)
+	_show_world(GameManager.current_world)
+	_upgrades.position = Vector2(504, 12)
 	_upgrades.focus_mode = Control.FOCUS_NONE
-	_upgrades.add_theme_font_size_override("font_size", 14)
+	_upgrades.add_theme_font_size_override("font_size", 13)
+	_upgrades.size = Vector2(126, 32)
 	_upgrades.pressed.connect(_toggle_tree)
 	add_child(_upgrades)
-	_dex.position = Vector2(324, 12)
-	_dex.size = Vector2(150, 30)
+	_upgrades.text = "UPGRADES [TAB]"
+	_dex.position = Vector2(362, 12)
 	_dex.focus_mode = Control.FOCUS_NONE
-	_dex.add_theme_font_size_override("font_size", 14)
+	_dex.add_theme_font_size_override("font_size", 13)
+	_dex.size = Vector2(136, 32)
 	_dex.add_theme_color_override("font_color", Color("ffd374"))
 	_dex.pressed.connect(_toggle_dex)
 	add_child(_dex)
@@ -44,20 +60,21 @@ func _ready() -> void:
 	_storage.show_percentage = false
 	_storage.step = 0.0
 	add_child(_storage)
-	_storage.size = Vector2(304, 30)
-	_storage.position = Vector2(12, 12)
+	_storage.size = Vector2(226, 24)
+	_storage.position = Vector2(12, 21)
 
 	_storage.add_child(_amount)
 	_amount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_amount.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_amount.add_theme_font_size_override("font_size", 14)
 	_amount.add_theme_constant_override("outline_size", 4)
 
 	_storage.add_child(_warning)
 	_warning.text = "DEPOLAMA DOLU!"
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_warning.position = Vector2(156, 32)
+	_warning.position = Vector2(195, 25)
 	_warning.size.x = _storage.size.x
 	_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_warning.add_theme_font_size_override("font_size", 22)
@@ -73,7 +90,7 @@ func _ready() -> void:
 func _update_storage(current: float, max_cap: float) -> void:
 	_storage.max_value = max_cap
 	_storage.value = current
-	_amount.text = "%s / %s B" % [_format_bytes(current), _format_bytes(max_cap)]
+	_amount.text = "%s / %s" % [GameManager.format_bytes(current), GameManager.format_bytes(max_cap)]
 	_warning.visible = current >= max_cap
 	var tint := Color("ffba42") if _warning.visible else Color("70ffe1")
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
@@ -81,11 +98,13 @@ func _update_storage(current: float, max_cap: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode in [KEY_TAB, KEY_I]:
+	if event is InputEventKey and event.keycode in [KEY_TAB, KEY_I, KEY_M]:
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
 			if event.keycode == KEY_TAB:
 				_toggle_tree()
+			elif event.keycode == KEY_M:
+				_toggle_map()
 			else:
 				_toggle_dex()
 
@@ -104,6 +123,7 @@ func _update_count() -> void:
 
 func _on_panel_changed(open: bool) -> void:
 	_storage.visible = not open
+	_world.visible = not open
 	if _animation != null and _animation.is_valid():
 		_toast.visible = not open
 		if open:
@@ -149,5 +169,11 @@ func _finish_toast() -> void:
 		_pending[0].call()
 
 
-func _format_bytes(value: float) -> String:
-	return String.num(value, 2).trim_suffix(".0")
+func _show_world(world: WorldData) -> void:
+	_world.text = "W%d: %s" % [world.world_index, world.world_name]
+	_world.modulate = world.accent_color
+	_hardware.add_theme_color_override("font_color", world.accent_color)
+
+
+func _toggle_map() -> void:
+	GameManager.is_hardware_map_open = not GameManager.is_hardware_map_open

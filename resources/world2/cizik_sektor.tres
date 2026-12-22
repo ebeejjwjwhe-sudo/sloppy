@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/world2/bozuk_mp3.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Cizik Sektor"
+max_hp = 22.0
+byte_reward = 36.0
+color = Color(0.45490196, 0.75294118, 0.98823529, 1)
+size = Vector2(48, 48)
+next_stage = ExtResource("2")
