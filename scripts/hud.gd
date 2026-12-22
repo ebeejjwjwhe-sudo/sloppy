@@ -137,7 +137,7 @@ func _update_timer(left: float, maximum: float) -> void:
 func _sync_run() -> void:
 	_finish.visible = GameManager.is_gameplay_active()
 	_time.visible = _finish.visible
-	var navigation := GameManager.run_state == GameManager.RunState.HUB and GameManager.is_any_panel_open()
+	var navigation := GameManager.run_state == GameManager.RunState.HUB and GameManager.is_any_panel_open() and not GameManager.is_skill_tree_open
 	_hardware.visible = navigation and GameManager.is_hardware_map_unlocked
 	_upgrades.visible = navigation and not GameManager.is_skill_tree_open
 	_dex.visible = navigation
@@ -212,9 +212,9 @@ func _clear_feedback() -> void:
 
 func _update_storage(current: float, max_cap: float) -> void:
 	_storage.max_value = max_cap
-	_storage.value = current
-	_amount.text = "%s / %s" % [GameManager.format_bytes(current), GameManager.format_bytes(max_cap)]
-	var full := current >= max_cap
+	_storage.value = 0.0 if GameManager.debug_infinite_storage else current
+	_amount.text = "%s / %s" % [GameManager.format_bytes(current), GameManager.storage_limit_text()]
+	var full := not GameManager.can_collect_bytes()
 	_finish.text = "DEPO DOLU!   TURU BITIR [E]" if full else "TURU BITIR [E]"
 	var tint := Color("ffba42") if full else Color("70ffe1")
 	_finish.add_theme_color_override("font_color", tint)
@@ -295,6 +295,9 @@ func _show_toast(entry: SlopdexEntryData, is_new: bool, count: int) -> void:
 	_animation.tween_interval(2.25 if is_new else 0.9)
 	_animation.tween_property(_toast, "modulate:a", 0.0, 0.25)
 	_animation.finished.connect(_finish_toast)
+	if GameManager.is_any_panel_open():
+		_toast.hide()
+		_animation.pause()
 
 
 func _finish_toast() -> void:

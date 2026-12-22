@@ -1,0 +1,143 @@
+extends CanvasLayer
+
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+const RED := Color("ff6b6b")
+const GREEN := Color("70ffe1")
+
+var _panel := Panel.new()
+var _free: Button
+var _reveal: Button
+var _storage: Button
+var _freeze: Button
+var _reset: Button
+var _confirm := Timer.new()
+
+
+func _ready() -> void:
+	hide()
+	if not OS.is_debug_build():
+		set_process_input(false)
+		return
+	_panel.position = Vector2(378, 24)
+	_panel.size = Vector2(254, 310)
+	var frame := PixelUI.frame(Color("0c1323"), RED)
+	frame.set_corner_radius_all(0)
+	_panel.add_theme_stylebox_override("panel", frame)
+	add_child(_panel)
+	_label("ADMIN / TEST PANEL [F1]", 6, RED)
+	_label("HIZLI KAYNAK", 29, GREEN)
+	_button("+100 B", 10, 49, 50, GameManager.add_bytes.bind(100.0))
+	_button("+1 KB", 64, 49, 46, GameManager.add_bytes.bind(1024.0))
+	_button("+10 KB", 114, 49, 50, GameManager.add_bytes.bind(10240.0))
+	_button("Depo Doldur", 168, 49, 76, _fill)
+	_free = _button("", 10, 82, 234, _toggle_free)
+	_reveal = _button("", 10, 109, 234, _toggle_reveal)
+	_storage = _button("", 10, 136, 234, _toggle_storage)
+	_freeze = _button("", 10, 163, 234, _toggle_freeze)
+	_label("HIZLI AKSIYONLAR", 192, GREEN)
+	_button("Donanim/W2 Ac", 10, 212, 112, GameManager.debug_unlock.bind(true))
+	_button("Tum Eldivenleri Ac", 126, 212, 118, GameManager.debug_unlock.bind(false))
+	_button("Rastgele Slopdex", 10, 239, 112, GameManager.debug_discover)
+	_button("Turu Bitir (HUB)", 126, 239, 118, GameManager.end_run.bind("manual"))
+	_reset = _button("Save Sifirla", 10, 273, 234, _request_reset)
+	_reset.add_theme_color_override("font_color", RED)
+	add_child(_confirm)
+	_confirm.one_shot = true
+	_confirm.timeout.connect(_cancel_reset)
+	GameManager.progress_restored.connect(_refresh)
+	_refresh()
+
+
+func _label(caption: String, y: int, tint: Color) -> void:
+	var label := Label.new()
+	label.text = caption
+	label.position = Vector2(10, y)
+	label.add_theme_font_size_override("font_size", 13 if y == 6 else 10)
+	label.modulate = tint
+	_panel.add_child(label)
+
+
+func _button(caption: String, x: int, y: int, width: int, action: Callable) -> Button:
+	var button := Button.new()
+	PixelUI.button(button)
+	button.add_theme_font_size_override("font_size", 11)
+	button.text = caption
+	button.position = Vector2(x, y)
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(action)
+	_panel.add_child(button)
+	button.size = Vector2(width, 23)
+	return button
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_F1 and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		visible = not visible
+		GameManager.is_admin_open = visible
+		_cancel_reset()
+		if visible:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			_refresh()
+
+
+func _exit_tree() -> void:
+	if GameManager.is_admin_open:
+		GameManager.is_admin_open = false
+
+
+func _fill() -> void:
+	GameManager.add_bytes(GameManager.max_storage - GameManager.current_bytes)
+
+
+func _toggle_free() -> void:
+	GameManager.debug_free_upgrades = not GameManager.debug_free_upgrades
+	GameManager.upgrades_changed.emit()
+	_refresh()
+
+
+func _toggle_reveal() -> void:
+	GameManager.debug_reveal_all_upgrades = not GameManager.debug_reveal_all_upgrades
+	GameManager.upgrades_changed.emit()
+	_refresh()
+
+
+func _toggle_storage() -> void:
+	GameManager.debug_infinite_storage = not GameManager.debug_infinite_storage
+	if not GameManager.debug_infinite_storage:
+		GameManager.current_bytes = minf(GameManager.current_bytes, GameManager.max_storage)
+		GameManager.save_game()
+	GameManager.storage_changed.emit(GameManager.current_bytes, GameManager.max_storage)
+	_refresh()
+
+
+func _toggle_freeze() -> void:
+	GameManager.debug_freeze_timer = not GameManager.debug_freeze_timer
+	_refresh()
+
+
+func _refresh() -> void:
+	_state(_free, "Ucretsiz Upgrade", GameManager.debug_free_upgrades)
+	_state(_reveal, "Tum Agaci Goster", GameManager.debug_reveal_all_upgrades)
+	_state(_storage, "Sinirsiz Depo", GameManager.debug_infinite_storage)
+	_state(_freeze, "Sureyi Dondur", GameManager.debug_freeze_timer)
+
+
+func _state(button: Button, caption: String, enabled: bool) -> void:
+	button.text = caption + (": ON" if enabled else ": OFF")
+	button.add_theme_color_override("font_color", GREEN if enabled else Color("c0c9db"))
+
+
+func _request_reset() -> void:
+	if _confirm.is_stopped():
+		_reset.text = "Emin misin? Tekrar tikla"
+		_confirm.start(3.0)
+	else:
+		_cancel_reset()
+		GameManager.reset_save()
+
+
+func _cancel_reset() -> void:
+	_confirm.stop()
+	_reset.text = "Save Sifirla"

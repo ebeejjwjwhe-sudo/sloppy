@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 
 
 func _player_hit() -> void:
-	if not GameManager.is_gameplay_active() or not can_take_damage():
+	if GameManager.is_admin_open or not GameManager.is_gameplay_active() or not can_take_damage():
 		return
 	_cooldown = GameManager.hold_attack_interval
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)

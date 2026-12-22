@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 
 
 func _step(delta: float, cursor: Vector2) -> void:
-	if not GameManager.is_gameplay_active():
+	if GameManager.is_admin_open or not GameManager.is_gameplay_active():
 		_previous_cursor = cursor
 		return
 	_scatter_left = maxf(0.0, _scatter_left - delta)
@@ -120,7 +120,7 @@ func _release_magnet() -> void:
 
 
 func _collect() -> void:
-	var space: float = GameManager.max_storage - GameManager.current_bytes
+	var space: float = byte_value if GameManager.debug_infinite_storage else GameManager.max_storage - GameManager.current_bytes
 	if space <= 0.0 or byte_value <= 0.0:
 		return
 	AudioManager.play_collect()

@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "glove_bulasik_eldiveni"
 effect_type = "companion_ps2"
 effect_value = 1.0
-tree_position = Vector2(212, 132)
+tree_position = Vector2(351, 220)

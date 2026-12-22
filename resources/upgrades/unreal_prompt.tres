@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "chat_gercek_mi"
 effect_type = "crit_chance"
 effect_value = 0.1
-tree_position = Vector2(424, 132)
+tree_position = Vector2(460, 128)

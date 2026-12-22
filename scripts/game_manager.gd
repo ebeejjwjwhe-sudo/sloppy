@@ -1,5 +1,6 @@
 extends Node
 
+signal admin_panel_changed(open: bool)
 signal glove_changed(glove: GloveData)
 signal player_slapped(world_pos: Vector2, is_crit: bool)
 signal storage_changed(current: float, max_cap: float)
@@ -38,6 +39,20 @@ const BASE_CLICK_DAMAGE := 1.0
 const BASE_MAX_STORAGE := 64.0
 const BASE_MAGNET_RADIUS := 0.0
 const BASE_HOLD_ATTACK_INTERVAL := 0.55
+
+var base_max_orbs: int = 1
+var max_active_orbs: int = 1
+var base_orb_respawn_time: float = 2.8
+var orb_respawn_time: float = 2.8
+
+var is_admin_open := false:
+	set(value):
+		is_admin_open = value
+		admin_panel_changed.emit(value)
+var debug_free_upgrades := false
+var debug_reveal_all_upgrades := false
+var debug_infinite_storage := false
+var debug_freeze_timer := false
 
 var current_bytes: float = 0.0
 var save_dirty := false
@@ -156,7 +171,7 @@ func end_run(reason: String = "time_up") -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_gameplay_active():
+	if debug_freeze_timer or not is_gameplay_active():
 		return
 	var previous := run_time_left
 	run_time_left = maxf(0.0, previous - delta)
@@ -352,6 +367,10 @@ func _restore(state: Dictionary) -> void:
 
 
 func reset_save() -> void:
+	debug_free_upgrades = false
+	debug_reveal_all_upgrades = false
+	debug_infinite_storage = false
+	debug_freeze_timer = false
 	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp"]:
 		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 			push_warning("Kayıt silinemedi: " + path)
@@ -411,25 +430,55 @@ func is_any_panel_open() -> bool:
 func try_roll_slopdex(stage_luck_mult: float = 1.0) -> SlopdexEntryData:
 	for entry in current_world.slopdex_entries:
 		if randf() < (slop_luck * stage_luck_mult) / float(entry.drop_odds):
-			var count: int = discovered_slopdex.get(entry.id, 0)
-			discovered_slopdex[entry.id] = count + 1
-			if is_gameplay_active():
-				run_slopdex_found += 1
-			if count == 0:
-				_recalculate_stats()
-			save_game()
-			if count == 0 or entry.rarity_tier in ["Rare", "Epic", "Mythic"]:
-				AudioManager.play_slopdex(entry.rarity_tier)
-			if entry.rarity_tier == "Mythic":
-				request_screen_shake.emit(6.5, 0.24)
-			slopdex_discovered.emit(entry, count == 0)
-			slopdex_changed.emit()
+			_register_slopdex(entry)
 			return entry
 	return null
 
 
+func _register_slopdex(entry: SlopdexEntryData) -> void:
+	var count: int = discovered_slopdex.get(entry.id, 0)
+	discovered_slopdex[entry.id] = count + 1
+	if is_gameplay_active():
+		run_slopdex_found += 1
+	if count == 0:
+		_recalculate_stats()
+	save_game()
+	if count == 0 or entry.rarity_tier in ["Rare", "Epic", "Mythic"]:
+		AudioManager.play_slopdex(entry.rarity_tier)
+	if entry.rarity_tier == "Mythic":
+		request_screen_shake.emit(6.5, 0.24)
+	slopdex_discovered.emit(entry, count == 0)
+	slopdex_changed.emit()
+
+
+func debug_discover() -> void:
+	if not current_world.slopdex_entries.is_empty():
+		_register_slopdex(current_world.slopdex_entries.pick_random())
+
+
+func debug_unlock(hardware: bool) -> void:
+	var effect := "unlock_hardware_map" if hardware else "unlock_glove"
+	for data: UpgradeData in _upgrades.values():
+		if data.effect_type == effect:
+			upgrade_levels[data.id] = 1
+			_purchased[data.id] = data
+	if hardware:
+		unlocked_worlds[worlds[1].id] = true
+	_recalculate_stats()
+	if hardware:
+		hardware_map_unlocked.emit()
+		world_progress_changed.emit()
+	upgrades_changed.emit()
+	storage_changed.emit(current_bytes, max_storage)
+	save_game()
+
+
+func storage_limit_text() -> String:
+	return "SINIRSIZ" if debug_infinite_storage else format_bytes(max_storage)
+
+
 func can_collect_bytes() -> bool:
-	return current_bytes < max_storage
+	return debug_infinite_storage or current_bytes < max_storage
 
 
 func add_bytes(amount: float) -> void:
@@ -437,7 +486,9 @@ func add_bytes(amount: float) -> void:
 		return
 
 	var previous_bytes := current_bytes
-	current_bytes = minf(snappedf(current_bytes + amount, 0.000001), max_storage)
+	current_bytes = snappedf(current_bytes + amount, 0.000001)
+	if not debug_infinite_storage:
+		current_bytes = minf(current_bytes, max_storage)
 	if current_bytes != previous_bytes:
 		if is_gameplay_active():
 			run_bytes_collected = snappedf(run_bytes_collected + (current_bytes - previous_bytes), 0.000001)
@@ -445,7 +496,7 @@ func add_bytes(amount: float) -> void:
 		if debounce_save_timer.is_stopped():
 			debounce_save_timer.start()
 	storage_changed.emit(current_bytes, max_storage)
-	if current_bytes >= max_storage:
+	if not can_collect_bytes():
 		AudioManager.play_storage_full()
 		storage_full.emit()
 
@@ -472,10 +523,14 @@ func get_upgrade_level(id: String) -> int:
 
 
 func get_upgrade_cost(data: UpgradeData) -> int:
+	if debug_free_upgrades:
+		return 0
 	return ceili(data.base_cost * pow(data.cost_multiplier, get_upgrade_level(data.id)))
 
 
 func is_upgrade_unlocked(data: UpgradeData) -> bool:
+	if debug_free_upgrades:
+		return true
 	if data.effect_type == "unlock_hardware_map":
 		return get_upgrade_level(data.required_upgrade_id) >= 2
 	return data.required_upgrade_id.is_empty() or get_upgrade_level(data.required_upgrade_id) > 0
@@ -555,6 +610,8 @@ func _recalculate_stats() -> void:
 					damage_multiplier += entry.bonus_value
 				"slop_luck":
 					slop_luck += entry.bonus_value
+	max_active_orbs = base_max_orbs
+	orb_respawn_time = base_orb_respawn_time
 	click_damage = BASE_CLICK_DAMAGE
 	max_storage = BASE_MAX_STORAGE
 	magnet_radius = BASE_MAGNET_RADIUS
@@ -574,6 +631,10 @@ func _recalculate_stats() -> void:
 		match data.effect_type:
 			"slop_luck":
 				slop_luck += bonus
+			"orb_count":
+				max_active_orbs += int(bonus)
+			"orb_respawn":
+				orb_respawn_time = maxf(0.25, base_orb_respawn_time - bonus)
 			"click_damage":
 				click_damage += bonus
 			"run_duration":

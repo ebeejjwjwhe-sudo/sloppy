@@ -59,7 +59,7 @@ func _refresh() -> void:
 	if not visible:
 		return
 	_balance.text = "%s / %s" % [GameManager.format_bytes(GameManager.current_bytes),
-		GameManager.format_bytes(GameManager.max_storage)]
+		GameManager.storage_limit_text()]
 	for child in _cards.get_children():
 		_cards.remove_child(child)
 		child.queue_free()
@@ -119,7 +119,7 @@ func _add_card(index: int, world: WorldData) -> void:
 	else:
 		action.text = "TRANSFER ET (%s)" % GameManager.format_bytes(world.unlock_cost_bytes)
 		action.disabled = GameManager.current_bytes < world.unlock_cost_bytes
-		if action.disabled and GameManager.max_storage < world.unlock_cost_bytes:
+		if action.disabled and not GameManager.debug_infinite_storage and GameManager.max_storage < world.unlock_cost_bytes:
 			action.tooltip_text = "Kapasiteyi artırmak için WinRAR al."
 	action.pressed.connect(_travel.bind(world))
 

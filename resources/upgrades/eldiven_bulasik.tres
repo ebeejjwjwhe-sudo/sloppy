@@ -13,4 +13,4 @@ max_level = 1
 required_upgrade_id = "click_damage"
 effect_type = "unlock_glove"
 effect_value = 1.0
-tree_position = Vector2(0, 66)
+tree_position = Vector2(289, 172)

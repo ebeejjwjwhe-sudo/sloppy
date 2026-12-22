@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `glove_data.gd` ve dört kaynak ana eldivenleri tanımlar. `game_manager.gd` takılı eldiveni kaydeder, bonusları hesaplar ve `glove_changed` sinyalini yayar.
-- `glove_cursor.gd`, `slop_object.gd` üzerinden gelen `player_slapped` ile tokat ve kritik parlama animasyonunu oynatır. Tur sonunda ve odak kaybında sistem imleci geri gelir.
-- `companion_gloves.gd` üç seviyeli PS/2 ve Twitch yancılarını yönetir. `skill_tree_ui.gd` 22 düğüm ve ücretsiz eldiven değişimi sunar. `run_summary_ui.gd` takılı eldiveni gösterir.
-- Altı şeffaf 24×24 PNG, 640×360 arayüz, kayıt yükleme, yancı hedefleri, menü kilidi ve mıknatıs Godot 4.8’de ayrı test kaydıyla doğrulandı.
+- `game_manager.gd` ve `slop_spawner.gd` iki dünyada 1 Orb ve 2,8 sn ile başlar. `orb_count` ve `orb_respawn` ile 6 Orb ve 0,55 sn seviyesine ulaşılır. Son katmanda piksel halka dolar.
+- `skill_tree_ui.gd` 24 düğümü 640×360 ekranda beş kola yerleştirir. Alt çubuk açıklama, maliyet ve güncel etkiyi gösterir.
+- `admin_panel_ui.gd` F1 ile açılır. `admin_panel_changed` imleci, `upgrades_changed` ve `storage_changed` menüleri günceller. Dört test seçeneği kayda yazılmaz.
+- Godot 4.8'de ayrı kayıtla Orb süresi, düğüm sınırları, tüm yükseltmeler, eldivenler, W2, sayaç ve kayıt sıfırlama doğrulandı.

@@ -14,6 +14,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	_focused = get_window().has_focus()
 	GameManager.glove_changed.connect(_sync.unbind(1))
+	GameManager.admin_panel_changed.connect(_sync.unbind(1))
 	GameManager.run_started.connect(_sync)
 	GameManager.run_ended.connect(_sync.unbind(1))
 	GameManager.skill_tree_changed.connect(_sync.unbind(1))
@@ -41,7 +42,7 @@ func _exit_tree() -> void:
 
 func _sync() -> void:
 	var glove := GameManager.get_equipped_glove()
-	var active := _focused and GameManager.is_gameplay_active() and glove != null
+	var active := _focused and GameManager.is_gameplay_active() and not GameManager.is_admin_open and glove != null
 	if active:
 		_sprite.texture = Art.texture(glove.sprite_path)
 		active = _sprite.texture != null

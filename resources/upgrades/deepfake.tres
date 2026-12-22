@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "korumasiz_hoparlor"
 effect_type = "double_drop"
 effect_value = 0.2
-tree_position = Vector2(424, 0)
+tree_position = Vector2(472, 80)

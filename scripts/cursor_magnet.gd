@@ -5,6 +5,7 @@ var _full := false
 
 
 func _ready() -> void:
+	GameManager.admin_panel_changed.connect(_sync.unbind(1))
 	GameManager.run_started.connect(_sync)
 	GameManager.run_ended.connect(_sync.unbind(1))
 	GameManager.progress_restored.connect(_sync)
@@ -15,7 +16,7 @@ func _ready() -> void:
 
 
 func _sync() -> void:
-	visible = GameManager.is_gameplay_active()
+	visible = GameManager.is_gameplay_active() and not GameManager.is_admin_open
 	set_process(visible)
 	if visible:
 		_process(0.0)

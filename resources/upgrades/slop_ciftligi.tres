@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "orb_count"
+title = "Slop Icerik Ciftligi"
+description = "Kalite filtresi olmadan ekrana fazladan Orb basar. (+1 Maksimum Orb)"
+base_cost = 16.0
+cost_multiplier = 1.8
+max_level = 5
+required_upgrade_id = "click_damage"
+effect_type = "orb_count"
+effect_value = 1.0
+tree_position = Vector2(190, 155)

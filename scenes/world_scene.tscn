@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://scripts/glove_cursor.gd" id="20_cursor"]
 [ext_resource type="Script" path="res://scripts/companion_gloves.gd" id="21_helpers"]
 
+[ext_resource type="Script" path="res://scripts/admin_panel_ui.gd" id="22_admin"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -61,3 +63,7 @@ script = ExtResource("21_helpers")
 [node name="GloveCursor" type="CanvasLayer" parent="."]
 layer = 5
 script = ExtResource("20_cursor")
+
+[node name="AdminPanelUI" type="CanvasLayer" parent="."]
+layer = 100
+script = ExtResource("22_admin")

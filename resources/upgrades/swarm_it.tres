@@ -13,4 +13,4 @@ max_level = 5
 required_upgrade_id = "turbo_tusu"
 effect_type = "swarm_count"
 effect_value = 1.0
-tree_position = Vector2(-424, 132)
+tree_position = Vector2(14, 226)

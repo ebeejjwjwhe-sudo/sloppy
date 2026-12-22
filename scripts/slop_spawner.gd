@@ -1,7 +1,7 @@
 extends Node2D
 
 const MIN_DISTANCE := 75.0
-const RESPAWN_DELAY := 0.5
+var _pending: Dictionary[Vector2, float] = {}
 
 var _world: WorldData
 
@@ -24,14 +24,15 @@ func _finish(_summary: Dictionary) -> void:
 	for child in get_children():
 		if child is ByteDrop:
 			child.discard()
-		elif child is Timer:
-			child.stop()
-			child.queue_free()
+	_pending.clear()
+	queue_redraw()
 
 
 func _load_world(world: WorldData) -> void:
 	_world = world
 	_active.clear()
+	_pending.clear()
+	queue_redraw()
 	# Bu düğüm yalnızca dünyaya ait nesneleri, efektleri ve zamanlayıcıları taşır.
 	for child in get_children():
 		if child is ByteDrop:
@@ -39,54 +40,77 @@ func _load_world(world: WorldData) -> void:
 			continue
 		remove_child(child)
 		child.queue_free()
-	if GameManager.run_state == GameManager.RunState.HUB:
-		return
-	modulate.a = 1.0
-	for i in world.max_active_objects:
-		_spawn()
+	modulate.a = 0.42 if GameManager.run_state == GameManager.RunState.HUB else 1.0
+	for i in GameManager.max_active_orbs:
+		_spawn(Vector2(320, 180) if i == 0 else _find_point())
 
 
-func _spawn() -> void:
-	if _active.size() >= _world.max_active_objects:
+func _spawn(point: Vector2) -> void:
+	if _active.size() >= GameManager.max_active_orbs:
 		return
+	var obj := SlopObject.new()
+	obj.data = _world.starter_object
+	obj.position = point
+	obj.scale = Vector2.ONE * 0.15
+	obj.object_destroyed.connect(_on_destroyed)
+	_active.append(obj)
+	add_child(obj)
+	var tween := obj.create_tween()
+	tween.tween_property(obj, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _find_point() -> Vector2:
 	for attempt in 64:
 		var point := Vector2(randi_range(70, 570), randi_range(104, 292))
-		if not _is_free(point):
-			continue
-		var obj := SlopObject.new()
-		obj.data = _world.starter_object
-		obj.position = point
-		obj.scale = Vector2.ONE * 0.15
-		obj.object_destroyed.connect(_on_destroyed)
-		_active.append(obj)
-		add_child(obj)
-		var tween := obj.create_tween()
-		tween.tween_property(obj, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		return
-	_schedule_spawn()
+		if _is_free(point):
+			return point
+	# Her dolu konum, 21 adaydan en fazla dördünü engeller.
+	for y in range(128, 293, 82):
+		for x in range(74, 567, 82):
+			if _is_free(Vector2(x, y)):
+				return Vector2(x, y)
+	return Vector2(320, 180)
 
 
 func _is_free(point: Vector2) -> bool:
-	# En büyük katman ve üstündeki can çubuğu için de boşluk bırak.
 	if absf(point.x - 320.0) < 150.0 and point.y < 120.0:
 		return false
 	for obj in _active:
-		var gap := (obj.position - point).abs()
-		if gap.length() < MIN_DISTANCE or (gap.x < 66.0 and gap.y < 78.0):
+		if _too_close(obj.position, point):
+			return false
+	for reserved in _pending:
+		if _too_close(reserved, point):
 			return false
 	return true
+
+
+func _too_close(a: Vector2, b: Vector2) -> bool:
+	var gap := (a - b).abs()
+	return gap.length() < MIN_DISTANCE or (gap.x < 66.0 and gap.y < 78.0)
 
 
 func _on_destroyed(obj: SlopObject) -> void:
 	_active.erase(obj)
 	GameManager.record_world_break()
-	_schedule_spawn()
+	_pending[_find_point()] = GameManager.orb_respawn_time
+	queue_redraw()
 
 
-func _schedule_spawn() -> void:
-	var timer := Timer.new()
-	timer.one_shot = true
-	add_child(timer)
-	timer.timeout.connect(_spawn)
-	timer.timeout.connect(timer.queue_free)
-	timer.start(RESPAWN_DELAY)
+func _process(delta: float) -> void:
+	if _pending.is_empty() or not GameManager.is_gameplay_active():
+		return
+	for point: Vector2 in _pending.keys():
+		_pending[point] -= delta
+		if _pending[point] <= 0.0:
+			_pending.erase(point)
+			_spawn(point)
+	queue_redraw()
+
+
+func _draw() -> void:
+	for point in _pending:
+		var progress := 1.0 - _pending[point] / GameManager.orb_respawn_time
+		for i in 16:
+			var offset := (Vector2.UP.rotated(i * TAU / 16.0) * 11.0).round()
+			var tint := Color("73ffdbce") if i < progress * 16 else Color("b6cde558")
+			draw_rect(Rect2(point + offset - Vector2.ONE, Vector2(3, 3)), tint)
