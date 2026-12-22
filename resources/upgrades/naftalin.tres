@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "naftalin"
+title = "Cerceveye Naftalin Sikistirmak"
+description = "Keskin naftalin kokusu hasarlari ve overtime yipranmasini azaltir. (-%12 Hasar)"
+base_cost = 46.0
+cost_multiplier = 1.8
+max_level = 4
+required_upgrade_id = "kirilmaz_cam"
+effect_type = "damage_reduction"
+effect_value = 0.12
+tree_position = Vector2(14, 78)

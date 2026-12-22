@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `game_manager.gd` ve `slop_spawner.gd` iki dünyada 1 Orb ve 2,8 sn ile başlar. `orb_count` ve `orb_respawn` ile 6 Orb ve 0,55 sn seviyesine ulaşılır. Son katmanda piksel halka dolar.
-- `skill_tree_ui.gd` 24 düğümü 640×360 ekranda beş kola yerleştirir. Alt çubuk açıklama, maliyet ve güncel etkiyi gösterir.
-- `admin_panel_ui.gd` F1 ile açılır. `admin_panel_changed` imleci, `upgrades_changed` ve `storage_changed` menüleri günceller. Dört test seçeneği kayda yazılmaz.
-- Godot 4.8'de ayrı kayıtla Orb süresi, düğüm sınırları, tüm yükseltmeler, eldivenler, W2, sayaç ve kayıt sıfırlama doğrulandı.
+- `chapter_1.tres` Kaçak Piksel Madenciliği bölümünde 6 Orb katmanını ve 10 Slopdex kaydını birleştirir. `slop_spawner.gd` %35 ve %70 eşiklerinde doğma olasılığını değiştirir.
+- `game_manager.gd` eski kayıtları yükler. `hp_changed`, `overtime_changed`, `boss_progress_changed` ve `boss_ready` sinyalleri can, Overtime ve Boss uyarısını yönetir.
+- `skill_tree_ui.gd` ve `upgrade_icons.gd` üç savunma yükseltmesi dahil 26 düğümü renkli oklarla gösterir. `admin_panel_ui.gd` Boss, Overtime ve can testlerini sunar.
+- Godot 4.8'de ayrı kayıtla 640×360 arayüz, 5×2 Slopdex, eski kayıt aktarımı, kalkan, can erimesi, tur özeti ve yeniden başlatma doğrulandı.

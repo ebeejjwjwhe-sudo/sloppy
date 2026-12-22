@@ -7,9 +7,10 @@ signal storage_changed(current: float, max_cap: float)
 signal storage_full()
 signal request_screen_shake(intensity: float, duration: float)
 signal world_changed(world: WorldData)
-signal hardware_map_unlocked()
-signal hardware_map_changed(open: bool)
-signal world_progress_changed()
+signal hp_changed(current_hp: float, max_hp: float, current_shield: float, max_shield: float)
+signal overtime_changed(active: bool)
+signal boss_progress_changed(progress: float, goal: float)
+signal boss_ready()
 
 signal upgrades_changed()
 signal skill_tree_changed(open: bool)
@@ -36,9 +37,25 @@ const SAVE_PATH := "user://sloppy_save.json"
 const LEGACY_PATH := "user://slopdex.cfg"
 
 const BASE_CLICK_DAMAGE := 1.0
-const BASE_MAX_STORAGE := 64.0
 const BASE_MAGNET_RADIUS := 0.0
 const BASE_HOLD_ATTACK_INTERVAL := 0.55
+
+var base_max_storage: float = 96.0
+var base_max_hp: float = 100.0
+var max_hp: float = 100.0
+var current_hp: float = 100.0
+var hp_regen: float = 0.0
+var damage_reduction: float = 0.0:
+	set(value):
+		damage_reduction = clampf(value, 0.0, 0.60)
+var max_shield: float = 0.0
+var current_shield: float = 0.0
+var lifesteal_per_break: float = 0.0
+var is_overtime := false
+var overtime_elapsed := 0.0
+var boss_progress := 0.0
+var boss_goal := 100.0
+var boss_triggered_in_run := false
 
 var base_max_orbs: int = 1
 var max_active_orbs: int = 1
@@ -57,7 +74,7 @@ var debug_freeze_timer := false
 var current_bytes: float = 0.0
 var save_dirty := false
 var debounce_save_timer := Timer.new()
-var max_storage := BASE_MAX_STORAGE
+var max_storage := base_max_storage
 var click_damage := BASE_CLICK_DAMAGE
 var hold_attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var magnet_radius := BASE_MAGNET_RADIUS
@@ -67,7 +84,6 @@ var crit_chance: float = 0.0:
 		crit_chance = clampf(value, 0.0, 0.85)
 var crit_multiplier: float = 1.75
 var ai_font_crit_level: int = 0
-var is_hardware_map_unlocked: bool = false
 var double_drop_chance := 0.0
 var gloves: Array[GloveData] = [
 	preload("res://resources/gloves/bulasik_eldiveni.tres"),
@@ -83,16 +99,8 @@ var swarm_damage: float = 1.0
 var upgrade_levels: Dictionary[String, int] = {}
 var _upgrades: Dictionary[String, UpgradeData] = {}
 var _purchased: Dictionary[String, UpgradeData] = {}
-var worlds: Array[WorldData] = [
-	preload("res://resources/worlds/world_1_floppy.tres"),
-	preload("res://resources/worlds/world_2_cdr.tres"),
-]
-var current_world_index: int = 0
-var current_world: WorldData:
-	get:
-		return worlds[current_world_index]
-var unlocked_worlds: Dictionary = {"world_1_floppy": true}
-var world_breaks: Dictionary = {}
+var current_world: WorldData = preload("res://resources/worlds/chapter_1.tres")
+var chapter_breaks: int = 0
 var slopdex_entries: Array[SlopdexEntryData] = []
 var discovered_slopdex: Dictionary[String, int] = {}
 var byte_multiplier := 1.0
@@ -104,7 +112,6 @@ var is_slopdex_open := false:
 			return
 		if is_slopdex_open != value:
 			if value:
-				is_hardware_map_open = false
 				is_skill_tree_open = false
 			is_slopdex_open = value
 			slopdex_panel_changed.emit(value)
@@ -114,21 +121,9 @@ var is_skill_tree_open := false:
 			return
 		if is_skill_tree_open != value:
 			if value:
-				is_hardware_map_open = false
 				is_slopdex_open = false
 			is_skill_tree_open = value
 			skill_tree_changed.emit(value)
-
-var is_hardware_map_open := false:
-	set(value):
-		if value and (run_state == RunState.ACTIVE or not is_hardware_map_unlocked):
-			return
-		if is_hardware_map_open != value:
-			if value:
-				is_skill_tree_open = false
-				is_slopdex_open = false
-			is_hardware_map_open = value
-			hardware_map_changed.emit(value)
 
 var magnet_speed: float = 420.0
 
@@ -138,6 +133,15 @@ func is_gameplay_active() -> bool:
 
 
 func _reset_run() -> void:
+	current_hp = max_hp
+	current_shield = max_shield
+	is_overtime = false
+	overtime_elapsed = 0.0
+	boss_progress = 0.0
+	boss_triggered_in_run = false
+	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+	overtime_changed.emit(false)
+	boss_progress_changed.emit(boss_progress, boss_goal)
 	run_bytes_collected = 0.0
 	run_objects_broken = 0
 	run_slopdex_found = 0
@@ -149,7 +153,6 @@ func start_run() -> void:
 		return
 	is_skill_tree_open = false
 	is_slopdex_open = false
-	is_hardware_map_open = false
 	_reset_run()
 	run_state = RunState.ACTIVE
 	AudioManager.play_run_start()
@@ -161,6 +164,9 @@ func end_run(reason: String = "time_up") -> void:
 	if run_state != RunState.ACTIVE:
 		return
 	run_state = RunState.HUB
+	if is_overtime:
+		is_overtime = false
+		overtime_changed.emit(false)
 	total_runs += 1
 	save_game()
 	AudioManager.play_run_end()
@@ -171,16 +177,71 @@ func end_run(reason: String = "time_up") -> void:
 
 
 func _process(delta: float) -> void:
-	if debug_freeze_timer or not is_gameplay_active():
+	if not is_gameplay_active():
+		return
+	if current_hp <= 0.0:
+		end_run("hp_zero")
+		return
+	add_boss_progress(delta * 1.6)
+	heal_player(hp_regen * delta)
+	if debug_freeze_timer:
 		return
 	var previous := run_time_left
-	run_time_left = maxf(0.0, previous - delta)
-	for second in range(3, 0, -1):
-		if previous > second and run_time_left <= second:
-			AudioManager.play_timer_tick()
-	run_timer_changed.emit(run_time_left, max_run_duration)
-	if run_time_left <= 0.0:
-		end_run()
+	if previous > 0.0:
+		run_time_left = maxf(0.0, previous - delta)
+		for second in range(3, 0, -1):
+			if previous > second and run_time_left <= second:
+				AudioManager.play_timer_tick()
+		run_timer_changed.emit(run_time_left, max_run_duration)
+		if run_time_left > 0.0:
+			return
+	if not is_overtime:
+		is_overtime = true
+		overtime_changed.emit(true)
+		AudioManager.play_overtime()
+	# Sürenin bittiği karede yalnızca sıfırı geçen kısmı uygula.
+	var elapsed := maxf(0.0, delta - previous)
+	overtime_elapsed += elapsed
+	var drain_rate := (14.0 + overtime_elapsed * 6.5) * (1.0 - damage_reduction * 0.5)
+	take_player_damage(drain_rate * elapsed)
+
+
+func take_player_damage(amount: float) -> void:
+	if amount <= 0.0 or not is_gameplay_active():
+		return
+	var absorbed := minf(current_shield, amount)
+	current_shield -= absorbed
+	current_hp = maxf(0.0, current_hp - (amount - absorbed))
+	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+	if current_hp <= 0.0:
+		end_run("hp_zero")
+
+
+func heal_player(amount: float) -> void:
+	if amount > 0.0 and current_hp < max_hp:
+		current_hp = minf(max_hp, current_hp + amount)
+		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+
+
+func add_boss_progress(amount: float) -> void:
+	if not is_gameplay_active() or boss_triggered_in_run or amount <= 0.0:
+		return
+	boss_progress = minf(boss_goal, boss_progress + amount)
+	boss_triggered_in_run = boss_progress >= boss_goal
+	boss_progress_changed.emit(boss_progress, boss_goal)
+	if boss_triggered_in_run:
+		boss_ready.emit()
+
+
+func record_layer_break(final_stage: bool) -> void:
+	run_objects_broken += 1
+	add_boss_progress(3.5 if final_stage else 1.5)
+	heal_player(lifesteal_per_break)
+	if final_stage:
+		chapter_breaks += 1
+		if chapter_breaks == current_world.break_goal:
+			_recalculate_stats()
+		save_game()
 
 
 func format_bytes(value: float) -> String:
@@ -203,12 +264,10 @@ func _ready() -> void:
 	debounce_save_timer.timeout.connect(_save_pending_bytes)
 	add_child(debounce_save_timer)
 
-	for world in worlds:
-		# Nadir kayıtları önce dene.
-		world.slopdex_entries.sort_custom(func(a: SlopdexEntryData, b: SlopdexEntryData) -> bool:
-			return a.drop_odds > b.drop_odds
-		)
-		slopdex_entries.append_array(world.slopdex_entries)
+	slopdex_entries.assign(current_world.slopdex_entries)
+	slopdex_entries.sort_custom(func(a: SlopdexEntryData, b: SlopdexEntryData) -> bool:
+		return a.drop_odds > b.drop_odds
+	)
 	for file_name in ResourceLoader.list_directory("res://resources/upgrades"):
 		if file_name.ends_with(".tres"):
 			var upgrade := load("res://resources/upgrades/" + file_name) as UpgradeData
@@ -238,16 +297,13 @@ func _save_pending_bytes() -> void:
 
 func save_game() -> void:
 	var state := {
-		"save_version": 1,
+		"save_version": 2,
 		"total_runs": total_runs,
-		"is_hardware_map_unlocked": is_hardware_map_unlocked,
-		"current_bytes": current_bytes,
+		"current_bytes": minf(current_bytes, max_storage) if debug_infinite_storage else current_bytes,
 		"upgrade_levels": upgrade_levels,
 		"equipped_glove_id": equipped_glove_id,
 		"discovered_slopdex": discovered_slopdex,
-		"unlocked_worlds": unlocked_worlds,
-		"world_breaks": world_breaks,
-		"current_world_index": current_world_index,
+		"chapter_breaks": chapter_breaks,
 		"is_muted": AudioManager.is_muted,
 	}
 	# Eksik yazılan bir dosya sağlam kaydın yerini almasın.
@@ -288,20 +344,12 @@ func _legacy_state() -> Dictionary:
 	if config.load(LEGACY_PATH) != OK:
 		return {}
 	var counts := {}
-	var unlocked := {}
 	var breaks := {}
-	var active := 0
-	for world in worlds:
-		unlocked[world.id] = config.get_value("unlocked", world.id, false)
-		breaks[world.id] = config.get_value("breaks", world.id, 0)
-		if config.get_value("hardware", "active", "") == world.id:
-			active = worlds.find(world)
+	for id: String in ["world_1_floppy", "world_2_cdr"]:
+		breaks[id] = config.get_value("breaks", id, 0)
 	for entry in slopdex_entries:
 		counts[entry.id] = config.get_value("counts", entry.id, 0)
-	return {
-		"discovered_slopdex": counts, "unlocked_worlds": unlocked,
-		"world_breaks": breaks, "current_world_index": active,
-	}
+	return {"discovered_slopdex": counts, "world_breaks": breaks}
 
 
 func _number(value: Variant) -> float:
@@ -323,24 +371,12 @@ func _restore(state: Dictionary) -> void:
 	save_dirty = false
 	is_skill_tree_open = false
 	is_slopdex_open = false
-	is_hardware_map_open = false
 	upgrade_levels.clear()
 	_purchased.clear()
 	discovered_slopdex.clear()
-	world_breaks.clear()
-	unlocked_worlds.clear()
-	unlocked_worlds[worlds[0].id] = true
-	current_world_index = 0
-	var unlocked: Variant = state.get("unlocked_worlds")
-	var active := _number(state.get("current_world_index"))
-	for world in worlds:
-		if unlocked is Dictionary and is_same(unlocked.get(world.id), true):
-			unlocked_worlds[world.id] = true
-		if active == worlds.find(world) and unlocked_worlds.has(world.id):
-			current_world_index = worlds.find(world)
-		var breaks := _count(state.get("world_breaks"), world.id)
-		if breaks > 0:
-			world_breaks[world.id] = breaks
+	chapter_breaks = _count(state, "chapter_breaks")
+	for id: String in ["world_1_floppy", "world_2_cdr"]:
+		chapter_breaks += _count(state.get("world_breaks"), id)
 	for entry in slopdex_entries:
 		var count := _count(state.get("discovered_slopdex"), entry.id)
 		if count > 0:
@@ -352,17 +388,16 @@ func _restore(state: Dictionary) -> void:
 			_purchased[upgrade.id] = upgrade
 	var saved_glove: Variant = state.get("equipped_glove_id")
 	equipped_glove_id = saved_glove if saved_glove is String and is_glove_unlocked(saved_glove) else ""
-	is_hardware_map_unlocked = is_same(state.get("is_hardware_map_unlocked"), true) or unlocked_worlds.has(worlds[1].id)
 	_recalculate_stats()
 	_reset_run()
-	current_bytes = minf(_number(state.get("current_bytes")), max_storage)
+	# Eski CD-R deposundan taşan bakiye harcanabilir, kapasite doluyken yeni Byte alınmaz.
+	current_bytes = _number(state.get("current_bytes"))
 	AudioManager.set_muted(is_same(state.get("is_muted"), true))
 	progress_restored.emit()
 	glove_changed.emit(get_equipped_glove())
 	upgrades_changed.emit()
 	slopdex_changed.emit()
 	world_changed.emit(current_world)
-	world_progress_changed.emit()
 	storage_changed.emit(current_bytes, max_storage)
 
 
@@ -377,58 +412,12 @@ func reset_save() -> void:
 	_restore({})
 
 
-func unlock_world(world: WorldData) -> bool:
-	if run_state != RunState.HUB or not is_hardware_map_unlocked:
-		return false
-	if not worlds.has(world) or unlocked_worlds.has(world.id) or current_bytes < world.unlock_cost_bytes:
-		return false
-	current_bytes -= world.unlock_cost_bytes
-	unlocked_worlds[world.id] = true
-	_recalculate_stats()
-	switch_world(world)
-	AudioManager.play_world_unlock()
-	storage_changed.emit(current_bytes, max_storage)
-	return true
-
-
-func switch_world(world: WorldData) -> void:
-	var index := worlds.find(world)
-	if index < 0 or index == current_world_index or not unlocked_worlds.has(world.id):
-		return
-	current_world_index = index
-	save_game()
-	world_changed.emit(world)
-
-
-func record_world_break() -> void:
-	var id := current_world.id
-	world_breaks[id] = world_breaks.get(id, 0) + 1
-	if world_breaks[id] == current_world.break_goal:
-		_recalculate_stats()
-	save_game()
-	world_progress_changed.emit()
-
-
-func get_world_discoveries(world: WorldData) -> int:
-	var found := 0
-	for entry in world.slopdex_entries:
-		if discovered_slopdex.has(entry.id):
-			found += 1
-	return found
-
-
-func get_world_completion_ratio(world: WorldData) -> float:
-	var broken := minf(1.0, float(world_breaks.get(world.id, 0)) / maxi(1, world.break_goal))
-	var collected := float(get_world_discoveries(world)) / maxi(1, world.slopdex_entries.size())
-	return (broken + collected) * 0.5
-
-
 func is_any_panel_open() -> bool:
-	return is_skill_tree_open or is_slopdex_open or is_hardware_map_open
+	return is_skill_tree_open or is_slopdex_open
 
 
 func try_roll_slopdex(stage_luck_mult: float = 1.0) -> SlopdexEntryData:
-	for entry in current_world.slopdex_entries:
+	for entry in slopdex_entries:
 		if randf() < (slop_luck * stage_luck_mult) / float(entry.drop_odds):
 			_register_slopdex(entry)
 			return entry
@@ -452,25 +441,24 @@ func _register_slopdex(entry: SlopdexEntryData) -> void:
 
 
 func debug_discover() -> void:
-	if not current_world.slopdex_entries.is_empty():
-		_register_slopdex(current_world.slopdex_entries.pick_random())
+	if not slopdex_entries.is_empty():
+		_register_slopdex(slopdex_entries.pick_random())
 
 
-func debug_unlock(hardware: bool) -> void:
-	var effect := "unlock_hardware_map" if hardware else "unlock_glove"
+func debug_unlock_gloves() -> void:
 	for data: UpgradeData in _upgrades.values():
-		if data.effect_type == effect:
+		if data.effect_type == "unlock_glove":
 			upgrade_levels[data.id] = 1
 			_purchased[data.id] = data
-	if hardware:
-		unlocked_worlds[worlds[1].id] = true
 	_recalculate_stats()
-	if hardware:
-		hardware_map_unlocked.emit()
-		world_progress_changed.emit()
 	upgrades_changed.emit()
-	storage_changed.emit(current_bytes, max_storage)
 	save_game()
+
+
+func debug_start_overtime() -> void:
+	if is_gameplay_active() and not is_overtime:
+		run_time_left = 0.2
+		run_timer_changed.emit(run_time_left, max_run_duration)
 
 
 func storage_limit_text() -> String:
@@ -531,9 +519,7 @@ func get_upgrade_cost(data: UpgradeData) -> int:
 func is_upgrade_unlocked(data: UpgradeData) -> bool:
 	if debug_free_upgrades:
 		return true
-	if data.effect_type == "unlock_hardware_map":
-		return get_upgrade_level(data.required_upgrade_id) >= 2
-	return data.required_upgrade_id.is_empty() or get_upgrade_level(data.required_upgrade_id) > 0
+	return data.parent_id.is_empty() or get_upgrade_level(data.parent_id) > 0
 
 
 func get_glove(glove_id: String) -> GloveData:
@@ -567,7 +553,6 @@ func equip_glove(glove_id: String) -> bool:
 func can_buy_upgrade(data: UpgradeData) -> bool:
 	return (
 		run_state == RunState.HUB and data != null and is_upgrade_unlocked(data)
-		and not (data.effect_type == "unlock_hardware_map" and is_hardware_map_unlocked)
 		and (data.effect_type != "unlock_glove" or get_glove(data.id.trim_prefix("glove_")) != null)
 		and get_upgrade_level(data.id) < data.max_level
 		and current_bytes >= get_upgrade_cost(data)
@@ -588,11 +573,7 @@ func buy_upgrade(data: UpgradeData) -> bool:
 	_recalculate_stats()
 	storage_changed.emit(current_bytes, max_storage)
 	upgrades_changed.emit()
-	if data.effect_type == "unlock_hardware_map":
-		AudioManager.play_world_unlock()
-		hardware_map_unlocked.emit()
-	else:
-		AudioManager.play_upgrade()
+	AudioManager.play_upgrade()
 	save_game()
 	return true
 
@@ -613,7 +594,10 @@ func _recalculate_stats() -> void:
 	max_active_orbs = base_max_orbs
 	orb_respawn_time = base_orb_respawn_time
 	click_damage = BASE_CLICK_DAMAGE
-	max_storage = BASE_MAX_STORAGE
+	max_storage = base_max_storage
+	max_hp = base_max_hp
+	hp_regen = 0.0
+	damage_reduction = 0.0
 	magnet_radius = BASE_MAGNET_RADIUS
 	magnet_speed_bonus = 0.0
 	crit_chance = 0.0
@@ -652,8 +636,12 @@ func _recalculate_stats() -> void:
 				crit_multiplier += bonus
 			"ai_font_crit":
 				ai_font_crit_level += int(bonus)
-			"unlock_hardware_map":
-				is_hardware_map_unlocked = true
+			"max_hp_pct":
+				max_hp += base_max_hp * bonus
+			"hp_regen":
+				hp_regen += bonus
+			"damage_reduction":
+				damage_reduction += bonus
 			"attack_speed":
 				speed_bonus += bonus
 			"companion_ps2":
@@ -676,13 +664,8 @@ func _recalculate_stats() -> void:
 	elif previous_duration != max_run_duration:
 		run_time_left += max_run_duration - previous_duration
 		run_timer_changed.emit(run_time_left, max_run_duration)
-	var hardware := worlds[0]
-	for world in worlds:
-		if unlocked_worlds.has(world.id) and world.world_index > hardware.world_index:
-			hardware = world
-		if get_world_completion_ratio(world) >= 1.0:
-			byte_multiplier += 0.25
-	max_storage = (max_storage + hardware.base_storage_bonus) * hardware.storage_multiplier
+	if chapter_breaks >= current_world.break_goal and discovered_slopdex.size() == slopdex_entries.size():
+		byte_multiplier += 0.25
 	click_damage *= damage_multiplier
 	swarm_damage = damage_multiplier
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)

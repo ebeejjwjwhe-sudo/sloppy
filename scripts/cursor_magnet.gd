@@ -11,7 +11,6 @@ func _ready() -> void:
 	GameManager.progress_restored.connect(_sync)
 	GameManager.skill_tree_changed.connect(_sync.unbind(1))
 	GameManager.slopdex_panel_changed.connect(_sync.unbind(1))
-	GameManager.hardware_map_changed.connect(_sync.unbind(1))
 	_sync()
 
 

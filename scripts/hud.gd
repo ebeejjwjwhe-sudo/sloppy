@@ -2,8 +2,16 @@ extends CanvasLayer
 
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
-var _hardware := Button.new()
-var _world := Label.new()
+const Icons := preload("res://scripts/upgrade_icons.gd")
+
+var _hp := ProgressBar.new()
+var _hp_text := Label.new()
+var _hp_fill := StyleBoxFlat.new()
+var _boss := ProgressBar.new()
+var _boss_text := Label.new()
+var _warning := Panel.new()
+var _banner := Label.new()
+var _banner_timer := Timer.new()
 var _upgrades := Button.new()
 var _storage := ProgressBar.new()
 var _amount := Label.new()
@@ -11,7 +19,6 @@ var _finish := Button.new()
 var _bar := ProgressBar.new()
 var _time := Label.new()
 var _fill := StyleBoxFlat.new()
-var _dex := Button.new()
 var _toast := Label.new()
 var _animation: Tween
 var _pending: Array[Callable] = []
@@ -22,23 +29,9 @@ var _confirm := Timer.new()
 
 
 func _ready() -> void:
-	for control: Button in [_hardware, _upgrades, _dex, _finish, _sound, _reset]:
+	for control: Button in [_upgrades, _finish, _sound, _reset]:
 		PixelUI.button(control)
 	PixelUI.meter(_storage, Color("158778"))
-	_world.position = Vector2(12, 2)
-	_world.add_theme_font_size_override("font_size", 12)
-	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_world)
-	_hardware.position = Vector2(248, 12)
-	_hardware.focus_mode = Control.FOCUS_NONE
-	_hardware.add_theme_font_size_override("font_size", 13)
-	_hardware.size = Vector2(108, 32)
-	_hardware.pressed.connect(_toggle_map)
-	add_child(_hardware)
-	_hardware.text = "DONANIM [M]"
-	GameManager.hardware_map_changed.connect(_on_panel_changed)
-	GameManager.world_changed.connect(_show_world)
-	_show_world(GameManager.current_world)
 	_upgrades.position = Vector2(504, 12)
 	_upgrades.focus_mode = Control.FOCUS_NONE
 	_upgrades.add_theme_font_size_override("font_size", 13)
@@ -46,26 +39,16 @@ func _ready() -> void:
 	_upgrades.pressed.connect(_toggle_tree)
 	add_child(_upgrades)
 	_upgrades.text = "UPGRADES [TAB]"
-	_dex.position = Vector2(362, 12)
-	_dex.focus_mode = Control.FOCUS_NONE
-	_dex.add_theme_font_size_override("font_size", 13)
-	_dex.size = Vector2(136, 32)
-	_dex.add_theme_color_override("font_color", Color("ffd374"))
-	_dex.pressed.connect(_toggle_dex)
-	add_child(_dex)
-	GameManager.slopdex_changed.connect(_update_count)
 	GameManager.upgrades_changed.connect(_sync_run)
-	GameManager.upgrades_changed.connect(_update_count)
 	GameManager.slopdex_discovered.connect(_notify_drop)
 	GameManager.skill_tree_changed.connect(_on_panel_changed)
 	GameManager.slopdex_panel_changed.connect(_on_panel_changed)
-	_update_count()
 
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast.add_theme_font_size_override("font_size", 15)
-	_toast.position = Vector2(94, 282)
+	_toast.position = Vector2(94, 276)
 	_toast.size = Vector2(452, 36)
 	_toast.hide()
 	add_child(_toast)
@@ -74,8 +57,8 @@ func _ready() -> void:
 	_storage.show_percentage = false
 	_storage.step = 0.0
 	add_child(_storage)
-	_storage.size = Vector2(226, 24)
-	_storage.position = Vector2(12, 21)
+	_storage.size = Vector2(212, 21)
+	_storage.position = Vector2(12, 7)
 
 	_storage.add_child(_amount)
 	_amount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -86,6 +69,7 @@ func _ready() -> void:
 	_amount.add_theme_constant_override("outline_size", 4)
 
 	_build_timer()
+	_build_meters()
 	GameManager.storage_changed.connect(_update_storage)
 	GameManager.run_started.connect(_sync_run)
 	GameManager.run_ended.connect(_on_end)
@@ -94,6 +78,112 @@ func _ready() -> void:
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_build_settings()
 	_on_panel_changed(GameManager.is_any_panel_open())
+
+
+func _build_meters() -> void:
+	for meter: ProgressBar in [_hp, _boss]:
+		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meter.show_percentage = false
+		meter.step = 0.0
+		add_child(meter)
+	_hp.position = Vector2(12, 30)
+	_hp.size = Vector2(212, 15)
+	_hp.add_theme_stylebox_override("background", PixelUI.frame(Color("632936"), Color("392534")))
+	_hp.add_theme_stylebox_override("fill", _hp_fill)
+	_boss.position = Vector2(180, 333)
+	_boss.size = Vector2(212, 15)
+	PixelUI.meter(_boss, Color("9146ac"))
+	for label: Label in [_hp_text, _boss_text]:
+		var meter := _hp if label == _hp_text else _boss
+		meter.add_child(label)
+		label.add_theme_font_size_override("font_size", 10)
+		label.add_theme_constant_override("outline_size", 3)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var icon := TextureRect.new()
+	icon.texture = Icons.texture("boss")
+	icon.position = Vector2(218, -1)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss.add_child(icon)
+	var caption := Label.new()
+	caption.text = "BOSS"
+	caption.position = Vector2(239, -1)
+	caption.modulate = Color("ffd43b")
+	caption.add_theme_font_size_override("font_size", 11)
+	_boss.add_child(caption)
+
+	var frame := PixelUI.frame(Color.TRANSPARENT, Color("ff303e"))
+	frame.set_border_width_all(5)
+	frame.border_blend = true
+	_warning.add_theme_stylebox_override("panel", frame)
+	_warning.size = Vector2(640, 360)
+	_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_warning)
+	_banner.text = "BOSS HAZIR: THE COCKROACH NOBODY INVITED (Yakinda!)"
+	_banner.add_theme_font_size_override("font_size", 13)
+	_banner.add_theme_stylebox_override("normal", PixelUI.frame(Color("341428"), Color("ff785a")))
+	_banner.modulate = Color("ffe577")
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_banner)
+	GameManager.admin_panel_changed.connect(_layout_boss)
+	GameManager.admin_panel_changed.connect(_sync_toast.unbind(1))
+	_layout_boss(GameManager.is_admin_open)
+	_banner.hide()
+	add_child(_banner_timer)
+	_banner_timer.one_shot = true
+	_banner_timer.timeout.connect(_banner.hide)
+	GameManager.hp_changed.connect(_update_hp)
+	GameManager.boss_progress_changed.connect(_update_boss)
+	GameManager.boss_ready.connect(_show_boss)
+	GameManager.overtime_changed.connect(_overtime)
+	_overtime(false)
+
+
+func _update_hp(hp: float, maximum: float, shield: float, _limit: float) -> void:
+	_hp.max_value = maximum
+	_hp.value = hp
+	_hp_fill.bg_color = Color("2eaa68") if hp > maximum * 0.3 else Color("eb454c")
+	_hp_text.text = "HP: %d/%d" % [ceili(hp), roundi(maximum)]
+	if shield > 0:
+		_hp_text.text += "   +%d" % ceili(shield)
+
+
+func _update_boss(progress: float, goal: float) -> void:
+	_boss.max_value = goal
+	_boss.value = progress
+	_boss_text.text = "%d%%" % floori(100.0 * progress / goal)
+
+
+func _layout_boss(admin_open: bool) -> void:
+	_banner.position = Vector2(12, 50) if admin_open else Vector2(90, 50)
+	_banner.size = Vector2(354, 44) if admin_open else Vector2(460, 30)
+	_boss.position.x = 84.0 if admin_open else 180.0
+
+
+func _show_boss() -> void:
+	_banner.show()
+	_banner_timer.start(3.0)
+
+
+func _overtime(active: bool) -> void:
+	_warning.visible = active
+	_bar.visible = not active
+	set_process(active)
+	if active:
+		_time.text = "OVERTIME!"
+		_time.scale = Vector2.ONE
+		_time.self_modulate = Color("ff454f")
+
+
+func _process(_delta: float) -> void:
+	var wave := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
+	_warning.modulate.a = 0.25 + wave * 0.72
+	_time.self_modulate.a = 0.5 + wave * 0.5
 
 
 func _build_timer() -> void:
@@ -116,8 +206,8 @@ func _build_timer() -> void:
 	_bar.add_theme_stylebox_override("fill", _fill)
 	_bar.size = Vector2(148, 6)
 	add_child(_finish)
-	_finish.position = Vector2(207, 330)
-	_finish.size = Vector2(226, 24)
+	_finish.position = Vector2(438, 10)
+	_finish.size = Vector2(190, 26)
 	_finish.focus_mode = Control.FOCUS_NONE
 	_finish.add_theme_font_size_override("font_size", 12)
 	_finish.pressed.connect(_end_manual)
@@ -137,10 +227,13 @@ func _update_timer(left: float, maximum: float) -> void:
 func _sync_run() -> void:
 	_finish.visible = GameManager.is_gameplay_active()
 	_time.visible = _finish.visible
+	_hp.visible = _finish.visible
+	_boss.visible = _finish.visible
+	if not _finish.visible:
+		_banner.hide()
+		_banner_timer.stop()
 	var navigation := GameManager.run_state == GameManager.RunState.HUB and GameManager.is_any_panel_open() and not GameManager.is_skill_tree_open
-	_hardware.visible = navigation and GameManager.is_hardware_map_unlocked
 	_upgrades.visible = navigation and not GameManager.is_skill_tree_open
-	_dex.visible = navigation
 
 
 func _on_end(_summary: Dictionary) -> void:
@@ -228,31 +321,17 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_end_manual()
 		return
-	if event is InputEventKey and event.keycode in [KEY_TAB, KEY_I, KEY_M]:
+	if event is InputEventKey and event.keycode in [KEY_TAB, KEY_I]:
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
 			if event.keycode == KEY_TAB:
 				_toggle_tree()
-			elif event.keycode == KEY_M:
-				_toggle_map()
 			else:
-				_toggle_dex()
+				GameManager.is_slopdex_open = not GameManager.is_slopdex_open
 
 
 func _toggle_tree() -> void:
 	GameManager.is_skill_tree_open = not GameManager.is_skill_tree_open
-
-
-func _toggle_dex() -> void:
-	GameManager.is_slopdex_open = not GameManager.is_slopdex_open
-
-
-func _update_count() -> void:
-	var world := GameManager.worlds[0]
-	if GameManager.is_hardware_map_unlocked:
-		_dex.text = "SLOPDEX (%d/%d) [I]" % [GameManager.discovered_slopdex.size(), GameManager.slopdex_entries.size()]
-	else:
-		_dex.text = "SLOPDEX (%d/%d) [I]" % [GameManager.get_world_discoveries(world), world.slopdex_entries.size()]
 
 
 func _on_panel_changed(open: bool) -> void:
@@ -261,13 +340,18 @@ func _on_panel_changed(open: bool) -> void:
 	if open:
 		_cancel_reset()
 	_storage.visible = not open
-	_world.visible = not open
-	if _animation != null and _animation.is_valid():
-		_toast.visible = not open
-		if open:
-			_animation.pause()
-		else:
-			_animation.play()
+	_sync_toast()
+
+
+func _sync_toast() -> void:
+	if _animation == null or not _animation.is_valid():
+		return
+	var blocked := GameManager.is_any_panel_open() or GameManager.is_admin_open
+	_toast.visible = not blocked
+	if blocked:
+		_animation.pause()
+	else:
+		_animation.play()
 
 
 func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
@@ -295,9 +379,7 @@ func _show_toast(entry: SlopdexEntryData, is_new: bool, count: int) -> void:
 	_animation.tween_interval(2.25 if is_new else 0.9)
 	_animation.tween_property(_toast, "modulate:a", 0.0, 0.25)
 	_animation.finished.connect(_finish_toast)
-	if GameManager.is_any_panel_open():
-		_toast.hide()
-		_animation.pause()
+	_sync_toast()
 
 
 func _finish_toast() -> void:
@@ -305,13 +387,3 @@ func _finish_toast() -> void:
 	_pending.pop_front()
 	if not _pending.is_empty():
 		_pending[0].call()
-
-
-func _show_world(world: WorldData) -> void:
-	_world.text = "W%d: %s" % [world.world_index, world.world_name]
-	_world.modulate = world.accent_color
-	_hardware.add_theme_color_override("font_color", world.accent_color)
-
-
-func _toggle_map() -> void:
-	GameManager.is_hardware_map_open = not GameManager.is_hardware_map_open

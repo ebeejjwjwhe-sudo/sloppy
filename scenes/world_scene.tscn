@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://scripts/slopdex_ui.gd" id="14_dex"]
 
 [ext_resource type="Script" path="res://scripts/world_scene.gd" id="15_world"]
-[ext_resource type="Script" path="res://scripts/hardware_map_ui.gd" id="16_map"]
 
 [ext_resource type="Script" path="res://scripts/run_summary_ui.gd" id="18_summary"]
 
@@ -48,10 +47,6 @@ script = ExtResource("5_tree")
 layer = 2
 script = ExtResource("14_dex")
 
-
-[node name="HardwareMapUI" type="CanvasLayer" parent="."]
-layer = 2
-script = ExtResource("16_map")
 
 [node name="RunSummaryUI" type="CanvasLayer" parent="."]
 layer = 1

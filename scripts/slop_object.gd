@@ -144,7 +144,7 @@ func take_damage(amount: float, is_bot: bool = false, is_crit := false, glitch_t
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
 		var final_stage := data.next_stage == null
 		GameManager.request_screen_shake.emit(6.5 if final_stage else 3.5, 0.22 if final_stage else 0.14)
-		GameManager.run_objects_broken += 1
+		GameManager.record_layer_break(final_stage)
 		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
 		if _stage_index > 0:

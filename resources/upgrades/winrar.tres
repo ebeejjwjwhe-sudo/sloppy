@@ -6,11 +6,11 @@
 script = ExtResource("1_data")
 id = "winrar"
 title = "WinRAR"
-description = "Deneme suresi bitti ama hala veri sikistiriyor. (+48 B Kapasite)"
+description = "Deneme suresi bitti ama hala veri sikistiriyor. (+85 B Kapasite)"
 base_cost = 16.0
 cost_multiplier = 1.7
-max_level = 6
+max_level = 8
 required_upgrade_id = "click_damage"
 effect_type = "max_storage"
-effect_value = 48.0
-tree_position = Vector2(190, 44)
+effect_value = 85.0
+tree_position = Vector2(202, 44)

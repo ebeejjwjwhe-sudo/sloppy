@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "hp_regen"
+title = "Monitorun Tepesine Iki Saplak"
+description = "'Vurunca duzelir' teknolojisiyle ekran saniyede pasif olarak kendi canini tamir eder. (+3 HP/sn)"
+base_cost = 32.0
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "kirilmaz_cam"
+effect_type = "hp_regen"
+effect_value = 3.0
+tree_position = Vector2(14, 10)

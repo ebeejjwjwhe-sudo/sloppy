@@ -8,6 +8,16 @@ extends Resource
 @export var cost_multiplier: float = 1.6
 @export var max_level: int = 5
 @export var required_upgrade_id: String = ""
-@export_enum("click_damage", "max_storage", "magnet_radius", "attack_speed", "double_drop", "swarm_count", "slop_luck", "run_duration", "crit_chance", "crit_damage", "ai_font_crit", "magnet_power", "unlock_hardware_map", "unlock_glove", "companion_ps2", "companion_twitch_mod", "orb_count", "orb_respawn") var effect_type: String
+@export_enum("click_damage", "max_storage", "magnet_radius", "attack_speed", "double_drop", "swarm_count", "slop_luck", "run_duration", "crit_chance", "crit_damage", "ai_font_crit", "magnet_power", "max_hp_pct", "hp_regen", "damage_reduction", "unlock_glove", "companion_ps2", "companion_twitch_mod", "orb_count", "orb_respawn") var effect_type: String
 @export var effect_value: float = 1.0
 @export var tree_position: Vector2
+
+# Bazı önkoşullar kaynak adını kullanır. Kayıt anahtarları değişmez.
+var parent_id: String:
+	get:
+		match required_upgrade_id:
+			"kacak_wifi":
+				return "run_duration"
+			"kirilmaz_cam":
+				return "max_hp_pct"
+		return required_upgrade_id

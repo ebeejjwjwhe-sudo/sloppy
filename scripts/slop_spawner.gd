@@ -45,11 +45,18 @@ func _load_world(world: WorldData) -> void:
 		_spawn(Vector2(320, 180) if i == 0 else _find_point())
 
 
+func _pick_starter(progress: float, roll: float) -> SlopObjectData:
+	var chance := 0.75 if progress >= 70.0 else (0.5 if progress >= 35.0 else 0.0)
+	if _world.advanced_object != null and roll < chance:
+		return _world.advanced_object
+	return _world.starter_object
+
+
 func _spawn(point: Vector2) -> void:
 	if _active.size() >= GameManager.max_active_orbs:
 		return
 	var obj := SlopObject.new()
-	obj.data = _world.starter_object
+	obj.data = _pick_starter(GameManager.boss_progress, randf())
 	obj.position = point
 	obj.scale = Vector2.ONE * 0.15
 	obj.object_destroyed.connect(_on_destroyed)
@@ -91,7 +98,6 @@ func _too_close(a: Vector2, b: Vector2) -> bool:
 
 func _on_destroyed(obj: SlopObject) -> void:
 	_active.erase(obj)
-	GameManager.record_world_break()
 	_pending[_find_point()] = GameManager.orb_respawn_time
 	queue_redraw()
 

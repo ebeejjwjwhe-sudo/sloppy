@@ -10,18 +10,21 @@
 [ext_resource type="Resource" path="res://resources/slopdex/plastik_sise_at.tres" id="8"]
 [ext_resource type="Resource" path="res://resources/slopdex/mavi_ekran_ejderi.tres" id="9"]
 
+[ext_resource type="Resource" path="res://resources/world2/cizik_sektor.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/slopdex/donan_winamp.tres" id="11"]
+[ext_resource type="Resource" path="res://resources/slopdex/limewire_trojan.tres" id="12"]
+[ext_resource type="Resource" path="res://resources/slopdex/dis_macunlu_cd.tres" id="13"]
+[ext_resource type="Resource" path="res://resources/slopdex/koseye_carpan_dvd.tres" id="14"]
+
 [resource]
 script = ExtResource("1")
-id = "world_1_floppy"
+id = "chapter_1"
 world_index = 1
-world_name = "Kuflu Floppy"
+world_name = "Kaçak Piksel Madenciliği"
 subtitle = "1.44 MB hayaliyle baslayan yolculuk"
 background_color = Color(0.08627451, 0.10588235, 0.09411765, 1)
 accent_color = Color(0.31764706, 0.81176471, 0.40000000, 1)
-unlock_cost_bytes = 0.0
-base_storage_bonus = 0.0
-storage_multiplier = 1
-max_active_objects = 4
+advanced_object = ExtResource("10")
 starter_object = ExtResource("3")
 break_goal = 10
-slopdex_entries = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])
+slopdex_entries = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14")])

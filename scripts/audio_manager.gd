@@ -28,7 +28,7 @@ func _ready() -> void:
 	_sounds[&"discovery"] = _notes([659.25, 988.0], 0.105)
 	_sounds[&"epic"] = _notes([523.25, 659.25, 1046.5], 0.13)
 	_sounds[&"mythic"] = _notes([392.0, 523.25, 659.25, 1046.5], 0.145)
-	_sounds[&"unlock"] = _notes([196.0, 293.66, 392.0, 493.88], 0.6, true)
+	_sounds[&"overtime"] = _notes([440.0, 330.0, 220.0], 0.09)
 	_sounds[&"full"] = _notes([330.0, 247.0], 0.085)
 	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
 	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
@@ -141,8 +141,8 @@ func play_slopdex(rarity_tier: String) -> void:
 		_: _play(&"discovery", -15.0)
 
 
-func play_world_unlock() -> void:
-	_play(&"unlock", -8.0)
+func play_overtime() -> void:
+	_play(&"overtime", -8.0)
 
 
 func play_storage_full() -> void:

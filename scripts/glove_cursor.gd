@@ -19,7 +19,6 @@ func _ready() -> void:
 	GameManager.run_ended.connect(_sync.unbind(1))
 	GameManager.skill_tree_changed.connect(_sync.unbind(1))
 	GameManager.slopdex_panel_changed.connect(_sync.unbind(1))
-	GameManager.hardware_map_changed.connect(_sync.unbind(1))
 	GameManager.player_slapped.connect(_slap)
 	_sync()
 

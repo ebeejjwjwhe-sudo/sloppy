@@ -7,8 +7,6 @@ const BONUS_NAMES := {"byte_mult": "Byte", "damage_mult": "Hasar", "slop_luck": 
 const HINT := "Açıklamayı görmek için keşfettiğin bir kartın üzerine gel."
 const Art := preload("res://scripts/pixel_art.gd")
 
-var _selected: WorldData
-var _tabs: Array[Button] = []
 var _panel := Panel.new()
 var _heading: Label
 var _summary: Label
@@ -30,20 +28,7 @@ func _ready() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.pressed.connect(_close)
 	_panel.add_child(close)
-	for world in GameManager.worlds:
-		var tab := Button.new()
-		PixelUI.button(tab, world.accent_color)
-		tab.position = Vector2(16 + _tabs.size() * 102, 57)
-		tab.size = Vector2(98, 28)
-		tab.text = "%d: %s" % [world.world_index, world.world_name.get_slice(" ", 1)]
-		tab.focus_mode = Control.FOCUS_NONE
-		tab.toggle_mode = true
-		tab.add_theme_font_size_override("font_size", 13)
-		tab.add_theme_color_override("font_pressed_color", world.accent_color)
-		tab.pressed.connect(_select.bind(world))
-		_panel.add_child(tab)
-		_tabs.append(tab)
-	_summary = _label(_panel, Rect2(224, 54, 400, 36), 14, Color("70ffe1"))
+	_summary = _label(_panel, Rect2(16, 54, 608, 36), 13, Color("70ffe1"))
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rect(_panel, Vector2(16, 304), Vector2(608, 44), Color("1b2439"))
 	_flavor = _label(_panel, Rect2(24, 304, 592, 44), 14, MUTED)
@@ -65,24 +50,14 @@ func _exit_tree() -> void:
 func _set_open(open: bool) -> void:
 	visible = open
 	if open:
-		_select(GameManager.current_world)
-
-
-func _select(world: WorldData) -> void:
-	_selected = world
-	_refresh()
+		_refresh()
 
 
 func _refresh() -> void:
 	if not visible:
 		return
-	for i in _tabs.size():
-		var world: WorldData = GameManager.worlds[i]
-		_tabs[i].visible = i == 0 or GameManager.is_hardware_map_unlocked
-		_tabs[i].disabled = not GameManager.unlocked_worlds.has(world.id)
-		_tabs[i].set_pressed_no_signal(world == _selected)
-	var total := _selected.slopdex_entries.size()
-	_heading.text = "SLOPDEX    %d/%d" % [GameManager.get_world_discoveries(_selected), total]
+	var total := GameManager.slopdex_entries.size()
+	_heading.text = "SLOPDEX    %d/%d" % [GameManager.discovered_slopdex.size(), total]
 	_summary.text = "Byte x%.2f     |     Hasar x%.2f     |     Sans x%.2f" % [
 		GameManager.byte_multiplier, GameManager.damage_multiplier, GameManager.slop_luck]
 	for card in _cards:
@@ -90,15 +65,14 @@ func _refresh() -> void:
 	_cards.clear()
 	_clear_hover()
 	for i in total:
-		_add_card(_selected.slopdex_entries[total - 1 - i], i)
+		_add_card(GameManager.slopdex_entries[total - 1 - i], i)
 
 
 func _add_card(entry: SlopdexEntryData, i: int) -> void:
 	var count: int = GameManager.discovered_slopdex.get(entry.id, 0)
 	var card := Panel.new()
-	var columns := 2 if _selected.slopdex_entries.size() == 4 else 3
-	card.position = Vector2(16 + (3 - columns) * 103 + (i % columns) * 206, 90 + floori(float(i) / columns) * 106)
-	card.size = Vector2(196, 98)
+	card.position = Vector2(16 + (i % 5) * 123, 90 + floori(i / 5.0) * 106)
+	card.size = Vector2(116, 98)
 	var bg := Color("111928").lerp(entry.rarity_color, 0.09) if count else Color("26334a")
 	var style := PixelUI.frame(bg, entry.rarity_color if count else Color("405674"))
 	card.add_theme_stylebox_override("panel", style)
@@ -109,30 +83,27 @@ func _add_card(entry: SlopdexEntryData, i: int) -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.texture = Art.texture(entry.icon_path)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.position = Vector2(12, 10) if count else Vector2(86, 18)
+	icon.position = Vector2(46, 5 if count else 20)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(24, 24)
 	card.add_child(icon)
 	if count == 0:
-		icon.modulate = Color(0.06, 0.07, 0.1, 0.85)
-		var unknown := _label(card, Rect2(86, 18, 24, 24), 13, Color.WHITE)
-		unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		unknown.text = "?"
-		var hint := _label(card, Rect2(0, 52, 196, 24), 14, MUTED)
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint.text = odds
+		icon.modulate = Color("0b1120")
+		_center(card, 24, "?", Color.WHITE)
+		_center(card, 56, odds, MUTED)
 		return
 	card.mouse_entered.connect(_inspect.bind(entry))
 	card.mouse_exited.connect(_clear_hover)
-	_label(card, Rect2(44, 9, 76, 24), 13, entry.rarity_color).text = entry.rarity_tier.to_upper()
-	var copies := _label(card, Rect2(120, 9, 64, 24), 13, MUTED)
-	copies.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	copies.text = "x%d" % count
-	_label(card, Rect2(12, 36, 172, 26), 15, Color.WHITE).text = entry.entry_name
-	var bonus := _label(card, Rect2(12, 64, 128, 24), 13, entry.rarity_color)
-	bonus.text = "+%%%d %s" % [roundi(entry.bonus_value * 100), BONUS_NAMES[entry.bonus_type]]
-	var chance := _label(card, Rect2(140, 64, 44, 24), 12, MUTED)
-	chance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	chance.text = odds
+	_center(card, 30, entry.rarity_tier.to_upper() + "   x%d" % count, entry.rarity_color)
+	_center(card, 46, entry.entry_name, Color.WHITE)
+	_center(card, 62, "+%%%d %s" % [roundi(entry.bonus_value * 100), BONUS_NAMES[entry.bonus_type]], entry.rarity_color)
+	_center(card, 78, odds, MUTED)
+
+
+func _center(card: Panel, y: int, caption: String, tint: Color) -> void:
+	var label := _label(card, Rect2(2, y, 112, 16), 10, tint)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.text = caption
 
 
 func _inspect(entry: SlopdexEntryData) -> void:
@@ -148,12 +119,12 @@ func _clear_hover() -> void:
 func _label(parent: Control, bounds: Rect2, font_size: int, tint: Color) -> Label:
 	var label := Label.new()
 	label.position = bounds.position
-	label.size = bounds.size
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", font_size)
 	label.modulate = tint
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(label)
+	label.size = bounds.size
 	return label
 
 

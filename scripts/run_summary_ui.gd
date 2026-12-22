@@ -14,7 +14,7 @@ var _glove := Label.new()
 var _icon := TextureRect.new()
 var _connect := Button.new()
 var _dex := Button.new()
-var _hardware := Button.new()
+var _notice := ColorRect.new()
 
 
 func _ready() -> void:
@@ -38,17 +38,22 @@ func _ready() -> void:
 	var upgrades := Button.new()
 	_button(upgrades, Rect2(214, 146, 194, 46), _open_tree, true)
 	upgrades.text = "UPGRADES [TAB]"
-	_button(_dex, Rect2(80, 205, 126, 30), _open_dex)
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.position = Vector2(180, 6)
+	_notice.size = Vector2(7, 7)
+	upgrades.add_child(_notice)
+	var blink := create_tween().set_loops()
+	blink.tween_property(_notice, "modulate:a", 0.35, 0.5)
+	blink.tween_property(_notice, "modulate:a", 1.0, 0.5)
+	GameManager.storage_changed.connect(_update_notice.unbind(2))
+	_button(_dex, Rect2(148, 205, 126, 30), _open_dex)
 	_dex.text = "SLOPDEX [I]"
-	_button(_hardware, Rect2(216, 205, 126, 30), _open_map)
-	_hardware.text = "DONANIM [M]"
 
 	GameManager.run_started.connect(hide)
 	GameManager.run_ended.connect(_show_result)
 	GameManager.progress_restored.connect(_reset)
 	GameManager.skill_tree_changed.connect(_sync.unbind(1))
 	GameManager.slopdex_panel_changed.connect(_sync.unbind(1))
-	GameManager.hardware_map_changed.connect(_sync.unbind(1))
 	GameManager.world_changed.connect(_sync.unbind(1))
 	GameManager.upgrades_changed.connect(_sync)
 	_reset()
@@ -86,6 +91,7 @@ func _button(button: Button, rect: Rect2, action: Callable, primary := false) ->
 
 
 func _reset() -> void:
+	_heading.add_theme_font_size_override("font_size", 21)
 	_heading.text = "BAGLANTI HAZIR"
 	_heading.modulate = GREEN
 	_stats.text = "Objeleri kir, imlecinle Byte topla!"
@@ -95,6 +101,9 @@ func _reset() -> void:
 
 func _show_result(summary: Dictionary) -> void:
 	_heading.text = "DEPO DOLDU — CIKIS YAPILDI" if summary.reason == "storage_full" else "TUR SONU"
+	_heading.add_theme_font_size_override("font_size", 18)
+	if summary.reason == "hp_zero":
+		_heading.text = "EKRAN COKTU! (Overtime / Can Bitti)"
 	_heading.modulate = Color("ffac83")
 	_stats.text = "+%s     |     %d obje kirildi     |     %d Slopdex" % [
 		GameManager.format_bytes(summary.bytes), summary.objects, summary.slopdex
@@ -105,10 +114,19 @@ func _show_result(summary: Dictionary) -> void:
 
 func _sync() -> void:
 	visible = GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open()
-	_hardware.visible = GameManager.is_hardware_map_unlocked
-	_dex.position.x = 80 if _hardware.visible else 148
-	var world: WorldData = GameManager.current_world
-	_details.text = "W%d: %s    /    %d sn" % [world.world_index, world.world_name, GameManager.max_run_duration]
+	_details.text = "1. Bölüm   /   %s   /   %d sn" % [GameManager.current_world.world_name, GameManager.max_run_duration]
+	_update_notice()
+
+
+func _update_notice() -> void:
+	_notice.hide()
+	if not visible:
+		return
+	for data in GameManager.get_upgrades():
+		if GameManager.can_buy_upgrade(data):
+			_notice.show()
+			_notice.color = Color("339af0") if GameManager.get_upgrade_level(data.id) == 0 else Color("51cf66")
+			return
 
 
 func _input(event: InputEvent) -> void:
@@ -123,7 +141,3 @@ func _open_tree() -> void:
 
 func _open_dex() -> void:
 	GameManager.is_slopdex_open = true
-
-
-func _open_map() -> void:
-	GameManager.is_hardware_map_open = true
