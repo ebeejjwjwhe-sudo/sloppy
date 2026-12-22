@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "halusinasyon_font"
+title = "Halusinasyon AI Font"
+description = "Kritikte '9KRT/MK88' yazar, oyun motoru panikleyip hasari kafasina gore katlar."
+base_cost = 120.0
+cost_multiplier = 1.9
+max_level = 3
+required_upgrade_id = "six_consoles"
+effect_type = "ai_font_crit"
+effect_value = 1.0
+tree_position = Vector2(848, 66)

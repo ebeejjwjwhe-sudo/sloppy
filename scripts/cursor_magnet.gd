@@ -35,5 +35,7 @@ func _refresh() -> void:
 
 
 func _draw() -> void:
+	if _radius <= 0.0:
+		return
 	var color := Color("ff898969") if _full else Color("80fff580")
 	draw_arc(Vector2.ZERO, _radius, 0.0, TAU, 128, color, 1.0)

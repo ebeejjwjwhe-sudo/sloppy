@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "cdrom_surucu"
+title = "CD-ROM Surucusu Sok"
+description = "Eski kasadan optik surucu soktun. Donanim Haritasi ve 2. Dunya yolu acilir!"
+base_cost = 210.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "winrar"
+effect_type = "unlock_hardware_map"
+effect_value = 1.0
+tree_position = Vector2(-424, -66)

@@ -94,22 +94,31 @@ func _player_hit() -> void:
 	if not GameManager.is_gameplay_active() or not can_take_damage():
 		return
 	_cooldown = GameManager.hold_attack_interval
-	take_damage(GameManager.click_damage)
+	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
+	take_damage(hit.damage, false, hit.is_crit, hit.glitch_text)
 
 
 func can_take_damage() -> bool:
 	return _hp > 0.0 and is_visible_in_tree() and not is_queued_for_deletion()
 
 
-func take_damage(amount: float, is_bot: bool = false) -> void:
+func take_damage(amount: float, is_bot: bool = false, is_crit := false, glitch_text := "") -> void:
 	if not GameManager.is_gameplay_active() or amount <= 0.0 or not can_take_damage():
 		return
-	AudioManager.play_hit(is_bot)
 	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
-	if is_bot:
-		_show_popup(message, Color("76f4ff"), -3.0, 11)
+	if is_crit:
+		AudioManager.play_crit()
+		GameManager.request_screen_shake.emit(3.2, 0.13)
+		if glitch_text.is_empty():
+			_show_popup("-" + String.num(amount, 2), Color("ffd43b"), -4.0, 21)
+		else:
+			_show_popup(glitch_text, Color("eb85ff"), -4.0, 20)
 	else:
-		_show_popup(message)
+		AudioManager.play_hit(is_bot)
+		if is_bot:
+			_show_popup(message, Color("76f4ff"), -3.0, 11)
+		else:
+			_show_popup(message)
 	_hp = maxf(0.0, _hp - amount)
 	_health.value = _hp
 
@@ -124,7 +133,8 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 	_hit_tween.tween_property(_sprite, "scale", base, 0.04)
 	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), data.color)
 	if _hp > 0.0:
-		GameManager.request_screen_shake.emit(1.2, 0.09)
+		if not is_crit:
+			GameManager.request_screen_shake.emit(1.2, 0.09)
 	else:
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
 		var final_stage := data.next_stage == null

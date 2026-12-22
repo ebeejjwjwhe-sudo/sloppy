@@ -78,6 +78,7 @@ func _refresh() -> void:
 		return
 	for i in _tabs.size():
 		var world: WorldData = GameManager.worlds[i]
+		_tabs[i].visible = i == 0 or GameManager.is_hardware_map_unlocked
 		_tabs[i].disabled = not GameManager.unlocked_worlds.has(world.id)
 		_tabs[i].set_pressed_no_signal(world == _selected)
 	var total := _selected.slopdex_entries.size()

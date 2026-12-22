@@ -4,6 +4,7 @@ signal storage_changed(current: float, max_cap: float)
 signal storage_full()
 signal request_screen_shake(intensity: float, duration: float)
 signal world_changed(world: WorldData)
+signal hardware_map_unlocked()
 signal hardware_map_changed(open: bool)
 signal world_progress_changed()
 
@@ -33,8 +34,8 @@ const LEGACY_PATH := "user://slopdex.cfg"
 
 const BASE_CLICK_DAMAGE := 1.0
 const BASE_MAX_STORAGE := 64.0
-const BASE_MAGNET_RADIUS := 65.0
-const BASE_HOLD_ATTACK_INTERVAL := 0.15
+const BASE_MAGNET_RADIUS := 0.0
+const BASE_HOLD_ATTACK_INTERVAL := 0.55
 
 var current_bytes: float = 0.0
 var save_dirty := false
@@ -43,6 +44,13 @@ var max_storage := BASE_MAX_STORAGE
 var click_damage := BASE_CLICK_DAMAGE
 var hold_attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var magnet_radius := BASE_MAGNET_RADIUS
+var magnet_speed_bonus: float = 0.0
+var crit_chance: float = 0.0:
+	set(value):
+		crit_chance = clampf(value, 0.0, 0.85)
+var crit_multiplier: float = 1.75
+var ai_font_crit_level: int = 0
+var is_hardware_map_unlocked: bool = false
 var double_drop_chance := 0.0
 var swarm_count: int = 0
 var swarm_damage: float = 1.0
@@ -66,6 +74,8 @@ var damage_multiplier := 1.0
 var slop_luck := 1.0
 var is_slopdex_open := false:
 	set(value):
+		if value and (run_state == RunState.ACTIVE):
+			return
 		if is_slopdex_open != value:
 			if value:
 				is_hardware_map_open = false
@@ -74,6 +84,8 @@ var is_slopdex_open := false:
 			slopdex_panel_changed.emit(value)
 var is_skill_tree_open := false:
 	set(value):
+		if value and (run_state == RunState.ACTIVE):
+			return
 		if is_skill_tree_open != value:
 			if value:
 				is_hardware_map_open = false
@@ -83,6 +95,8 @@ var is_skill_tree_open := false:
 
 var is_hardware_map_open := false:
 	set(value):
+		if value and (run_state == RunState.ACTIVE or not is_hardware_map_unlocked):
+			return
 		if is_hardware_map_open != value:
 			if value:
 				is_skill_tree_open = false
@@ -200,6 +214,7 @@ func save_game() -> void:
 	var state := {
 		"save_version": 1,
 		"total_runs": total_runs,
+		"is_hardware_map_unlocked": is_hardware_map_unlocked,
 		"current_bytes": current_bytes,
 		"upgrade_levels": upgrade_levels,
 		"discovered_slopdex": discovered_slopdex,
@@ -308,6 +323,7 @@ func _restore(state: Dictionary) -> void:
 		if level > 0:
 			upgrade_levels[upgrade.id] = level
 			_purchased[upgrade.id] = upgrade
+	is_hardware_map_unlocked = is_same(state.get("is_hardware_map_unlocked"), true) or unlocked_worlds.has(worlds[1].id)
 	_recalculate_stats()
 	_reset_run()
 	current_bytes = minf(_number(state.get("current_bytes")), max_storage)
@@ -328,6 +344,8 @@ func reset_save() -> void:
 
 
 func unlock_world(world: WorldData) -> bool:
+	if run_state != RunState.HUB or not is_hardware_map_unlocked:
+		return false
 	if not worlds.has(world) or unlocked_worlds.has(world.id) or current_bytes < world.unlock_cost_bytes:
 		return false
 	current_bytes -= world.unlock_cost_bytes
@@ -417,6 +435,23 @@ func add_bytes(amount: float) -> void:
 		storage_full.emit()
 
 
+func roll_player_hit_damage(base_dmg: float) -> Dictionary:
+	const GLITCHES := ["9KRT/MK88", "4R7X#99", "SL0P!88", "N0N3//7K", "7X$M9K2"]
+	var critical := randf() < crit_chance
+	var damage := base_dmg
+	var glitch := ""
+	if critical:
+		damage *= crit_multiplier
+		if ai_font_crit_level > 0:
+			damage *= randf_range(1.15, 1.35 + 0.15 * ai_font_crit_level)
+			glitch = GLITCHES.pick_random()
+	return {"damage": damage, "is_crit": critical, "glitch_text": glitch}
+
+
+func get_upgrades() -> Array[UpgradeData]:
+	return _upgrades.values()
+
+
 func get_upgrade_level(id: String) -> int:
 	return upgrade_levels.get(id, 0)
 
@@ -426,12 +461,15 @@ func get_upgrade_cost(data: UpgradeData) -> int:
 
 
 func is_upgrade_unlocked(data: UpgradeData) -> bool:
+	if data.effect_type == "unlock_hardware_map":
+		return get_upgrade_level(data.required_upgrade_id) >= 2
 	return data.required_upgrade_id.is_empty() or get_upgrade_level(data.required_upgrade_id) > 0
 
 
 func can_buy_upgrade(data: UpgradeData) -> bool:
 	return (
-		data != null and is_upgrade_unlocked(data)
+		run_state == RunState.HUB and data != null and is_upgrade_unlocked(data)
+		and not (data.effect_type == "unlock_hardware_map" and is_hardware_map_unlocked)
 		and get_upgrade_level(data.id) < data.max_level
 		and current_bytes >= get_upgrade_cost(data)
 	)
@@ -446,7 +484,11 @@ func buy_upgrade(data: UpgradeData) -> bool:
 	_recalculate_stats()
 	storage_changed.emit(current_bytes, max_storage)
 	upgrades_changed.emit()
-	AudioManager.play_upgrade()
+	if data.effect_type == "unlock_hardware_map":
+		AudioManager.play_world_unlock()
+		hardware_map_unlocked.emit()
+	else:
+		AudioManager.play_upgrade()
 	save_game()
 	return true
 
@@ -467,6 +509,10 @@ func _recalculate_stats() -> void:
 	click_damage = BASE_CLICK_DAMAGE
 	max_storage = BASE_MAX_STORAGE
 	magnet_radius = BASE_MAGNET_RADIUS
+	magnet_speed_bonus = 0.0
+	crit_chance = 0.0
+	crit_multiplier = 1.75
+	ai_font_crit_level = 0
 	double_drop_chance = 0.0
 	swarm_count = 0
 	var previous_duration := max_run_duration
@@ -484,7 +530,18 @@ func _recalculate_stats() -> void:
 			"max_storage":
 				max_storage += bonus
 			"magnet_radius":
+				magnet_radius += data.effect_value + 20.0 * (get_upgrade_level(data.id) - 1)
+			"magnet_power":
 				magnet_radius += bonus
+				magnet_speed_bonus += bonus
+			"crit_chance":
+				crit_chance += bonus
+			"crit_damage":
+				crit_multiplier += bonus
+			"ai_font_crit":
+				ai_font_crit_level += int(bonus)
+			"unlock_hardware_map":
+				is_hardware_map_unlocked = true
 			"attack_speed":
 				speed_bonus += bonus
 			"swarm_count":
@@ -506,4 +563,4 @@ func _recalculate_stats() -> void:
 	click_damage *= damage_multiplier
 	swarm_damage = damage_multiplier
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)
-	hold_attack_interval = maxf(0.04, BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus))
+	hold_attack_interval = maxf(0.05, BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus))

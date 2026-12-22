@@ -72,15 +72,22 @@ func _step(delta: float, cursor: Vector2) -> void:
 	_scatter_left = maxf(0.0, _scatter_left - delta)
 	if not GameManager.can_collect_bytes():
 		_release_magnet()
-	elif not is_magnetized:
+	elif not is_magnetized or GameManager.magnet_radius <= 0.0:
 		var closest := cursor
 		if cursor != _previous_cursor:
 			closest = Geometry2D.get_closest_point_to_segment(global_position, _previous_cursor, cursor)
-		if global_position.distance_to(closest) <= GameManager.magnet_radius:
+		var distance := global_position.distance_to(closest)
+		if GameManager.magnet_radius <= 0.0:
+			_release_magnet()
+			if distance <= 20.0:
+				_previous_cursor = cursor
+				_collect()
+				return
+		elif distance <= GameManager.magnet_radius:
 			is_magnetized = true
 			_sprite.scale = Vector2.ONE * 1.2
 			_sprite.modulate = Color(1.6, 1.6, 1.6)
-			_pull_speed = GameManager.magnet_speed
+			_pull_speed = GameManager.magnet_speed + GameManager.magnet_speed_bonus
 			queue_redraw()
 	_previous_cursor = cursor
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "unreal_prompt"
+title = "4K Unreal Engine Prompt"
+description = "Sonuna rastgele sihirli kelimeler ekleyince tokatlarin basyapit gibi kritik vurur. (+%10 Kritik)"
+base_cost = 68.0
+cost_multiplier = 1.75
+max_level = 3
+required_upgrade_id = "chat_gercek_mi"
+effect_type = "crit_chance"
+effect_value = 0.1
+tree_position = Vector2(212, 140)

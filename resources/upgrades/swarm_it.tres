@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1_data")
 id = "swarm_it"
-title = "Swarm It!"
-description = "Chat'ten kucuk botlar saldiriya gecer. (+1 Otonom Bot)"
-base_cost = 28.0
-cost_multiplier = 1.85
+title = "SWARM IT! Chat Akini"
+description = "Ekranda piksel isaret edip 'SWARM IT!' dedigin an mini botlar saldirir. (+1 Bot)"
+base_cost = 36.0
+cost_multiplier = 1.8
 max_level = 5
-required_upgrade_id = "ctrl_cv"
+required_upgrade_id = "turbo_tusu"
 effect_type = "swarm_count"
 effect_value = 1.0
-tree_position = Vector2(496, 79)
+tree_position = Vector2(-212, 140)

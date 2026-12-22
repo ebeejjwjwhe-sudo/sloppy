@@ -6,20 +6,11 @@
 [ext_resource type="Script" path="res://scripts/cursor_magnet.gd" id="4_magnet"]
 
 [ext_resource type="Script" path="res://scripts/skill_tree_ui.gd" id="5_tree"]
-[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="6_data"]
-[ext_resource type="Resource" path="res://resources/upgrades/altinci_parmak.tres" id="7_altinci_parmak"]
-[ext_resource type="Resource" path="res://resources/upgrades/winrar.tres" id="8_winrar"]
-[ext_resource type="Resource" path="res://resources/upgrades/clickbait.tres" id="9_clickbait"]
-[ext_resource type="Resource" path="res://resources/upgrades/ctrl_cv.tres" id="10_ctrl_cv"]
-[ext_resource type="Resource" path="res://resources/upgrades/deepfake.tres" id="11_deepfake"]
-[ext_resource type="Resource" path="res://resources/upgrades/swarm_it.tres" id="12_swarm_it"]
-[ext_resource type="Resource" path="res://resources/upgrades/algoritma_sansi.tres" id="13_luck"]
 [ext_resource type="Script" path="res://scripts/slopdex_ui.gd" id="14_dex"]
 
 [ext_resource type="Script" path="res://scripts/world_scene.gd" id="15_world"]
 [ext_resource type="Script" path="res://scripts/hardware_map_ui.gd" id="16_map"]
 
-[ext_resource type="Resource" path="res://resources/upgrades/kacak_wifi.tres" id="17_wifi"]
 [ext_resource type="Script" path="res://scripts/run_summary_ui.gd" id="18_summary"]
 
 [ext_resource type="Script" path="res://scripts/camera_shake.gd" id="19_camera"]
@@ -47,7 +38,6 @@ script = ExtResource("3_hud")
 [node name="SkillTreeUI" type="CanvasLayer" parent="."]
 layer = 2
 script = ExtResource("5_tree")
-upgrades = Array[ExtResource("6_data")]([ExtResource("7_altinci_parmak"), ExtResource("8_winrar"), ExtResource("9_clickbait"), ExtResource("10_ctrl_cv"), ExtResource("11_deepfake"), ExtResource("12_swarm_it"), ExtResource("13_luck"), ExtResource("17_wifi")])
 
 [node name="SlopdexUI" type="CanvasLayer" parent="."]
 layer = 2

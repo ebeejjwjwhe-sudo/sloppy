@@ -19,6 +19,7 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"crit"] = _notes([1568.0, 2349.32, 1046.5], 0.045)
 	_sounds[&"hit"] = _impact(0.065, 210.0, 0.12)
 	_sounds[&"break"] = _impact(0.14, 310.0, 0.66)
 	_sounds[&"final"] = _impact(0.24, 168.0, 0.44)
@@ -101,6 +102,10 @@ func _play(key: StringName, db: float, pitch := 1.0) -> void:
 			player.pitch_scale = pitch
 			player.play()
 			return
+
+
+func play_crit() -> void:
+	_play(&"crit", -10.0)
 
 
 func play_hit(is_bot: bool = false) -> void:

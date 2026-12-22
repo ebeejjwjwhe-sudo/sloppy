@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "crt_degauss"
+title = "CRT Degauss Patlamasi"
+description = "Tuplu monitoru 'ZOOOONK!' diye titreten soku dusmana indirirsin. (+0.45x Kritik Hasar)"
+base_cost = 34.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "chat_gercek_mi"
+effect_type = "crit_damage"
+effect_value = 0.45
+tree_position = Vector2(424, 66)

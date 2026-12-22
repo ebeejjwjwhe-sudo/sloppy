@@ -10,6 +10,8 @@ var _heading := Label.new()
 var _details := Label.new()
 var _stats := Label.new()
 var _connect := Button.new()
+var _dex := Button.new()
+var _hardware := Button.new()
 
 
 func _ready() -> void:
@@ -23,13 +25,14 @@ func _ready() -> void:
 	_label(_heading, 13, 21, GREEN)
 	_label(_details, 49, 16, Color.WHITE)
 	_label(_stats, 79, 14, CYAN)
-	_button(_connect, Rect2(18, 119, 386, 44), GameManager.start_run, true)
-	var names := ["UPGRADES [TAB]", "SLOPDEX [I]", "DONANIM [M]"]
-	var actions := [_open_tree, _open_dex, _open_map]
-	for i in names.size():
-		var button := Button.new()
-		_button(button, Rect2(18 + i * 130, 174, 126, 32), actions[i])
-		button.text = names[i]
+	_button(_connect, Rect2(14, 116, 194, 46), GameManager.start_run, true)
+	var upgrades := Button.new()
+	_button(upgrades, Rect2(214, 116, 194, 46), _open_tree, true)
+	upgrades.text = "UPGRADES [TAB]"
+	_button(_dex, Rect2(80, 175, 126, 30), _open_dex)
+	_dex.text = "SLOPDEX [I]"
+	_button(_hardware, Rect2(216, 175, 126, 30), _open_map)
+	_hardware.text = "DONANIM [M]"
 
 	GameManager.run_started.connect(hide)
 	GameManager.run_ended.connect(_show_result)
@@ -56,7 +59,7 @@ func _button(button: Button, rect: Rect2, action: Callable, primary := false) ->
 	button.position = rect.position
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 17 if primary else 12)
+	button.add_theme_font_size_override("font_size", 16 if primary else 12)
 	PixelUI.button(button, GREEN if primary else Color("527294"), Color("10372f") if primary else Color("19283e"))
 	button.add_theme_color_override("font_color", GREEN if primary else Color("e0efff"))
 	button.size = rect.size
@@ -73,17 +76,19 @@ func _reset() -> void:
 
 
 func _show_result(summary: Dictionary) -> void:
-	_heading.text = "DEPO DOLDU — CIKIS YAPILDI" if summary.reason == "storage_full" else "BAGLANTI KOPTU!"
+	_heading.text = "DEPO DOLDU — CIKIS YAPILDI" if summary.reason == "storage_full" else "TUR SONU"
 	_heading.modulate = Color("ffac83")
 	_stats.text = "+%s     |     %d obje kirildi     |     %d Slopdex" % [
 		GameManager.format_bytes(summary.bytes), summary.objects, summary.slopdex
 	]
-	_connect.text = "TEKRAR BAGLAN [SPACE]"
+	_connect.text = "TEKRAR DENE [SPACE]"
 	_sync()
 
 
 func _sync() -> void:
 	visible = GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open()
+	_hardware.visible = GameManager.is_hardware_map_unlocked
+	_dex.position.x = 80 if _hardware.visible else 148
 	var world: WorldData = GameManager.current_world
 	_details.text = "W%d: %s    /    %d sn" % [world.world_index, world.world_name, GameManager.max_run_duration]
 

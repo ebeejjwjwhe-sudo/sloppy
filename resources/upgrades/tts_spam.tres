@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "tts_spam"
+title = "777777 TTS Bagis Spami"
+description = "Kesintisiz 'seven seven seven' sesiyle kollarin refleks olarak hizlanir. (+%26 Hiz)"
+base_cost = 55.0
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "turbo_tusu"
+effect_type = "attack_speed"
+effect_value = 0.26
+tree_position = Vector2(-424, 66)

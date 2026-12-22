@@ -7,10 +7,10 @@ script = ExtResource("1_data")
 id = "click_damage"
 title = "6. Parmak"
 description = "AI elleri duzgun cizemez. Fazla parmak = fazla hasar. (+1 Hasar)"
-base_cost = 10.0
-cost_multiplier = 1.6
+base_cost = 8.0
+cost_multiplier = 1.55
 max_level = 5
 required_upgrade_id = ""
 effect_type = "click_damage"
 effect_value = 1.0
-tree_position = Vector2(20, 105)
+tree_position = Vector2(0, 0)

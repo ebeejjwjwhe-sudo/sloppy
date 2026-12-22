@@ -54,6 +54,8 @@ func _ready() -> void:
 	_dex.pressed.connect(_toggle_dex)
 	add_child(_dex)
 	GameManager.slopdex_changed.connect(_update_count)
+	GameManager.upgrades_changed.connect(_sync_run)
+	GameManager.upgrades_changed.connect(_update_count)
 	GameManager.slopdex_discovered.connect(_notify_drop)
 	GameManager.skill_tree_changed.connect(_on_panel_changed)
 	GameManager.slopdex_panel_changed.connect(_on_panel_changed)
@@ -96,7 +98,7 @@ func _ready() -> void:
 
 func _build_timer() -> void:
 	add_child(_time)
-	_time.position = Vector2(246, 45)
+	_time.position = Vector2(246, 10)
 	_time.size = Vector2(148, 20)
 	_time.pivot_offset = _time.size * 0.5
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -135,9 +137,9 @@ func _update_timer(left: float, maximum: float) -> void:
 func _sync_run() -> void:
 	_finish.visible = GameManager.is_gameplay_active()
 	_time.visible = _finish.visible
-	var navigation: bool = _time.visible or GameManager.is_any_panel_open()
-	_hardware.visible = navigation
-	_upgrades.visible = navigation
+	var navigation := GameManager.run_state == GameManager.RunState.HUB and GameManager.is_any_panel_open()
+	_hardware.visible = navigation and GameManager.is_hardware_map_unlocked
+	_upgrades.visible = navigation and not GameManager.is_skill_tree_open
 	_dex.visible = navigation
 
 
@@ -238,8 +240,6 @@ func _input(event: InputEvent) -> void:
 
 
 func _toggle_tree() -> void:
-	if not GameManager.is_skill_tree_open and not GameManager.can_collect_bytes():
-		GameManager.end_run("storage_full")
 	GameManager.is_skill_tree_open = not GameManager.is_skill_tree_open
 
 
@@ -248,7 +248,11 @@ func _toggle_dex() -> void:
 
 
 func _update_count() -> void:
-	_dex.text = "SLOPDEX (%d/%d) [I]" % [GameManager.discovered_slopdex.size(), GameManager.slopdex_entries.size()]
+	var world := GameManager.worlds[0]
+	if GameManager.is_hardware_map_unlocked:
+		_dex.text = "SLOPDEX (%d/%d) [I]" % [GameManager.discovered_slopdex.size(), GameManager.slopdex_entries.size()]
+	else:
+		_dex.text = "SLOPDEX (%d/%d) [I]" % [GameManager.get_world_discoveries(world), world.slopdex_entries.size()]
 
 
 func _on_panel_changed(open: bool) -> void:

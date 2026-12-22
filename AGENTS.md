@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `pixel_art.gd` 18 şeffaf PNG’yi yükler. Altı obje `sprite_path`, on Slopdex kaydı `icon_path` kullanır. İçe aktarılmamış PNG’ler doğrudan okunur.
-- `slop_object.gd`, `swarm_bot.gd` ve `byte_drop.gd` animasyonlu sprite’lar, kıvılcımlar, kırılma halkası ve mıknatıs izi gösterir. `camera_shake.gd`, `GameManager.request_screen_shake` sinyaliyle üç seviyede sarsılır.
-- `world_scene.gd` dünyaya göre kayan devreler çizer. `pixel_ui.gd` HUD ve menülerin çerçevelerini ortaklaştırır. `slopdex_ui.gd` keşfedilmemiş ikonları silüet olarak gösterir.
-- Godot 4.8’de 640×360 görünüm, iki dünya, tur sonu, kayıt yükleme, bot saldırısı ve Byte toplama ayrı test kaydında doğrulandı.
+- `game_manager.gd` tur içi menüleri kilitler, eski kayıtları yükler ve `hardware_map_unlocked` sinyalini yayar. `hud.gd`, `run_summary_ui.gd` ve `slopdex_ui.gd` donanım açılana kadar ikinci dünyayı gizler.
+- `skill_tree_ui.gd` 16 yükseltmeyi aşamalı gösterir. TreeCanvas sürüklenebilir, ORTALA köke döner. CD-ROM düğümü WinRAR 2’de görünür.
+- `byte_drop.gd` ve `cursor_magnet.gd` mıknatıssız başlar. Basılı saldırı aralığı 0,55 sn. `slop_object.gd` kritik vuruşta `play_crit()`, `request_screen_shake` ve AI yazı efektini kullanır.
+- Godot 4.8’de ayrı kayıtla 640×360 arayüz, menü kilidi, tur sonu, sürükleme, Byte toplama, kritik çarpanlar, eski kayıt ve ikinci dünyaya geçiş doğrulandı.

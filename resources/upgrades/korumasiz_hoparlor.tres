@@ -4,13 +4,13 @@
 
 [resource]
 script = ExtResource("1_data")
-id = "clickbait"
-title = "Clickbait"
-description = "Kirmizi ok ekleyince Byte'lar kosa kosa gelir. (+22 Miknatis)"
-base_cost = 14.0
+id = "korumasiz_hoparlor"
+title = "Korumasiz Hoparlor"
+description = "1.44 MB odevini bozan dev hoparlor miknatisi: artik Byte'lari kendine ceker. (Miknatis Ac +20 px)"
+base_cost = 12.0
 cost_multiplier = 1.65
 max_level = 4
 required_upgrade_id = "click_damage"
 effect_type = "magnet_radius"
-effect_value = 22.0
-tree_position = Vector2(179, 173)
+effect_value = 45.0
+tree_position = Vector2(212, -66)
