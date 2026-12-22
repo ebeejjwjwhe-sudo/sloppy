@@ -9,6 +9,7 @@ var _active: Array[SlopObject] = []
 
 
 func _ready() -> void:
+	GameManager.debug_golden_requested.connect(_debug_golden)
 	GameManager.world_changed.connect(_load_world)
 	GameManager.run_started.connect(_start)
 	GameManager.run_ended.connect(_finish)
@@ -52,10 +53,16 @@ func _pick_starter(progress: float, roll: float) -> SlopObjectData:
 	return _world.starter_object
 
 
-func _spawn(point: Vector2) -> void:
-	if _active.size() >= GameManager.max_active_orbs:
+func _debug_golden() -> void:
+	if GameManager.is_gameplay_active():
+		_spawn(_find_point(), true)
+
+
+func _spawn(point: Vector2, debug_gold := false) -> void:
+	if not debug_gold and _active.size() >= GameManager.max_active_orbs:
 		return
 	var obj := SlopObject.new()
+	obj.is_golden = debug_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
 	obj.data = _pick_starter(GameManager.boss_progress, randf())
 	obj.position = point
 	obj.scale = Vector2.ONE * 0.15
@@ -80,6 +87,8 @@ func _find_point() -> Vector2:
 
 
 func _is_free(point: Vector2) -> bool:
+	if absf(point.x - 320) < 88 and point.y > 270:
+		return false
 	if absf(point.x - 320.0) < 150.0 and point.y < 120.0:
 		return false
 	for obj in _active:
@@ -98,6 +107,8 @@ func _too_close(a: Vector2, b: Vector2) -> bool:
 
 func _on_destroyed(obj: SlopObject) -> void:
 	_active.erase(obj)
+	if _active.size() + _pending.size() >= GameManager.max_active_orbs:
+		return
 	_pending[_find_point()] = GameManager.orb_respawn_time
 	queue_redraw()
 

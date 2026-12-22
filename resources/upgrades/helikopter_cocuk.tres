@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "korumasiz_hoparlor"
 effect_type = "magnet_power"
 effect_value = 28.0
-tree_position = Vector2(472, 8)
+tree_position = Vector2(164, -166)

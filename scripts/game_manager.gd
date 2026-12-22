@@ -1,5 +1,9 @@
 extends Node
 
+signal xp_changed()
+signal level_up(new_level: int)
+signal base_damaged(shield_broken: bool)
+signal debug_golden_requested()
 signal admin_panel_changed(open: bool)
 signal glove_changed(glove: GloveData)
 signal player_slapped(world_pos: Vector2, is_crit: bool)
@@ -32,6 +36,15 @@ var run_time_left: float = 12.0
 var run_bytes_collected: float = 0.0
 var run_objects_broken: int = 0
 var run_slopdex_found: int = 0
+var player_level: int = 1
+var current_xp: float = 0.0
+var xp_to_next_level: int = 50
+var available_jp: int = 0
+var total_jp_earned: int = 0
+var run_xp_gained: float = 0.0
+var xp_multiplier := 1.0
+var crit_xp_bonus := 0.0
+var golden_orb_chance := 0.0
 var total_runs: int = 0
 
 const SAVE_PATH := "user://sloppy_save.json"
@@ -154,7 +167,54 @@ func is_gameplay_active() -> bool:
 	return run_state == RunState.ACTIVE and not is_any_panel_open()
 
 
+func get_xp_required_for_level(lvl: int) -> int:
+	return int(round((30.0 * pow(lvl, 1.55) + 20.0 * lvl) / 5.0) * 5.0)
+
+
+func add_xp(amount: float) -> void:
+	if amount <= 0.0 or not is_finite(amount):
+		return
+	var gain := amount * xp_multiplier
+	current_xp = snappedf(current_xp + gain, 0.000001)
+	if is_gameplay_active():
+		run_xp_gained = snappedf(run_xp_gained + gain, 0.000001)
+	while current_xp >= xp_to_next_level:
+		current_xp -= xp_to_next_level
+		player_level += 1
+		xp_to_next_level = get_xp_required_for_level(player_level)
+		available_jp += 1
+		total_jp_earned += 1
+		level_up.emit(player_level)
+		AudioManager.play_level_up()
+	xp_changed.emit()
+	save_dirty = true
+	if debounce_save_timer.is_stopped():
+		debounce_save_timer.start()
+
+
+func debug_add_jp() -> void:
+	available_jp += 5
+	total_jp_earned += 5
+	xp_changed.emit()
+	save_game()
+
+
+func respec_jp_upgrades() -> void:
+	if run_state != RunState.HUB:
+		return
+	for data: UpgradeData in _upgrades.values():
+		if data.currency_type == "jp":
+			upgrade_levels[data.id] = 0
+			_purchased.erase(data.id)
+	available_jp = total_jp_earned
+	_recalculate_stats()
+	xp_changed.emit()
+	upgrades_changed.emit()
+	save_game()
+
+
 func _reset_run() -> void:
+	run_xp_gained = 0.0
 	run_roaches_squished = 0
 	_shield_elapsed = 0.0
 	current_hp = max_hp
@@ -197,7 +257,7 @@ func end_run(reason: String = "time_up") -> void:
 	save_game()
 	AudioManager.play_run_end()
 	run_ended.emit({
-		"bytes": run_bytes_collected, "objects": run_objects_broken,
+		"xp": run_xp_gained, "bytes": run_bytes_collected, "objects": run_objects_broken,
 		"roaches": run_roaches_squished, "slopdex": run_slopdex_found, "reason": reason,
 	})
 
@@ -247,6 +307,7 @@ func take_player_damage(amount: float) -> void:
 		return
 	var absorbed := minf(current_shield, amount)
 	current_shield -= absorbed
+	base_damaged.emit(absorbed > 0.0 and current_shield == 0.0)
 	current_hp = maxf(0.0, current_hp - (amount - absorbed))
 	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 	if current_hp <= 0.0:
@@ -348,7 +409,10 @@ func _save_pending_bytes() -> void:
 
 func save_game() -> void:
 	var state := {
-		"save_version": 2,
+		"save_version": 3,
+		"player_level": player_level, "current_xp": current_xp,
+		"xp_to_next_level": xp_to_next_level, "run_xp_gained": run_xp_gained,
+		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
 		"total_runs": total_runs,
 		"current_bytes": minf(current_bytes, max_storage) if debug_infinite_storage else current_bytes,
 		"upgrade_levels": upgrade_levels,
@@ -441,6 +505,13 @@ func _restore(state: Dictionary) -> void:
 	equipped_glove_id = saved_glove if saved_glove is String and is_glove_unlocked(saved_glove) else ""
 	_recalculate_stats()
 	_reset_run()
+	player_level = maxi(1, _count(state, "player_level"))
+	xp_to_next_level = get_xp_required_for_level(player_level)
+	current_xp = minf(_number(state.get("current_xp")), xp_to_next_level - 0.000001)
+	run_xp_gained = _number(state.get("run_xp_gained"))
+	total_jp_earned = _count(state, "total_jp_earned")
+	available_jp = mini(total_jp_earned, _count(state, "available_jp"))
+	xp_changed.emit()
 	# Eski CD-R deposundan taşan bakiye harcanabilir, kapasite doluyken yeni Byte alınmaz.
 	current_bytes = _number(state.get("current_bytes"))
 	AudioManager.set_muted(is_same(state.get("is_muted"), true))
@@ -564,6 +635,9 @@ func get_upgrade_level(id: String) -> int:
 func get_upgrade_cost(data: UpgradeData) -> int:
 	if debug_free_upgrades:
 		return 0
+	if data.currency_type == "jp":
+		var level := get_upgrade_level(data.id)
+		return data.jp_costs[level] if level < data.jp_costs.size() else int(data.base_cost)
 	return ceili(data.base_cost * pow(data.cost_multiplier, get_upgrade_level(data.id)))
 
 
@@ -606,16 +680,21 @@ func can_buy_upgrade(data: UpgradeData) -> bool:
 		run_state == RunState.HUB and data != null and is_upgrade_unlocked(data)
 		and (data.effect_type != "unlock_glove" or get_glove(data.id.trim_prefix("glove_")) != null)
 		and get_upgrade_level(data.id) < data.max_level
-		and current_bytes >= get_upgrade_cost(data)
+		and (available_jp if data.currency_type == "jp" else current_bytes) >= get_upgrade_cost(data)
 	)
 
 
 func buy_upgrade(data: UpgradeData) -> bool:
 	if not can_buy_upgrade(data):
 		return false
-	current_bytes -= get_upgrade_cost(data)
+	if data.currency_type == "jp":
+		available_jp -= get_upgrade_cost(data)
+	else:
+		current_bytes -= get_upgrade_cost(data)
 	upgrade_levels[data.id] = get_upgrade_level(data.id) + 1
 	_purchased[data.id] = data
+	if data.currency_type == "jp":
+		xp_changed.emit()
 	if data.effect_type == "unlock_glove":
 		equip_glove(data.id.trim_prefix("glove_"))
 		storage_changed.emit(current_bytes, max_storage)
@@ -676,9 +755,23 @@ func _recalculate_stats() -> void:
 	var previous_duration := max_run_duration
 	max_run_duration = base_run_duration
 	var speed_bonus := 0.0
+	var bot_mult := 1.0
+	var byte_mult := 1.0
+	xp_multiplier = 1.0
+	crit_xp_bonus = 0.0
+	golden_orb_chance = 0.0
 	for data: UpgradeData in _purchased.values():
 		var bonus := data.effect_value * get_upgrade_level(data.id)
 		match data.effect_type:
+			"jp_crit_xp":
+				crit_xp_bonus = bonus
+			"jp_byte_mult":
+				byte_mult = bonus
+			"jp_golden_orb":
+				golden_orb_chance = bonus
+			"jp_trafo_boost":
+				bot_mult += 0.35 * bonus
+				xp_multiplier += 0.2 * bonus
 			"slop_luck":
 				slop_luck += bonus
 			"orb_count":
@@ -757,7 +850,8 @@ func _recalculate_stats() -> void:
 	if chapter_breaks >= current_world.break_goal and discovered_slopdex.size() == slopdex_entries.size():
 		byte_multiplier += 0.25
 	click_damage *= damage_multiplier
-	swarm_damage = damage_multiplier
-	electric_damage *= damage_multiplier
+	byte_multiplier *= byte_mult
+	swarm_damage = damage_multiplier * bot_mult
+	electric_damage *= damage_multiplier * bot_mult
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)
 	_attack_interval = BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus)

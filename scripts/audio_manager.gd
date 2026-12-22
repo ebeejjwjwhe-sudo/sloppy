@@ -20,6 +20,8 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"level"] = _notes([784.0, 1174.66, 1568.0], 0.105)
+	_sounds[&"danger"] = _notes([698.46], 0.07)
 	_sounds[&"zap"] = _zap(0.135, 0.12)
 	_sounds[&"zap_chain"] = _zap(0.18, 0.32)
 	_sounds[&"crit"] = _notes([1568.0, 2349.32, 1046.5], 0.045)
@@ -141,6 +143,14 @@ func _play(key: StringName, db: float, pitch := 1.0) -> void:
 			player.pitch_scale = pitch
 			player.play()
 			return
+
+
+func play_level_up() -> void:
+	_play(&"level", -12.0)
+
+
+func play_base_warning() -> void:
+	_play(&"danger", -21.0)
 
 
 func play_crit() -> void:

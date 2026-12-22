@@ -3,7 +3,17 @@ extends CanvasLayer
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
 const Art := preload("res://scripts/pixel_art.gd")
-const CARD := Vector2(32, 26)
+const ZOOMS := [0.5, 1.0, 2.0]
+var _zoom := 1
+var _drag := false
+var _panning := false
+var _down: Vector2
+var _start: Vector2
+var _zoom_label := Label.new()
+var _reset := Button.new()
+var _confirm := Timer.new()
+var _regions: Array[Label] = []
+var _pulse: Array[Button] = []
 const Icons := preload("res://scripts/upgrade_icons.gd")
 const NEW := Color("339af0")
 const LOCKED := Color("485165")
@@ -37,15 +47,20 @@ func _ready() -> void:
 	_panel.size = Vector2(640, 360)
 	add_child(_panel)
 	_rect(Vector2.ZERO, Vector2(640, 28), Color("171f31"))
-	var heading := Label.new()
-	_label(heading, Vector2(12, 2), Vector2(150, 24), 12)
-	heading.text = "MEME SKILL TREE"
-	_label(_balance, Vector2(170, 2), Vector2(176, 24), 12)
+	_label(_balance, Vector2(8, 2), Vector2(84, 24), 11)
 	_balance.modulate = READY
-	_label(_count, Vector2(355, 2), Vector2(125, 24), 12)
-	_count.modulate = READY
-	_nav(Button.new(), "SLOPDEX [I]", 484, 100, func() -> void: GameManager.is_slopdex_open = true)
-	_nav(Button.new(), "X", 590, 40, _close)
+	_label(_count, Vector2(94, 2), Vector2(60, 24), 11)
+	_count.modulate = GOLD
+	_nav(Button.new(), "-", 153, 22, _zoom_center.bind(-1))
+	_label(_zoom_label, Vector2(180, 2), Vector2(70, 24), 11)
+	_nav(Button.new(), "+", 249, 22, _zoom_center.bind(1))
+	_nav(Button.new(), "MERKEZE DON", 276, 96, _center)
+	_nav(_reset, "JP SIFIRLA (Ucretsiz)", 377, 128, _respec)
+	add_child(_confirm)
+	_confirm.one_shot = true
+	_confirm.timeout.connect(_cancel)
+	_nav(Button.new(), "SLOPDEX [I]", 510, 89, func() -> void: GameManager.is_slopdex_open = true)
+	_nav(Button.new(), "X", 604, 26, _close)
 	_window.position = Vector2(10, 32)
 	_window.size = Vector2(620, 272)
 	_window.clip_contents = true
@@ -54,6 +69,16 @@ func _ready() -> void:
 	_canvas.size = _window.size
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_window.add_child(_canvas)
+	_window.draw.connect(_draw_grid)
+	_window.gui_input.connect(_navigate)
+	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	GameManager.xp_changed.connect(_refresh)
+	_center()
+	_region("KUZEY  /  EKONOMI", Vector2(-132, -232), Color("78f6c3"))
+	_region("BATI  /  ELDIVEN", Vector2(-270, -130), Color("ffa28a"))
+	_region("DOGU  /  BOTLAR", Vector2(170, -130), Color("67d8ff"))
+	_region("GUNEY  /  SAVUNMA", Vector2(64, 112), Color("b7aeff"))
+	_region("MERKEZ", Vector2(-24, 22), WAITING)
 
 	_rect(Vector2(4, 306), Vector2(632, 52), Color("1b2439"))
 	_label(_title, Vector2(14, 308), Vector2(286, 16), 11)
@@ -105,30 +130,155 @@ func _label(label: Label, pos: Vector2, extent: Vector2, font_size: int) -> void
 	label.size = extent
 
 
+func _draw_grid() -> void:
+	for x in range(6, 620, 16):
+		for y in range(8, 272, 16):
+			_window.draw_rect(Rect2(x, y, 2, 2), Color("182437"))
+
+
+func _region(caption: String, pos: Vector2, tint: Color) -> void:
+	var label := Label.new()
+	label.text = caption
+	label.position = pos
+	label.modulate = tint
+	label.add_theme_font_size_override("font_size", 11)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(label)
+	_regions.append(label)
+
+
+func _center() -> void:
+	_canvas.position = _window.size / 2
+	_canvas.scale = Vector2.ONE
+	_zoom = 1
+	_zoom_at(0, _window.size / 2)
+
+
+func _zoom_center(step: int) -> void:
+	_zoom_at(step, _window.size / 2)
+
+
+func _zoom_at(step: int, focus: Vector2) -> void:
+	var point := (focus - _canvas.position) / _canvas.scale
+	_zoom = clampi(_zoom + step, 0, 2)
+	_canvas.scale = Vector2.ONE * ZOOMS[_zoom]
+	_canvas.position = focus - point * _canvas.scale
+	_zoom_label.text = "Zoom: %.1fx" % ZOOMS[_zoom]
+	for label in _regions:
+		label.add_theme_font_size_override("font_size", 19 if _zoom == 0 else 11)
+	for id in _levels:
+		var badge := _levels[id]
+		if _by_id[id].currency_type == "jp":
+			badge.add_theme_font_size_override("font_size", 16 if _zoom == 0 else 9)
+			badge.reset_size()
+		else:
+			badge.visible = _zoom > 0
+
+
+func _pick(point: Vector2) -> UpgradeData:
+	var local := (point - _canvas.position) / _canvas.scale
+	for id in _cards:
+		var card := _cards[id]
+		if card.visible and card.get_rect().has_point(local):
+			return _by_id[id]
+	return null
+
+
+func _navigate(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if _drag:
+			if _down.distance_to(event.position) >= 4:
+				_panning = true
+			if _panning:
+				_canvas.position = _start + event.position - _down
+		else:
+			var hovered := _pick(event.position)
+			_window.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hovered else Control.CURSOR_DRAG
+			if hovered != null:
+				_inspect(hovered)
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_down = event.position
+				_start = _canvas.position
+				_drag = true
+				_panning = false
+			elif _drag:
+				_drag = false
+				if _panning or _down.distance_to(event.position) >= 4:
+					_canvas.position = _start + event.position - _down
+				else:
+					var data := _pick(_down)
+					if data != null and _pick(event.position) == data:
+						_buy(data)
+		elif event.pressed and not _drag:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_zoom_at(1, event.position)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_zoom_at(-1, event.position)
+
+
+func _cancel() -> void:
+	_confirm.stop()
+	_reset.text = "JP SIFIRLA (Ucretsiz)"
+
+
+func _respec() -> void:
+	if _confirm.is_stopped():
+		_reset.text = "ONAYLA? (Tekrar)"
+		_confirm.start(3)
+	else:
+		_cancel()
+		GameManager.respec_jp_upgrades()
+
+
+func _hex(button: Button) -> void:
+	var points := PackedVector2Array([Vector2(9, 0), Vector2(27, 0), Vector2(36, 18),
+		Vector2(27, 36), Vector2(9, 36), Vector2(0, 18), Vector2(9, 0)])
+	button.draw_colored_polygon(points, Color("35174e"))
+	button.draw_polyline(points, GOLD, 3)
+
+
 func _add_card(data: UpgradeData) -> void:
+	var jp := data.currency_type == "jp"
 	var parent: UpgradeData = _by_id.get(data.parent_id)
 	if parent != null:
 		var line := Line2D.new()
-		var start := parent.tree_position + CARD * 0.5
-		var end := data.tree_position + CARD * 0.5
-		var mid := roundf((start.x + end.x) * 0.5)
-		line.points = PackedVector2Array([start, Vector2(mid, start.y), Vector2(mid, end.y), end])
-		if parent.effect_type == "unlock_glove":
-			var fork := roundf((start.y + end.y) * 0.5)
-			line.points = PackedVector2Array([start, Vector2(start.x, fork), Vector2(end.x, fork), end])
-		line.width = 2.0
+		var a := parent.tree_position
+		var b := data.tree_position
+		line.points = PackedVector2Array([a, b])
+		# Eski bölgeler arası önkoşulları kartların çevresinden geçir.
+		match data.id:
+			"run_duration":
+				line.points = PackedVector2Array([a, Vector2(-26, -30), Vector2(-26, 80), b])
+			"swarm_it":
+				line.points = PackedVector2Array([a, Vector2(-182, -104), Vector2(182, -104), b])
+			"ps2_mouse_kiri":
+				line.points = PackedVector2Array([a, Vector2(-102, 74), Vector2(112, 74), b])
+			"anne_terligi":
+				line.points = PackedVector2Array([a, Vector2(-178, 30), Vector2(-270, 30), b])
+			"max_shield":
+				line.points = PackedVector2Array([a, Vector2(122, 174), b])
+		line.width = 3 if jp else 2
 		line.show_behind_parent = true
 		_canvas.add_child(line)
 		_links[data.id] = line
+		if jp:
+			var border := Line2D.new()
+			border.points = line.points
+			border.width = 7
+			border.default_color = Color("672994")
+			border.show_behind_parent = true
+			line.add_child(border)
 
 	var button := Button.new()
-	button.position = data.tree_position
-	button.size = CARD
+	button.size = Vector2.ONE * (36 if jp else 28)
+	button.position = data.tree_position - button.size / 2
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 9)
-	button.add_theme_constant_override("line_spacing", 0)
-	button.pressed.connect(_buy.bind(data))
-	button.mouse_entered.connect(_inspect.bind(data))
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if jp:
+		button.flat = true
+		button.draw.connect(_hex.bind(button))
 	_canvas.add_child(button)
 	_cards[data.id] = button
 	var path := ""
@@ -145,16 +295,19 @@ func _add_card(data: UpgradeData) -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(16, 16)
-	icon.position = Vector2(3, 5)
+	icon.position = Vector2(10, 9) if jp else Vector2(3, 6)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
 	var badge := Label.new()
 	badge.name = "Level"
-	badge.position = Vector2(18, 12)
+	badge.position = Vector2(15, 14)
 	badge.size = Vector2(12, 13)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.add_theme_font_size_override("font_size", 9)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if jp:
+		badge.position = Vector2(14, 24)
+		badge.add_theme_stylebox_override("normal", PixelUI.frame(Color("321949"), GOLD))
 	button.add_child(badge)
 	_levels[data.id] = badge
 	var arrow := TextureRect.new()
@@ -162,7 +315,7 @@ func _add_card(data: UpgradeData) -> void:
 	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	arrow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	arrow.size = Vector2(8, 8)
-	arrow.position = Vector2(20, 3)
+	arrow.position = Vector2(18, 3)
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(arrow)
 	_arrows[data.id] = arrow
@@ -170,6 +323,8 @@ func _add_card(data: UpgradeData) -> void:
 
 func _process(delta: float) -> void:
 	_phase = fmod(_phase + delta * 6.0, TAU)
+	for card in _pulse:
+		card.modulate = Color.WHITE.lerp(Color(1.6, 1.4, 1.8), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.003))
 	for arrow: TextureRect in _arrows.values():
 		if arrow.visible:
 			arrow.position.y = 3.0 + roundf(sin(_phase))
@@ -185,6 +340,8 @@ func _exit_tree() -> void:
 
 
 func _set_open(open: bool) -> void:
+	_drag = false
+	_cancel()
 	visible = open
 	set_process(open)
 	if open:
@@ -198,14 +355,17 @@ func _on_storage_changed(_current: float, _capacity: float) -> void:
 
 
 func _refresh() -> void:
-	_balance.text = "%s / %s" % [GameManager.format_bytes(GameManager.current_bytes), GameManager.storage_limit_text()]
-	var count := 0
+	if not visible:
+		return
+	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
+	_count.text = "JP: %d" % GameManager.available_jp
+	_pulse.clear()
 	for data: UpgradeData in _by_id.values():
 		var level := GameManager.get_upgrade_level(data.id)
 		var locked := not GameManager.is_upgrade_unlocked(data)
 		var shown := GameManager.debug_reveal_all_upgrades or level > 0 or not locked
 		var button := _cards[data.id]
-		button.visible = shown
+		button.modulate.a = 1.0 if shown else 0.38
 		var maxed := level >= data.max_level
 		var available := GameManager.can_buy_upgrade(data)
 		var color := LOCKED if locked else Color("586580")
@@ -215,7 +375,16 @@ func _refresh() -> void:
 			state = "★"
 		elif available:
 			color = NEW if level == 0 else READY
-			count += 1
+		if data.currency_type == "jp":
+			button.modulate = Color.WHITE if shown else Color("ffffff65")
+			if available:
+				_pulse.append(button)
+			_arrows[data.id].hide()
+			_levels[data.id].text = "OK" if maxed else "%d JP" % GameManager.get_upgrade_cost(data)
+			_levels[data.id].modulate = READY if maxed else GOLD
+			_links[data.id].modulate.a = 1.0 if shown else 0.25
+			_links[data.id].default_color = GOLD
+			continue
 		_arrows[data.id].visible = available
 		_arrows[data.id].modulate = color
 		var wearable := data.effect_type == "unlock_glove" and level > 0
@@ -224,13 +393,11 @@ func _refresh() -> void:
 			state = "✓"
 		if _links.has(data.id):
 			var line := _links[data.id]
-			line.visible = shown and (not locked or GameManager.debug_reveal_all_upgrades)
+			line.modulate.a = 1.0 if shown else 0.35
 			line.default_color = color
 		_levels[data.id].text = state
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available or (wearable and not equipped) else Control.CURSOR_ARROW
 		PixelUI.button(button, color, Color("121a2b").lerp(color, 0.11))
 		_levels[data.id].modulate = color if available or maxed else WAITING
-	_count.text = "Alinabilir: %d" % count
 	if _selected != null:
 		_inspect(_selected if _cards[_selected.id].visible else _root)
 
@@ -287,6 +454,8 @@ func _inspect(data: UpgradeData) -> void:
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
 	_description.text = data.description
 	_hint.text = _effect_text(data, level)
+	if data == _root:
+		_hint.text += "    /    Sürükle: Gez    •    Tekerlek: Yakınlaştır"
 	if data.effect_type == "unlock_glove":
 		var item := GameManager.get_glove(data.id.trim_prefix("glove_"))
 		if item != null:
@@ -298,6 +467,9 @@ func _inspect(data: UpgradeData) -> void:
 	elif data.effect_type == "companion_twitch_mod":
 		_hint.text = "Eldivenler   /   Canı en yüksek hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
 	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
+	if data.currency_type == "jp":
+		cost = "%d JP" % GameManager.get_upgrade_cost(data)
+		_hint.text = "Tek seferlik   /   JP sıfırlama ücretsizdir. Byte yükseltmeleri korunur."
 	_status.modulate = GOLD
 	if data.effect_type == "unlock_glove" and level > 0:
 		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
@@ -311,13 +483,13 @@ func _inspect(data: UpgradeData) -> void:
 		var parent: UpgradeData = _by_id.get(data.parent_id)
 		var requirement := parent.title if parent != null else data.parent_id
 		_status.text = "Önce %s al   ·   %s" % [requirement, cost]
-	elif not GameManager.debug_infinite_storage and GameManager.get_upgrade_cost(data) > maxf(GameManager.current_bytes, GameManager.max_storage):
+	elif data.currency_type == "byte" and not GameManager.debug_infinite_storage and GameManager.get_upgrade_cost(data) > maxf(GameManager.current_bytes, GameManager.max_storage):
 		_status.text = "Depoyu büyüt   ·   %s" % cost
 	elif GameManager.can_buy_upgrade(data):
 		_status.text = "Satın almak için tıkla   ·   %s" % cost
 		_status.modulate = READY
 	else:
-		_status.text = "Yetersiz Byte   ·   %s" % cost
+		_status.text = "Yetersiz %s   ·   %s" % ["JP" if data.currency_type == "jp" else "Byte", cost]
 
 
 func _buy(data: UpgradeData) -> void:

@@ -13,4 +13,4 @@ max_level = 5
 required_upgrade_id = "kacak_wifi"
 effect_type = "max_hp_pct"
 effect_value = 0.3
-tree_position = Vector2(169, 38)
+tree_position = Vector2(0, 162)

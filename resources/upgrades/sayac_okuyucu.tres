@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "overtime_resist_1"
 effect_type = "overtime_resist"
 effect_value = 0.16
-tree_position = Vector2(109, 106)
+tree_position = Vector2(-80, 210)

@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "kirilmaz_cam"
 effect_type = "hp_regen"
 effect_value = 3.0
-tree_position = Vector2(109, 4)
+tree_position = Vector2(0, 210)

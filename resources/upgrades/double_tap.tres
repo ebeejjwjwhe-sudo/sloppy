@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "anne_terligi"
 effect_type = "double_tap"
 effect_value = 1.0
-tree_position = Vector2(555, 217)
+tree_position = Vector2(-392, 64)

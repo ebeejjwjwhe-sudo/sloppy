@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "jp_kacak_trafo"
+title = "Kacak Trafo"
+description = "Mahalle trafosuna baglandin; Bot/Elektrik hasari +%35 ve tum XP kazanci +%20 artar."
+currency_type = "jp"
+base_cost = 2.0
+max_level = 1
+required_upgrade_id = "electric_bot_count"
+effect_type = "jp_trafo_boost"
+effect_value = 1.0
+tree_position = Vector2(284, 64)

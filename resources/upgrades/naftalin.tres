@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "kirilmaz_cam"
 effect_type = "damage_reduction"
 effect_value = 0.12
-tree_position = Vector2(109, 72)
+tree_position = Vector2(88, 210)

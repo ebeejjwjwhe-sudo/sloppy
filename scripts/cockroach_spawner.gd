@@ -3,6 +3,8 @@ extends Node2D
 
 const INTERVALS := [4.5, 3.2, 2.3, 1.6]
 const GROUP := &"roach_spawners"
+var _arrows := Node2D.new()
+var _warnings: Array[Dictionary] = []
 var _warmup := 4.0
 var _elapsed := 0.0
 var _cooldown := 0.0
@@ -10,6 +12,11 @@ var _cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	var overlay := CanvasLayer.new()
+	overlay.layer = 4
+	add_child(overlay)
+	overlay.add_child(_arrows)
+	_arrows.draw.connect(_draw_arrows)
 	GameManager.run_started.connect(_reset)
 	GameManager.run_ended.connect(_reset.unbind(1))
 	GameManager.progress_restored.connect(_reset)
@@ -23,7 +30,11 @@ func _reset() -> void:
 
 
 func clear_roaches() -> void:
+	_warnings.clear()
+	_arrows.queue_redraw()
 	for child in get_children():
+		if child is CanvasLayer:
+			continue
 		child.queue_free()
 		remove_child(child)
 
@@ -35,6 +46,13 @@ func _tier() -> int:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	for i in range(_warnings.size() - 1, -1, -1):
+		var warning := _warnings[i]
+		warning.left -= delta
+		if warning.left <= 0:
+			_spawn(warning.kind, warning.point)
+			_warnings.remove_at(i)
+		_arrows.queue_redraw()
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_try_hit(get_local_mouse_position(), false)
@@ -48,16 +66,36 @@ func _process(delta: float) -> void:
 		if _elapsed < INTERVALS[tier]:
 			return
 	_elapsed = 0.0
-	_spawn(randi_range(0, tier) as Cockroach.Type, _edge())
+	_warn(randi_range(0, tier) as Cockroach.Type)
+
+
+func _warn(kind: Cockroach.Type) -> void:
+	if not GameManager.is_gameplay_active():
+		return
+	var point := _edge()
+	if kind == Cockroach.Type.FAST:
+		point.y = minf(point.y, 148)
+	_warnings.append({"kind": kind, "point": point, "left": 0.6})
+	_arrows.queue_redraw()
+
+
+func _draw_arrows() -> void:
+	for warning in _warnings:
+		var p: Vector2 = warning.point
+		var angle := PI / 2 if p.y == 6 else (PI if p.x > 320 else 0.0)
+		_arrows.draw_set_transform(p.round(), angle)
+		var color := Color("ff303e") if int(warning.left * 12) % 2 else Color("ff303e40")
+		for i in 3:
+			_arrows.draw_rect(Rect2(i * 2 - 3, i - 3, 2, 6 - i * 2), color)
 
 
 func _edge() -> Vector2:
 	match randi_range(0, 2):
 		0:
-			return Vector2(-16, randf_range(76, 310))
+			return Vector2(6, randf_range(76, 310))
 		1:
-			return Vector2(656, randf_range(76, 310))
-	return Vector2(randf_range(30, 610), 376)
+			return Vector2(634, randf_range(76, 310))
+	return Vector2(randf_range(32, 132) if randf() < 0.5 else randf_range(508, 608), 6)
 
 
 func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> void:
@@ -65,7 +103,7 @@ func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> v
 		return
 	var bug := Cockroach.new()
 	bug.position = origin
-	bug.setup(kind, Vector2(randf_range(165, 475), randf_range(116, 250)), _tier() == 3, scatter)
+	bug.setup(kind, BaseZone.contact_point(origin), _tier() == 3, scatter)
 	bug.brood.connect(_spawn_babies)
 	add_child(bug)
 
@@ -79,7 +117,7 @@ func _spawn_babies(origin: Vector2) -> void:
 
 func debug_spawn() -> void:
 	for i in 4:
-		_spawn(i as Cockroach.Type, Vector2(45 + 80 * i, 110 + 100 * (i % 2)))
+		_warn(i as Cockroach.Type)
 
 
 func _unhandled_input(event: InputEvent) -> void:

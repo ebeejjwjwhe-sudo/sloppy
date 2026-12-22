@@ -13,6 +13,8 @@ var current_hp: float:
 	get:
 		return _hp
 
+var is_golden := false
+var _tint := Color.WHITE
 var _hp: float
 var _stage_index := 0
 var _cooldown := 0.0
@@ -37,6 +39,10 @@ func _ready() -> void:
 	add_child(_health)
 	add_to_group(GROUP)
 	_load_stage(data)
+	if is_golden:
+		_tint = Color(1.9, 1.22, 0.36)
+		_sprite.modulate = _tint
+		_show_popup("ALTIN ORB x5!", Color.GOLD, -18, 12)
 
 
 func _load_stage(stage: SlopObjectData) -> void:
@@ -78,6 +84,13 @@ func _contains_point(point: Vector2) -> bool:
 func _draw() -> void:
 	if data == null:
 		return
+	if is_golden:
+		for i in 9:
+			var p := (Vector2.from_angle(_phase * 0.4 + TAU * i / 9) * (data.size.x * 0.55 + sin(_phase + i) * 5)).round()
+			draw_rect(Rect2(p, Vector2(2, 2)), Color.GOLD)
+			if sin(_phase * 3 + i) > 0.35:
+				draw_line(p - Vector2(2, 0), p + Vector2(3, 0), Color.LIGHT_YELLOW)
+				draw_line(p - Vector2(0, 2), p + Vector2(0, 3), Color.LIGHT_YELLOW)
 	for i in range(-2, 3):
 		var half := roundf(data.size.x * 0.36) - i * i * 2
 		draw_rect(Rect2(-half, data.size.y * 0.46 + i, half * 2, 1), Color("06081199"))
@@ -87,6 +100,8 @@ func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
 	_phase += delta * 3.0
+	if is_golden:
+		queue_redraw()
 	_sprite.position.y = roundf(sin(_phase) * 2.0)
 	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < data.max_hp * 0.3 else 0.0
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -136,7 +151,7 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 	_sprite.modulate = Color(3.2, 3.2, 3.2)
 	_hit_tween = create_tween()
 	_hit_tween.tween_property(_sprite, "scale", base * Vector2(0.94, 1.08), 0.05)
-	_hit_tween.parallel().tween_property(_sprite, "modulate", Color.WHITE, 0.09)
+	_hit_tween.parallel().tween_property(_sprite, "modulate", _tint, 0.09)
 	_hit_tween.tween_property(_sprite, "scale", base, 0.04)
 	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), Color("b8f5ff") if is_electric else data.color)
 	if _hp > 0.0:
@@ -146,6 +161,10 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
 		var final_stage := data.next_stage == null
 		GameManager.request_screen_shake.emit(6.5 if final_stage else 3.5, 0.22 if final_stage else 0.14)
+		var xp := 4.0 if final_stage else (1.0 if _stage_index == 0 else 2.0)
+		if is_crit:
+			xp *= 1.0 + GameManager.crit_xp_bonus
+		GameManager.add_xp(xp * (2.0 if is_golden else 1.0))
 		GameManager.record_layer_break(final_stage)
 		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
@@ -153,6 +172,9 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			stage_luck = 2.5 if data.next_stage == null else 1.5
 		GameManager.try_roll_slopdex(stage_luck)
 		var reward: float = data.byte_reward * GameManager.byte_multiplier
+		if is_golden:
+			reward *= 5.0
+			_show_popup("ALTIN ORB x5!", Color.GOLD, -8, 12)
 		if randf() < GameManager.double_drop_chance:
 			GameManager.request_screen_shake.emit(6.5, 0.22)
 			reward *= 2.0
@@ -175,7 +197,7 @@ func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_si
 	label.z_index = 3
 	get_parent().add_child(label)
 	var start := Vector2(randf_range(-10.0, 10.0), _health.position.y + offset_y)
-	label.global_position = to_global(start) - label.get_minimum_size() * Vector2(0.5, 1.0)
+	label.global_position = global_position + start - label.get_minimum_size() * Vector2(0.5, 1.0)
 	label.global_position.x = clampf(label.global_position.x, 10.0, 630.0 - label.get_minimum_size().x)
 	var tween := label.create_tween()
 	tween.tween_property(label, "position:y", maxf(10.0, label.position.y - 32.0), 0.5)

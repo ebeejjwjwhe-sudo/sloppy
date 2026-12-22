@@ -8,7 +8,12 @@ const GROUP := &"cockroaches"
 const Art := preload("res://scripts/pixel_art.gd")
 const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru"]
 const HEALTH := [2.0, 1.0, 7.0, 3.0, 1.0]
-const SPEED := [50.0, 76.0, 33.0, 46.0, 104.0]
+const SPEED := [38.0, 70.0, 20.0, 46.0, 42.0]
+const XP := [5.0, 5.0, 18.0, 11.0, 2.0]
+var _fuse := -1.0
+var _origin: Vector2
+var _wave := Vector2.ZERO
+var _amplitude := randf_range(6, 9)
 const BITE := [5.0, 10.0, 3.0, 6.0, 2.0]
 
 var kind: Type
@@ -32,6 +37,7 @@ func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> vo
 	kind = type
 	name = NAMES[kind]
 	destination = goal
+	_origin = position
 	_scatter = scatter
 	hp = HEALTH[kind] * (1.2 if late and kind != Type.BABY else 1.0)
 	_bite_timer = 0.75 if kind == Type.FAST else 1.0
@@ -65,6 +71,20 @@ func _process(delta: float) -> void:
 		_scatter = _scatter.move_toward(Vector2.ZERO, 1200.0 * delta)
 		position = position.clamp(Vector2(8, 65), Vector2(632, 318))
 		return
+	if kind == Type.CARRIER and (_fuse >= 0 or position.distance_to(destination) <= 28.01):
+		if _fuse < 0:
+			_fuse = 0.8
+			_popup("PATLIYOR!", Color("ff754e"), 0.8)
+		_fuse -= delta
+		_sprite.scale = Vector2.ONE * (1.8 - _fuse)
+		_sprite.self_modulate = Color(8, 8, 8) if sin(_fuse * 36) > 0 else Color.WHITE
+		if _fuse <= 0:
+			hp = 0
+			Art.burst(get_parent(), global_position, Color.ORANGE_RED, true)
+			brood.emit(position)
+			queue_free()
+			_bite()
+		return
 	if kind == Type.NORMAL and not _special_used and get_local_mouse_position().length() < 52.0:
 		_special_used = true
 		_pause = 0.45
@@ -88,13 +108,18 @@ func _process(delta: float) -> void:
 		position += step
 		_dodge -= step
 		return
-	if position == destination and _flight <= 0.0:
+	if position == destination and _flight <= 0.0 and BaseZone.CONTACT.has_point(position):
 		_bite_timer -= delta
 		if _bite_timer <= 0.0:
 			_bite_timer += 0.75 if kind == Type.FAST else 1.0
 			_bite()
 		return
 	var previous := position
+	if kind == Type.FAST and _phase < 1.2:
+		var t := _phase / 1.2
+		position = _origin + Vector2(signf(320 - _origin.x) * 78 * t, 24 * t - minf(16, _origin.y) * sin(t * PI))
+		_sprite.rotation = (position - previous).angle() + PI * 0.5
+		return
 	if kind == Type.FAST and not _special_used and position.distance_to(destination) <= 160.0:
 		_special_used = true
 		_flight = 1.2
@@ -108,7 +133,15 @@ func _process(delta: float) -> void:
 			position = destination
 		queue_redraw()
 	else:
-		position = position.move_toward(destination, SPEED[kind] * (2.3 if _rage else 1.0) * delta)
+		var path := position - _wave
+		var step: float = SPEED[kind] * (2.3 if _rage else 1.0) * delta
+		if kind == Type.CARRIER:
+			step = minf(step, path.distance_to(destination) - 28.0)
+		path = path.move_toward(destination, step)
+		if kind in [Type.NORMAL, Type.BABY]:
+			var sway := _amplitude * sin(_phase * 3.5) * minf(1, path.distance_to(destination) / 28)
+			_wave = path.direction_to(destination).orthogonal() * sway
+		position = path + _wave
 	_sprite.rotation = (position - previous).angle() + PI * 0.5 + 0.09 * sin(_phase * 30.0)
 
 
@@ -134,7 +167,7 @@ func _bite() -> void:
 	AudioManager.play_roach_bite()
 	GameManager.screen_bitten.emit()
 	GameManager.request_screen_shake.emit(1.7, 0.12)
-	GameManager.take_player_damage(BITE[kind] * (1.0 - GameManager.damage_reduction))
+	GameManager.take_player_damage((26.0 if kind == Type.CARRIER else BITE[kind]) * (1.0 - GameManager.damage_reduction))
 
 
 func _flash(tint: Color) -> void:
@@ -175,6 +208,8 @@ func _squish(electric: bool) -> void:
 	_sprite.texture = Art.texture("res://assets/sprites/roaches/roach_splat.png")
 	_sprite.scale = Vector2(1.75, 0.5)
 	AudioManager.play_roach_squish()
+	_sprite.self_modulate = Color.WHITE
+	GameManager.add_xp(XP[kind])
 	GameManager.on_roach_killed(electric, airborne)
 	Art.burst(get_parent(), global_position, Color("76ebff") if electric else Color("badb45"), kind == Type.CARRIER)
 	if airborne:

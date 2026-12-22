@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "hp_regen"
 effect_type = "orb_lifesteal"
 effect_value = 1.5
-tree_position = Vector2(38, 4)
+tree_position = Vector2(0, 254)

@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "crt_degauss"
 effect_type = "crit_damage"
 effect_value = 0.65
-tree_position = Vector2(518, 172)
+tree_position = Vector2(-286, 162)

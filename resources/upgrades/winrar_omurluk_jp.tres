@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "jp_winrar_omurluk"
+title = "WinRAR Omurluk"
+description = "Bir kez tiklarsin; tum Byte kazancin kalici x1.5 olur, artik '40 gun kaldi' demez."
+currency_type = "jp"
+base_cost = 3.0
+max_level = 1
+required_upgrade_id = "storage_capacity"
+effect_type = "jp_byte_mult"
+effect_value = 1.5
+tree_position = Vector2(0, -166)

@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "naftalin"
 effect_type = "roach_lifesteal"
 effect_value = 3.5
-tree_position = Vector2(38, 72)
+tree_position = Vector2(88, 254)

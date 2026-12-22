@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "kacak_wifi"
 effect_type = "overtime_resist"
 effect_value = 0.14
-tree_position = Vector2(169, 106)
+tree_position = Vector2(-80, 162)

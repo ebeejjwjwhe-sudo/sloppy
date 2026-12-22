@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `cockroach.gd` ve `cockroach_spawner.gd` üç kenardan dört tür ve yavruları yönetir. `run_started`, `run_ended` ve `progress_restored` böceklerle lekeleri temizler.
-- `electric_bot.gd` Orb ve böcekler arasında zincir kurar. `game_manager.gd` dokuz yükseltmeyi, kalkanı, can çalmayı, Overtime direncini ve Double Tap hızını işler.
-- `hud.gd` SHD barını ve `screen_bitten` flaşını, `run_summary_ui.gd` ezilen böcek sayısını gösterir. `skill_tree_ui.gd` 39 kartı 640×360 ekrana sığdırır. F1 ile böcek çağrılır ve temizlenir.
-- Godot 4.8'de ayrı kayıtla satın alma, yükleme, sıfırlama, dört zorluk aşaması, ısırık, ezme, elektrik zinciri, Double Tap ve tur geçişleri test edildi.
+- GameManager, XP ve JP'yi kaydeder. xp_changed, level_up ve base_damaged sinyalleri HUD, ses ve Üçlü Priz efektlerini günceller.
+- base_zone.gd, cockroach.gd ve cockroach_spawner.gd kenar uyarılarını, priz saldırılarını, taşıyıcının patlamasını ve kalkan kırılmasını yönetir.
+- skill_tree_ui.gd beş bölgede 39 Byte ve 4 JP düğümünü, üç zoom kademesini, sürüklemeyi ve ücretsiz JP iadesini destekler. Altın Orb 5 kat Byte ve 2 kat XP verir.
+- Godot 4.8'de ayrı kayıtla eski kayıt yükleme, XP, JP alımı ve iadesi, Orb katmanları, böcekler, Overtime, eldiven ve fare kontrolleri test edildi.

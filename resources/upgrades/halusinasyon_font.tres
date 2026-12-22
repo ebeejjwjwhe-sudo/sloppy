@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "six_consoles"
 effect_type = "ai_font_crit"
 effect_value = 1.0
-tree_position = Vector2(576, 172)
+tree_position = Vector2(-392, 162)

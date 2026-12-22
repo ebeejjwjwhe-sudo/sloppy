@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "anne_terligi"
 effect_type = "pecete_ganimet"
 effect_value = 1.0
-tree_position = Vector2(555, 246)
+tree_position = Vector2(-392, 114)

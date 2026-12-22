@@ -2,7 +2,11 @@ extends CanvasLayer
 
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
-const Icons := preload("res://scripts/upgrade_icons.gd")
+var _xp := ProgressBar.new()
+var _xp_text := Label.new()
+var _jp := Label.new()
+var _level := Label.new()
+var _glow: Tween
 
 var _shield := ProgressBar.new()
 var _shield_text := Label.new()
@@ -52,7 +56,7 @@ func _ready() -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast.add_theme_font_size_override("font_size", 15)
-	_toast.position = Vector2(94, 276)
+	_toast.position = Vector2(94, 266)
 	_toast.size = Vector2(452, 36)
 	_toast.hide()
 	add_child(_toast)
@@ -74,6 +78,7 @@ func _ready() -> void:
 
 	_build_timer()
 	_build_meters()
+	_build_xp()
 	GameManager.storage_changed.connect(_update_storage)
 	GameManager.run_started.connect(_sync_run)
 	GameManager.run_ended.connect(_on_end)
@@ -82,6 +87,57 @@ func _ready() -> void:
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_build_settings()
 	_on_panel_changed(GameManager.is_any_panel_open())
+
+
+func _build_xp() -> void:
+	_xp.position = Vector2(12, 48)
+	_xp.show_percentage = false
+	_xp.step = 0
+	_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PixelUI.meter(_xp, Color("8544ca"))
+	add_child(_xp)
+	_xp.size = Vector2(164, 15)
+	_xp.add_child(_xp_text)
+	_xp.add_child(_jp)
+	_jp.position = Vector2(167, 0)
+	add_child(_level)
+	_level.position = Vector2(166, 68)
+	_level.size = Vector2(308, 21)
+	_level.hide()
+	for label: Label in [_xp_text, _jp, _level]:
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 12 if label == _level else 10)
+		label.add_theme_constant_override("outline_size", 2)
+		label.add_theme_color_override("font_color", Color("ffe28e"))
+		if label != _xp_text:
+			label.add_theme_stylebox_override("normal", PixelUI.frame(Color("311a4e"), Color("ffc451")))
+	_xp_text.size = _xp.size
+	_jp.size = Vector2(45, 15)
+	GameManager.xp_changed.connect(_sync_xp)
+	GameManager.level_up.connect(_celebrate)
+	GameManager.progress_restored.connect(_level.hide)
+	_sync_xp()
+
+
+func _sync_xp() -> void:
+	_xp.max_value = GameManager.xp_to_next_level
+	_xp.value = GameManager.current_xp
+	_xp_text.text = "LV %d — Kacak Tecrube (XP)" % GameManager.player_level
+	_jp.text = "JP: %d" % GameManager.available_jp
+
+
+func _celebrate(_new_level: int) -> void:
+	if _glow != null:
+		_glow.kill()
+	_level.text = "SEVIYE ATLADIN! +1 JUMPER PUANI (JP)"
+	_level.show()
+	_level.modulate = Color(2, 1.8, 1.4)
+	_glow = create_tween()
+	_glow.tween_property(_level, "modulate", Color.WHITE, 0.4)
+	_glow.tween_property(_level, "modulate:a", 0.0, 0.4).set_delay(1.0)
+	_glow.tween_callback(_level.hide)
 
 
 func _build_meters() -> void:
@@ -103,8 +159,8 @@ func _build_meters() -> void:
 	_hp.size = Vector2(212, 15)
 	_hp.add_theme_stylebox_override("background", PixelUI.frame(Color("632936"), Color("392534")))
 	_hp.add_theme_stylebox_override("fill", _hp_fill)
-	_boss.position = Vector2(180, 333)
-	_boss.size = Vector2(212, 15)
+	_boss.position = Vector2(246, 40)
+	_boss.size = Vector2(148, 13)
 	PixelUI.meter(_boss, Color("9146ac"))
 	for label: Label in [_hp_text, _boss_text, _shield_text]:
 		var meter := _hp if label == _hp_text else (_shield if label == _shield_text else _boss)
@@ -115,18 +171,6 @@ func _build_meters() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var icon := TextureRect.new()
-	icon.texture = Icons.texture("boss")
-	icon.position = Vector2(218, -1)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss.add_child(icon)
-	var caption := Label.new()
-	caption.text = "BOSS"
-	caption.position = Vector2(239, -1)
-	caption.modulate = Color("ffd43b")
-	caption.add_theme_font_size_override("font_size", 11)
-	_boss.add_child(caption)
-
 	var frame := PixelUI.frame(Color.TRANSPARENT, Color("ff303e"))
 	frame.set_border_width_all(5)
 	frame.border_blend = true
@@ -179,13 +223,13 @@ func _update_hp(hp: float, maximum: float, shield: float, limit: float) -> void:
 func _update_boss(progress: float, goal: float) -> void:
 	_boss.max_value = goal
 	_boss.value = progress
-	_boss_text.text = "%d%%" % floori(100.0 * progress / goal)
+	_boss_text.text = "BOSS   %d%%" % floori(100.0 * progress / goal)
 
 
 func _layout_boss(admin_open: bool) -> void:
-	_banner.position = Vector2(12, 50) if admin_open else Vector2(90, 50)
+	_banner.position = Vector2(12, 94) if admin_open else Vector2(90, 94)
 	_banner.size = Vector2(354, 44) if admin_open else Vector2(460, 30)
-	_boss.position.x = 84.0 if admin_open else 180.0
+	_boss.position.x = 228.0 if admin_open else 246.0
 
 
 func _show_boss() -> void:
@@ -251,6 +295,7 @@ func _sync_run() -> void:
 	_finish.visible = GameManager.is_gameplay_active()
 	_time.visible = _finish.visible
 	_hp.visible = _finish.visible
+	_xp.position.y = 48 if _finish.visible else 30
 	_shield.visible = _finish.visible and GameManager.max_shield > 0.0
 	_boss.visible = _finish.visible
 	if not _finish.visible:
@@ -364,6 +409,9 @@ func _on_panel_changed(open: bool) -> void:
 	if open:
 		_cancel_reset()
 	_storage.visible = not open
+	_xp.visible = not open
+	if open:
+		_level.hide()
 	_sync_toast()
 
 
