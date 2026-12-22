@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+object_name = "Glitch Kupu"
+max_hp = 16.0
+byte_reward = 18.0
+color = Color(0.21960784, 0.8509804, 0.6627451, 1)
+size = Vector2(56, 56)
+next_stage = null

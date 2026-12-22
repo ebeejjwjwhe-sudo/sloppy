@@ -17,6 +17,8 @@ var click_damage := BASE_CLICK_DAMAGE
 var hold_attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var magnet_radius := BASE_MAGNET_RADIUS
 var double_drop_chance := 0.0
+var swarm_count: int = 0
+var swarm_damage: float = 1.0
 var upgrade_levels: Dictionary[String, int] = {}
 var _purchased: Dictionary[String, UpgradeData] = {}
 var is_skill_tree_open := false:
@@ -25,7 +27,7 @@ var is_skill_tree_open := false:
 			is_skill_tree_open = value
 			skill_tree_changed.emit(value)
 
-var magnet_speed: float = 320.0
+var magnet_speed: float = 420.0
 
 
 func can_collect_bytes() -> bool:
@@ -79,6 +81,7 @@ func _recalculate_stats() -> void:
 	max_storage = BASE_MAX_STORAGE
 	magnet_radius = BASE_MAGNET_RADIUS
 	double_drop_chance = 0.0
+	swarm_count = 0
 	var speed_bonus := 0.0
 	for data: UpgradeData in _purchased.values():
 		var bonus := data.effect_value * get_upgrade_level(data.id)
@@ -91,6 +94,8 @@ func _recalculate_stats() -> void:
 				magnet_radius += bonus
 			"attack_speed":
 				speed_bonus += bonus
+			"swarm_count":
+				swarm_count += int(bonus)
 			"double_drop":
 				double_drop_chance += bonus
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)

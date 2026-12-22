@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-const CARD := Vector2(150, 64)
+const CARD := Vector2(124, 64)
 const LOCKED := Color("485165")
 const READY := Color("69f5ad")
 const MAXED := Color("74bfff")

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="SlopObjectData" format=3]
 
 [ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/glitch_kupu.tres" id="2_cube"]
 
 [resource]
 script = ExtResource("1_data")
@@ -9,3 +10,4 @@ max_hp = 10.0
 byte_reward = 8.0
 color = Color(0.658824, 0.333333, 0.968627, 1)
 size = Vector2(40, 40)
+next_stage = ExtResource("2_cube")

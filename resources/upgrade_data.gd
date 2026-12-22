@@ -8,6 +8,6 @@ extends Resource
 @export var cost_multiplier: float = 1.6
 @export var max_level: int = 5
 @export var required_upgrade_id: String = ""
-@export_enum("click_damage", "max_storage", "magnet_radius", "attack_speed", "double_drop") var effect_type: String
+@export_enum("click_damage", "max_storage", "magnet_radius", "attack_speed", "double_drop", "swarm_count") var effect_type: String
 @export var effect_value: float = 1.0
 @export var tree_position: Vector2

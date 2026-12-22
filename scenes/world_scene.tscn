@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/slop_object.gd" id="1_object"]
-[ext_resource type="Resource" path="res://resources/bozuk_yumurta.tres" id="2_egg"]
+[ext_resource type="Script" path="res://scripts/slop_spawner.gd" id="1_spawner"]
+[ext_resource type="Script" path="res://scripts/swarm_manager.gd" id="2_swarm"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
 [ext_resource type="Script" path="res://scripts/cursor_magnet.gd" id="4_magnet"]
 
@@ -12,13 +12,15 @@
 [ext_resource type="Resource" path="res://resources/upgrades/clickbait.tres" id="9_clickbait"]
 [ext_resource type="Resource" path="res://resources/upgrades/ctrl_cv.tres" id="10_ctrl_cv"]
 [ext_resource type="Resource" path="res://resources/upgrades/deepfake.tres" id="11_deepfake"]
+[ext_resource type="Resource" path="res://resources/upgrades/swarm_it.tres" id="12_swarm_it"]
 
 [node name="WorldScene" type="Node2D"]
 
-[node name="SlopObject" type="Area2D" parent="."]
-position = Vector2(320, 180)
-script = ExtResource("1_object")
-data = ExtResource("2_egg")
+[node name="SlopSpawner" type="Node2D" parent="."]
+script = ExtResource("1_spawner")
+
+[node name="SwarmManager" type="Node2D" parent="."]
+script = ExtResource("2_swarm")
 
 [node name="CursorMagnet" type="Node2D" parent="."]
 script = ExtResource("4_magnet")
@@ -30,4 +32,4 @@ script = ExtResource("3_hud")
 [node name="SkillTreeUI" type="CanvasLayer" parent="."]
 layer = 2
 script = ExtResource("5_tree")
-upgrades = Array[ExtResource("6_data")]([ExtResource("7_altinci_parmak"), ExtResource("8_winrar"), ExtResource("9_clickbait"), ExtResource("10_ctrl_cv"), ExtResource("11_deepfake")])
+upgrades = Array[ExtResource("6_data")]([ExtResource("7_altinci_parmak"), ExtResource("8_winrar"), ExtResource("9_clickbait"), ExtResource("10_ctrl_cv"), ExtResource("11_deepfake"), ExtResource("12_swarm_it")])

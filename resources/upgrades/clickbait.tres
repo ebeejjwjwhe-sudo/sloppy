@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "click_damage"
 effect_type = "magnet_radius"
 effect_value = 22.0
-tree_position = Vector2(245, 173)
+tree_position = Vector2(179, 173)

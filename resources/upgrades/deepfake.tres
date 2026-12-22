@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "clickbait"
 effect_type = "double_drop"
 effect_value = 0.2
-tree_position = Vector2(454, 173)
+tree_position = Vector2(337, 173)

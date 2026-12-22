@@ -7,9 +7,13 @@ const BOUNDS_MIN := Vector2(4, 4)
 const BOUNDS_MAX := Vector2(636, 356)
 const SCATTER_TIME := 0.14
 const FRICTION := 1100.0
-const PICKUP_RADIUS := 12.0
+const COLLECT_DISTANCE := 18.0
+const PULL_ACCELERATION := 1200.0
+const MAX_PULL_SPEED := 1400.0
 
 var byte_value := 1.0
+var is_magnetized := false
+var _previous_cursor: Vector2
 var _velocity := Vector2.ZERO
 var _scatter_left := SCATTER_TIME
 var _pull_speed := 0.0
@@ -41,10 +45,15 @@ static func scatter(world: Node, origin: Vector2, reward: float) -> void:
 func _ready() -> void:
 	add_to_group(GROUP)
 	z_index = 2
+	_previous_cursor = get_global_mouse_position()
+	GameManager.storage_full.connect(_release_magnet)
 	_velocity = Vector2.from_angle(randf_range(0.0, TAU)) * randf_range(270.0, 420.0)
 
 
 func _draw() -> void:
+	if is_magnetized:
+		draw_rect(Rect2(-6, -6, 12, 12), Color("73ffff40"))
+		draw_rect(Rect2(-3, -3, 6, 6), Color("99ffff"))
 	draw_rect(Rect2(-4, -4, 8, 8), Color("40faff42"))
 	draw_rect(Rect2(-2, -2, 5, 5), Color("13aabb"))
 	draw_rect(Rect2(-2, -2, 4, 4), Color("57fff3"))
@@ -57,19 +66,41 @@ func _process(delta: float) -> void:
 
 func _step(delta: float, cursor: Vector2) -> void:
 	_scatter_left = maxf(0.0, _scatter_left - delta)
-	var distance := global_position.distance_to(cursor)
-	if _scatter_left <= 0.0 and GameManager.can_collect_bytes() and distance <= GameManager.magnet_radius:
-		_velocity = Vector2.ZERO
-		_pull_speed = move_toward(_pull_speed, GameManager.magnet_speed, 1800.0 * delta)
-		global_position = global_position.move_toward(cursor, _pull_speed * delta).clamp(BOUNDS_MIN, BOUNDS_MAX)
-		if global_position.distance_to(cursor) <= PICKUP_RADIUS:
+	if not GameManager.can_collect_bytes():
+		_release_magnet()
+	elif not is_magnetized:
+		var closest := cursor
+		if cursor != _previous_cursor:
+			closest = Geometry2D.get_closest_point_to_segment(global_position, _previous_cursor, cursor)
+		if global_position.distance_to(closest) <= GameManager.magnet_radius:
+			is_magnetized = true
+			_pull_speed = GameManager.magnet_speed
+			queue_redraw()
+	_previous_cursor = cursor
+
+	# Saçılma sırasında da süpürmeyi kaydet, ardından imlece yönel.
+	if is_magnetized and _scatter_left <= 0.0:
+		_pull_speed = minf(_pull_speed + PULL_ACCELERATION * delta, MAX_PULL_SPEED)
+		_velocity = global_position.direction_to(cursor) * _pull_speed
+		var next_position := global_position.move_toward(cursor, _pull_speed * delta)
+		global_position = next_position.clamp(BOUNDS_MIN, BOUNDS_MAX)
+		if next_position.distance_to(cursor) <= COLLECT_DISTANCE:
+			_velocity = Vector2.ZERO
 			_collect()
 		return
 
-	_pull_speed = 0.0
 	if _velocity != Vector2.ZERO:
 		global_position = (global_position + _velocity * delta).clamp(BOUNDS_MIN, BOUNDS_MAX)
 		_velocity = _velocity.move_toward(Vector2.ZERO, FRICTION * delta)
+
+
+func _release_magnet() -> void:
+	if not is_magnetized:
+		return
+	is_magnetized = false
+	_pull_speed = 0.0
+	_velocity = _velocity.limit_length(GameManager.magnet_speed)
+	queue_redraw()
 
 
 func _collect() -> void:

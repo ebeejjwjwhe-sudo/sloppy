@@ -1,10 +1,12 @@
+class_name SlopObject
 extends Area2D
 
-const RESPAWN_DELAY := 0.6
+signal object_destroyed(obj: SlopObject)
+
+const GROUP := &"slop_objects"
 
 @export var data: SlopObjectData
 
-var _first_stage: SlopObjectData
 var _hp: float
 var _cooldown := 0.0
 var _hit_tween: Tween
@@ -23,7 +25,7 @@ func _ready() -> void:
 	_health.show_percentage = false
 	_health.step = 0.0
 	add_child(_health)
-	_first_stage = data
+	add_to_group(GROUP)
 	_load_stage(data)
 
 
@@ -51,8 +53,12 @@ func _load_stage(stage: SlopObjectData) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if _contains_point(make_canvas_position_local(event.position)):
-			_hit()
+			_player_hit()
 			get_viewport().set_input_as_handled()
+
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if _cooldown <= 0.0 and _contains_point(make_canvas_position_local(event.position)):
+			_player_hit()
 
 
 func _contains_point(point: Vector2) -> bool:
@@ -62,15 +68,29 @@ func _contains_point(point: Vector2) -> bool:
 func _process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _contains_point(get_local_mouse_position()):
-		_hit()
+		_player_hit()
 
 
-func _hit() -> void:
-	if GameManager.is_skill_tree_open or _hp <= 0.0:
+func _player_hit() -> void:
+	if GameManager.is_skill_tree_open or not can_take_damage():
 		return
 	_cooldown = GameManager.hold_attack_interval
-	_show_popup("-" + String.num(minf(_hp, GameManager.click_damage)).trim_suffix(".0"))
-	_hp = maxf(0.0, _hp - GameManager.click_damage)
+	take_damage(GameManager.click_damage)
+
+
+func can_take_damage() -> bool:
+	return _hp > 0.0 and is_visible_in_tree() and not is_queued_for_deletion()
+
+
+func take_damage(amount: float, is_bot: bool = false) -> void:
+	if GameManager.is_skill_tree_open or amount <= 0.0 or not can_take_damage():
+		return
+	var message := "-" + String.num(minf(_hp, amount)).trim_suffix(".0")
+	if is_bot:
+		_show_popup(message, Color("76f4ff"), -3.0, 11)
+	else:
+		_show_popup(message)
+	_hp = maxf(0.0, _hp - amount)
 	_health.value = _hp
 
 	if _hit_tween != null and _hit_tween.is_valid():
@@ -91,12 +111,12 @@ func _hit() -> void:
 		_hit_tween.tween_callback(_advance_stage)
 
 
-func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0) -> void:
+func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_size := 14) -> void:
 	var label := Label.new()
 	label.text = message
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_constant_override("outline_size", 4)
 	label.z_index = 3
 	get_parent().add_child(label)
@@ -112,6 +132,5 @@ func _advance_stage() -> void:
 	if data.next_stage != null:
 		_load_stage(data.next_stage)
 		return
-	hide()
-	await get_tree().create_timer(RESPAWN_DELAY).timeout
-	_load_stage(_first_stage)
+	object_destroyed.emit(self)
+	queue_free()

@@ -13,4 +13,4 @@ max_level = 5
 required_upgrade_id = ""
 effect_type = "click_damage"
 effect_value = 1.0
-tree_position = Vector2(36, 126)
+tree_position = Vector2(20, 126)
