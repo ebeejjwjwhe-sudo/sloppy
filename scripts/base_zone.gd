@@ -59,6 +59,11 @@ func _process(delta: float) -> void:
 		if bug.can_take_damage() and global_position.distance_to(bug.global_position) <= RADIUS:
 			_danger = true
 			break
+	if not _danger:
+		for bullet: RaidProjectile in get_tree().get_nodes_in_group(&"raid_bullets"):
+			if bullet.incoming() and global_position.distance_to(bullet.global_position) <= RADIUS:
+				_danger = true
+				break
 	if _danger and _cooldown <= 0:
 		AudioManager.play_base_warning()
 		_cooldown = 1.5

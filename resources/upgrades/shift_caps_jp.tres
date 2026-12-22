@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "jp_rage_power"
+title = "Shift+Caps Patlamasi"
+description = "CAPS LOCK sirasinda seviye basina +%25 Hasar ve +%10 Saldiri Hizi ekler."
+currency_type = "jp"
+base_cost = 1.0
+max_level = 3
+required_upgrade_id = "jp_rage_unlock"
+jp_costs = Array[int]([1, 2, 2])
+effect_type = "jp_rage_power"
+effect_value = 1.0
+tree_position = Vector2(-76, 58)

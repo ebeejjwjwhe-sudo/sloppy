@@ -29,7 +29,7 @@ func _process(delta: float) -> void:
 		return
 	_phase += delta * 6.0
 	_sprite.position.y = roundf(2.0 * sin(_phase))
-	_cooldown = maxf(0.0, _cooldown - delta)
+	_cooldown = maxf(0.0, _cooldown - delta * GameManager.bot_speed)
 	var candidates: Array[Node2D] = []
 	for node in get_tree().get_nodes_in_group(SlopObject.GROUP):
 		if node is SlopObject and node.can_take_damage():

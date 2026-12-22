@@ -35,8 +35,9 @@ func _ready() -> void:
 	_free = _button("", 10, 82, 234, _toggle_free)
 	_reveal = _button("", 10, 106, 234, _toggle_reveal)
 	_storage = _button("", 10, 131, 234, _toggle_storage)
-	_freeze = _button("", 10, 156, 234, _toggle_freeze)
-	_label("HIZLI AKSIYONLAR", 182, GREEN)
+	_freeze = _button("", 10, 154, 234, _toggle_freeze)
+	_button("Raid Sniper Cagir", 10, 178, 112, _sniper)
+	_button("Rage Fullle", 126, 178, 118, GameManager.add_rage.bind(100.0))
 	_button("+25% Boss Bar", 10, 201, 112, GameManager.add_boss_progress.bind(25.0))
 	_button("Overtime Baslat", 10, 255, 112, GameManager.debug_start_overtime)
 	_button("Can Fullle", 126, 255, 118, _heal)
@@ -91,6 +92,12 @@ func _input(event: InputEvent) -> void:
 func _exit_tree() -> void:
 	if GameManager.is_admin_open:
 		GameManager.is_admin_open = false
+
+
+func _sniper() -> void:
+	var spawner := get_tree().get_first_node_in_group(CockroachSpawner.GROUP) as CockroachSpawner
+	if spawner != null:
+		spawner.request_sniper()
 
 
 func _roaches(spawn: bool) -> void:

@@ -2,6 +2,12 @@ extends CanvasLayer
 
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
+var _rage := ProgressBar.new()
+var _rage_text := Label.new()
+var _vignette := Node2D.new()
+var _rage_banner := Label.new()
+var _ready_pulse: Tween
+var _rage_flash: Tween
 var _xp := ProgressBar.new()
 var _xp_text := Label.new()
 var _jp := Label.new()
@@ -79,6 +85,7 @@ func _ready() -> void:
 	_build_timer()
 	_build_meters()
 	_build_xp()
+	_build_rage()
 	GameManager.storage_changed.connect(_update_storage)
 	GameManager.run_started.connect(_sync_run)
 	GameManager.run_ended.connect(_on_end)
@@ -87,6 +94,75 @@ func _ready() -> void:
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_build_settings()
 	_on_panel_changed(GameManager.is_any_panel_open())
+
+
+func _build_rage() -> void:
+	add_child(_rage)
+	_rage.position = Vector2(12, 66)
+	_rage.size = Vector2(212, 15)
+	_rage.step = 0
+	_rage.show_percentage = false
+	_rage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PixelUI.meter(_rage, Color("f56518"))
+	_rage.add_child(_rage_text)
+	_rage_text.size = _rage.size
+	add_child(_vignette)
+	_vignette.draw.connect(_draw_heat)
+	add_child(_rage_banner)
+	_rage_banner.position = Vector2(228, 54)
+	_rage_banner.size = Vector2(184, 15)
+	_rage_banner.text = "CAPS LOCK ACIK!"
+	_rage_banner.hide()
+	for label: Label in [_rage_text, _rage_banner]:
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 10 if label == _rage_text else 12)
+		label.add_theme_constant_override("outline_size", 3)
+		label.add_theme_color_override("font_color", Color("ffecad"))
+	GameManager.rage_changed.connect(_update_rage)
+	GameManager.rage_triggered.connect(_announce_rage)
+	_update_rage(GameManager.rage_current, GameManager.rage_max, GameManager.is_rage_active, GameManager.rage_time_left)
+
+
+func _draw_heat() -> void:
+	for i in 22:
+		_vignette.draw_rect(Rect2(i, i, 640 - i * 2, 360 - i * 2), Color(1, 0.21, 0.04, 0.65 * pow(1 - i / 22.0, 2)), false, 1)
+	for y in range(0, 360, 3):
+		for x in [0, 608]:
+			_vignette.draw_line(Vector2(x, y), Vector2(x + 32, y), Color("ff441022"))
+
+
+func _announce_rage() -> void:
+	if _rage_flash != null:
+		_rage_flash.kill()
+	_rage_banner.show()
+	_rage_banner.modulate = Color(2, 1.6, 1.2)
+	_rage_flash = create_tween()
+	_rage_flash.tween_property(_rage_banner, "modulate", Color("ff9833"), 0.35)
+	_rage_flash.tween_property(_rage_banner, "modulate:a", 0.0, 0.45).set_delay(0.55)
+	_rage_flash.tween_callback(_rage_banner.hide)
+
+
+func _update_rage(current: float, limit: float, active: bool, left: float) -> void:
+	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
+	_vignette.visible = active
+	if not active:
+		_rage_banner.hide()
+	_rage.max_value = GameManager.rage_duration if active else limit
+	_rage.value = left if active else current
+	if current >= limit and not active:
+		_rage_text.text = "CAPS LOCK   HAZIR! [SAG TIK / SPACE]"
+		if _ready_pulse == null:
+			_ready_pulse = create_tween().set_loops()
+			_ready_pulse.tween_property(_rage, "modulate", Color(1.6, 1.8, 1.3), 0.32)
+			_ready_pulse.tween_property(_rage, "modulate", Color.WHITE, 0.32)
+		return
+	if _ready_pulse != null:
+		_ready_pulse.kill()
+		_ready_pulse = null
+		_rage.modulate = Color.WHITE
+	_rage_text.text = "CAPS LOCK   %.1f sn" % left if active else "CAPS LOCK   %d%%" % floori(current)
 
 
 func _build_xp() -> void:
@@ -101,7 +177,7 @@ func _build_xp() -> void:
 	_xp.add_child(_jp)
 	_jp.position = Vector2(167, 0)
 	add_child(_level)
-	_level.position = Vector2(166, 68)
+	_level.position = Vector2(166, 78)
 	_level.size = Vector2(308, 21)
 	_level.hide()
 	for label: Label in [_xp_text, _jp, _level]:
@@ -296,6 +372,10 @@ func _sync_run() -> void:
 	_time.visible = _finish.visible
 	_hp.visible = _finish.visible
 	_xp.position.y = 48 if _finish.visible else 30
+	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
+	_rage.position.y = _xp.position.y + 18
+	_rage.size.x = 212 if _finish.visible else 92
+	_rage_text.size.x = _rage.size.x
 	_shield.visible = _finish.visible and GameManager.max_shield > 0.0
 	_boss.visible = _finish.visible
 	if not _finish.visible:
@@ -385,6 +465,12 @@ func _update_storage(current: float, max_cap: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if GameManager.is_gameplay_active() and not GameManager.is_admin_open:
+		var space: bool = event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo
+		var right: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed
+		if (space or right) and GameManager.activate_rage():
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
 		if GameManager.is_gameplay_active():
 			get_viewport().set_input_as_handled()

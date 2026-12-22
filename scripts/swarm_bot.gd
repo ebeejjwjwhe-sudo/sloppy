@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 		return
 	_phase += delta * 9.0
 	_sprite.position.y = roundf(1.5 * sin(_phase))
-	_cooldown = maxf(0.0, _cooldown - delta)
+	_cooldown = maxf(0.0, _cooldown - delta * GameManager.bot_speed)
 	if _bounce_left > 0.0:
 		global_position += approach * 180.0 * minf(delta, _bounce_left)
 		_bounce_left -= delta

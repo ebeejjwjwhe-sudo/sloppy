@@ -4,11 +4,28 @@ const Art := preload("res://scripts/pixel_art.gd")
 const REST := Vector2(1.25, 1.25)
 
 var _sprite := Sprite2D.new()
+var _fire := CPUParticles2D.new()
 var _motion: Tween
 var _focused := true
 
 
 func _ready() -> void:
+	_fire.emitting = false
+	_fire.local_coords = false
+	_fire.amount = 14
+	_fire.lifetime = 0.26
+	_fire.direction = Vector2.UP
+	_fire.spread = 40
+	_fire.gravity = Vector2(0, -90)
+	_fire.initial_velocity_min = 25
+	_fire.initial_velocity_max = 74
+	_fire.scale_amount_min = 1
+	_fire.scale_amount_max = 3
+	_fire.color_ramp = Gradient.new()
+	_fire.color_ramp.colors = PackedColorArray([Color("fff25b"), Color("ff560000")])
+	add_child(_fire)
+	GameManager.rage_triggered.connect(_sync)
+	GameManager.rage_ended.connect(_sync.unbind(1))
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.scale = REST
 	add_child(_sprite)
@@ -41,13 +58,16 @@ func _exit_tree() -> void:
 
 func _sync() -> void:
 	var glove := GameManager.get_equipped_glove()
-	var active := _focused and GameManager.is_gameplay_active() and not GameManager.is_admin_open and glove != null
-	if active:
+	var active := _focused and GameManager.is_gameplay_active() and not GameManager.is_admin_open
+	var show_glove := active and glove != null
+	if show_glove:
 		_sprite.texture = Art.texture(glove.sprite_path)
-		active = _sprite.texture != null
-	visible = active
-	set_process(active)
-	if active:
+		show_glove = _sprite.texture != null
+	_sprite.visible = show_glove
+	_fire.emitting = active and GameManager.is_rage_active
+	visible = show_glove or _fire.emitting
+	set_process(visible)
+	if show_glove:
 		_process(0.0)
 		Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	else:
@@ -61,10 +81,11 @@ func _sync() -> void:
 
 func _process(_delta: float) -> void:
 	_sprite.position = get_viewport().get_mouse_position()
+	_fire.position = _sprite.position + Vector2(0, 4)
 
 
 func _slap(_world_pos: Vector2, critical: bool) -> void:
-	if not visible:
+	if not _sprite.visible:
 		return
 	if _motion != null:
 		_motion.kill()

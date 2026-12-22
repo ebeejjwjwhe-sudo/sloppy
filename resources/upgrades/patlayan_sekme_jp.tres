@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "jp_parry_explode"
+title = "Ricochet Overclock (Secim B)"
+description = "Seken mermi carpinca genis alanda patlar ve ekstra hasar vurur. (Secim A'yi kilitler)"
+currency_type = "jp"
+base_cost = 2.0
+max_level = 1
+required_upgrade_id = "jp_parry_window"
+exclusive_with_id = "jp_parry_lightning"
+effect_type = "jp_parry_explode"
+effect_value = 1.0
+tree_position = Vector2(296, 348)

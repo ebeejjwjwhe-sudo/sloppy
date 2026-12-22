@@ -78,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _contains_point(point: Vector2) -> bool:
-	return is_visible_in_tree() and Rect2(-_shape.size / 2.0, _shape.size).has_point(point)
+	return is_visible_in_tree() and Rect2(-_shape.size * GameManager.hit_scale / 2.0, _shape.size * GameManager.hit_scale).has_point(point)
 
 
 func _draw() -> void:
@@ -122,7 +122,7 @@ func can_take_damage() -> bool:
 	return _hp > 0.0 and is_visible_in_tree() and not is_queued_for_deletion()
 
 
-func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false, is_crit := false, glitch_text := "") -> void:
+func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false, is_crit := false, glitch_text := "", reward_scale := 1.0) -> void:
 	if not GameManager.is_gameplay_active() or amount <= 0.0 or not can_take_damage():
 		return
 	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
@@ -165,13 +165,13 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		if is_crit:
 			xp *= 1.0 + GameManager.crit_xp_bonus
 		GameManager.add_xp(xp * (2.0 if is_golden else 1.0))
-		GameManager.record_layer_break(final_stage)
+		GameManager.record_layer_break(final_stage, _stage_index > 0 or data == GameManager.current_world.advanced_object)
 		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
 		if _stage_index > 0:
 			stage_luck = 2.5 if data.next_stage == null else 1.5
 		GameManager.try_roll_slopdex(stage_luck)
-		var reward: float = data.byte_reward * GameManager.byte_multiplier
+		var reward: float = data.byte_reward * GameManager.byte_multiplier * reward_scale
 		if is_golden:
 			reward *= 5.0
 			_show_popup("ALTIN ORB x5!", Color.GOLD, -8, 12)

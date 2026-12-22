@@ -171,6 +171,7 @@ func _zoom_at(step: int, focus: Vector2) -> void:
 		if _by_id[id].currency_type == "jp":
 			badge.add_theme_font_size_override("font_size", 16 if _zoom == 0 else 9)
 			badge.reset_size()
+			badge.position.x = (36 - badge.size.x) * 0.5
 		else:
 			badge.visible = _zoom > 0
 
@@ -254,9 +255,11 @@ func _add_card(data: UpgradeData) -> void:
 			"swarm_it":
 				line.points = PackedVector2Array([a, Vector2(-182, -104), Vector2(182, -104), b])
 			"ps2_mouse_kiri":
-				line.points = PackedVector2Array([a, Vector2(-102, 74), Vector2(112, 74), b])
+				line.points = PackedVector2Array([a, Vector2(-102, 94), Vector2(112, 94), b])
 			"anne_terligi":
 				line.points = PackedVector2Array([a, Vector2(-178, 30), Vector2(-270, 30), b])
+			"jp_chain_overload":
+				line.points = PackedVector2Array([a, Vector2(249, 32), b])
 			"max_shield":
 				line.points = PackedVector2Array([a, Vector2(122, 174), b])
 		line.width = 3 if jp else 2
@@ -306,7 +309,8 @@ func _add_card(data: UpgradeData) -> void:
 	badge.add_theme_font_size_override("font_size", 9)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if jp:
-		badge.position = Vector2(14, 24)
+		badge.position = Vector2(-4, 24)
+		badge.custom_minimum_size.x = 44
 		badge.add_theme_stylebox_override("normal", PixelUI.frame(Color("321949"), GOLD))
 	button.add_child(badge)
 	_levels[data.id] = badge
@@ -469,7 +473,11 @@ func _inspect(data: UpgradeData) -> void:
 	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
 	if data.currency_type == "jp":
 		cost = "%d JP" % GameManager.get_upgrade_cost(data)
-		_hint.text = "Tek seferlik   /   JP sıfırlama ücretsizdir. Byte yükseltmeleri korunur."
+		_hint.text = "JP sıfırlama ücretsizdir. Byte yükseltmeleri korunur."
+		if GameManager.is_choice_locked(data):
+			_hint.text = "[Diger secim alindigi icin kilitli — JP Sifirla ile degistir]"
+		elif not data.secondary_required_id.is_empty():
+			_hint.text = "Gerekenler   /   %s + %s" % [_by_id[data.parent_id].title, _by_id[data.secondary_required_id].title]
 	_status.modulate = GOLD
 	if data.effect_type == "unlock_glove" and level > 0:
 		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
@@ -479,8 +487,11 @@ func _inspect(data: UpgradeData) -> void:
 			_status.modulate = glove.accent_color
 	elif level >= data.max_level:
 		_status.text = "Maksimum seviye"
+	elif GameManager.is_choice_locked(data):
+		_status.text = "Seçim kilitli"
 	elif not GameManager.is_upgrade_unlocked(data):
-		var parent: UpgradeData = _by_id.get(data.parent_id)
+		var missing := data.parent_id if GameManager.get_upgrade_level(data.parent_id) == 0 else data.secondary_required_id
+		var parent: UpgradeData = _by_id.get(missing)
 		var requirement := parent.title if parent != null else data.parent_id
 		_status.text = "Önce %s al   ·   %s" % [requirement, cost]
 	elif data.currency_type == "byte" and not GameManager.debug_infinite_storage and GameManager.get_upgrade_cost(data) > maxf(GameManager.current_bytes, GameManager.max_storage):

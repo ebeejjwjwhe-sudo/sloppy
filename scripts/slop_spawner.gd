@@ -9,7 +9,8 @@ var _active: Array[SlopObject] = []
 
 
 func _ready() -> void:
-	GameManager.debug_golden_requested.connect(_debug_golden)
+	GameManager.debug_golden_requested.connect(_spawn_golden)
+	GameManager.golden_orb_requested.connect(_spawn_golden)
 	GameManager.world_changed.connect(_load_world)
 	GameManager.run_started.connect(_start)
 	GameManager.run_ended.connect(_finish)
@@ -53,16 +54,16 @@ func _pick_starter(progress: float, roll: float) -> SlopObjectData:
 	return _world.starter_object
 
 
-func _debug_golden() -> void:
+func _spawn_golden() -> void:
 	if GameManager.is_gameplay_active():
 		_spawn(_find_point(), true)
 
 
-func _spawn(point: Vector2, debug_gold := false) -> void:
-	if not debug_gold and _active.size() >= GameManager.max_active_orbs:
+func _spawn(point: Vector2, force_gold := false) -> void:
+	if not force_gold and _active.size() >= GameManager.max_active_orbs:
 		return
 	var obj := SlopObject.new()
-	obj.is_golden = debug_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
+	obj.is_golden = force_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
 	obj.data = _pick_starter(GameManager.boss_progress, randf())
 	obj.position = point
 	obj.scale = Vector2.ONE * 0.15

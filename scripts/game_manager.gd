@@ -1,9 +1,13 @@
 extends Node
 
+signal rage_changed(current: float, max_val: float, is_active: bool, time_left: float)
+signal rage_triggered()
+signal rage_ended(trigger_nova: bool)
 signal xp_changed()
 signal level_up(new_level: int)
 signal base_damaged(shield_broken: bool)
 signal debug_golden_requested()
+signal golden_orb_requested()
 signal admin_panel_changed(open: bool)
 signal glove_changed(glove: GloveData)
 signal player_slapped(world_pos: Vector2, is_crit: bool)
@@ -45,6 +49,21 @@ var run_xp_gained: float = 0.0
 var xp_multiplier := 1.0
 var crit_xp_bonus := 0.0
 var golden_orb_chance := 0.0
+var parry_unlocked := false
+var rage_unlocked := false
+var rage_current := 0.0
+var rage_max := 100.0
+var is_rage_active := false
+var rage_time_left := 0.0
+var rage_duration: float:
+	get:
+		return 6.0 + upgrade_bonus("jp_rage_duration")
+var hit_scale: float:
+	get:
+		return 1.25 if is_rage_active else 1.0
+var bot_speed: float:
+	get:
+		return 2.0 if is_rage_active and get_upgrade_level("jp_rage_bots") > 0 else 1.0
 var total_runs: int = 0
 
 const SAVE_PATH := "user://sloppy_save.json"
@@ -99,11 +118,15 @@ var current_bytes: float = 0.0
 var save_dirty := false
 var debounce_save_timer := Timer.new()
 var max_storage := base_max_storage
-var click_damage := BASE_CLICK_DAMAGE
+var _click_damage := BASE_CLICK_DAMAGE
+var click_damage: float:
+	get:
+		return _click_damage * (2.0 + 0.25 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0)
 var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var hold_attack_interval: float:
 	get:
-		return maxf(0.05, _attack_interval / (1.0 + double_tap_speed_bonus))
+		var speed := 1.60 + 0.10 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
+		return maxf(0.05, _attack_interval / (1.0 + double_tap_speed_bonus)) / speed
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
 var crit_chance: float = 0.0:
@@ -213,6 +236,44 @@ func respec_jp_upgrades() -> void:
 	save_game()
 
 
+func _emit_rage() -> void:
+	rage_changed.emit(rage_current, rage_max, is_rage_active, rage_time_left)
+
+
+func add_rage(amount: float) -> void:
+	if not rage_unlocked or is_rage_active or not is_gameplay_active() or rage_current >= rage_max:
+		return
+	rage_current = minf(rage_max, rage_current + amount)
+	if rage_current >= rage_max:
+		AudioManager.play_rage_ready()
+	_emit_rage()
+
+
+func activate_rage() -> bool:
+	if not is_gameplay_active() or not rage_unlocked or is_rage_active or rage_current < rage_max:
+		return false
+	rage_current = 0.0
+	is_rage_active = true
+	rage_time_left = rage_duration
+	AudioManager.play_rage_start()
+	rage_triggered.emit()
+	_emit_rage()
+	return true
+
+
+func _stop_rage(expired: bool) -> void:
+	var was_active := is_rage_active
+	is_rage_active = false
+	rage_time_left = 0.0
+	if was_active:
+		rage_ended.emit(expired and get_upgrade_level("jp_rage_nova") > 0)
+	_emit_rage()
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
 func _reset_run() -> void:
 	run_xp_gained = 0.0
 	run_roaches_squished = 0
@@ -245,9 +306,12 @@ func start_run() -> void:
 
 
 func end_run(reason: String = "time_up") -> void:
+	Engine.time_scale = 1.0
 	if run_state != RunState.ACTIVE:
 		return
 	run_state = RunState.HUB
+	rage_current *= 0.5
+	_stop_rage(false)
 	double_tap_speed_timer = 0.0
 	double_tap_speed_bonus = 0.0
 	if is_overtime:
@@ -268,6 +332,13 @@ func _process(delta: float) -> void:
 	if current_hp <= 0.0:
 		end_run("hp_zero")
 		return
+	var rage_delta := minf(delta, rage_time_left)
+	if is_rage_active:
+		rage_time_left -= rage_delta
+		if rage_time_left <= 0.0:
+			_stop_rage(true)
+		else:
+			_emit_rage()
 	add_boss_progress(delta * 1.6)
 	heal_player(hp_regen * delta)
 	if double_tap_speed_timer > 0.0:
@@ -299,7 +370,8 @@ func _process(delta: float) -> void:
 	var elapsed := maxf(0.0, delta - previous)
 	overtime_elapsed += elapsed
 	var drain_rate := (14.0 + overtime_elapsed * 6.5) * (1.0 - damage_reduction * 0.5)
-	take_player_damage(drain_rate * elapsed * (1.0 - overtime_resistance))
+	var drain_time := elapsed - 0.5 * maxf(0.0, rage_delta - previous)
+	take_player_damage(drain_rate * drain_time * (1.0 - overtime_resistance))
 
 
 func take_player_damage(amount: float) -> void:
@@ -314,18 +386,27 @@ func take_player_damage(amount: float) -> void:
 		end_run("hp_zero")
 
 
+func reward_perfect_parry() -> void:
+	if max_shield > 0:
+		current_shield = minf(max_shield, current_shield + 2)
+		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+	else:
+		heal_player(3)
+
+
 func heal_player(amount: float) -> void:
 	if amount > 0.0 and current_hp < max_hp:
 		current_hp = minf(max_hp, current_hp + amount)
 		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 
 
-func on_roach_killed(_was_electric: bool, was_midair: bool) -> void:
+func on_roach_killed(_was_electric: bool, was_midair: bool, parried := false) -> void:
 	if not is_gameplay_active():
 		return
 	run_roaches_squished += 1
+	add_rage(4.0)
 	heal_player(roach_lifesteal)
-	add_bytes((2.0 + pecete_ganimet_level) * byte_multiplier * (2.0 if was_midair else 1.0))
+	add_bytes((2.0 + pecete_ganimet_level) * byte_multiplier * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0))
 
 
 func activate_double_tap() -> void:
@@ -345,7 +426,8 @@ func add_boss_progress(amount: float) -> void:
 		boss_ready.emit()
 
 
-func record_layer_break(final_stage: bool) -> void:
+func record_layer_break(final_stage: bool, advanced := false) -> void:
+	add_rage(2.5 if advanced else 1.5)
 	run_objects_broken += 1
 	add_boss_progress(3.5 if final_stage else 1.5)
 	heal_player(lifesteal_per_break)
@@ -410,6 +492,7 @@ func _save_pending_bytes() -> void:
 func save_game() -> void:
 	var state := {
 		"save_version": 3,
+		"rage_carry": rage_current if run_state == RunState.HUB else rage_current * 0.5,
 		"player_level": player_level, "current_xp": current_xp,
 		"xp_to_next_level": xp_to_next_level, "run_xp_gained": run_xp_gained,
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
@@ -480,6 +563,9 @@ func _count(values: Variant, key: String) -> int:
 
 
 func _restore(state: Dictionary) -> void:
+	Engine.time_scale = 1.0
+	rage_current = minf(rage_max * 0.5, _number(state.get("rage_carry")))
+	_stop_rage(false)
 	debounce_save_timer.stop()
 	run_state = RunState.HUB
 	total_runs = _count(state, "total_runs")
@@ -498,7 +584,7 @@ func _restore(state: Dictionary) -> void:
 			discovered_slopdex[entry.id] = count
 	for upgrade: UpgradeData in _upgrades.values():
 		var level := mini(_count(state.get("upgrade_levels"), upgrade.id), upgrade.max_level)
-		if level > 0:
+		if level > 0 and not is_choice_locked(upgrade):
 			upgrade_levels[upgrade.id] = level
 			_purchased[upgrade.id] = upgrade
 	var saved_glove: Variant = state.get("equipped_glove_id")
@@ -632,6 +718,11 @@ func get_upgrade_level(id: String) -> int:
 	return upgrade_levels.get(id, 0)
 
 
+func upgrade_bonus(id: String) -> float:
+	var data: UpgradeData = _purchased.get(id)
+	return data.effect_value * get_upgrade_level(id) if data != null else 0.0
+
+
 func get_upgrade_cost(data: UpgradeData) -> int:
 	if debug_free_upgrades:
 		return 0
@@ -641,7 +732,15 @@ func get_upgrade_cost(data: UpgradeData) -> int:
 	return ceili(data.base_cost * pow(data.cost_multiplier, get_upgrade_level(data.id)))
 
 
+func is_choice_locked(data: UpgradeData) -> bool:
+	return not data.exclusive_with_id.is_empty() and get_upgrade_level(data.exclusive_with_id) > 0
+
+
 func is_upgrade_unlocked(data: UpgradeData) -> bool:
+	if is_choice_locked(data):
+		return false
+	if not data.secondary_required_id.is_empty():
+		return get_upgrade_level(data.parent_id) > 0 and get_upgrade_level(data.secondary_required_id) > 0
 	if debug_free_upgrades:
 		return true
 	return data.parent_id.is_empty() or get_upgrade_level(data.parent_id) > 0
@@ -709,6 +808,11 @@ func buy_upgrade(data: UpgradeData) -> bool:
 
 
 func _recalculate_stats() -> void:
+	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
+	rage_unlocked = get_upgrade_level("jp_rage_unlock") > 0
+	if not rage_unlocked:
+		rage_current = 0.0
+	_emit_rage()
 	byte_multiplier = 1.0
 	damage_multiplier = 1.0
 	slop_luck = 1.0
@@ -723,7 +827,7 @@ func _recalculate_stats() -> void:
 					slop_luck += entry.bonus_value
 	max_active_orbs = base_max_orbs
 	orb_respawn_time = base_orb_respawn_time
-	click_damage = BASE_CLICK_DAMAGE
+	_click_damage = BASE_CLICK_DAMAGE
 	max_storage = base_max_storage
 	max_hp = base_max_hp
 	max_shield = 0.0
@@ -779,7 +883,7 @@ func _recalculate_stats() -> void:
 			"orb_respawn":
 				orb_respawn_time = maxf(0.25, base_orb_respawn_time - bonus)
 			"click_damage":
-				click_damage += bonus
+				_click_damage += bonus
 			"run_duration":
 				max_run_duration += bonus
 			"max_storage":
@@ -823,9 +927,9 @@ func _recalculate_stats() -> void:
 				ps2_companion_level = int(bonus)
 			"companion_twitch_mod":
 				twitch_mod_level = int(bonus)
-			"electric_bot_count":
+			"electric_bot_count", "jp_twin_bot":
 				electric_bot_count += int(bonus)
-			"chain_length":
+			"chain_length", "jp_chain_overload":
 				chain_length += int(bonus)
 			"chain_range_pct":
 				chain_range += base_chain_range * bonus
@@ -837,7 +941,7 @@ func _recalculate_stats() -> void:
 				double_drop_chance += bonus
 	var glove := get_equipped_glove()
 	if glove != null:
-		click_damage += glove.damage_bonus
+		_click_damage += glove.damage_bonus
 		speed_bonus += glove.attack_speed_bonus
 		crit_chance += glove.crit_chance_bonus
 		crit_multiplier += glove.crit_damage_bonus
@@ -849,7 +953,7 @@ func _recalculate_stats() -> void:
 		run_timer_changed.emit(run_time_left, max_run_duration)
 	if chapter_breaks >= current_world.break_goal and discovered_slopdex.size() == slopdex_entries.size():
 		byte_multiplier += 0.25
-	click_damage *= damage_multiplier
+	_click_damage *= damage_multiplier
 	byte_multiplier *= byte_mult
 	swarm_damage = damage_multiplier * bot_mult
 	electric_damage *= damage_multiplier * bot_mult

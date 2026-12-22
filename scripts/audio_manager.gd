@@ -20,6 +20,11 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"charge"] = _notes([330.0, 440.0, 660.0, 880.0, 1320.0], 0.11)
+	_sounds[&"parry"] = _notes([852.0, 1457.0, 2365.0, 3495.0], 0.32, true)
+	_sounds[&"ready"] = _notes([587.33, 880.0, 1174.66], 0.08)
+	_sounds[&"rage"] = _notes([146.83, 293.66, 440.0, 587.33], 0.075)
+	_sounds[&"nova"] = _impact(0.66, 104, 0.34)
 	_sounds[&"level"] = _notes([784.0, 1174.66, 1568.0], 0.105)
 	_sounds[&"danger"] = _notes([698.46], 0.07)
 	_sounds[&"zap"] = _zap(0.135, 0.12)
@@ -40,6 +45,29 @@ func _ready() -> void:
 	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
 	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
 	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+
+
+func play_sniper_charge() -> void:
+	_play(&"charge", -16)
+
+
+func play_parry(combo: int, is_perfect: bool) -> void:
+	var pitch := 1.0 + 0.065 * clampi(combo - 1, 0, 8)
+	_play(&"parry", -6, pitch)
+	if is_perfect:
+		_play(&"parry", -10, pitch * 1.5)
+
+
+func play_rage_ready() -> void:
+	_play(&"ready", -11)
+
+
+func play_rage_start() -> void:
+	_play(&"rage", -9)
+
+
+func play_rage_nova() -> void:
+	_play(&"nova", -5)
 
 
 func play_roach_squish() -> void:

@@ -3,21 +3,23 @@ extends Node2D
 
 signal brood(origin: Vector2)
 
-enum Type { NORMAL, FAST, TANK, CARRIER, BABY }
+enum Type { NORMAL, FAST, TANK, CARRIER, BABY, SNIPER }
 const GROUP := &"cockroaches"
 const Art := preload("res://scripts/pixel_art.gd")
-const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru"]
-const HEALTH := [2.0, 1.0, 7.0, 3.0, 1.0]
-const SPEED := [38.0, 70.0, 20.0, 46.0, 42.0]
-const XP := [5.0, 5.0, 18.0, 11.0, 2.0]
+const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru", "Raid Sniper"]
+const HEALTH := [2.0, 1.0, 7.0, 3.0, 1.0, 5.0]
+const SPEED := [38.0, 70.0, 20.0, 46.0, 42.0, 0.0]
+const XP := [5.0, 5.0, 18.0, 11.0, 2.0, 11.0]
 var _fuse := -1.0
 var _origin: Vector2
 var _wave := Vector2.ZERO
 var _amplitude := randf_range(6, 9)
-const BITE := [5.0, 10.0, 3.0, 6.0, 2.0]
+const BITE := [5.0, 10.0, 3.0, 6.0, 2.0, 0.0]
 
 var kind: Type
 var hp: float
+var max_hp: float
+var _charging := false
 var destination: Vector2
 var splat_age := -1.0
 var _sprite := Sprite2D.new()
@@ -40,6 +42,10 @@ func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> vo
 	_origin = position
 	_scatter = scatter
 	hp = HEALTH[kind] * (1.2 if late and kind != Type.BABY else 1.0)
+	max_hp = hp
+	if kind == Type.SNIPER:
+		destination = BaseZone.CONTACT.get_center()
+		_sprite.rotation = position.direction_to(destination).angle() + PI * 0.5
 	_bite_timer = 0.75 if kind == Type.FAST else 1.0
 	_sprite.texture = Art.texture("res://assets/sprites/roaches/roach_%s.png" % Type.keys()[kind].to_lower())
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -65,6 +71,19 @@ func _process(delta: float) -> void:
 		modulate.a = clampf((2.5 - splat_age) / 1.5, 0.0, 1.0)
 		if splat_age >= 2.5:
 			queue_free()
+		return
+	if kind == Type.SNIPER:
+		if _phase >= 2.8 and not _charging:
+			_charging = true
+			AudioManager.play_sniper_charge()
+		if _charging:
+			queue_redraw()
+			if _phase >= 3.35:
+				_phase -= 3.35
+				_charging = false
+				var bullet := RaidProjectile.new()
+				get_parent().add_child(bullet)
+				bullet.launch(self)
 		return
 	if not _scatter.is_zero_approx():
 		position += _scatter * delta
@@ -146,6 +165,11 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _charging and hp > 0:
+		var mouth := position.direction_to(destination) * 11.0
+		draw_dashed_line(mouth, destination - position, Color("ffee84bb"), 1.0, 5.0)
+		draw_circle(mouth, 4 + sin(_phase * 46), Color("fff025"))
+		draw_circle(mouth, 2.5, Color.WHITE)
 	if _sprite.flip_v and hp > 0.0:
 		draw_set_transform(Vector2.ZERO, _sprite.rotation)
 		for i in 3:
@@ -180,13 +204,13 @@ func _flash(tint: Color) -> void:
 	_pulse.tween_property(_sprite, "modulate", Color.WHITE, 0.18)
 
 
-func take_damage(amount: float, _bot := false, electric := false) -> void:
+func take_damage(amount: float, _bot := false, electric := false, parried := false) -> void:
 	if not can_take_damage() or not GameManager.is_gameplay_active() or amount <= 0.0:
 		return
 	hp = maxf(0.0, hp - amount)
 	_flash(Color(1, 3, 4) if electric else Color(3, 3, 3))
 	if hp <= 0.0:
-		_squish(electric)
+		_squish(electric, parried)
 		return
 	if not electric:
 		AudioManager.play_hit(false)
@@ -199,7 +223,7 @@ func take_damage(amount: float, _bot := false, electric := false) -> void:
 		_popup("-" + String.num(amount, 1), Color("91efff") if electric else Color.WHITE)
 
 
-func _squish(electric: bool) -> void:
+func _squish(electric: bool, parried: bool) -> void:
 	var airborne := _flight > 0.0
 	_flight = 0.0
 	queue_redraw()
@@ -210,7 +234,7 @@ func _squish(electric: bool) -> void:
 	AudioManager.play_roach_squish()
 	_sprite.self_modulate = Color.WHITE
 	GameManager.add_xp(XP[kind])
-	GameManager.on_roach_killed(electric, airborne)
+	GameManager.on_roach_killed(electric, airborne, parried)
 	Art.burst(get_parent(), global_position, Color("76ebff") if electric else Color("badb45"), kind == Type.CARRIER)
 	if airborne:
 		_popup("HAVADA EZDIN!", Color.GOLD)

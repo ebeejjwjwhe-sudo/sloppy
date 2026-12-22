@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "jp_rage_nova"
+title = "Son Yumruk"
+description = "CAPS LOCK biterken ekrana dev sok dalgasi yayilip tum Orblara ve boceklere agir hasar vurur."
+currency_type = "jp"
+base_cost = 3.0
+max_level = 1
+required_upgrade_id = "jp_rage_power"
+effect_type = "jp_rage_nova"
+effect_value = 1.0
+tree_position = Vector2(-150, 52)
