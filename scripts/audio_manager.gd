@@ -9,6 +9,7 @@ var is_muted := false
 var _players: Array[AudioStreamPlayer] = []
 var _sounds: Dictionary[StringName, AudioStreamWAV] = {}
 var _random := RandomNumberGenerator.new()
+var _last_zap := -60
 var _last_collect := -1000
 var _last_full := -1500
 var _combo := 0
@@ -19,6 +20,8 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"zap"] = _zap(0.135, 0.12)
+	_sounds[&"zap_chain"] = _zap(0.18, 0.32)
 	_sounds[&"crit"] = _notes([1568.0, 2349.32, 1046.5], 0.045)
 	_sounds[&"hit"] = _impact(0.065, 210.0, 0.12)
 	_sounds[&"break"] = _impact(0.14, 310.0, 0.66)
@@ -54,6 +57,32 @@ func _wav(samples: PackedByteArray) -> AudioStreamWAV:
 	stream.stereo = false
 	stream.data = samples
 	return stream
+
+
+func _zap(duration: float, bass: float) -> AudioStreamWAV:
+	var frames := roundi(RATE * duration)
+	var samples := PackedByteArray()
+	samples.resize(frames * 2)
+	var phase := 0.0
+	var crackle := 0.0
+	for i in frames:
+		var t := float(i) / frames
+		if i % 3 == 0:
+			crackle = _random.randf_range(-1.0, 1.0)
+		phase += TAU * (2450.0 - 1620.0 * t + 500.0 * crackle) / RATE
+		var pulse := 0.7 + 0.3 * cos(t * TAU * 6.0)
+		var wave := lerpf(0.55 * signf(sin(phase)) + 0.45 * crackle, sin(phase * 0.25), bass)
+		samples.encode_s16(i * 2, roundi(25000.0 * wave * pulse * (1.0 - t)))
+	return _wav(samples)
+
+
+func play_electric_zap(hops: int = 0) -> void:
+	var now := Time.get_ticks_msec()
+	if is_muted or now - _last_zap < 60:
+		return
+	_last_zap = now
+	var strength := clampi(hops, 0, 6)
+	_play(&"zap_chain" if strength > 0 else &"zap", -17.0 + strength * 0.7, 1.0 + strength * 0.045)
 
 
 func _impact(duration: float, frequency: float, noise_mix: float) -> AudioStreamWAV:

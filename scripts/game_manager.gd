@@ -94,6 +94,14 @@ var gloves: Array[GloveData] = [
 var equipped_glove_id: String = ""
 var ps2_companion_level: int = 0
 var twitch_mod_level: int = 0
+var electric_bot_count: int = 0
+var base_chain_length: int = 2
+var chain_length: int = 2
+var base_chain_range: float = 115.0
+var chain_range: float = 115.0
+var base_electric_damage: float = 2.2
+var electric_damage: float = 2.2
+var electric_attack_interval: float = 1.15
 var swarm_count: int = 0
 var swarm_damage: float = 1.0
 var upgrade_levels: Dictionary[String, int] = {}
@@ -607,6 +615,10 @@ func _recalculate_stats() -> void:
 	ps2_companion_level = 0
 	twitch_mod_level = 0
 	swarm_count = 0
+	electric_bot_count = 0
+	chain_length = base_chain_length
+	chain_range = base_chain_range
+	electric_damage = base_electric_damage
 	var previous_duration := max_run_duration
 	max_run_duration = base_run_duration
 	var speed_bonus := 0.0
@@ -648,6 +660,14 @@ func _recalculate_stats() -> void:
 				ps2_companion_level = int(bonus)
 			"companion_twitch_mod":
 				twitch_mod_level = int(bonus)
+			"electric_bot_count":
+				electric_bot_count += int(bonus)
+			"chain_length":
+				chain_length += int(bonus)
+			"chain_range_pct":
+				chain_range += base_chain_range * bonus
+			"electric_damage_pct":
+				electric_damage += base_electric_damage * bonus
 			"swarm_count":
 				swarm_count += int(bonus)
 			"double_drop":
@@ -668,5 +688,6 @@ func _recalculate_stats() -> void:
 		byte_multiplier += 0.25
 	click_damage *= damage_multiplier
 	swarm_damage = damage_multiplier
+	electric_damage *= damage_multiplier
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)
 	hold_attack_interval = maxf(0.05, BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus))

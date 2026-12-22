@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "turbo_tusu"
 effect_type = "attack_speed"
 effect_value = 0.26
-tree_position = Vector2(14, 164)
+tree_position = Vector2(60, 155)

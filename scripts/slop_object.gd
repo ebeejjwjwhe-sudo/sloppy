@@ -99,7 +99,7 @@ func _player_hit() -> void:
 		return
 	_cooldown = GameManager.hold_attack_interval
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
-	take_damage(hit.damage, false, hit.is_crit, hit.glitch_text)
+	take_damage(hit.damage, false, false, hit.is_crit, hit.glitch_text)
 	GameManager.player_slapped.emit(global_position, hit.is_crit)
 
 
@@ -107,11 +107,13 @@ func can_take_damage() -> bool:
 	return _hp > 0.0 and is_visible_in_tree() and not is_queued_for_deletion()
 
 
-func take_damage(amount: float, is_bot: bool = false, is_crit := false, glitch_text := "") -> void:
+func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false, is_crit := false, glitch_text := "") -> void:
 	if not GameManager.is_gameplay_active() or amount <= 0.0 or not can_take_damage():
 		return
 	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
-	if is_crit:
+	if is_electric:
+		_show_popup(message, Color("66D9E8"), -3.0, 12)
+	elif is_crit:
 		AudioManager.play_crit()
 		GameManager.request_screen_shake.emit(3.2, 0.13)
 		if glitch_text.is_empty():
@@ -136,7 +138,7 @@ func take_damage(amount: float, is_bot: bool = false, is_crit := false, glitch_t
 	_hit_tween.tween_property(_sprite, "scale", base * Vector2(0.94, 1.08), 0.05)
 	_hit_tween.parallel().tween_property(_sprite, "modulate", Color.WHITE, 0.09)
 	_hit_tween.tween_property(_sprite, "scale", base, 0.04)
-	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), data.color)
+	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), Color("b8f5ff") if is_electric else data.color)
 	if _hp > 0.0:
 		if not is_crit:
 			GameManager.request_screen_shake.emit(1.2, 0.09)

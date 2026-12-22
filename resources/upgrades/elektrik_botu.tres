@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "electric_bot_count"
+title = "Kacak Elektrik Botu"
+description = "Prizden caktirmadan cektigin hatla Orblara yildirim indiren elektrik botu cagirir. (+1 Elektrik Botu)"
+base_cost = 45.0
+cost_multiplier = 2.0
+max_level = 3
+required_upgrade_id = "swarm_it"
+effect_type = "electric_bot_count"
+effect_value = 1.0
+tree_position = Vector2(60, 196)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "chain_damage"
+title = "Salteri Koli Bandiyla Sabitle"
+description = "Sigorta atmasin diye salteri bantlayip elektrik botlarinin ve simsegin hasarini %40 ucurur."
+base_cost = 75.0
+cost_multiplier = 1.9
+max_level = 4
+required_upgrade_id = "kacak_hat_cekimi"
+effect_type = "electric_damage_pct"
+effect_value = 0.40
+tree_position = Vector2(6, 236)

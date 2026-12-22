@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `chapter_1.tres` Kaçak Piksel Madenciliği bölümünde 6 Orb katmanını ve 10 Slopdex kaydını birleştirir. `slop_spawner.gd` %35 ve %70 eşiklerinde doğma olasılığını değiştirir.
-- `game_manager.gd` eski kayıtları yükler. `hp_changed`, `overtime_changed`, `boss_progress_changed` ve `boss_ready` sinyalleri can, Overtime ve Boss uyarısını yönetir.
-- `skill_tree_ui.gd` ve `upgrade_icons.gd` üç savunma yükseltmesi dahil 26 düğümü renkli oklarla gösterir. `admin_panel_ui.gd` Boss, Overtime ve can testlerini sunar.
-- Godot 4.8'de ayrı kayıtla 640×360 arayüz, 5×2 Slopdex, eski kayıt aktarımı, kalkan, can erimesi, tur özeti ve yeniden başlatma doğrulandı.
+- `electric_bot.gd` ve `electric_bot_manager.gd`, `upgrades_changed` ve `run_started` sinyalleriyle SwarmBot yanında 0–3 elektrik botunu yönetir.
+- `chain_targets.gd` ve `chain_lightning_vfx.gd` en yakın farklı hedeflere 2–6 sekme ve 0,18 sn şimşek sağlar. `slop_object.gd` elektrik hasarını, `audio_manager.gd` sekmeye göre değişen sesi işler.
+- `game_manager.gd` dört elektrik yükseltmesini kayıttan hesaplar. `skill_tree_ui.gd` ve `upgrade_icons.gd` 30 kartı 640×360 ekranda gösterir.
+- Godot 4.8'de ayrı kayıtla satın alma, yükleme, sıfırlama, sekme hasarı, yancı eldivenler, SwarmBot, Boss ilerlemesi, Overtime ve yeni tur test edildi.

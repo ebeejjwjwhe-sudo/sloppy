@@ -131,7 +131,9 @@ func _add_card(data: UpgradeData) -> void:
 	_canvas.add_child(button)
 	_cards[data.id] = button
 	var path := ""
-	if data.effect_type == "unlock_glove":
+	if data.effect_type == "electric_bot_count":
+		path = "res://assets/sprites/electric_bot.png"
+	elif data.effect_type == "unlock_glove":
 		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
 		if glove != null:
 			path = glove.sprite_path
@@ -161,6 +163,7 @@ func _process(delta: float) -> void:
 	for arrow: TextureRect in _arrows.values():
 		if arrow.visible:
 			arrow.position.y = 4.0 + roundf(sin(_phase) * 2.0)
+			arrow.self_modulate = Color.WHITE.lerp(Color(1.8, 1.5, 1.0), 0.5 + 0.5 * sin(_phase)) if arrow.modulate == NEW else Color.WHITE
 
 
 func _close() -> void:
@@ -246,6 +249,9 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 			return "Slop şansı   %.2fx" % GameManager.slop_luck
 		"double_drop":
 			return "Çift Byte şansı   %d%%" % roundi(GameManager.double_drop_chance * 100)
+		"electric_bot_count", "chain_length", "chain_range_pct", "electric_damage_pct":
+			return "Elektrik botu   %d     /     Sekme   %d     /     Menzil   %.2f px     /     Hasar   %.2f" % [
+				GameManager.electric_bot_count, GameManager.chain_length, GameManager.chain_range, GameManager.electric_damage]
 		"swarm_count":
 			return "Bot sayısı   %d" % GameManager.swarm_count
 		"max_hp_pct", "damage_reduction", "hp_regen":

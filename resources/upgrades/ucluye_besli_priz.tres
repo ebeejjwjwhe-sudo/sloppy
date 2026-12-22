@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "chain_range"
+title = "Ucluye Besli Priz"
+description = "Yangin yonetmeligini hice sayarak simsegin Orblar arasi atlama menzilini %25 uzatir."
+base_cost = 50.0
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "electric_bot_count"
+effect_type = "chain_range_pct"
+effect_value = 0.25
+tree_position = Vector2(60, 236)

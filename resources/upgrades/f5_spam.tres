@@ -13,4 +13,4 @@ max_level = 5
 required_upgrade_id = "orb_count"
 effect_type = "orb_respawn"
 effect_value = 0.45
-tree_position = Vector2(96, 128)
+tree_position = Vector2(190, 100)
