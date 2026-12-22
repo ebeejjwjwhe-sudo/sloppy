@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/slop_object.gd" id="1_object"]
 [ext_resource type="Resource" path="res://resources/bozuk_yumurta.tres" id="2_egg"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://scripts/cursor_magnet.gd" id="4_magnet"]
 
 [node name="WorldScene" type="Node2D"]
 
@@ -10,6 +11,9 @@
 position = Vector2(320, 180)
 script = ExtResource("1_object")
 data = ExtResource("2_egg")
+
+[node name="CursorMagnet" type="Node2D" parent="."]
+script = ExtResource("4_magnet")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("3_hud")

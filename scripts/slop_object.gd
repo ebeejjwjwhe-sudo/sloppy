@@ -69,6 +69,7 @@ func _hit() -> void:
 	if _hp <= 0.0:
 		return
 	_cooldown = GameManager.hold_attack_interval
+	_show_damage(minf(_hp, GameManager.click_damage))
 	_hp = maxf(0.0, _hp - GameManager.click_damage)
 	_health.value = _hp
 
@@ -82,8 +83,24 @@ func _hit() -> void:
 	_hit_tween.tween_property(_block, "scale", Vector2.ONE, 0.04)
 
 	if _hp <= 0.0:
-		GameManager.add_bytes(data.byte_reward)
+		ByteDrop.scatter(get_parent(), global_position, data.byte_reward)
 		_hit_tween.tween_callback(_advance_stage)
+
+
+func _show_damage(amount: float) -> void:
+	var label := Label.new()
+	label.text = "-" + String.num(amount).trim_suffix(".0")
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_constant_override("outline_size", 4)
+	label.z_index = 3
+	get_parent().add_child(label)
+	var start := Vector2(randf_range(-10.0, 10.0), _health.position.y)
+	label.global_position = to_global(start) - label.get_minimum_size() * Vector2(0.5, 1.0)
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 32.0, 0.5)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.3).set_delay(0.2)
+	tween.tween_callback(label.queue_free)
 
 
 func _advance_stage() -> void:

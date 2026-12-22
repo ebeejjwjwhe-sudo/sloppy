@@ -51,8 +51,9 @@
 \- `SlopObject`: Reusable breakable node with HP, hit feedback, Byte drops, rare Slopdex drop chance, and optional `next\_stage` chain spawn.
 
 
-6. **Keep `AGENTS.md` Updated:** After finishing a task (only once the user confirms it works or at the end of a feature implementation), update the `## Current Progress` section at the bottom of this file in 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
+6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Project initialized (Godot 4.8, Compatibility renderer, 640x360 pixel art viewport).
-- No gameplay scripts implemented yet.
+- **Project Setup:** Godot 4.8 (Compatibility renderer, 640x360 pixel art viewport, `Nearest` filter), `GameManager` Autoload configured, `res://scenes/world_scene.tscn` set as main scene.
+- **Task 1 (Core Breaking & Storage):** Implemented `game_manager.gd` (`current_bytes`, `max_storage`, `click_damage`, `hold_attack_interval`, `storage_changed`/`storage_full` signals), `slop_object_data.gd` (`SlopObjectData` Resource with `next_stage` chaining), `bozuk_yumurta.tres` → `veri_piramidi.tres`, `slop_object.gd` (click/hold damage, Tween hit feedback), and `hud.gd` (storage bar + full warning).
+- **Task 2 (Physical Byte Drops & Magnet):** Added `magnet_radius`, `magnet_speed`, and `can_collect_bytes()` to `game_manager.gd`; implemented `byte_drop.gd` (scattered Byte particles with 60-particle cap and cursor magnet pull), floating damage numbers in `slop_object.gd`, and `cursor_magnet.gd` (magnet radius ring that turns red when storage is full) in `world_scene.tscn`.
