@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "ctrl_cv"
+title = "Ctrl+C / V"
+description = "Floppy'den yanik kokusu geliyor ama daha hizli vuruyorsun. (+%18 Hiz)"
+base_cost = 24.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "winrar"
+effect_type = "attack_speed"
+effect_value = 0.18
+tree_position = Vector2(454, 79)

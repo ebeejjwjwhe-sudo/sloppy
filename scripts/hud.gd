@@ -1,11 +1,22 @@
 extends CanvasLayer
 
+var _upgrades := Button.new()
 var _storage := ProgressBar.new()
 var _amount := Label.new()
 var _warning := Label.new()
 
 
 func _ready() -> void:
+	_upgrades.text = "UPGRADES [TAB]"
+	_upgrades.position = Vector2(482, 12)
+	_upgrades.size = Vector2(146, 30)
+	_upgrades.focus_mode = Control.FOCUS_NONE
+	_upgrades.add_theme_font_size_override("font_size", 14)
+	_upgrades.pressed.connect(_toggle_tree)
+	add_child(_upgrades)
+	GameManager.skill_tree_changed.connect(_on_tree_changed)
+	_on_tree_changed(GameManager.is_skill_tree_open)
+
 	_storage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_storage.show_percentage = false
 	_storage.step = 0.0
@@ -41,6 +52,24 @@ func _update_storage(current: float, max_cap: float) -> void:
 	_storage.value = current
 	_amount.text = "%s / %s B" % [_format_bytes(current), _format_bytes(max_cap)]
 	_warning.visible = current >= max_cap
+	var tint := Color("ffba42") if _warning.visible else Color("70ffe1")
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_upgrades.add_theme_color_override(state, tint)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_TAB:
+		get_viewport().set_input_as_handled()
+		if event.pressed and not event.echo:
+			_toggle_tree()
+
+
+func _toggle_tree() -> void:
+	GameManager.is_skill_tree_open = not GameManager.is_skill_tree_open
+
+
+func _on_tree_changed(open: bool) -> void:
+	_storage.visible = not open
 
 
 func _format_bytes(value: float) -> String:

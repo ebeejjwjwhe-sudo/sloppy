@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "deepfake"
+title = "Deepfake"
+description = "Kirilan obje %20 sansla 2 kat Byte sacar."
+base_cost = 32.0
+cost_multiplier = 1.8
+max_level = 3
+required_upgrade_id = "clickbait"
+effect_type = "double_drop"
+effect_value = 0.2
+tree_position = Vector2(454, 173)

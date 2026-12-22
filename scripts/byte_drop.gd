@@ -73,7 +73,7 @@ func _step(delta: float, cursor: Vector2) -> void:
 
 
 func _collect() -> void:
-	var space := GameManager.max_storage - GameManager.current_bytes
+	var space: float = GameManager.max_storage - GameManager.current_bytes
 	if byte_value > space:
 		byte_value -= space
 		GameManager.add_bytes(space)
