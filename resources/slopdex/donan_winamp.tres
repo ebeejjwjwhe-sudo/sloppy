@@ -13,3 +13,4 @@ drop_odds = 10
 bonus_type = "byte_mult"
 bonus_value = 0.2
 icon_color = Color(0.59607843, 0.96862745, 0.41960784, 1)
+icon_path = "res://assets/sprites/slopdex/donan_winamp.png"

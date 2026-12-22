@@ -13,3 +13,4 @@ drop_odds = 28
 bonus_type = "damage_mult"
 bonus_value = 0.3
 icon_color = Color(0.76862745, 0.98039216, 0.34509804, 1)
+icon_path = "res://assets/sprites/slopdex/limewire_trojan.png"

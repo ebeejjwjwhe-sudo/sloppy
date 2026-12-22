@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+
 var _hardware := Button.new()
 var _world := Label.new()
 var _upgrades := Button.new()
@@ -20,6 +22,9 @@ var _confirm := Timer.new()
 
 
 func _ready() -> void:
+	for control: Button in [_hardware, _upgrades, _dex, _finish, _sound, _reset]:
+		PixelUI.button(control)
+	PixelUI.meter(_storage, Color("158778"))
 	_world.position = Vector2(12, 2)
 	_world.add_theme_font_size_override("font_size", 12)
 	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -270,11 +275,8 @@ func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
 
 
 func _show_toast(entry: SlopdexEntryData, is_new: bool, count: int) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("0d1322").lerp(entry.rarity_color, 0.14 if is_new else 0.04)
-	style.border_color = entry.rarity_color
-	style.set_border_width_all(2 if is_new else 1)
-	style.set_corner_radius_all(5)
+	var bg := Color("0d1322").lerp(entry.rarity_color, 0.14 if is_new else 0.04)
+	var style := PixelUI.frame(bg, entry.rarity_color)
 	if is_new:
 		style.shadow_color = Color(entry.rarity_color, 0.6)
 		style.shadow_size = 7

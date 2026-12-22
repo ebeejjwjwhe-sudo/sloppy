@@ -1,21 +1,24 @@
 extends CanvasLayer
 
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+
 const MUTED := Color("a1afc6")
 const GOLD := Color("ffd43b")
 const CARD_SIZE := Vector2(196, 272)
 
-var _panel := ColorRect.new()
+var _panel := Panel.new()
 var _balance: Label
 var _cards := Control.new()
 
 
 func _ready() -> void:
-	_panel.color = Color("090f1bf5")
+	_panel.add_theme_stylebox_override("panel", PixelUI.frame(Color("090f1bf5")))
 	_panel.size = Vector2(640, 360)
 	add_child(_panel)
 	_label(_panel, 6, "DONANIM HARITASI", 15, Color.WHITE)
 	_balance = _label(_panel, 30, "", 13, Color("70ffe1"))
 	var close := Button.new()
+	PixelUI.button(close)
 	close.text = "X"
 	close.position = Vector2(208, 12)
 	close.size = Vector2(32, 30)
@@ -72,14 +75,12 @@ func _add_card(index: int, world: WorldData) -> void:
 	_cards.add_child(card)
 	var accent := world.accent_color if world != null else Color("66728b")
 	var active: bool = world == GameManager.current_world
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("111928").lerp(accent, 0.09 if active else 0.03)
-	style.border_color = accent if active else Color("344057")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
+	var bg := Color("111928").lerp(accent, 0.09 if active else 0.03)
+	var style := PixelUI.frame(bg, accent if active else Color("344057"))
 	card.add_theme_stylebox_override("panel", style)
 
 	var action := Button.new()
+	PixelUI.button(action, accent)
 	action.position = Vector2(10, 226)
 	action.size = Vector2(176, 34)
 	action.focus_mode = Control.FOCUS_NONE
@@ -105,9 +106,7 @@ func _add_card(index: int, world: WorldData) -> void:
 	var ratio: float = GameManager.get_world_completion_ratio(world)
 	if ratio >= 1.0:
 		var badge := _label(card, 184, "%100 TAMAM (+%25 Byte)", 13, GOLD)
-		var gold := StyleBoxFlat.new()
-		gold.bg_color = Color("45371b")
-		gold.set_corner_radius_all(4)
+		var gold := PixelUI.frame(Color("45371b"), GOLD)
 		badge.add_theme_stylebox_override("normal", gold)
 	else:
 		_label(card, 184, "%%%d" % roundi(ratio * 100), 18, accent)
@@ -141,14 +140,12 @@ func _meter(card: Panel, y: int, title: String, count: int, goal: int, accent: C
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var bar := ProgressBar.new()
 	bar.position = Vector2(12, y + 25)
-	bar.size = Vector2(172, 8)
 	bar.show_percentage = false
 	bar.max_value = maxi(1, goal)
 	bar.value = count
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = accent
-	bar.add_theme_stylebox_override("fill", fill)
+	PixelUI.meter(bar, accent)
 	card.add_child(bar)
+	bar.size = Vector2(172, 8)
 
 
 func _label(parent: Control, y: int, content: String, font_size: int, tint: Color) -> Label:

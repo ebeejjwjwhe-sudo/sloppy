@@ -10,3 +10,4 @@ byte_reward = 18.0
 color = Color(0.21960784, 0.8509804, 0.6627451, 1)
 size = Vector2(56, 56)
 next_stage = null
+sprite_path = "res://assets/sprites/glitch_kupu.png"

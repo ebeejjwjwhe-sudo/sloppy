@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `game_manager.gd` HUB ve ACTIVE durumlarını, `run_started`, `run_timer_changed`, `run_ended` sinyallerini ve kalıcı `total_runs` sayacını yönetir. Menüler süreyi duraklatır.
-- `hud.gd` ve `run_summary_ui.gd` süreyi, depo uyarısını ve tur sonuçlarını gösterir. SPACE tur başlatır, E bitirir. `audio_manager.gd` bağlantı, son üç saniye ve kopuş seslerini üretir.
-- `slop_spawner.gd` her turda sahneyi yeniler. Saldırı, botlar ve mıknatıs `is_gameplay_active()` ile çalışır. Özete depoya giren Byte, kırılan katmanlar ve Slopdex buluntuları eklenir.
-- `kacak_wifi.tres` süreyi seviye başına 3 saniye artırır (12–27 sn). Godot 4.8'de 640×360 yerleşim, süre sonu, elle çıkış, dolu depo, kayıt yükleme ve sıfırlama test edildi.
+- `pixel_art.gd` 18 şeffaf PNG’yi yükler. Altı obje `sprite_path`, on Slopdex kaydı `icon_path` kullanır. İçe aktarılmamış PNG’ler doğrudan okunur.
+- `slop_object.gd`, `swarm_bot.gd` ve `byte_drop.gd` animasyonlu sprite’lar, kıvılcımlar, kırılma halkası ve mıknatıs izi gösterir. `camera_shake.gd`, `GameManager.request_screen_shake` sinyaliyle üç seviyede sarsılır.
+- `world_scene.gd` dünyaya göre kayan devreler çizer. `pixel_ui.gd` HUD ve menülerin çerçevelerini ortaklaştırır. `slopdex_ui.gd` keşfedilmemiş ikonları silüet olarak gösterir.
+- Godot 4.8’de 640×360 görünüm, iki dünya, tur sonu, kayıt yükleme, bot saldırısı ve Byte toplama ayrı test kaydında doğrulandı.

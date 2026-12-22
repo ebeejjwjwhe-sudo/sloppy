@@ -11,3 +11,4 @@ byte_reward = 8.0
 color = Color(0.658824, 0.333333, 0.968627, 1)
 size = Vector2(40, 40)
 next_stage = ExtResource("2_cube")
+sprite_path = "res://assets/sprites/veri_piramidi.png"

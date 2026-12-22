@@ -1,6 +1,7 @@
 class_name ByteDrop
 extends Node2D
 
+const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"byte_drops"
 const MAX_DROPS := 60
 const BOUNDS_MIN := Vector2(4, 4)
@@ -11,6 +12,7 @@ const COLLECT_DISTANCE := 18.0
 const PULL_ACCELERATION := 1200.0
 const MAX_PULL_SPEED := 1400.0
 
+var _sprite := Sprite2D.new()
 var byte_value := 1.0
 var is_magnetized := false
 var _previous_cursor: Vector2
@@ -43,6 +45,9 @@ static func scatter(world: Node, origin: Vector2, reward: float) -> void:
 
 
 func _ready() -> void:
+	_sprite.texture = Art.texture("res://assets/sprites/byte_drop.png")
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_sprite)
 	add_to_group(GROUP)
 	z_index = 2
 	_previous_cursor = get_global_mouse_position()
@@ -52,12 +57,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	if is_magnetized:
-		draw_rect(Rect2(-6, -6, 12, 12), Color("73ffff40"))
-		draw_rect(Rect2(-3, -3, 6, 6), Color("99ffff"))
-	draw_rect(Rect2(-4, -4, 8, 8), Color("40faff42"))
-	draw_rect(Rect2(-2, -2, 5, 5), Color("13aabb"))
-	draw_rect(Rect2(-2, -2, 4, 4), Color("57fff3"))
-	draw_rect(Rect2(-2, -2, 2, 2), Color.WHITE)
+		draw_line(Vector2.ZERO, -_velocity.normalized() * 12.0, Color("8fffc399"), 1.0)
+		draw_rect(Rect2(-7, -7, 14, 14), Color("adff632b"))
 
 
 func _process(delta: float) -> void:
@@ -77,6 +78,8 @@ func _step(delta: float, cursor: Vector2) -> void:
 			closest = Geometry2D.get_closest_point_to_segment(global_position, _previous_cursor, cursor)
 		if global_position.distance_to(closest) <= GameManager.magnet_radius:
 			is_magnetized = true
+			_sprite.scale = Vector2.ONE * 1.2
+			_sprite.modulate = Color(1.6, 1.6, 1.6)
 			_pull_speed = GameManager.magnet_speed
 			queue_redraw()
 	_previous_cursor = cursor
@@ -85,6 +88,7 @@ func _step(delta: float, cursor: Vector2) -> void:
 	if is_magnetized and _scatter_left <= 0.0:
 		_pull_speed = minf(_pull_speed + PULL_ACCELERATION * delta, MAX_PULL_SPEED)
 		_velocity = global_position.direction_to(cursor) * _pull_speed
+		queue_redraw()
 		var next_position := global_position.move_toward(cursor, _pull_speed * delta)
 		global_position = next_position.clamp(BOUNDS_MIN, BOUNDS_MAX)
 		if next_position.distance_to(cursor) <= COLLECT_DISTANCE:
@@ -101,6 +105,8 @@ func _release_magnet() -> void:
 	if not is_magnetized:
 		return
 	is_magnetized = false
+	_sprite.scale = Vector2.ONE
+	_sprite.modulate = Color.WHITE
 	_pull_speed = 0.0
 	_velocity = _velocity.limit_length(GameManager.magnet_speed)
 	queue_redraw()

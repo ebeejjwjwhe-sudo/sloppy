@@ -13,3 +13,4 @@ drop_odds = 140
 bonus_type = "byte_mult"
 bonus_value = 0.85
 icon_color = Color(1.00000000, 0.83137255, 0.23137255, 1)
+icon_path = "res://assets/sprites/slopdex/koseye_carpan_dvd.png"

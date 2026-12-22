@@ -1,25 +1,15 @@
 extends CanvasLayer
 
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+
 const MUTED := Color("97a6c1")
 const BONUS_NAMES := {"byte_mult": "Byte", "damage_mult": "Hasar", "slop_luck": "Slop Sansi"}
 const HINT := "Açıklamayı görmek için keşfettiğin bir kartın üzerine gel."
-# Her satır 8 piksel, en soldaki bit ilk sütun.
-const ICONS := {
-	"donan_winamp": [0xff, 0x81, 0xbd, 0x81, 0x89, 0xab, 0xbb, 0xff],
-	"limewire_trojan": [0x3c, 0x5a, 0x99, 0xff, 0xff, 0xa5, 0x5a, 0x3c],
-	"dis_macunlu_cd": [0x3c, 0x7e, 0xef, 0xc3, 0xc3, 0xf7, 0x7e, 0x3c],
-	"koseye_carpan_dvd": [0x00, 0xdb, 0xad, 0xad, 0xdb, 0x00, 0x7e, 0x3c],
-	"spagetti_adam": [0x54, 0x2a, 0x54, 0x2a, 0xff, 0x7e, 0x3c, 0x18],
-	"alti_parmak_kedi": [0x81, 0xc3, 0xff, 0xff, 0x99, 0xff, 0x66, 0x3c],
-	"karides_heykeli": [0x07, 0x3c, 0x76, 0xe7, 0xe0, 0x71, 0x3f, 0x03],
-	"bozuk_captcha": [0xff, 0x81, 0x83, 0x87, 0xcd, 0xb9, 0x91, 0xff],
-	"plastik_sise_at": [0x28, 0x3c, 0x7e, 0x5f, 0x39, 0x38, 0x78, 0xfc],
-	"mavi_ekran_ejderi": [0x49, 0x6b, 0x7e, 0x5f, 0x7c, 0xeb, 0x70, 0xfc],
-}
+const Art := preload("res://scripts/pixel_art.gd")
 
 var _selected: WorldData
 var _tabs: Array[Button] = []
-var _panel := ColorRect.new()
+var _panel := Panel.new()
 var _heading: Label
 var _summary: Label
 var _flavor: Label
@@ -27,12 +17,13 @@ var _cards: Array[Panel] = []
 
 
 func _ready() -> void:
-	_panel.color = Color("090f1bf5")
+	_panel.add_theme_stylebox_override("panel", PixelUI.frame(Color("090f1bf5")))
 	_panel.size = Vector2(640, 360)
 	add_child(_panel)
 	_rect(_panel, Vector2.ZERO, Vector2(640, 54), Color("171f31"))
 	_heading = _label(_panel, Rect2(16, 8, 184, 38), 18, Color.WHITE)
 	var close := Button.new()
+	PixelUI.button(close)
 	close.text = "X"
 	close.position = Vector2(208, 12)
 	close.size = Vector2(32, 30)
@@ -41,6 +32,7 @@ func _ready() -> void:
 	_panel.add_child(close)
 	for world in GameManager.worlds:
 		var tab := Button.new()
+		PixelUI.button(tab, world.accent_color)
 		tab.position = Vector2(16 + _tabs.size() * 102, 57)
 		tab.size = Vector2(98, 28)
 		tab.text = "%d: %s" % [world.world_index, world.world_name.get_slice(" ", 1)]
@@ -106,30 +98,30 @@ func _add_card(entry: SlopdexEntryData, i: int) -> void:
 	var columns := 2 if _selected.slopdex_entries.size() == 4 else 3
 	card.position = Vector2(16 + (3 - columns) * 103 + (i % columns) * 206, 90 + floori(float(i) / columns) * 106)
 	card.size = Vector2(196, 98)
-	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(5)
-	style.set_border_width_all(2)
-	style.border_color = entry.rarity_color if count else Color("344057")
-	style.bg_color = Color("111928").lerp(entry.rarity_color, 0.09) if count else Color("161d2a")
+	var bg := Color("111928").lerp(entry.rarity_color, 0.09) if count else Color("26334a")
+	var style := PixelUI.frame(bg, entry.rarity_color if count else Color("405674"))
 	card.add_theme_stylebox_override("panel", style)
 	_panel.add_child(card)
 	_cards.append(card)
 	var odds := "1/%d" % entry.drop_odds
+	var icon := TextureRect.new()
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.texture = Art.texture(entry.icon_path)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.position = Vector2(12, 10) if count else Vector2(86, 18)
+	icon.size = Vector2(24, 24)
+	card.add_child(icon)
 	if count == 0:
-		var unknown := _label(card, Rect2(0, 16, 196, 34), 22, MUTED)
+		icon.modulate = Color(0.06, 0.07, 0.1, 0.85)
+		var unknown := _label(card, Rect2(86, 18, 24, 24), 13, Color.WHITE)
 		unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		unknown.text = "???"
+		unknown.text = "?"
 		var hint := _label(card, Rect2(0, 52, 196, 24), 14, MUTED)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hint.text = odds
 		return
 	card.mouse_entered.connect(_inspect.bind(entry))
 	card.mouse_exited.connect(_clear_hover)
-	var pixels: Array = ICONS.get(entry.id, [])
-	for y in pixels.size():
-		for x in 8:
-			if pixels[y] & (128 >> x):
-				_rect(card, Vector2(12 + x * 3, 10 + y * 3), Vector2(3, 3), entry.icon_color)
 	_label(card, Rect2(44, 9, 76, 24), 13, entry.rarity_color).text = entry.rarity_tier.to_upper()
 	var copies := _label(card, Rect2(120, 9, 64, 24), 13, MUTED)
 	copies.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -165,9 +157,9 @@ func _label(parent: Control, bounds: Rect2, font_size: int, tint: Color) -> Labe
 
 
 func _rect(parent: Control, pos: Vector2, extent: Vector2, tint: Color) -> void:
-	var rect := ColorRect.new()
+	var rect := Panel.new()
 	rect.position = pos
 	rect.size = extent
-	rect.color = tint
+	rect.add_theme_stylebox_override("panel", PixelUI.frame(tint))
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(rect)

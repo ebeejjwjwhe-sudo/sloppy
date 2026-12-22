@@ -3,6 +3,8 @@ extends Area2D
 
 signal object_destroyed(obj: SlopObject)
 
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"slop_objects"
 
 @export var data: SlopObjectData
@@ -12,7 +14,8 @@ var _stage_index := 0
 var _cooldown := 0.0
 var _hit_tween: Tween
 var _shape := RectangleShape2D.new()
-var _block := ColorRect.new()
+var _sprite := Sprite2D.new()
+var _phase := 0.0
 var _health := ProgressBar.new()
 
 
@@ -20,10 +23,12 @@ func _ready() -> void:
 	var collider := CollisionShape2D.new()
 	collider.shape = _shape
 	add_child(collider)
-	_block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_block)
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_sprite)
+	_phase = position.x + position.y
 	_health.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_health.show_percentage = false
+	PixelUI.meter(_health, Color("66f5ac"))
 	_health.step = 0.0
 	add_child(_health)
 	add_to_group(GROUP)
@@ -40,14 +45,14 @@ func _load_stage(stage: SlopObjectData) -> void:
 	data = stage
 	_hp = data.max_hp
 	_shape.size = data.size
-	_block.size = data.size
-	_block.position = -data.size / 2.0
-	_block.pivot_offset = data.size / 2.0
-	_block.color = data.color
+	_sprite.texture = Art.texture(data.sprite_path)
+	_sprite.scale = data.size / 32.0
+	_sprite.position = Vector2.ZERO
+	queue_redraw()
 	_health.max_value = data.max_hp
 	_health.value = _hp
 	_health.size = Vector2(data.size.x, 6)
-	_health.position = _block.position - Vector2(0, _health.size.y + 5)
+	_health.position = -data.size * 0.5 - Vector2(0, _health.size.y + 5)
 	show()
 
 
@@ -66,9 +71,20 @@ func _contains_point(point: Vector2) -> bool:
 	return is_visible_in_tree() and Rect2(-_shape.size / 2.0, _shape.size).has_point(point)
 
 
+func _draw() -> void:
+	if data == null:
+		return
+	for i in range(-2, 3):
+		var half := roundf(data.size.x * 0.36) - i * i * 2
+		draw_rect(Rect2(-half, data.size.y * 0.46 + i, half * 2, 1), Color("06081199"))
+
+
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	_phase += delta * 3.0
+	_sprite.position.y = roundf(sin(_phase) * 2.0)
+	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < data.max_hp * 0.3 else 0.0
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _contains_point(get_local_mouse_position()):
 		_player_hit()
@@ -99,14 +115,20 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 
 	if _hit_tween != null and _hit_tween.is_valid():
 		_hit_tween.kill()
-	_block.scale = Vector2(1.18, 0.8)
-	_block.color = Color.WHITE
+	var base := data.size / 32.0
+	_sprite.scale = base * Vector2(1.18, 0.8)
+	_sprite.modulate = Color(3.2, 3.2, 3.2)
 	_hit_tween = create_tween()
-	_hit_tween.tween_property(_block, "scale", Vector2(0.94, 1.08), 0.05)
-	_hit_tween.parallel().tween_property(_block, "color", data.color, 0.09)
-	_hit_tween.tween_property(_block, "scale", Vector2.ONE, 0.04)
-
-	if _hp <= 0.0:
+	_hit_tween.tween_property(_sprite, "scale", base * Vector2(0.94, 1.08), 0.05)
+	_hit_tween.parallel().tween_property(_sprite, "modulate", Color.WHITE, 0.09)
+	_hit_tween.tween_property(_sprite, "scale", base, 0.04)
+	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), data.color)
+	if _hp > 0.0:
+		GameManager.request_screen_shake.emit(1.2, 0.09)
+	else:
+		Art.burst(get_parent(), _sprite.global_position, data.color, true)
+		var final_stage := data.next_stage == null
+		GameManager.request_screen_shake.emit(6.5 if final_stage else 3.5, 0.22 if final_stage else 0.14)
 		GameManager.run_objects_broken += 1
 		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
@@ -115,6 +137,7 @@ func take_damage(amount: float, is_bot: bool = false) -> void:
 		GameManager.try_roll_slopdex(stage_luck)
 		var reward: float = data.byte_reward * GameManager.byte_multiplier
 		if randf() < GameManager.double_drop_chance:
+			GameManager.request_screen_shake.emit(6.5, 0.22)
 			reward *= 2.0
 			_show_popup("DEEPFAKE x2!", Color.GOLD, -20.0)
 		ByteDrop.scatter(get_parent(), global_position, reward)
@@ -136,8 +159,9 @@ func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_si
 	get_parent().add_child(label)
 	var start := Vector2(randf_range(-10.0, 10.0), _health.position.y + offset_y)
 	label.global_position = to_global(start) - label.get_minimum_size() * Vector2(0.5, 1.0)
+	label.global_position.x = clampf(label.global_position.x, 10.0, 630.0 - label.get_minimum_size().x)
 	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y - 32.0, 0.5)
+	tween.tween_property(label, "position:y", maxf(10.0, label.position.y - 32.0), 0.5)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.3).set_delay(0.2)
 	tween.tween_callback(label.queue_free)
 

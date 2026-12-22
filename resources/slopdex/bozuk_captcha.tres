@@ -13,3 +13,4 @@ drop_odds = 35
 bonus_type = "slop_luck"
 bonus_value = 0.35
 icon_color = Color(0.3960784, 0.9372549, 0.7490196, 1)
+icon_path = "res://assets/sprites/slopdex/bozuk_captcha.png"

@@ -13,3 +13,4 @@ drop_odds = 12
 bonus_type = "damage_mult"
 bonus_value = 0.15
 icon_color = Color(1.0000000, 0.6196078, 0.7333333, 1)
+icon_path = "res://assets/sprites/slopdex/alti_parmak_kedi.png"

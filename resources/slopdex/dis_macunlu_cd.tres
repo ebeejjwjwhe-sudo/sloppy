@@ -13,3 +13,4 @@ drop_odds = 70
 bonus_type = "slop_luck"
 bonus_value = 0.6
 icon_color = Color(0.45882353, 0.98431373, 0.86666667, 1)
+icon_path = "res://assets/sprites/slopdex/dis_macunlu_cd.png"

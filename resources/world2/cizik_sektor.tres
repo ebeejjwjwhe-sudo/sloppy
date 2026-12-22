@@ -11,3 +11,4 @@ byte_reward = 36.0
 color = Color(0.45490196, 0.75294118, 0.98823529, 1)
 size = Vector2(48, 48)
 next_stage = ExtResource("2")
+sprite_path = "res://assets/sprites/cizik_sektor.png"

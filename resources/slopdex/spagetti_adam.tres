@@ -13,3 +13,4 @@ drop_odds = 8
 bonus_type = "byte_mult"
 bonus_value = 0.1
 icon_color = Color(1.0000000, 0.5882353, 0.3372549, 1)
+icon_path = "res://assets/sprites/slopdex/spagetti_adam.png"

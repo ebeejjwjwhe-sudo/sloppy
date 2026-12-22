@@ -9,3 +9,4 @@ max_hp = 95.0
 byte_reward = 240.0
 color = Color(1.00000000, 0.87843137, 0.40000000, 1)
 size = Vector2(62, 62)
+sprite_path = "res://assets/sprites/korsan_iso.png"

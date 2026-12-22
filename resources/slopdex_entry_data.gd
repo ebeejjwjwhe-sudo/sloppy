@@ -10,3 +10,4 @@ extends Resource
 @export_enum("byte_mult", "damage_mult", "slop_luck") var bonus_type: String
 @export var bonus_value: float = 0.10
 @export var icon_color: Color
+@export_file("*.png") var icon_path: String

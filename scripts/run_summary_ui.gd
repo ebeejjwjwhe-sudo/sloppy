@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+
 const GREEN := Color("66f5ac")
 const CYAN := Color("86e5ff")
 
@@ -13,7 +15,7 @@ var _connect := Button.new()
 func _ready() -> void:
 	_panel.position = Vector2(109, 69)
 	_panel.size = Vector2(422, 222)
-	var frame := _style(Color("10192a"), Color("3e6074"))
+	var frame := PixelUI.frame(Color("10192a"), Color("3e6074"))
 	frame.shadow_size = 12
 	frame.shadow_color = Color("00000070")
 	_panel.add_theme_stylebox_override("panel", frame)
@@ -40,15 +42,6 @@ func _ready() -> void:
 	_reset()
 
 
-func _style(background: Color, edge: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = background
-	style.border_color = edge
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	return style
-
-
 func _label(label: Label, y: float, font_size: int, tint: Color) -> void:
 	label.position = Vector2(8, y)
 	label.size = Vector2(406, 30)
@@ -64,17 +57,8 @@ func _button(button: Button, rect: Rect2, action: Callable, primary := false) ->
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", 17 if primary else 12)
-	var base := GREEN if primary else Color("20314b")
-	var edge := Color("a5ffd4") if primary else Color("365170")
-	for state in ["normal", "hover", "pressed"]:
-		var color := base
-		if state == "hover":
-			color = base.lightened(0.16)
-		elif state == "pressed":
-			color = base.darkened(0.14)
-		button.add_theme_stylebox_override(state, _style(color, edge))
-	for key in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(key, Color("092720") if primary else Color("e0efff"))
+	PixelUI.button(button, GREEN if primary else Color("527294"), Color("10372f") if primary else Color("19283e"))
+	button.add_theme_color_override("font_color", GREEN if primary else Color("e0efff"))
 	button.size = rect.size
 	button.pressed.connect(action)
 	_panel.add_child(button)

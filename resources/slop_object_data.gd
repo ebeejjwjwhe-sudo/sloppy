@@ -7,3 +7,4 @@ extends Resource
 @export var color: Color = Color.YELLOW
 @export var size: Vector2 = Vector2(48, 48)
 @export var next_stage: SlopObjectData
+@export_file("*.png") var sprite_path: String

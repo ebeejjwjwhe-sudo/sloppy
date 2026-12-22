@@ -13,3 +13,4 @@ drop_odds = 25
 bonus_type = "byte_mult"
 bonus_value = 0.2
 icon_color = Color(1.0000000, 0.4666667, 0.4156863, 1)
+icon_path = "res://assets/sprites/slopdex/karides_heykeli.png"

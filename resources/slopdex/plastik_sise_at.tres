@@ -13,3 +13,4 @@ drop_odds = 75
 bonus_type = "byte_mult"
 bonus_value = 0.35
 icon_color = Color(0.8666667, 0.6784314, 1.0000000, 1)
+icon_path = "res://assets/sprites/slopdex/plastik_sise_at.png"

@@ -2,6 +2,7 @@ extends Node
 
 signal storage_changed(current: float, max_cap: float)
 signal storage_full()
+signal request_screen_shake(intensity: float, duration: float)
 signal world_changed(world: WorldData)
 signal hardware_map_changed(open: bool)
 signal world_progress_changed()
@@ -386,6 +387,8 @@ func try_roll_slopdex(stage_luck_mult: float = 1.0) -> SlopdexEntryData:
 			save_game()
 			if count == 0 or entry.rarity_tier in ["Rare", "Epic", "Mythic"]:
 				AudioManager.play_slopdex(entry.rarity_tier)
+			if entry.rarity_tier == "Mythic":
+				request_screen_shake.emit(6.5, 0.24)
 			slopdex_discovered.emit(entry, count == 0)
 			slopdex_changed.emit()
 			return entry

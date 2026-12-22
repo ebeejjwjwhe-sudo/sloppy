@@ -13,3 +13,4 @@ drop_odds = 150
 bonus_type = "byte_mult"
 bonus_value = 0.6
 icon_color = Color(0.3960784, 0.6078431, 1.0000000, 1)
+icon_path = "res://assets/sprites/slopdex/mavi_ekran_ejderi.png"

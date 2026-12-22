@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const PixelUI := preload("res://scripts/pixel_ui.gd")
+
 const CARD := Vector2(124, 64)
 const LOCKED := Color("485165")
 const READY := Color("69f5ad")
@@ -9,7 +11,7 @@ const GOLD := Color("ffd374")
 
 @export var upgrades: Array[UpgradeData] = []
 
-var _panel := ColorRect.new()
+var _panel := Panel.new()
 var _balance := Label.new()
 var _title := Label.new()
 var _status := Label.new()
@@ -21,11 +23,10 @@ var _selected: UpgradeData
 
 
 func _ready() -> void:
-	_panel.color = Color("0a0f1bf5")
+	_panel.add_theme_stylebox_override("panel", PixelUI.frame(Color("090f1bf5")))
 	_panel.size = Vector2(640, 360)
 	add_child(_panel)
 	_rect(Vector2.ZERO, Vector2(640, 54), Color("171f31"))
-	_rect(Vector2(0, 53), Vector2(640, 1), Color("374662"))
 	var heading := Label.new()
 	_label(heading, Vector2(12, 4), Vector2(185, 23), 13)
 	heading.text = "TROL SKILL TREE"
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_balance.modulate = READY
 	var close := Button.new()
+	PixelUI.button(close)
 	close.text = "X"
 	close.focus_mode = Control.FOCUS_NONE
 	close.position = Vector2(208, 12)
@@ -41,7 +43,6 @@ func _ready() -> void:
 	_panel.add_child(close)
 
 	_rect(Vector2(16, 260), Vector2(608, 87), Color("1b2439"))
-	_rect(Vector2(16, 260), Vector2(4, 87), READY)
 	_label(_title, Vector2(32, 266), Vector2(230, 26), 16)
 	_label(_status, Vector2(262, 266), Vector2(346, 26), 14)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -62,10 +63,10 @@ func _ready() -> void:
 
 
 func _rect(pos: Vector2, extent: Vector2, color: Color) -> void:
-	var rect := ColorRect.new()
+	var rect := Panel.new()
 	rect.position = pos
 	rect.size = extent
-	rect.color = color
+	rect.add_theme_stylebox_override("panel", PixelUI.frame(color))
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(rect)
 
@@ -148,17 +149,7 @@ func _refresh() -> void:
 		var button := _cards[data.id]
 		button.text = "%s\n%d/%d   ·   %s" % [data.title, level, data.max_level, price]
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available else Control.CURSOR_ARROW
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("121a2b").lerp(color, 0.11)
-		style.border_color = color
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(5)
-		button.add_theme_stylebox_override("normal", style)
-		var hover := style.duplicate() as StyleBoxFlat
-		hover.bg_color = style.bg_color.lightened(0.12)
-		hover.border_color = GOLD
-		button.add_theme_stylebox_override("hover", hover)
-		button.add_theme_stylebox_override("pressed", hover)
+		PixelUI.button(button, color, Color("121a2b").lerp(color, 0.11))
 		button.add_theme_color_override("font_color", WAITING if locked else color)
 		button.add_theme_color_override("font_hover_color", Color.WHITE)
 	if _selected != null:

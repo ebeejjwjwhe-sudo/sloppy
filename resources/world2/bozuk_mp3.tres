@@ -11,3 +11,4 @@ byte_reward = 90.0
 color = Color(0.94117647, 0.39607843, 0.58431373, 1)
 size = Vector2(54, 54)
 next_stage = ExtResource("2")
+sprite_path = "res://assets/sprites/bozuk_mp3.png"
