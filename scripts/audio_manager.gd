@@ -23,6 +23,8 @@ func _ready() -> void:
 	_sounds[&"zap"] = _zap(0.135, 0.12)
 	_sounds[&"zap_chain"] = _zap(0.18, 0.32)
 	_sounds[&"crit"] = _notes([1568.0, 2349.32, 1046.5], 0.045)
+	_sounds[&"squish"] = _impact(0.135, 485.0, 0.72)
+	_sounds[&"bite"] = _impact(0.16, 128.0, 0.24)
 	_sounds[&"hit"] = _impact(0.065, 210.0, 0.12)
 	_sounds[&"break"] = _impact(0.14, 310.0, 0.66)
 	_sounds[&"final"] = _impact(0.24, 168.0, 0.44)
@@ -36,6 +38,14 @@ func _ready() -> void:
 	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
 	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
 	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+
+
+func play_roach_squish() -> void:
+	_play(&"squish", -9.0, _random.randf_range(0.9, 1.12))
+
+
+func play_roach_bite() -> void:
+	_play(&"bite", -10.0)
 
 
 func play_run_start() -> void:

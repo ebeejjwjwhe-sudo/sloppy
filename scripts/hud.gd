@@ -4,6 +4,10 @@ const PixelUI := preload("res://scripts/pixel_ui.gd")
 
 const Icons := preload("res://scripts/upgrade_icons.gd")
 
+var _shield := ProgressBar.new()
+var _shield_text := Label.new()
+var _flash := ColorRect.new()
+var _flash_tween: Tween
 var _hp := ProgressBar.new()
 var _hp_text := Label.new()
 var _hp_fill := StyleBoxFlat.new()
@@ -81,11 +85,20 @@ func _ready() -> void:
 
 
 func _build_meters() -> void:
-	for meter: ProgressBar in [_hp, _boss]:
+	for meter: ProgressBar in [_hp, _boss, _shield]:
 		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		meter.show_percentage = false
 		meter.step = 0.0
 		add_child(meter)
+	_shield.position = Vector2(121, 30)
+	_shield.size = Vector2(103, 15)
+	PixelUI.meter(_shield, Color("16ddea"))
+	_flash.color = Color("ff2335")
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.size = Vector2(640, 360)
+	_flash.modulate.a = 0.0
+	add_child(_flash)
+	GameManager.screen_bitten.connect(_flash_damage)
 	_hp.position = Vector2(12, 30)
 	_hp.size = Vector2(212, 15)
 	_hp.add_theme_stylebox_override("background", PixelUI.frame(Color("632936"), Color("392534")))
@@ -93,8 +106,8 @@ func _build_meters() -> void:
 	_boss.position = Vector2(180, 333)
 	_boss.size = Vector2(212, 15)
 	PixelUI.meter(_boss, Color("9146ac"))
-	for label: Label in [_hp_text, _boss_text]:
-		var meter := _hp if label == _hp_text else _boss
+	for label: Label in [_hp_text, _boss_text, _shield_text]:
+		var meter := _hp if label == _hp_text else (_shield if label == _shield_text else _boss)
 		meter.add_child(label)
 		label.add_theme_font_size_override("font_size", 10)
 		label.add_theme_constant_override("outline_size", 3)
@@ -144,13 +157,23 @@ func _build_meters() -> void:
 	_overtime(false)
 
 
-func _update_hp(hp: float, maximum: float, shield: float, _limit: float) -> void:
+func _flash_damage() -> void:
+	if _flash_tween != null:
+		_flash_tween.kill()
+	_flash.modulate.a = 0.24
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash, "modulate:a", 0.0, 0.17)
+
+
+func _update_hp(hp: float, maximum: float, shield: float, limit: float) -> void:
 	_hp.max_value = maximum
 	_hp.value = hp
 	_hp_fill.bg_color = Color("2eaa68") if hp > maximum * 0.3 else Color("eb454c")
 	_hp_text.text = "HP: %d/%d" % [ceili(hp), roundi(maximum)]
-	if shield > 0:
-		_hp_text.text += "   +%d" % ceili(shield)
+	_hp.size.x = 106 if limit > 0 else 212
+	_shield.max_value = limit
+	_shield.value = shield
+	_shield_text.text = "SHD: %d/%d" % [ceili(shield), roundi(limit)]
 
 
 func _update_boss(progress: float, goal: float) -> void:
@@ -228,6 +251,7 @@ func _sync_run() -> void:
 	_finish.visible = GameManager.is_gameplay_active()
 	_time.visible = _finish.visible
 	_hp.visible = _finish.visible
+	_shield.visible = _finish.visible and GameManager.max_shield > 0.0
 	_boss.visible = _finish.visible
 	if not _finish.visible:
 		_banner.hide()

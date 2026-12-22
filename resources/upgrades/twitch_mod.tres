@@ -13,4 +13,4 @@ max_level = 3
 required_upgrade_id = "ps2_mouse_kiri"
 effect_type = "companion_twitch_mod"
 effect_value = 1.0
-tree_position = Vector2(413, 220)
+tree_position = Vector2(407, 236)

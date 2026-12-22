@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "shield_regen"
+title = "Babaanne Danteli"
+description = "Monitorun tepesinden sarkan el emegi dantel her 9 sn'de bir kalkan bariyerini yeniler. (+15 Yenileme)"
+base_cost = 60.0
+cost_multiplier = 1.85
+max_level = 3
+required_upgrade_id = "max_shield"
+effect_type = "shield_regen"
+effect_value = 15.0
+tree_position = Vector2(38, 38)

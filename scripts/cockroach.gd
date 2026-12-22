@@ -1,0 +1,218 @@
+class_name Cockroach
+extends Node2D
+
+signal brood(origin: Vector2)
+
+enum Type { NORMAL, FAST, TANK, CARRIER, BABY }
+const GROUP := &"cockroaches"
+const Art := preload("res://scripts/pixel_art.gd")
+const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru"]
+const HEALTH := [2.0, 1.0, 7.0, 3.0, 1.0]
+const SPEED := [50.0, 76.0, 33.0, 46.0, 104.0]
+const BITE := [5.0, 10.0, 3.0, 6.0, 2.0]
+
+var kind: Type
+var hp: float
+var destination: Vector2
+var splat_age := -1.0
+var _sprite := Sprite2D.new()
+var _phase := 0.0
+var _special_used := false
+var _pause := 0.0
+var _flight := 0.0
+var _flight_origin: Vector2
+var _bite_timer := 0.0
+var _rage := false
+var _pulse: Tween
+var _dodge := Vector2.ZERO
+var _scatter := Vector2.ZERO
+
+
+func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> void:
+	kind = type
+	name = NAMES[kind]
+	destination = goal
+	_scatter = scatter
+	hp = HEALTH[kind] * (1.2 if late and kind != Type.BABY else 1.0)
+	_bite_timer = 0.75 if kind == Type.FAST else 1.0
+	_sprite.texture = Art.texture("res://assets/sprites/roaches/roach_%s.png" % Type.keys()[kind].to_lower())
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_sprite)
+	z_index = 5
+	add_to_group(GROUP)
+
+
+func can_take_damage() -> bool:
+	return hp > 0.0 and not is_queued_for_deletion() and is_visible_in_tree()
+
+
+func _process(delta: float) -> void:
+	if not GameManager.is_gameplay_active():
+		return
+	_phase += delta
+	if splat_age >= 0.0:
+		splat_age += delta
+		if can_double_tap():
+			_sprite.self_modulate = Color.WHITE.lerp(Color(2.2, 2.2, 1.6), 0.6 + 0.4 * sin(_phase * 14.0))
+		else:
+			_sprite.self_modulate = Color.WHITE
+		modulate.a = clampf((2.5 - splat_age) / 1.5, 0.0, 1.0)
+		if splat_age >= 2.5:
+			queue_free()
+		return
+	if not _scatter.is_zero_approx():
+		position += _scatter * delta
+		_scatter = _scatter.move_toward(Vector2.ZERO, 1200.0 * delta)
+		position = position.clamp(Vector2(8, 65), Vector2(632, 318))
+		return
+	if kind == Type.NORMAL and not _special_used and get_local_mouse_position().length() < 52.0:
+		_special_used = true
+		_pause = 0.45
+		_popup("!", Color.GOLD, 0.45)
+	if _pause > 0.0:
+		_pause -= delta
+		if kind == Type.TANK:
+			_sprite.rotation += sin(_phase * 50.0) * delta * 7.0
+			queue_redraw()
+		if _pause <= 0.0:
+			if kind == Type.TANK:
+				_sprite.flip_v = false
+				_rage = true
+				_flash(Color(3, 0.2, 0.2))
+			else:
+				var side := position.direction_to(destination).orthogonal()
+				_dodge = side * 16.0 * (-1.0 if randf() < 0.5 else 1.0)
+		return
+	if not _dodge.is_zero_approx():
+		var step := _dodge.limit_length(150.0 * delta)
+		position += step
+		_dodge -= step
+		return
+	if position == destination and _flight <= 0.0:
+		_bite_timer -= delta
+		if _bite_timer <= 0.0:
+			_bite_timer += 0.75 if kind == Type.FAST else 1.0
+			_bite()
+		return
+	var previous := position
+	if kind == Type.FAST and not _special_used and position.distance_to(destination) <= 160.0:
+		_special_used = true
+		_flight = 1.2
+		_flight_origin = position
+	if _flight > 0.0:
+		_flight = maxf(0.0, _flight - delta)
+		var t := 1.0 - _flight / 1.2
+		var side := _flight_origin.direction_to(destination).orthogonal()
+		position = _flight_origin.lerp(destination, t) + side * sin(t * TAU * 3.0) * 17.0
+		if _flight == 0.0:
+			position = destination
+		queue_redraw()
+	else:
+		position = position.move_toward(destination, SPEED[kind] * (2.3 if _rage else 1.0) * delta)
+	_sprite.rotation = (position - previous).angle() + PI * 0.5 + 0.09 * sin(_phase * 30.0)
+
+
+func _draw() -> void:
+	if _sprite.flip_v and hp > 0.0:
+		draw_set_transform(Vector2.ZERO, _sprite.rotation)
+		for i in 3:
+			for side: int in [-1, 1]:
+				var joint := Vector2(side * 7, i * 5 - 5)
+				var foot := joint + Vector2(side * 6, 3 * signf(sin(_phase * 36.0 + i * PI)))
+				draw_line(joint, foot, Color("0e0e14"), 3.0)
+				draw_line(joint, foot, Color("ce99a0"), 1.0)
+	if _flight > 0.0:
+		draw_set_transform(Vector2.ZERO, _sprite.rotation)
+		for side: int in [-1, 1]:
+			var spread := side * (13.0 + roundf(sin(_phase * 44.0) * 3.0))
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -4), Vector2(spread, 1),
+				Vector2(spread, 7), Vector2(0, 4)]), Color("ffdf8edd"))
+
+
+func _bite() -> void:
+	_flash(Color(2, 0.55, 0.45))
+	AudioManager.play_roach_bite()
+	GameManager.screen_bitten.emit()
+	GameManager.request_screen_shake.emit(1.7, 0.12)
+	GameManager.take_player_damage(BITE[kind] * (1.0 - GameManager.damage_reduction))
+
+
+func _flash(tint: Color) -> void:
+	if _pulse != null:
+		_pulse.kill()
+	_sprite.scale = Vector2(1.38, 0.64)
+	_sprite.modulate = tint
+	_pulse = create_tween().set_parallel()
+	_pulse.tween_property(_sprite, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
+	_pulse.tween_property(_sprite, "modulate", Color.WHITE, 0.18)
+
+
+func take_damage(amount: float, _bot := false, electric := false) -> void:
+	if not can_take_damage() or not GameManager.is_gameplay_active() or amount <= 0.0:
+		return
+	hp = maxf(0.0, hp - amount)
+	_flash(Color(1, 3, 4) if electric else Color(3, 3, 3))
+	if hp <= 0.0:
+		_squish(electric)
+		return
+	if not electric:
+		AudioManager.play_hit(false)
+	if kind == Type.TANK and not _special_used:
+		_special_used = true
+		_sprite.flip_v = true
+		_pause = 2.0
+		_popup("OLU TAKLIDI?", Color.GOLD)
+	else:
+		_popup("-" + String.num(amount, 1), Color("91efff") if electric else Color.WHITE)
+
+
+func _squish(electric: bool) -> void:
+	var airborne := _flight > 0.0
+	_flight = 0.0
+	queue_redraw()
+	splat_age = 0.0
+	z_index = 1
+	_sprite.texture = Art.texture("res://assets/sprites/roaches/roach_splat.png")
+	_sprite.scale = Vector2(1.75, 0.5)
+	AudioManager.play_roach_squish()
+	GameManager.on_roach_killed(electric, airborne)
+	Art.burst(get_parent(), global_position, Color("76ebff") if electric else Color("badb45"), kind == Type.CARRIER)
+	if airborne:
+		_popup("HAVADA EZDIN!", Color.GOLD)
+	if kind == Type.CARRIER:
+		if electric:
+			_popup("KIZARDI!", Color("73ffff"))
+		else:
+			brood.emit(position)
+
+
+func can_double_tap() -> bool:
+	return GameManager.double_tap_level > 0 and splat_age >= 0.0 and splat_age < 1.3 and not is_queued_for_deletion()
+
+
+func double_tap() -> void:
+	if not can_double_tap():
+		return
+	GameManager.activate_double_tap()
+	GameManager.player_slapped.emit(global_position, false)
+	AudioManager.play_roach_squish()
+	Art.burst(get_parent(), global_position, Color.GOLD, true)
+	_popup("DOUBLE TAP!", Color.GOLD)
+	queue_free()
+
+
+func _popup(message: String, tint: Color, duration := 0.75) -> void:
+	var label := Label.new()
+	label.text = message
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_constant_override("outline_size", 3)
+	label.modulate = tint
+	label.z_index = 8
+	get_parent().add_child(label)
+	var width := label.get_minimum_size().x
+	label.position = Vector2(clampf(position.x - width * 0.5, 3, 637 - width), clampf(position.y - 29, 65, 310))
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 17, duration)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, duration * 0.4).set_delay(duration * 0.6)
+	tween.tween_callback(label.queue_free)

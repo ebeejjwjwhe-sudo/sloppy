@@ -34,6 +34,9 @@ func _process(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(SlopObject.GROUP):
 		if node is SlopObject and node.can_take_damage():
 			candidates.append(node)
+	for node in get_tree().get_nodes_in_group(Cockroach.GROUP):
+		if node is Cockroach and node.can_take_damage():
+			candidates.append(node)
 	var target := Targets.nearest(global_position, candidates)
 	if target == null:
 		return

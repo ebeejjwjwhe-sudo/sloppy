@@ -21,6 +21,8 @@
 
 [ext_resource type="Script" path="res://scripts/electric_bot_manager.gd" id="23_electric"]
 
+[ext_resource type="Script" path="res://scripts/cockroach_spawner.gd" id="24_roaches"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -36,6 +38,9 @@ script = ExtResource("2_swarm")
 
 [node name="ElectricBotManager" type="Node2D" parent="."]
 script = ExtResource("23_electric")
+
+[node name="CockroachSpawner" type="Node2D" parent="."]
+script = ExtResource("24_roaches")
 
 [node name="CursorMagnet" type="Node2D" parent="."]
 script = ExtResource("4_magnet")

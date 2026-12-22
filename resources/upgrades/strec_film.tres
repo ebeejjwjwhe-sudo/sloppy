@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "max_shield"
+title = "Mutfaktan Asirilan Strec Film"
+description = "Ekrani strec filmle sararak yirtilana kadar hasari bloklayan kaygan kalkan verir. (+25 Kalkan)"
+base_cost = 35.0
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "kirilmaz_cam"
+effect_type = "max_shield"
+effect_value = 25.0
+tree_position = Vector2(109, 38)

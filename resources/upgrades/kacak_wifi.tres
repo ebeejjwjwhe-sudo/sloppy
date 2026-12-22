@@ -13,4 +13,4 @@ max_level = 5
 required_upgrade_id = "winrar"
 effect_type = "run_duration"
 effect_value = 3.0
-tree_position = Vector2(142, 44)
+tree_position = Vector2(210, 56)

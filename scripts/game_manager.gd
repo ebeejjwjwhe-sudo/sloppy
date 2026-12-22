@@ -7,6 +7,7 @@ signal storage_changed(current: float, max_cap: float)
 signal storage_full()
 signal request_screen_shake(intensity: float, duration: float)
 signal world_changed(world: WorldData)
+signal screen_bitten()
 signal hp_changed(current_hp: float, max_hp: float, current_shield: float, max_shield: float)
 signal overtime_changed(active: bool)
 signal boss_progress_changed(progress: float, goal: float)
@@ -51,6 +52,16 @@ var damage_reduction: float = 0.0:
 var max_shield: float = 0.0
 var current_shield: float = 0.0
 var lifesteal_per_break: float = 0.0
+var shield_regen_amount := 0.0
+var _shield_elapsed := 0.0
+var roach_lifesteal := 0.0
+var overtime_resistance := 0.0
+var anne_terligi_level := 0
+var double_tap_level := 0
+var pecete_ganimet_level := 0
+var double_tap_speed_timer := 0.0
+var double_tap_speed_bonus := 0.0
+var run_roaches_squished: int = 0
 var is_overtime := false
 var overtime_elapsed := 0.0
 var boss_progress := 0.0
@@ -76,7 +87,10 @@ var save_dirty := false
 var debounce_save_timer := Timer.new()
 var max_storage := base_max_storage
 var click_damage := BASE_CLICK_DAMAGE
-var hold_attack_interval := BASE_HOLD_ATTACK_INTERVAL
+var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
+var hold_attack_interval: float:
+	get:
+		return maxf(0.05, _attack_interval / (1.0 + double_tap_speed_bonus))
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
 var crit_chance: float = 0.0:
@@ -141,6 +155,8 @@ func is_gameplay_active() -> bool:
 
 
 func _reset_run() -> void:
+	run_roaches_squished = 0
+	_shield_elapsed = 0.0
 	current_hp = max_hp
 	current_shield = max_shield
 	is_overtime = false
@@ -172,6 +188,8 @@ func end_run(reason: String = "time_up") -> void:
 	if run_state != RunState.ACTIVE:
 		return
 	run_state = RunState.HUB
+	double_tap_speed_timer = 0.0
+	double_tap_speed_bonus = 0.0
 	if is_overtime:
 		is_overtime = false
 		overtime_changed.emit(false)
@@ -180,7 +198,7 @@ func end_run(reason: String = "time_up") -> void:
 	AudioManager.play_run_end()
 	run_ended.emit({
 		"bytes": run_bytes_collected, "objects": run_objects_broken,
-		"slopdex": run_slopdex_found, "reason": reason,
+		"roaches": run_roaches_squished, "slopdex": run_slopdex_found, "reason": reason,
 	})
 
 
@@ -192,6 +210,16 @@ func _process(delta: float) -> void:
 		return
 	add_boss_progress(delta * 1.6)
 	heal_player(hp_regen * delta)
+	if double_tap_speed_timer > 0.0:
+		double_tap_speed_timer = maxf(0.0, double_tap_speed_timer - delta)
+		if double_tap_speed_timer == 0.0:
+			double_tap_speed_bonus = 0.0
+	if shield_regen_amount > 0.0:
+		_shield_elapsed += delta
+		if _shield_elapsed >= 9.0:
+			_shield_elapsed -= 9.0
+			current_shield = minf(max_shield, current_shield + shield_regen_amount)
+			hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 	if debug_freeze_timer:
 		return
 	var previous := run_time_left
@@ -211,7 +239,7 @@ func _process(delta: float) -> void:
 	var elapsed := maxf(0.0, delta - previous)
 	overtime_elapsed += elapsed
 	var drain_rate := (14.0 + overtime_elapsed * 6.5) * (1.0 - damage_reduction * 0.5)
-	take_player_damage(drain_rate * elapsed)
+	take_player_damage(drain_rate * elapsed * (1.0 - overtime_resistance))
 
 
 func take_player_damage(amount: float) -> void:
@@ -229,6 +257,21 @@ func heal_player(amount: float) -> void:
 	if amount > 0.0 and current_hp < max_hp:
 		current_hp = minf(max_hp, current_hp + amount)
 		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+
+
+func on_roach_killed(_was_electric: bool, was_midair: bool) -> void:
+	if not is_gameplay_active():
+		return
+	run_roaches_squished += 1
+	heal_player(roach_lifesteal)
+	add_bytes((2.0 + pecete_ganimet_level) * byte_multiplier * (2.0 if was_midair else 1.0))
+
+
+func activate_double_tap() -> void:
+	if double_tap_level > 0 and is_gameplay_active():
+		double_tap_speed_timer = 2.5
+		double_tap_speed_bonus = 0.2 * double_tap_level
+		add_bytes(2.0 * double_tap_level * byte_multiplier)
 
 
 func add_boss_progress(amount: float) -> void:
@@ -604,6 +647,17 @@ func _recalculate_stats() -> void:
 	click_damage = BASE_CLICK_DAMAGE
 	max_storage = base_max_storage
 	max_hp = base_max_hp
+	max_shield = 0.0
+	shield_regen_amount = 0.0
+	lifesteal_per_break = 0.0
+	roach_lifesteal = 0.0
+	overtime_resistance = 0.0
+	anne_terligi_level = 0
+	double_tap_level = 0
+	pecete_ganimet_level = 0
+	if run_state == RunState.HUB:
+		double_tap_speed_timer = 0.0
+		double_tap_speed_bonus = 0.0
 	hp_regen = 0.0
 	damage_reduction = 0.0
 	magnet_radius = BASE_MAGNET_RADIUS
@@ -650,6 +704,22 @@ func _recalculate_stats() -> void:
 				ai_font_crit_level += int(bonus)
 			"max_hp_pct":
 				max_hp += base_max_hp * bonus
+			"max_shield":
+				max_shield += bonus
+			"shield_regen":
+				shield_regen_amount += bonus
+			"orb_lifesteal":
+				lifesteal_per_break += bonus
+			"roach_lifesteal":
+				roach_lifesteal += bonus
+			"overtime_resist":
+				overtime_resistance = minf(0.75, overtime_resistance + bonus)
+			"anne_terligi":
+				anne_terligi_level = int(bonus)
+			"double_tap":
+				double_tap_level = int(bonus)
+			"pecete_ganimet":
+				pecete_ganimet_level = int(bonus)
 			"hp_regen":
 				hp_regen += bonus
 			"damage_reduction":
@@ -690,4 +760,4 @@ func _recalculate_stats() -> void:
 	swarm_damage = damage_multiplier
 	electric_damage *= damage_multiplier
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)
-	hold_attack_interval = maxf(0.05, BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus))
+	_attack_interval = BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus)

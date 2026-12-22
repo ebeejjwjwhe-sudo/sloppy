@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "kacak_hat_cekimi"
 effect_type = "electric_damage_pct"
 effect_value = 0.40
-tree_position = Vector2(6, 236)
+tree_position = Vector2(10, 190)

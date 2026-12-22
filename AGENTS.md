@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- `electric_bot.gd` ve `electric_bot_manager.gd`, `upgrades_changed` ve `run_started` sinyalleriyle SwarmBot yanında 0–3 elektrik botunu yönetir.
-- `chain_targets.gd` ve `chain_lightning_vfx.gd` en yakın farklı hedeflere 2–6 sekme ve 0,18 sn şimşek sağlar. `slop_object.gd` elektrik hasarını, `audio_manager.gd` sekmeye göre değişen sesi işler.
-- `game_manager.gd` dört elektrik yükseltmesini kayıttan hesaplar. `skill_tree_ui.gd` ve `upgrade_icons.gd` 30 kartı 640×360 ekranda gösterir.
-- Godot 4.8'de ayrı kayıtla satın alma, yükleme, sıfırlama, sekme hasarı, yancı eldivenler, SwarmBot, Boss ilerlemesi, Overtime ve yeni tur test edildi.
+- `cockroach.gd` ve `cockroach_spawner.gd` üç kenardan dört tür ve yavruları yönetir. `run_started`, `run_ended` ve `progress_restored` böceklerle lekeleri temizler.
+- `electric_bot.gd` Orb ve böcekler arasında zincir kurar. `game_manager.gd` dokuz yükseltmeyi, kalkanı, can çalmayı, Overtime direncini ve Double Tap hızını işler.
+- `hud.gd` SHD barını ve `screen_bitten` flaşını, `run_summary_ui.gd` ezilen böcek sayısını gösterir. `skill_tree_ui.gd` 39 kartı 640×360 ekrana sığdırır. F1 ile böcek çağrılır ve temizlenir.
+- Godot 4.8'de ayrı kayıtla satın alma, yükleme, sıfırlama, dört zorluk aşaması, ısırık, ezme, elektrik zinciri, Double Tap ve tur geçişleri test edildi.

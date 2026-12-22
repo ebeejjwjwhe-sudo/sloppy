@@ -31,17 +31,19 @@ func _ready() -> void:
 	_button("+10 KB", 114, 49, 50, GameManager.add_bytes.bind(10240.0))
 	_button("Depo Doldur", 168, 49, 76, _fill)
 	_free = _button("", 10, 82, 234, _toggle_free)
-	_reveal = _button("", 10, 109, 234, _toggle_reveal)
-	_storage = _button("", 10, 136, 234, _toggle_storage)
-	_freeze = _button("", 10, 163, 234, _toggle_freeze)
-	_label("HIZLI AKSIYONLAR", 192, GREEN)
-	_button("+25% Boss Bar", 10, 212, 112, GameManager.add_boss_progress.bind(25.0))
-	_button("Overtime Baslat", 10, 266, 112, GameManager.debug_start_overtime)
-	_button("Can Fullle", 126, 266, 118, _heal)
-	_button("Tum Eldivenleri Ac", 126, 212, 118, GameManager.debug_unlock_gloves)
-	_button("Rastgele Slopdex", 10, 239, 112, GameManager.debug_discover)
-	_button("Turu Bitir (HUB)", 126, 239, 118, GameManager.end_run.bind("manual"))
-	_reset = _button("Save Sifirla", 10, 302, 234, _request_reset)
+	_reveal = _button("", 10, 106, 234, _toggle_reveal)
+	_storage = _button("", 10, 131, 234, _toggle_storage)
+	_freeze = _button("", 10, 156, 234, _toggle_freeze)
+	_label("HIZLI AKSIYONLAR", 182, GREEN)
+	_button("+25% Boss Bar", 10, 201, 112, GameManager.add_boss_progress.bind(25.0))
+	_button("Overtime Baslat", 10, 255, 112, GameManager.debug_start_overtime)
+	_button("Can Fullle", 126, 255, 118, _heal)
+	_button("Tum Eldivenleri Ac", 126, 201, 118, GameManager.debug_unlock_gloves)
+	_button("Rastgele Slopdex", 10, 228, 112, GameManager.debug_discover)
+	_button("Turu Bitir (HUB)", 126, 228, 118, GameManager.end_run.bind("manual"))
+	_button("4 Bocek Cagir", 10, 282, 112, _roaches.bind(true))
+	_button("Bocek Temizle", 126, 282, 118, _roaches.bind(false))
+	_reset = _button("Save Sifirla", 10, 309, 234, _request_reset)
 	_reset.add_theme_color_override("font_color", RED)
 	add_child(_confirm)
 	_confirm.one_shot = true
@@ -87,6 +89,15 @@ func _input(event: InputEvent) -> void:
 func _exit_tree() -> void:
 	if GameManager.is_admin_open:
 		GameManager.is_admin_open = false
+
+
+func _roaches(spawn: bool) -> void:
+	var spawner := get_tree().get_first_node_in_group(CockroachSpawner.GROUP) as CockroachSpawner
+	if spawner != null:
+		if spawn:
+			spawner.debug_spawn()
+		else:
+			spawner.clear_roaches()
 
 
 func _heal() -> void:

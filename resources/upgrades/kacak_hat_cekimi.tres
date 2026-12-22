@@ -13,4 +13,4 @@ max_level = 4
 required_upgrade_id = "electric_bot_count"
 effect_type = "chain_length"
 effect_value = 1.0
-tree_position = Vector2(6, 196)
+tree_position = Vector2(60, 190)

@@ -27,7 +27,7 @@ func _ready() -> void:
 	add_child(_panel)
 	_label(_heading, 13, 21, GREEN)
 	_label(_details, 49, 16, Color.WHITE)
-	_label(_stats, 79, 14, CYAN)
+	_label(_stats, 79, 12, CYAN)
 	_label(_glove, 109, 14, Color.WHITE)
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,8 +105,8 @@ func _show_result(summary: Dictionary) -> void:
 	if summary.reason == "hp_zero":
 		_heading.text = "EKRAN COKTU! (Overtime / Can Bitti)"
 	_heading.modulate = Color("ffac83")
-	_stats.text = "+%s     |     %d obje kirildi     |     %d Slopdex" % [
-		GameManager.format_bytes(summary.bytes), summary.objects, summary.slopdex
+	_stats.text = "+%s     |     %d obje     |     %d bocek ezildi     |     %d Slopdex" % [
+		GameManager.format_bytes(summary.bytes), summary.objects, summary.roaches, summary.slopdex
 	]
 	_connect.text = "TEKRAR DENE [SPACE]"
 	_sync()

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "overtime_resist_1"
+title = "Kasa Kapagina Vantilator"
+description = "Sure dolup sistem erimeye basladiginda vantilatoru son ayara getirir. (-%14 Overtime Erime)"
+base_cost = 42.0
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "kacak_wifi"
+effect_type = "overtime_resist"
+effect_value = 0.14
+tree_position = Vector2(169, 106)

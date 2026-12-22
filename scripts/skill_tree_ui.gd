@@ -3,7 +3,7 @@ extends CanvasLayer
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
 const Art := preload("res://scripts/pixel_art.gd")
-const CARD := Vector2(42, 32)
+const CARD := Vector2(32, 26)
 const Icons := preload("res://scripts/upgrade_icons.gd")
 const NEW := Color("339af0")
 const LOCKED := Color("485165")
@@ -25,6 +25,7 @@ var _title := Label.new()
 var _status := Label.new()
 var _description := Label.new()
 var _hint := Label.new()
+var _levels: Dictionary[String, Label] = {}
 var _cards: Dictionary[String, Button] = {}
 var _links: Dictionary[String, Line2D] = {}
 var _by_id: Dictionary[String, UpgradeData] = {}
@@ -144,15 +145,24 @@ func _add_card(data: UpgradeData) -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(16, 16)
-	icon.position = Vector2(13, 2)
+	icon.position = Vector2(3, 5)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
+	var badge := Label.new()
+	badge.name = "Level"
+	badge.position = Vector2(18, 12)
+	badge.size = Vector2(12, 13)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_theme_font_size_override("font_size", 9)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(badge)
+	_levels[data.id] = badge
 	var arrow := TextureRect.new()
 	arrow.texture = Icons.texture("arrow")
 	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	arrow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	arrow.size = Vector2(10, 10)
-	arrow.position = Vector2(30, 3)
+	arrow.size = Vector2(8, 8)
+	arrow.position = Vector2(20, 3)
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(arrow)
 	_arrows[data.id] = arrow
@@ -162,7 +172,7 @@ func _process(delta: float) -> void:
 	_phase = fmod(_phase + delta * 6.0, TAU)
 	for arrow: TextureRect in _arrows.values():
 		if arrow.visible:
-			arrow.position.y = 4.0 + roundf(sin(_phase) * 2.0)
+			arrow.position.y = 3.0 + roundf(sin(_phase))
 			arrow.self_modulate = Color.WHITE.lerp(Color(1.8, 1.5, 1.0), 0.5 + 0.5 * sin(_phase)) if arrow.modulate == NEW else Color.WHITE
 
 
@@ -199,10 +209,10 @@ func _refresh() -> void:
 		var maxed := level >= data.max_level
 		var available := GameManager.can_buy_upgrade(data)
 		var color := LOCKED if locked else Color("586580")
-		var state := "Lv. %d" % level
+		var state := str(level)
 		if maxed:
 			color = MAXED
-			state = "MAX"
+			state = "★"
 		elif available:
 			color = NEW if level == 0 else READY
 			count += 1
@@ -211,16 +221,15 @@ func _refresh() -> void:
 		var wearable := data.effect_type == "unlock_glove" and level > 0
 		var equipped := wearable and data.id == "glove_" + GameManager.equipped_glove_id
 		if equipped:
-			state = "TAKILI"
+			state = "✓"
 		if _links.has(data.id):
 			var line := _links[data.id]
 			line.visible = shown and (not locked or GameManager.debug_reveal_all_upgrades)
 			line.default_color = color
-		button.text = "\n" + state
+		_levels[data.id].text = state
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available or (wearable and not equipped) else Control.CURSOR_ARROW
 		PixelUI.button(button, color, Color("121a2b").lerp(color, 0.11))
-		button.add_theme_color_override("font_color", color if available or maxed else WAITING)
-		button.add_theme_color_override("font_hover_color", Color.WHITE)
+		_levels[data.id].modulate = color if available or maxed else WAITING
 	_count.text = "Alinabilir: %d" % count
 	if _selected != null:
 		_inspect(_selected if _cards[_selected.id].visible else _root)
@@ -254,6 +263,18 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 				GameManager.electric_bot_count, GameManager.chain_length, GameManager.chain_range, GameManager.electric_damage]
 		"swarm_count":
 			return "Bot sayısı   %d" % GameManager.swarm_count
+		"max_shield", "shield_regen":
+			return "Kalkan   %d SHD     /     Yenileme   +%d SHD / 9 sn" % [GameManager.max_shield, GameManager.shield_regen_amount]
+		"orb_lifesteal", "roach_lifesteal":
+			return "Orb başına +%.1f HP     /     Böcek başına +%.1f HP" % [GameManager.lifesteal_per_break, GameManager.roach_lifesteal]
+		"overtime_resist":
+			return "Overtime direnci   %%%d     /     Üst sınır %%75" % roundi(GameManager.overtime_resistance * 100)
+		"anne_terligi":
+			return "Temas +%d px     /     Alan hasarı %%%d" % [10 * level, 25 + 15 * level if level > 0 else 0]
+		"double_tap":
+			return "1,3 sn içinde lekeye tıkla     /     +%d B     /     2,5 sn boyunca +%%%d hız" % [2 * level, 20 * level]
+		"pecete_ganimet":
+			return "Böcek başına +%d B     /     Havada ezersen toplam ödül ikiye katlanır" % level
 		"max_hp_pct", "damage_reduction", "hp_regen":
 			return "Can   %d HP     /     Yenileme   %.1f HP/sn     /     Hasar azaltma   %%%d" % [
 				GameManager.max_hp, GameManager.hp_regen, roundi(GameManager.damage_reduction * 100)]

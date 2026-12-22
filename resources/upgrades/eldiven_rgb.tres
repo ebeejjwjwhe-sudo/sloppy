@@ -13,4 +13,4 @@ max_level = 1
 required_upgrade_id = "glove_bulasik_eldiveni"
 effect_type = "unlock_glove"
 effect_value = 1.0
-tree_position = Vector2(227, 220)
+tree_position = Vector2(235, 236)
