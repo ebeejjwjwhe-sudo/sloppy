@@ -39,7 +39,6 @@ var equipped_skins := {"cursor": "", "power_strip": "", "effect": ""}
 var since_epic := 0
 var since_legendary := 0
 var first_boss_reward_claimed := false
-var quick_case_open := false
 var _case_rng := RandomNumberGenerator.new()
 
 var chapter1_boss_defeated := false
@@ -711,7 +710,6 @@ func save_game() -> bool:
 		"owned_skins": owned_skins, "equipped_skins": equipped_skins,
 		"since_epic": since_epic, "since_legendary": since_legendary,
 		"first_boss_reward_claimed": first_boss_reward_claimed,
-		"quick_case_open": quick_case_open,
 		"chapter1_boss_defeated": chapter1_boss_defeated,
 		"chapter2_unlocked": chapter2_unlocked,
 		"current_bytes": minf(current_bytes, max_storage) if debug_infinite_storage else current_bytes,
@@ -720,7 +718,6 @@ func save_game() -> bool:
 		"equipped_glove_id": equipped_glove_id,
 		"discovered_slopdex": discovered_slopdex,
 		"chapter_breaks": chapter_breaks,
-		"is_muted": AudioManager.is_muted,
 	}
 	# Eksik yazılan bir dosya sağlam kaydın yerini almasın.
 	var temp := SAVE_PATH + ".tmp"
@@ -751,6 +748,11 @@ func load_game() -> void:
 	elif FileAccess.file_exists(LEGACY_PATH):
 		state = _legacy_state()
 		migrate = not state.is_empty()
+	if not FileAccess.file_exists(SettingsManager.PATH):
+		SettingsManager.set_value(&"quick_case", is_same(state.get("quick_case_open"), true))
+		if is_same(state.get("is_muted"), true):
+			SettingsManager.set_value(&"sfx", 0.0)
+		SettingsManager.save()
 	_restore(state)
 	if migrate:
 		save_game()
@@ -792,7 +794,6 @@ func _restore(state: Dictionary) -> void:
 	chapter1_boss_defeated = state.get("chapter1_boss_defeated", false) == true
 	_restore_skins(state)
 	first_boss_reward_claimed = is_same(state.get("first_boss_reward_claimed", chapter1_boss_defeated), true)
-	quick_case_open = is_same(state.get("quick_case_open"), true)
 	keys_changed.emit(boss_tokens)
 	chapter2_unlocked = state.get("chapter2_unlocked", false) == true
 	save_dirty = false
@@ -838,7 +839,6 @@ func _restore(state: Dictionary) -> void:
 	xp_changed.emit()
 	# Eski CD-R deposundan taşan bakiye harcanabilir, kapasite doluyken yeni Byte alınmaz.
 	current_bytes = _number(state.get("current_bytes"))
-	AudioManager.set_muted(is_same(state.get("is_muted"), true))
 	progress_restored.emit()
 	glove_changed.emit(get_equipped_glove())
 	upgrades_changed.emit()

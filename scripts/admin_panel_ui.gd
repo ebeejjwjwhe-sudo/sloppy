@@ -58,7 +58,7 @@ func _ready() -> void:
 	_button("Kapasitor Cagir", 126, 15, 118, _special.bind(SpecialEnemy.Species.CAPACITOR))
 	_button("Null Pointer Cagir", 10, 16, 112, _special.bind(SpecialEnemy.Species.NULL_POINTER))
 	_button("Firewall Cagir", 126, 16, 118, _special.bind(SpecialEnemy.Species.FIREWALL))
-	GameManager.boss_victory.connect(_hide_admin.unbind(1))
+	GameManager.boss_victory.connect(close.unbind(1))
 	_reset.add_theme_color_override("font_color", RED)
 	add_child(_confirm)
 	_confirm.one_shot = true
@@ -105,7 +105,7 @@ func _exit_tree() -> void:
 		GameManager.is_admin_open = false
 
 
-func _hide_admin() -> void:
+func close() -> void:
 	hide()
 	GameManager.is_admin_open = false
 
@@ -113,7 +113,7 @@ func _hide_admin() -> void:
 func _special(which: SpecialEnemy.Species) -> void:
 	if GameManager.boss_active:
 		return
-	_hide_admin()
+	close()
 	GameManager.start_run()
 	get_tree().call_group(CockroachSpawner.GROUP, "debug_special", which)
 
@@ -121,7 +121,7 @@ func _special(which: SpecialEnemy.Species) -> void:
 func _block(kind: CodeBlock.Kind) -> void:
 	if GameManager.boss_active:
 		return
-	_hide_admin()
+	close()
 	GameManager.start_run()
 	get_tree().call_group(&"code_block_spawners", "debug_spawn", kind)
 
@@ -129,7 +129,7 @@ func _block(kind: CodeBlock.Kind) -> void:
 func _chaos() -> void:
 	if GameManager.boss_active:
 		return
-	_hide_admin()
+	close()
 	GameManager.start_run()
 	if GameManager.is_gameplay_active():
 		GameManager.chaos_wave_requested.emit()
@@ -138,7 +138,7 @@ func _chaos() -> void:
 func _start_boss() -> void:
 	GameManager.start_run()
 	GameManager.start_boss_fight()
-	_hide_admin()
+	close()
 
 
 func _damage_boss() -> void:

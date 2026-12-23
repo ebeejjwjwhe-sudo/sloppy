@@ -37,7 +37,6 @@ var _toast := Label.new()
 var _animation: Tween
 var _pending: Array[Callable] = []
 var _settings := HBoxContainer.new()
-var _sound := Button.new()
 var _reset := Button.new()
 var _confirm := Timer.new()
 
@@ -62,7 +61,7 @@ func _ready() -> void:
 	_haste.text = "HASTE +%30"
 	_haste.hide()
 	add_child(_haste)
-	for control: Button in [_upgrades, _finish, _sound, _reset]:
+	for control: Button in [_upgrades, _finish, _reset]:
 		PixelUI.button(control)
 	PixelUI.meter(_storage, Color("158778"))
 	_upgrades.position = Vector2(504, 12)
@@ -249,6 +248,12 @@ func _build_meters() -> void:
 	_flash.size = Vector2(640, 360)
 	_flash.modulate.a = 0.0
 	add_child(_flash)
+	SettingsManager.changed.connect(func(key: StringName, value: Variant) -> void:
+		if key == &"flash" and not value:
+			if _flash_tween != null:
+				_flash_tween.kill()
+			_flash.modulate.a = 0.0
+	)
 	GameManager.screen_bitten.connect(_flash_damage)
 	_hp.position = Vector2(12, 30)
 	_hp.size = Vector2(212, 15)
@@ -299,6 +304,8 @@ func _build_meters() -> void:
 
 
 func _flash_damage() -> void:
+	if not SettingsManager.get_value(&"flash"):
+		return
 	if _flash_tween != null:
 		_flash_tween.kill()
 	_flash.modulate.a = 0.24
@@ -469,18 +476,18 @@ func _build_settings() -> void:
 	_settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_settings.position = get_viewport().get_visible_rect().size - Vector2(172, 30)
 	_settings.add_theme_constant_override("separation", 4)
-	for button: Button in [_sound, _reset]:
-		_settings.add_child(button)
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(70 if button == _sound else 90, 22)
-		button.add_theme_font_size_override("font_size", 11)
-		button.modulate.a = 0.72
-		button.mouse_entered.connect(func() -> void: button.modulate.a = 1.0)
-		button.mouse_exited.connect(func() -> void: button.modulate.a = 0.72)
-	_sound.add_theme_color_override("font_color", Color("70ffe1"))
-	_sound.pressed.connect(_toggle_sound)
-	AudioManager.mute_changed.connect(_show_mute)
-	_show_mute(AudioManager.is_muted)
+	var hint := Label.new()
+	hint.text = "[ESC] AYAR"
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.modulate = Color("70ffe1")
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_settings.add_child(hint)
+	_settings.add_child(_reset)
+	_reset.focus_mode = Control.FOCUS_NONE
+	_reset.custom_minimum_size = Vector2(90, 22)
+	_reset.add_theme_font_size_override("font_size", 11)
+	_reset.modulate.a = 0.72
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.ignore_time_scale = true
@@ -488,15 +495,6 @@ func _build_settings() -> void:
 	_reset.pressed.connect(_request_reset)
 	_cancel_reset()
 	GameManager.progress_restored.connect(_clear_feedback)
-
-
-func _toggle_sound() -> void:
-	AudioManager.toggle_mute()
-	GameManager.save_game()
-
-
-func _show_mute(muted: bool) -> void:
-	_sound.text = "SFX: OFF" if muted else "SFX: ON"
 
 
 func _request_reset() -> void:

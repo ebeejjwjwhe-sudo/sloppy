@@ -80,7 +80,7 @@ func _ready() -> void:
 	_bag = _button(_shell, Rect2(128,10,136,29), "", _show_inventory)
 	_keys = _label(_shell, Rect2(265,10,170,29), "", 12, Color.GOLD)
 	_quick = _button(_shell, Rect2(436,10,110,29), "", _toggle_quick)
-	_close_button = _button(_shell, Rect2(552,10,36,29), "X", _close)
+	_close_button = _button(_shell, Rect2(552,10,36,29), "X", close)
 	_place(_shell, _case, Rect2(0,42,600,294))
 	_place(_shell, _inventory, Rect2(0,42,600,294))
 	_status = _label(_case, Rect2(0,2,600,23), "> hack tozlu_kasa.exe", 14, GREEN)
@@ -108,18 +108,18 @@ func _ready() -> void:
 		_place(_glitch, band, Rect2(20 + i*41, 25+i*34, 180, 2+i%4))
 	_flash.hide()
 	GameManager.case_requested.connect(_toggle)
-	GameManager.progress_restored.connect(_close)
+	GameManager.progress_restored.connect(close)
 
 
 func _toggle() -> void:
 	if visible:
-		_close()
+		close()
 	elif GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open() and not GameManager.victory_open and not GameManager.is_admin_open:
 		show()
 		_show_case()
 
 
-func _close() -> void:
+func close() -> void:
 	if _spin != null:
 		_spin.kill()
 	_spin = null
@@ -135,13 +135,10 @@ func _input(event: InputEvent) -> void:
 			if visible or GameManager.run_state == GameManager.RunState.HUB:
 				get_viewport().set_input_as_handled()
 			return
-		if visible:
+		if visible and not event.is_action(&"ui_cancel"):
 			get_viewport().set_input_as_handled()
-			if event.pressed and not event.echo:
-				if event.keycode == KEY_ESCAPE:
-					_close()
-				elif event.keycode == KEY_SPACE:
-					_skip()
+			if event.pressed and not event.echo and event.keycode == KEY_SPACE:
+				_skip()
 	elif visible and _spin != null and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _close_button.get_global_rect().has_point(event.position) and not (_revealed and _equip.get_global_rect().has_point(event.position)):
 			get_viewport().set_input_as_handled()
@@ -154,8 +151,8 @@ func _skip() -> void:
 
 
 func _toggle_quick() -> void:
-	GameManager.quick_case_open = not GameManager.quick_case_open
-	GameManager.save_game()
+	SettingsManager.set_value(&"quick_case", not SettingsManager.get_value(&"quick_case"))
+	SettingsManager.save()
 	_refresh()
 
 
@@ -163,7 +160,7 @@ func _refresh() -> void:
 	var count := GameManager.owned_skins.size()
 	_keys.text = "Root Anahtari: %d" % GameManager.boss_tokens
 	_bag.text = "ENVANTER (%d/12)" % count
-	_quick.text = "Hizli Ac: " + ("ON" if GameManager.quick_case_open else "OFF")
+	_quick.text = "Hizli Ac: " + ("ON" if SettingsManager.get_value(&"quick_case") else "OFF")
 	UI.button(_tab, GREEN if _case.visible else EDGE)
 	UI.button(_bag, GREEN if _inventory.visible else EDGE)
 	var odds := GameManager.get_live_case_odds()
@@ -248,7 +245,7 @@ func _open() -> void:
 	_spin.tween_callback(_finish)
 	_refresh()
 	_animate(0.0)
-	if GameManager.quick_case_open:
+	if SettingsManager.get_value(&"quick_case"):
 		_spin.custom_step(10.0)
 
 
@@ -277,13 +274,14 @@ func _animate(t: float) -> void:
 		if _won.rarity >= 2:
 			var legendary := _won.rarity == 3
 			var force := (6 if legendary else 3) * pulse
-			_shell.position = Vector2(20,12) + (Vector2(sin(t*99),cos(t*78))*force).round()
+			if SettingsManager.get_value(&"shake"):
+				_shell.position = Vector2(20,12) + (Vector2(sin(t*99),cos(t*78))*force).round()
 			_flash.color = Color.GOLD if legendary and int(t*25)%2 else _won.accent_color
 			_glitch.visible = legendary
 			_glitch.position.x = roundf(17 * sin(t * 157))
 			_flash.color.a = pulse * 0.32
 			_glitch.modulate.a = pulse * 0.5
-			_flash.show()
+			_flash.visible = SettingsManager.get_value(&"flash")
 	_last_card = roundi(index)
 
 

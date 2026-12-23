@@ -15,7 +15,7 @@ static var all: Array[SkinData] = [
 	_make("raid_damlasi", "Raid Damlasi Imlec", "Bocekler bu imleci engelledi.", S.CURSOR, R.RARE, "raid_ok"),
 	_make("ibeam_kirigi", "I-Beam Kirigi", "Kalın yazıya dayanamadı.", S.CURSOR, R.RARE, "ibeam"),
 	_make("pasli_priz", "Pasli Uclu Priz", "Topraklama yerine tetanos.", S.POWER_STRIP, R.RARE, "pasli_priz"),
-	_make("modem_handshake", "Modem Handshake", "Annem telefonu kaldirdi. Baglanti koptu.", S.EFFECT, R.RARE, "modem_fx"),
+	_make("modem_handshake", "Modem Handshake", "Her vurusta sari bir yildiz. Ses ayarlarda!", S.EFFECT, R.RARE, "modem_fx"),
 	_make("bsod_kursor", "Mavi Ekran Kursori", "Bilgisayarin bir sorunla karsilasti. :)", S.CURSOR, R.EPIC, "bsod_ok"),
 	_make("ups_prizi", "UPS Prizi", "Kesintisiz bip sesi garantili.", S.POWER_STRIP, R.EPIC, "ups_priz"),
 	_make("missingno_ok", "Missingno Ok", "Dokunun. Garanti kapsamindan cikin.", S.CURSOR, R.LEGENDARY, "missingno"),

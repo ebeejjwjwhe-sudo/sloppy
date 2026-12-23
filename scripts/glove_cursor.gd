@@ -16,6 +16,7 @@ var _tip := Vector2.ZERO
 var _drop := REST
 var _fire := CPUParticles2D.new()
 var _motion: Tween
+var _dialog_open := false
 var _focused := true
 
 
@@ -81,6 +82,11 @@ func set_cosmetic_override(tex: Texture2D, tint: Color = Color.WHITE) -> void:
 	_sync()
 
 
+func set_dialog_open(open: bool) -> void:
+	_dialog_open = open
+	_sync()
+
+
 func _sync() -> void:
 	var weapon := GameManager.get_equipped_glove()
 	_body.texture = _skin if _skin != null else Art.texture(weapon.sprite_path)
@@ -98,7 +104,7 @@ func _sync() -> void:
 		_shader.set_shader_parameter("rainbow_speed", 2.0 if skin.id == "missingno_ok" else 0.0)
 	_place_body()
 	_fire.emitting = _focused and GameManager.is_rage_active
-	visible = _focused and _body.texture != null
+	visible = _focused and not _dialog_open and _body.texture != null
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if visible else Input.MOUSE_MODE_VISIBLE
 	_pivot.position = get_viewport().get_mouse_position()
 
@@ -106,7 +112,7 @@ func _sync() -> void:
 func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	_pivot.position = mouse
-	_aura.visible = GameManager.is_gameplay_active() and not GameManager.is_admin_open
+	_aura.visible = not get_tree().paused and GameManager.is_gameplay_active() and not GameManager.is_admin_open
 	_pulse = maxf(0, _pulse - delta * 6.0)
 	if _aura.visible:
 		_aura.position = mouse
@@ -239,7 +245,6 @@ func _skin_sparks(point: Vector2) -> void:
 			star.color = Color("ffed56")
 			star.polygon = PackedVector2Array([Vector2(0,-14), Vector2(3,-3), Vector2(12,0), Vector2(3,3), Vector2(0,14), Vector2(-3,3), Vector2(-12,0), Vector2(-3,-3)])
 			_fade(star, 0.15)
-			AudioManager.play_modem_chirp()
 
 
 func _fade(item: Node2D, duration: float) -> void:

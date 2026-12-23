@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Görev 16–20 ile GameManager ve HUD, XP/JP, Üçlü Priz, Parry, öfke, Boss ve Nodebuster dalgalarını yönetir. Orb, canlı böcek ve fiziksel Byte sınırları 42, 48 ve 95’tir.
-- Görev 21 ile SkinData, SkinCatalog ve case_hack_ui.gd, Root Anahtarlarını ve 12 kozmetiği yönetir. keys_changed, skin_unlocked ve skin_equipped sinyalleri envanteri günceller.
-- Görev 22 ile skill_tree_ui.gd ve GameManager aç/kapa durumlarını kaydeder. code_block_spawner.gd ve code_block.gd, 0101, RAM ve ZIP ödüllerini yönetir. chain_targets.gd zincirleri üç halkayla sınırlar.
-- Görev 23 ile special_enemy.gd ve firewall_wall_piece.gd, Orb şarjını, HASTE ve KERNEL PANIC etkilerini ekler. cockroach_spawner.gd üç Byte düğümünden en fazla iki özel düşman üretir. boss_ready ve run_ended düşmanlarla duvarları temizler. F1 panelinden üçü de çağrılabilir.
+- Görev 16–23 ile GameManager, HUD ve spawner betikleri XP/JP, Boss, özel düşmanlar, zincirler ve 12 kozmetiği yönetir. boss_ready ve run_ended düşmanlarla duvarları temizler.
+- Görev 24 ile settings_manager.gd, user://settings.cfg içinde ses, görüntü ve hızlı kasa tercihlerini oyun kaydından bağımsız saklar. changed sinyali kamera ve HUD efektlerini günceller.
+- main_menu_ui.gd ve pause_menu_ui.gd ana menüyü, ESC önceliğini ve duraklatmayı yönetir. Dosya seçildiğinde veya seçim iptal edildiğinde glove_cursor.gd özel imleci geri getirir.
+- audio_manager.gd beş hazır vuruş sesi ile iki saniyelik WAV, OGG ve MP3 yüklemeyi destekler. Özel ses user://custom_sfx altında korunur ve TEST ET ile dinlenebilir.

@@ -334,7 +334,7 @@ func _hitstop() -> void:
 	_hitstop_id += 1
 	var sequence := _hitstop_id
 	Engine.time_scale = 0.08
-	await get_tree().create_timer(0.05, true, false, true).timeout
+	await get_tree().create_timer(0.05, false, false, true).timeout
 	if sequence == _hitstop_id:
 		Engine.time_scale = 1.0
 

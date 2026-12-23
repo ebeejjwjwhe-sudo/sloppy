@@ -85,5 +85,5 @@ func _close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event is InputEventKey:
+	if visible and event is InputEventKey and not event.is_action(&"ui_cancel"):
 		get_viewport().set_input_as_handled()

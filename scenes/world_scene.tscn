@@ -31,6 +31,9 @@
 
 [ext_resource type="Script" path="res://scripts/boss_victory_ui.gd" id="26_victory"]
 
+[ext_resource type="Script" path="res://scripts/main_menu_ui.gd" id="29_main"]
+[ext_resource type="Script" path="res://scripts/pause_menu_ui.gd" id="30_pause"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -96,3 +99,18 @@ script = ExtResource("26_victory")
 [node name="CaseHackUI" type="CanvasLayer" parent="."]
 layer = 95
 script = ExtResource("27_case")
+
+[node name="MainMenuUI" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 90
+script = ExtResource("29_main")
+
+[node name="PauseMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("main_menu", "cursor", "admin", "case_menu")]
+process_mode = 3
+layer = 95
+visible = false
+script = ExtResource("30_pause")
+main_menu = NodePath("../MainMenuUI")
+cursor = NodePath("../GloveCursor")
+admin = NodePath("../AdminPanelUI")
+case_menu = NodePath("../CaseHackUI")

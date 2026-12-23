@@ -92,7 +92,8 @@ func take_damage(amount: float, bot := false, electric := false, parry := false,
 	if phase == 1 and not _first_flight and not debug:
 		amount = minf(amount, hp - BOSS_HP * FLIGHT_1)
 	hp = maxf(floor_hp, hp - amount * (1.0 if debug else factor))
-	_flash = 0.075
+	if SettingsManager.get_value(&"flash"):
+		_flash = 0.075
 	if not bot and not parry:
 		AudioManager.play_hit()
 	if hp <= 0:
@@ -188,7 +189,7 @@ func _process(delta: float) -> void:
 	_taunt.visible = _taunt_left > 0
 	if _taunt.visible:
 		_taunt.position.x = clampf(position.x, 80, 560) - position.x - 76
-	_sprite.modulate = Color(4,3,2) if _flash > 0 else Color.WHITE
+	_sprite.modulate = Color(4,3,2) if _flash > 0 and SettingsManager.get_value(&"flash") else Color.WHITE
 	_sprite.rotation = sin(_elapsed * 24) * 0.18 if stun > 0 else sin(_elapsed * 8) * 0.045
 	queue_redraw()
 	if protection > 0:

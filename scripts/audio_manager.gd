@@ -1,11 +1,12 @@
 extends Node
 
-signal mute_changed(muted: bool)
-
 const RATE := 22050
 const POOL_SIZE := 10
 
-var is_muted := false
+const CUSTOM_DIR := "user://custom_sfx"
+var _custom: AudioStream
+var _preview := AudioStreamPlayer.new()
+var _last_custom := -60
 var _players: Array[AudioStreamPlayer] = []
 var _sounds: Dictionary[StringName, AudioStreamWAV] = {}
 var _random := RandomNumberGenerator.new()
@@ -14,15 +15,24 @@ var _last_bsod := -40
 var _last_zap := -60
 var _last_collect := -1000
 var _last_full := -1500
-var _last_modem := -150
 var _combo := 0
 
 
 func _ready() -> void:
 	for i in POOL_SIZE:
 		var player := AudioStreamPlayer.new()
+		player.bus = &"SFX"
 		add_child(player)
 		_players.append(player)
+	_preview.bus = &"SFX"
+	_preview.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_preview)
+	_custom = _read_audio(SettingsManager.get_value(&"custom_hit_sfx_path"))
+	if _custom != null and not _valid_length(_custom.get_length()):
+		_custom = null
+	_sounds[&"mech"] = _impact(0.088, 670.0, 0.56)
+	_sounds[&"crt"] = _zap(0.069, 0.02)
+	_sounds[&"laser"] = _laser()
 	_sounds[&"overcharge"] = _notes([740.0, 1480.0, 2220.0], 0.046)
 	_sounds[&"segfault"] = _notes([1760.0, 330.0, 1320.0, 220.0], 0.034)
 	_sounds[&"kernel_panic"] = _impact(0.32, 96.0, 0.58)
@@ -194,7 +204,7 @@ func _zap(duration: float, bass: float) -> AudioStreamWAV:
 
 func play_electric_zap(hops: int = 0) -> void:
 	var now := Time.get_ticks_msec()
-	if is_muted or now - _last_zap < 60:
+	if now - _last_zap < 60:
 		return
 	_last_zap = now
 	var strength := clampi(hops, 0, 6)
@@ -238,11 +248,13 @@ func _notes(frequencies: Array[float], seconds: float, chord := false) -> AudioS
 
 
 func _play(key: StringName, db: float, pitch := 1.0) -> void:
-	if is_muted:
-		return
+	_play_stream(_sounds[key], db, pitch)
+
+
+func _play_stream(stream: AudioStream, db: float, pitch: float) -> void:
 	for player in _players:
 		if not player.playing:
-			player.stream = _sounds[key]
+			player.stream = stream
 			player.volume_db = db
 			player.pitch_scale = pitch
 			player.play()
@@ -261,13 +273,6 @@ func play_case_legendary() -> void:
 	_play(&"legend", -11.0)
 
 
-func play_modem_chirp() -> void:
-	var now := Time.get_ticks_msec()
-	if now - _last_modem >= 150:
-		_last_modem = now
-		_play(&"modem", -21.0)
-
-
 func play_level_up() -> void:
 	_play(&"level", -12.0)
 
@@ -280,9 +285,39 @@ func play_crit() -> void:
 	_play(&"crit", -10.0)
 
 
+func _hit_stream() -> AudioStream:
+	var preset: String = SettingsManager.get_value(&"hit_sfx_preset")
+	if preset == "custom" and _custom != null:
+		return _custom
+	return _sounds.get(StringName(preset), _sounds[&"hit"])
+
+
 func play_hit(is_bot: bool = false) -> void:
-	var pitch := _random.randf_range(0.92, 1.12)
-	_play(&"hit", -24.0 if is_bot else -15.0, pitch * (1.18 if is_bot else 1.0))
+	var stream := _hit_stream()
+	var pitch := _random.randf_range(0.92, 1.12) * (1.18 if is_bot else 1.0)
+	if stream == _custom:
+		var now := Time.get_ticks_msec()
+		if now - _last_custom < 60:
+			return
+		_last_custom = now
+		pitch = _random.randf_range(0.94, 1.06)
+	_play_stream(stream, -24.0 if is_bot else -15.0, pitch)
+
+
+func stop_game_sounds() -> void:
+	for player in _players:
+		player.stop()
+
+
+func stop_hit_preview() -> void:
+	_preview.stop()
+
+
+func play_hit_preview() -> void:
+	_preview.stop()
+	_preview.stream = _hit_stream()
+	_preview.volume_db = -15.0
+	_preview.play()
 
 
 func play_break(is_final_stage: bool = false) -> void:
@@ -307,7 +342,7 @@ func play_kernel_panic() -> void:
 func play_collect() -> void:
 	var now := Time.get_ticks_msec()
 	var elapsed := now - _last_collect
-	if is_muted or elapsed < 35:
+	if elapsed < 35:
 		return
 	_combo = mini(_combo + 1, 6) if elapsed <= 250 else 0
 	_last_collect = now
@@ -331,21 +366,74 @@ func play_overtime() -> void:
 
 func play_storage_full() -> void:
 	var now := Time.get_ticks_msec()
-	if is_muted or now - _last_full < 1500:
+	if now - _last_full < 1500:
 		return
 	_last_full = now
 	_play(&"full", -16.0)
 
 
-func set_muted(muted: bool) -> void:
-	is_muted = muted
-	if muted:
-		for player in _players:
-			player.stop()
-		_last_collect = -1000
-		_last_full = -1500
-	mute_changed.emit(muted)
+func _laser() -> AudioStreamWAV:
+	var samples := PackedByteArray()
+	var frames := roundi(0.11 * RATE)
+	samples.resize(frames * 2)
+	var phase := 0.0
+	for i in frames:
+		var t := float(i) / frames
+		phase += TAU * (2100.0 - 210.0 * floorf(t * 8.0)) / RATE
+		samples.encode_s16(i * 2, roundi(13000.0 * signf(sin(phase)) * (1.0 - t)))
+	return _wav(samples)
 
 
-func toggle_mute() -> void:
-	set_muted(not is_muted)
+func _read_audio(path: String) -> AudioStream:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return null
+	match path.get_extension().to_lower():
+		"wav":
+			var wav := AudioStreamWAV.load_from_file(path)
+			if wav != null:
+				wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+			return wav
+		"ogg":
+			var ogg := AudioStreamOggVorbis.load_from_file(path)
+			if ogg != null:
+				ogg.loop = false
+			return ogg
+		"mp3":
+			var mp3 := AudioStreamMP3.load_from_file(path)
+			if mp3 != null:
+				mp3.loop = false
+			return mp3
+	return null
+
+
+func _valid_length(seconds: float) -> bool:
+	return seconds > 0.0 and seconds <= 2.05
+
+
+func custom_duration() -> float:
+	return _custom.get_length() if _custom != null else 0.0
+
+
+func load_custom_hit_sfx(source_path: String) -> Dictionary:
+	var ext := source_path.get_extension().to_lower()
+	if ext not in ["wav", "ogg", "mp3"]:
+		return {"ok": false, "error": "WAV, OGG veya MP3 secin."}
+	var stream := _read_audio(source_path)
+	if stream == null:
+		return {"ok": false, "error": "Ses dosyasi okunamadi."}
+	var seconds := stream.get_length()
+	if not _valid_length(seconds):
+		return {"ok": false, "error": "Ses dosyasi en fazla 2.0 saniye olabilir! (Secilen: %.2f sn)" % seconds}
+	var dest := CUSTOM_DIR.path_join("hit_sfx." + ext)
+	var temp := dest + ".tmp"
+	if DirAccess.make_dir_recursive_absolute(CUSTOM_DIR) != OK or DirAccess.copy_absolute(source_path, temp) != OK:
+		return {"ok": false, "error": "Ses kopyalanamadi."}
+	if DirAccess.rename_absolute(temp, dest) != OK:
+		DirAccess.remove_absolute(temp)
+		return {"ok": false, "error": "Ses kaydedilemedi."}
+	_custom = stream
+	SettingsManager.custom_file_name = source_path.get_file()
+	SettingsManager.set_value(&"custom_hit_sfx_path", dest)
+	SettingsManager.set_value(&"hit_sfx_preset", "custom")
+	SettingsManager.save()
+	return {"ok": true, "duration": seconds, "name": source_path.get_file()}

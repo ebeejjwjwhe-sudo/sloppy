@@ -8,10 +8,18 @@ var _random := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	GameManager.request_screen_shake.connect(shake)
+	SettingsManager.changed.connect(_on_setting)
+
+
+func _on_setting(key: StringName, value: Variant) -> void:
+	if key == &"shake" and not value:
+		_remaining = 0.0
+		_strength = 0.0
+		offset = Vector2.ZERO
 
 
 func shake(intensity: float, duration: float) -> void:
-	if duration <= 0.0 or intensity < _strength:
+	if not SettingsManager.get_value(&"shake") or duration <= 0.0 or intensity < _strength:
 		return
 	_strength = intensity
 	_duration = duration
