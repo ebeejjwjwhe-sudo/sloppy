@@ -4,7 +4,7 @@ extends Node2D
 const SPECIAL_PACKS := ["pack_arka_plan_isyani", "pack_arka_plan_isyani", "pack_firewall_alti"]
 const INTERVALS := [3.8, 3.2, 2.9, 2.6]
 const MIN_WAVE := [1, 1, 1, 2]
-const MAX_ROACHES := 48
+const MAX_ROACHES := 24
 const Targets := preload("res://scripts/chain_targets.gd")
 const GROUP := &"roach_spawners"
 var _arrows := Node2D.new()

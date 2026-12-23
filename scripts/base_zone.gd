@@ -97,7 +97,7 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, RADIUS, a, a + 0.12, 4, tint, 2)
 		if i % 4 == 0:
 			draw_rect(Rect2((Vector2.from_angle(a) * RADIUS).round() - Vector2(2, 2), Vector2(4, 4)), tint)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * 0.74)
+	draw_set_transform(Vector2(0, -4), 0.0, Vector2.ONE * 0.88)
 	if _texture != null:
 		draw_texture(_texture, Vector2(-48, -24), Color(25, 25, 25) if _flash > 0 else Color.WHITE)
 	if GameManager.equipped_skins.power_strip == "ups_prizi":

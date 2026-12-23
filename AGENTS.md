@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Görev 26 ile game_manager.gd 37 kartlık kataloğu, Byte/JP eğrisini ve v4 kayıt göçündeki tek seferlik iadeyi yönetir.
-- slop_spawner.gd beş Orb türünü kademeye göre seçer. slop_object.gd tek can barı, Altın ve Kapasitör ödülleri ile object_destroyed sinyalini işler.
-- skill_tree_ui.gd dört kolu ve üç Aç/Kapa Kaos Paketini gösterir. upgrades_changed botları günceller, boss_ready 180 saniyelik SYSTEM_INTERRUPT savaşını başlatır.
-- skin_catalog.gd 17 kozmetik içerir. skin_equipped imleci ve tur özetini günceller. Varsayılan Epilepsi RGB, Boss canı 5500 HP’dir.
+- Görev 26.5: game_manager.gd 20 sn başlangıç, 8 seviyeli run_duration (60 sn), Slop Çiftliği 4->16 ve 75 sn aktif oynanışlık Boss ilerlemesini yönetir. Boss sırasında süre ve Overtime akar. Kayıt v5 eski ilerlemeyi korur.
+- hud.gd boss_timer_changed ile `BOSS %XX` barını doldurur. boss_ready 1.8 sn SYSTEM_INTERRUPT girişini, boss_landed Boss can barını açar. Admin butonu barı %96 yapar, 3 sn sonra Boss gelir.
+- Beş Orb 32x32 çizimdir (1.0x, Altın 1.12x). Sınırlar 26 Orb / 24 Böcek, Orb ayrılması 36 px. Düşman, kod bloğu, bot ve priz ölçekleri 0.88-0.95x.
+- skill_tree_ui.gd 38 kartı ve üç Kaos Paketini gösterir. Üst/alt şeritler 8 px margin ve clip_contents ile her zoomda ekranda kalır. skin_catalog.gd 17 kozmetik içerir.

@@ -8,6 +8,6 @@ object_name = "Bozuk Disket"
 max_hp = 50
 byte_reward = 5
 xp_reward = 2
-size = Vector2(24, 24)
+size = Vector2(32, 32)
 color = Color(0.565, 0.710, 0.843, 1)
 sprite_path = "res://assets/sprites/orb_bozuk_disket.png"

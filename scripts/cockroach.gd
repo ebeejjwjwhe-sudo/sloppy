@@ -38,7 +38,7 @@ var _scatter := Vector2.ZERO
 
 func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> void:
 	kind = type
-	scale = Vector2.ONE * (0.72 if kind in [Type.TANK, Type.CARRIER] else (0.62 if kind == Type.BABY else 0.66))
+	scale = Vector2.ONE * (0.95 if kind in [Type.TANK, Type.CARRIER] else (0.88 if kind == Type.BABY else 0.92))
 	name = NAMES[kind]
 	destination = goal
 	_origin = position

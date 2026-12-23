@@ -98,7 +98,7 @@ func _spawn(kind: CodeBlock.Kind) -> void:
 		piece.max_hp = group.base_hp * HP_FACTORS[kind]
 		if kind == CodeBlock.Kind.BITS:
 			piece.index = 5 - i if group.direction > 0 else i
-			piece.position.x = -group.direction * i * 20
+			piece.position.x = -group.direction * i * 26
 		elif kind == CodeBlock.Kind.RAM:
 			piece.position.x = (i - 1.5) * 30
 		piece.consumed.connect(_consumed.bind(group))
@@ -115,7 +115,7 @@ func _move(group: Formation, delta: float) -> void:
 		CodeBlock.Kind.BITS:
 			group.position.x += group.direction * 50 * delta
 			for piece in group.pieces.duplicate():
-				if (piece.global_position.x - 320) * group.direction > 329:
+				if (piece.global_position.x - 320) * group.direction > 332:
 					group.missed = true
 					group.pieces.erase(piece)
 					piece.queue_free()

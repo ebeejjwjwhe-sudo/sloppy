@@ -8,6 +8,6 @@ object_name = "Cizik CD"
 max_hp = 90
 byte_reward = 13
 xp_reward = 4
-size = Vector2(24, 24)
+size = Vector2(32, 32)
 color = Color(0.839, 0.965, 1.000, 1)
 sprite_path = "res://assets/sprites/orb_cizik_cd.png"

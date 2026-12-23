@@ -30,6 +30,8 @@ var _phase := 0.0
 var _root: UpgradeData
 
 var _panel := Panel.new()
+var _top := Control.new()
+var _bottom := Control.new()
 var _balance := Label.new()
 var _title := Label.new()
 var _status := Label.new()
@@ -46,23 +48,25 @@ var _selected: UpgradeData
 
 func _ready() -> void:
 	_panel.add_theme_stylebox_override("panel", PixelUI.frame(Color("090f1bf5")))
-	_panel.size = Vector2(640, 360)
 	add_child(_panel)
-	_rect(Vector2.ZERO, Vector2(640, 28), Color("171f31"))
-	_label(_balance, Vector2(8, 2), Vector2(84, 24), 10)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.clip_contents = true
+	_build_strip(_top, false, 28, Color("171f31"))
+	_build_strip(_bottom, true, 54, Color("1b2439"))
+	_label(_top, _balance, Vector2(2, 2), Vector2(80, 24), 10)
 	_balance.modulate = READY
-	_label(_count, Vector2(94, 2), Vector2(60, 24), 10)
+	_label(_top, _count, Vector2(86, 2), Vector2(64, 24), 10)
 	_count.modulate = GOLD
-	_nav(Button.new(), "-", 153, 22, _zoom_center.bind(-1))
-	_label(_zoom_label, Vector2(180, 2), Vector2(70, 24), 10)
-	_nav(Button.new(), "+", 249, 22, _zoom_center.bind(1))
-	_nav(Button.new(), "MERKEZ", 276, 96, _center)
-	_nav(_reset, "JP SIFIRLA", 377, 128, _respec)
+	_nav(_top, Button.new(), "-", 154, 24, _zoom_center.bind(-1))
+	_label(_top, _zoom_label, Vector2(183, 2), Vector2(62, 24), 9)
+	_nav(_top, Button.new(), "+", 248, 24, _zoom_center.bind(1))
+	_nav(_top, Button.new(), "MERKEZ", 282, 84, _center)
+	_nav(_top, _reset, "JP SIFIRLA", 374, 115, _respec)
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel)
-	_nav(Button.new(), "SLOPDEX", 510, 89, func() -> void: GameManager.is_slopdex_open = true)
-	_nav(Button.new(), "X", 604, 26, _close)
+	_nav(_top, Button.new(), "SLOPDEX", 498, 88, func() -> void: GameManager.is_slopdex_open = true)
+	_nav(_top, Button.new(), "X", 594, 26, _close)
 	_window.position = Vector2(10, 32)
 	_window.size = Vector2(620, 272)
 	_window.clip_contents = true
@@ -81,15 +85,14 @@ func _ready() -> void:
 	_region("DOGU  /  BOTLAR", Vector2(180, -156), Color("67d8ff"))
 	_region("GUNEY  /  SAVUNMA", Vector2(130, 192), Color("b7aeff"))
 
-	_rect(Vector2(4, 306), Vector2(632, 52), Color("1b2439"))
-	_label(_title, Vector2(14, 308), Vector2(286, 16), 11)
-	_label(_status, Vector2(300, 308), Vector2(326, 16), 11)
+	_label(_bottom, _title, Vector2(4, 2), Vector2(278, 16), 10)
+	_label(_bottom, _status, Vector2(286, 2), Vector2(334, 16), 10)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label(_description, Vector2(14, 324), Vector2(612, 16), 10)
+	_label(_bottom, _description, Vector2(4, 18), Vector2(612, 16), 9)
 	_description.modulate = Color("d0daef")
-	_label(_hint, Vector2(14, 340), Vector2(612, 15), 10)
-	_nav(_toggle, "", 548, 78, func() -> void: GameManager.toggle_feature(_selected.id))
-	_toggle.position.y = 329
+	_label(_bottom, _hint, Vector2(4, 34), Vector2(612, 16), 9)
+	_nav(_bottom, _toggle, "", 542, 78, func() -> void: GameManager.toggle_feature(_selected.id))
+	_toggle.position.y = 22
 	_toggle.hide()
 	_hint.modulate = Color("86b6cf")
 	for data in GameManager.get_upgrades():
@@ -104,7 +107,26 @@ func _ready() -> void:
 	_set_open(GameManager.is_skill_tree_open)
 
 
-func _nav(button: Button, caption: String, x: int, width: int, action: Callable) -> void:
+func _build_strip(content: Control, bottom: bool, height: int, tint: Color) -> void:
+	var background := ColorRect.new()
+	_panel.add_child(background)
+	background.color = tint
+	background.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if bottom else Control.PRESET_TOP_WIDE)
+	if bottom:
+		background.offset_top = -height
+	else:
+		background.offset_bottom = height
+	var margins := MarginContainer.new()
+	background.add_child(margins)
+	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margins.add_theme_constant_override("margin_left", 8)
+	margins.add_theme_constant_override("margin_right", 8)
+	margins.clip_contents = true
+	content.clip_contents = true
+	margins.add_child(content)
+
+
+func _nav(parent: Control, button: Button, caption: String, x: int, width: int, action: Callable) -> void:
 	PixelUI.button(button)
 	button.add_theme_font_size_override("font_size", 10)
 	button.clip_text = true
@@ -113,25 +135,16 @@ func _nav(button: Button, caption: String, x: int, width: int, action: Callable)
 	button.size = Vector2(width, 22)
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
-	_panel.add_child(button)
+	parent.add_child(button)
 
 
-func _rect(pos: Vector2, extent: Vector2, color: Color) -> void:
-	var rect := Panel.new()
-	rect.position = pos
-	rect.size = extent
-	rect.add_theme_stylebox_override("panel", PixelUI.frame(color))
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(rect)
-
-
-func _label(label: Label, pos: Vector2, extent: Vector2, font_size: int) -> void:
+func _label(parent: Control, label: Label, pos: Vector2, extent: Vector2, font_size: int) -> void:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.clip_text = true
 	label.position = pos
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(label)
+	parent.add_child(label)
 	label.size = extent
 
 
@@ -427,6 +440,10 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 			var count := GameManager.max_active_orbs
 			var next := "  →  %d" % (count + int(data.effect_value)) if level < data.max_level else ""
 			return "Maksimum Orb   %d%s" % [count, next]
+		"run_duration":
+			var duration := GameManager.max_run_duration
+			var next := "  →  %d sn" % (duration + data.effect_value) if level < data.max_level else ""
+			return "Bağlantı süresi   %d sn%s" % [duration, next]
 		"max_storage":
 			return "Depo kapasitesi   " + GameManager.storage_limit_text()
 		"magnet_radius":

@@ -19,6 +19,7 @@ var _flash_tween: Tween
 var _hp := ProgressBar.new()
 var _hp_text := Label.new()
 var _hp_fill := StyleBoxFlat.new()
+var _boss_progress := ProgressBar.new()
 var _boss_text := Label.new()
 var _warning := Panel.new()
 var _banner := Label.new()
@@ -281,13 +282,16 @@ func _update_hp(hp: float, maximum: float, shield: float, limit: float) -> void:
 	_shield_text.text = "SHD %d/%d" % [ceili(shield), roundi(limit)]
 
 
-func _update_boss(remaining: float, _total: float) -> void:
-	var sec := ceili(remaining)
-	_boss_text.text = "BOSS %02d:%02d" % [floori(sec / 60.0), sec % 60]
+func _update_boss(remaining: float, total: float) -> void:
+	var percent := clampf(100.0 * (1.0 - remaining / total), 0.0, 100.0)
+	_boss_progress.value = percent
+	var caption := "BOSS %%%d" % floori(percent + 0.000001)
+	if _boss_text.text != caption:
+		_boss_text.text = caption
 
 
 func _layout_boss(admin_open: bool) -> void:
-	_banner.position = Vector2(65 if admin_open else 195, 42)
+	_banner.position = Vector2(65 if admin_open else 195, 51)
 	_banner.size = Vector2(250, 18)
 
 
@@ -327,10 +331,8 @@ void fragment(){
 func _interrupt() -> void:
 	_intro = 0
 	_frames = 2 if SettingsManager.get_value(&"flash") else 0
-	_time.text = "SYSTEM_INTERRUPT"
-	_time.scale = Vector2.ONE
-	_time.self_modulate = Color("ff3749")
-	_boss_text.modulate = Color("ff3749")
+	_boss_text.text = "SYSTEM_INTERRUPT"
+	_boss_text.modulate = Color("fff29c")
 	_sync_run()
 
 
@@ -367,7 +369,7 @@ func _process(delta: float) -> void:
 	_frames = maxi(0, _frames - 1)
 	if _intro >= 0 and GameManager.is_gameplay_active():
 		_intro += delta
-		_time.modulate.a = 0.15 if _intro < 0.5 and int(_intro * 8) % 2 and SettingsManager.get_value(&"flash") else 1.0
+		_boss_text.modulate.a = 0.15 if _intro < 0.5 and int(_intro * 8) % 2 and SettingsManager.get_value(&"flash") else 1.0
 	_haste.visible = GameManager.daemon_haste_time_left > 0.0
 	_zip.visible = GameManager.zip_buff_time_left > 0.0
 	if _zip.visible:
@@ -382,7 +384,9 @@ func _process(delta: float) -> void:
 func _build_timer() -> void:
 	_label(self, _time, Rect2(246,2,148,13), 10)
 	_time.pivot_offset = _time.size * 0.5
-	_label(_time, _boss_text, Rect2(0,18,148,11), 8)
+	_meter(_boss_progress, Rect2(246,23,148,12), Color("b3294c"))
+	_label(_boss_progress, _boss_text, Rect2(0,0,148,12), 8)
+	_update_boss(GameManager.boss_timer_remaining, GameManager.BOSS_TIMER_DURATION)
 	_meter(_bar, Rect2(259,16,122,4), Color.WHITE)
 	_bar.add_theme_stylebox_override("fill", _fill)
 	PixelUI.button(_esc)
@@ -416,9 +420,15 @@ func _sync_run() -> void:
 		_tear.hide()
 		_time.modulate = Color.WHITE
 		_boss_text.modulate = Color.WHITE
-	_time.visible = active and (not GameManager.boss_active or _intro >= 0)
-	_bar.visible = active and not GameManager.boss_active and not GameManager.is_overtime
-	_king.visible = active and GameManager.boss_active and _intro < 0
+		_update_boss(GameManager.boss_timer_remaining, GameManager.BOSS_TIMER_DURATION)
+	var fighting := GameManager.boss_active and _intro < 0
+	_boss_progress.visible = active and not fighting
+	_king.visible = active and fighting
+	_time.visible = active
+	_bar.visible = active and not GameManager.is_overtime
+	_time.position.y = 31 if fighting else 2
+	_bar.position.y = 46 if fighting else 16
+	_level.position.y = 71 if fighting else 38
 	_esc.visible = active
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_hp.visible = active

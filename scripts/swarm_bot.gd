@@ -14,7 +14,7 @@ var _bounce_left := 0.0
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * 0.72
+	scale = Vector2.ONE * 0.90
 	z_index = 3
 	_sprite.texture = Art.texture("res://assets/sprites/swarm_bot.png")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 	var target := _nearest_target()
 	if target == null:
 		return
-	var half_size: Vector2 = target.data.size * target.scale * 0.5 if target is SlopObject else Vector2(9, 9)
+	var half_size: Vector2 = target.data.size * target.scale * 0.5 if target is SlopObject else Vector2.ONE * 12.0
 	var direction := approach.abs() / half_size
 	var edge := 1.0 / maxf(direction.x, direction.y)
 	var contact := target.global_position + approach * (edge - 4.0)

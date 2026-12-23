@@ -1,6 +1,7 @@
 extends Node2D
 
-const MAX_ORBS := 42
+const MAX_ORBS := 26
+const SEPARATION := 36.0
 const MIN_DISTANCE := 40.0
 var _feed := 0.0
 var _pending: Dictionary[Vector2, float] = {}
@@ -107,7 +108,7 @@ func _find_point() -> Vector2:
 		var point := Vector2(randi_range(36, 604), randi_range(68, 285))
 		if _is_free(point):
 			return point
-	for y in range(58, 293, 42):
+	for y in range(68, 293, 42):
 		for x in range(32, 610, 42):
 			if _is_free(Vector2(x, y)):
 				return Vector2(x, y)
@@ -177,8 +178,8 @@ func _process(delta: float) -> void:
 		for j in range(i + 1, _active.size()):
 			var b := _active[j]
 			var gap := a.position - b.position
-			if gap.length_squared() < 576.0:
-				var push := (gap.normalized() if not gap.is_zero_approx() else Vector2.RIGHT) * (24.0 - gap.length()) * 2.5
+			if gap.length_squared() < SEPARATION * SEPARATION:
+				var push := (gap.normalized() if not gap.is_zero_approx() else Vector2.RIGHT) * (SEPARATION - gap.length()) * 7.0
 				a.separation += push
 				b.separation -= push
 	if _pending.is_empty():

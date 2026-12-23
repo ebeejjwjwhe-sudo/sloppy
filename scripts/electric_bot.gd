@@ -12,7 +12,7 @@ var _phase := 0.0
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * 0.72
+	scale = Vector2.ONE * 0.90
 	z_index = 3
 	_sprite.texture = Art.texture("res://assets/sprites/electric_bot.png")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

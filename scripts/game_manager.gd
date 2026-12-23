@@ -63,7 +63,7 @@ signal run_timer_changed(time_left: float, max_time: float)
 enum RunState { HUB, ACTIVE }
 
 var run_state: RunState = RunState.HUB
-var base_run_duration: float = 135.0
+var base_run_duration: float = 20.0
 var max_run_duration: float = base_run_duration
 var run_time_left: float = max_run_duration
 var run_bytes_collected: float = 0.0
@@ -116,7 +116,7 @@ var _leech_remaining := 0.0
 var run_roaches_squished: int = 0
 var is_overtime := false
 var overtime_elapsed := 0.0
-const BOSS_TIMER_DURATION: float = 180.0
+const BOSS_TIMER_DURATION: float = 75.0
 var boss_timer_remaining: float = BOSS_TIMER_DURATION
 var attack_cooldown_left: float = 0.0
 var attack_duration := 0.0
@@ -124,8 +124,8 @@ var difficulty_percent: float:
 	get:
 		return 100.0 * (1.0 - boss_timer_remaining / BOSS_TIMER_DURATION)
 
-var base_max_orbs: int = 3
-var max_active_orbs: int = 3
+var base_max_orbs: int = 4
+var max_active_orbs: int = base_max_orbs
 var orb_respawn_time: float = 2.0
 
 var is_admin_open := false:
@@ -195,6 +195,7 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://resources/upgrades/swarm_bots.tres"),
 	preload("res://resources/upgrades/jp_chain_overload.tres"),
 	preload("res://resources/upgrades/jp_twin_bot.tres"),
+	preload("res://resources/upgrades/run_duration.tres"),
 	preload("res://resources/upgrades/max_hp.tres"),
 	preload("res://resources/upgrades/max_shield.tres"),
 	preload("res://resources/upgrades/lifesteal.tres"),
@@ -439,17 +440,14 @@ func _process(delta: float) -> void:
 		else:
 			_emit_rage()
 	if not boss_active:
-		var previous_second := ceili(boss_timer_remaining)
 		boss_timer_remaining = maxf(0.0, boss_timer_remaining - delta)
 		if boss_timer_remaining <= 0.0:
 			start_boss_fight()
-		elif ceili(boss_timer_remaining) != previous_second:
+		else:
 			boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	if _leech_remaining > 0.0:
 		heal_player(max_hp * lifesteal_rate * minf(delta, _leech_remaining))
 		_leech_remaining = maxf(0.0, _leech_remaining - delta)
-	if boss_active:
-		return
 	if debug_freeze_timer:
 		return
 	var previous := run_time_left
@@ -530,11 +528,6 @@ func start_boss_fight() -> void:
 	boss_active = true
 	boss_timer_remaining = 0.0
 	boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
-	is_overtime = false
-	overtime_changed.emit(false)
-	current_hp = max_hp
-	current_shield = max_shield
-	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 	no_parry_taunt_mode = not parry_unlocked
 	if rage_unlocked:
 		_stop_rage(false)
@@ -729,7 +722,7 @@ func open_tozlu_kasa() -> Dictionary:
 
 func save_game() -> bool:
 	var state := {
-		"save_version": 4,
+		"save_version": 5,
 		"player_level": player_level, "current_xp": current_xp,
 		"xp_to_next_level": xp_to_next_level, "run_xp_gained": run_xp_gained,
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
@@ -781,8 +774,12 @@ func load_game() -> void:
 		if is_same(state.get("is_muted"), true):
 			SettingsManager.set_value(&"sfx", 0.0)
 		SettingsManager.save()
-	if not state.is_empty() and _count(state, "save_version") < 4:
-		_migrate_tree(state)
+	if not state.is_empty() and _count(state, "save_version") < 5:
+		if _count(state, "save_version") < 4:
+			_migrate_tree(state)
+		# Eski 180 saniyelik döngünün tamamlanan oranını koru.
+		if state.has("boss_timer_remaining"):
+			state.boss_timer_remaining = _number(state.boss_timer_remaining) / 180.0 * BOSS_TIMER_DURATION
 		migrate = true
 	_restore(state)
 	if migrate:
@@ -964,7 +961,7 @@ func debug_unlock_skins() -> void:
 
 
 func debug_start_overtime() -> void:
-	if is_gameplay_active() and not is_overtime and not boss_active:
+	if is_gameplay_active() and not is_overtime:
 		run_time_left = 0.2
 		run_timer_changed.emit(run_time_left, max_run_duration)
 
@@ -1150,6 +1147,7 @@ func _recalculate_stats() -> void:
 					damage_multiplier += entry.bonus_value
 				"slop_luck":
 					slop_luck += entry.bonus_value
+	max_run_duration = base_run_duration + upgrade_bonus("run_duration")
 	max_active_orbs = base_max_orbs + int(upgrade_bonus("slop_farm"))
 	_click_damage = BASE_CLICK_DAMAGE * pow(_upgrades["click_damage"].effect_value, get_upgrade_level("click_damage")) * damage_multiplier
 	max_storage = base_max_storage * pow(_upgrades["storage_capacity"].effect_value, get_upgrade_level("storage_capacity"))

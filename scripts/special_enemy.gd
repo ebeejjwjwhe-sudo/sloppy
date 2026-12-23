@@ -32,7 +32,7 @@ func configure(which: Species, origin: Vector2) -> void:
 	hp = GameManager.get_current_orb_base_hp() * HP_MULT[which]
 	max_hp = hp
 	_reward = GameManager.get_current_orb_base_byte() * BYTE_MULT[which]
-	scale = Vector2.ONE * 0.68
+	scale = Vector2.ONE * 0.92
 	z_index = 5
 	_sprite.texture_filter = TEXTURE_FILTER_NEAREST
 	_sprite.texture = _texture_for(which)

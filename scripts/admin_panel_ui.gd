@@ -138,9 +138,9 @@ func _chaos() -> void:
 func _short_timer() -> void:
 	close()
 	GameManager.start_run()
-	if not GameManager.boss_active:
+	if GameManager.is_gameplay_active() and not GameManager.boss_active:
 		GameManager.boss_timer_remaining = 3.0
-		GameManager.boss_timer_changed.emit(3.0, GameManager.BOSS_TIMER_DURATION)
+		GameManager.boss_timer_changed.emit(GameManager.boss_timer_remaining, GameManager.BOSS_TIMER_DURATION)
 
 
 func _start_boss() -> void:

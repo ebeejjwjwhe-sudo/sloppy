@@ -8,6 +8,6 @@ object_name = "Korsan MP3"
 max_hp = 160
 byte_reward = 34
 xp_reward = 7
-size = Vector2(24, 24)
+size = Vector2(32, 32)
 color = Color(0.345, 1.000, 0.463, 1)
 sprite_path = "res://assets/sprites/orb_korsan_mp3.png"

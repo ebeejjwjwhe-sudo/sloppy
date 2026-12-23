@@ -27,6 +27,7 @@ var glitch_time := 0.0
 
 
 func _ready() -> void:
+	scale = Vector2.ONE * 0.92
 	add_to_group(GROUP)
 	texture_filter = TEXTURE_FILTER_NEAREST
 	z_index = 2
@@ -61,7 +62,7 @@ func try_strike(point: Vector2) -> bool:
 	if GameManager.is_admin_open or not can_take_damage():
 		return false
 	var gap := (point - global_position).abs()
-	if maxf(gap.x, gap.y) > 9 * GameManager.hit_scale + GameManager.hit_area_bonus:
+	if maxf(gap.x, gap.y) > 12.0 * scale.x * GameManager.hit_scale + GameManager.hit_area_bonus:
 		return false
 	if not GameManager.consume_player_attack():
 		return false
@@ -97,6 +98,8 @@ func take_damage(amount: float, bot := false, electric := false, depth := 0, vis
 
 
 func _draw() -> void:
+	# 18 piksel genişliğindeki glifleri 24 piksellik bir blokta çiz.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * (24.0 / 18.0))
 	var tint := GREEN if kind == Kind.BITS else BLUE
 	if kind == Kind.ZIP:
 		draw_rect(Rect2(-9, -8, 18, 16), INK)

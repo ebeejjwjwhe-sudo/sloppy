@@ -7,7 +7,7 @@ const PixelUI := preload("res://scripts/pixel_ui.gd")
 const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"slop_objects"
 
-const MIN_POINT := Vector2(24, 46)
+const MIN_POINT := Vector2(24, 68)
 const MAX_POINT := Vector2(616, 292)
 var split_generation := 0
 var velocity := Vector2.from_angle(randf() * TAU) * randf_range(14, 28)
@@ -112,12 +112,12 @@ func _draw() -> void:
 
 
 func _update_scale() -> void:
-	scale = Vector2.ONE * 0.66 * growth * (1.0 + 0.025 * sin(_phase))
+	scale = Vector2.ONE * (1.12 if is_golden else 1.0) * growth
 
 
 func _drift(delta: float) -> void:
 	var previous := global_position
-	position += (velocity + impulse + separation.limit_length(52)) * delta
+	position += (velocity + impulse + separation.limit_length(105)) * delta
 	impulse *= exp(-9.0 * delta)
 	var edge := position.clamp(MIN_POINT, MAX_POINT)
 	if position.x != edge.x:

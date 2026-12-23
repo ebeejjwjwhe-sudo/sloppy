@@ -6,11 +6,11 @@
 script = ExtResource("1")
 id = "slop_farm"
 title = "Slop Ciftligi"
-description = "Sahnede ayni anda +1 Orb."
+description = "Sahnede ayni anda +2 Orb."
 base_cost = 98
 cost_multiplier = 1.6
 max_level = 6
 required_upgrade_id = "click_damage"
 effect_type = "orb_count"
-effect_value = 1
+effect_value = 2
 tree_position = Vector2(-84, -104)

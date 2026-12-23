@@ -8,6 +8,6 @@ object_name = "Kacak RAM"
 max_hp = 280
 byte_reward = 88
 xp_reward = 12
-size = Vector2(24, 24)
+size = Vector2(32, 32)
 color = Color(1.000, 0.812, 0.271, 1)
 sprite_path = "res://assets/sprites/orb_kacak_ram.png"
