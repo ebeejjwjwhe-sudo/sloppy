@@ -104,5 +104,6 @@ func _draw() -> void:
 	CastArt.shadow(self, 13, 20)
 	draw_set_transform(Vector2(0, 1 - hop), 0.10 * sin(_phase) if run else 0.0, Vector2(_facing, 1) * squash)
 	CastArt.stamp(self, "intern", pose, get_index() % CastArt.GRID["intern"].y)
+	CastArt.accessorize(self, "acc_bot", "intern", pose)
 	draw_set_transform(Vector2.ZERO)
 	RetroUI.draw_bubble(self, Vector2(0, -20 - hop), "zzz" if _idle else (_shout if _shout_left > 0.0 else ""))

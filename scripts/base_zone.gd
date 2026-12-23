@@ -69,6 +69,9 @@ func _process(delta: float) -> void:
 		"altin_priz":
 			if int(previous * 2) != int(_phase * 2):
 				Art.burst(self, global_position + Vector2(26 * sin(_phase * 4), -9), Color.GOLD, false, 2)
+		"tost_priz":
+			if int(previous / 1.8) != int(_phase / 1.8):
+				Art.burst(self, global_position + Vector2(randi_range(-1, 1) * 19 - 7, -24), Color("d5dae6"), false, 3)
 	_cooldown -= delta
 	_impact_delay -= delta
 	_shock = maxf(0, _shock - delta)

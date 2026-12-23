@@ -28,10 +28,15 @@ func configure(which: Species, origin: Vector2) -> void:
 	_reward = GameManager.get_current_orb_base_byte() * BYTE_MULT[which]
 	z_index = 5
 	CastArt.dress(_sprite, SHEETS_PC[which])
+	_sprite.draw.connect(_draw_accessory)
 	add_child(_sprite)
 	add_to_group(GROUP)
 	add_to_group(SPECIAL_GROUP)
 	died.connect(_synergy)
+
+
+func _cast_id() -> String:
+	return SHEETS_PC[species]
 
 
 func body_radius() -> float:
@@ -93,6 +98,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	remove_from_group(SPECIAL_GROUP)
 	AudioManager.play_roach_squish()
 	Art.burst(get_parent(), global_position, COLORS[species], true)
+	CastArt.toss_accessory(get_parent(), "acc_enemy", global_position)
 	GameManager.add_xp(14.0 * GameManager.xp_scale)
 	GameManager.on_roach_killed(electric, false, parried, _reward)
 	queue_free()

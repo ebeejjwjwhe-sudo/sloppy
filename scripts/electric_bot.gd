@@ -98,5 +98,6 @@ func _draw_body() -> void:
 	var pose := 2 if _sent > 0.16 else (3 if _sent > 0.0 else int(_phase * 3.0) % 2)
 	_sprite.draw_set_transform(Vector2.ZERO, 0.08 * sin(_phase * 0.7))
 	CastArt.stamp(_sprite, "reply_bot", pose)
+	CastArt.accessorize(_sprite, "acc_bot", "reply_bot", pose)
 	_sprite.draw_set_transform(Vector2.ZERO)
 	RetroUI.draw_bubble(_sprite, Vector2(0, -22), "GONDER!" if _sent > 0.16 else ("eyvah" if _sent > 0.0 else ""))

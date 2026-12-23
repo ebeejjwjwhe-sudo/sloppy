@@ -38,9 +38,11 @@ signal skin_equipped(slot_key: String, skin_id: String)
 signal case_requested()
 
 const CASE_WEIGHTS := [60.0, 27.0, 10.0, 3.0]
-const WIN_INDEX := 24
 var owned_skins: Array[String] = []
+## SkinCatalog.keys() anahtarlari; bos deger varsayilan gorunumdur.
 var equipped_skins := {"cursor": "", "power_strip": ""}
+## Kasa gosterisi imleci kacirdiginda oyuncunun imleci cizilmez.
+var cursor_hijacked := false
 var since_epic := 0
 var since_legendary := 0
 var first_boss_reward_claimed := false
@@ -736,9 +738,9 @@ func _restore_skins(state: Dictionary) -> void:
 		for skin in SkinCatalog.all:
 			if skin.id in ids:
 				owned_skins.append(skin.id)
-	for key: String in SkinCatalog.KEYS:
+	for key in SkinCatalog.keys():
 		var id := str(slots.get(key, "")) if slots is Dictionary else ""
-		equipped_skins[key] = id if id in owned_skins and SkinCatalog.by_id(id).slot == SkinCatalog.KEYS.find(key) else ""
+		equipped_skins[key] = id if id in owned_skins and SkinCatalog.by_id(id).key == key else ""
 	since_epic = _count(state, "since_epic")
 	since_legendary = _count(state, "since_legendary")
 
@@ -746,15 +748,15 @@ func _restore_skins(state: Dictionary) -> void:
 func debug_clear_skins() -> void:
 	_restore_skins({})
 	save_game()
-	for key: String in SkinCatalog.KEYS:
+	for key in SkinCatalog.keys():
 		skin_equipped.emit(key, "")
 
 
 func equip_skin(key: String, id: String) -> bool:
-	if key not in SkinCatalog.KEYS:
+	if key not in SkinCatalog.keys():
 		return false
 	var skin := SkinCatalog.by_id(id)
-	if id != "" and (skin == null or id not in owned_skins or SkinCatalog.KEYS[skin.slot] != key):
+	if id != "" and (skin == null or id not in owned_skins or skin.key != key):
 		return false
 	var previous: String = equipped_skins[key]
 	equipped_skins[key] = id
@@ -765,7 +767,7 @@ func equip_skin(key: String, id: String) -> bool:
 	return true
 
 
-# Çekiliş, gösterilen oranlar ve şerit aynı anlık havuzu kullanır.
+# Çekiliş ve gösterilen oranlar aynı anlık havuzu kullanır.
 func _case_pool() -> Array:
 	var groups := [[], [], [], []]
 	var minimum := 3 if since_legendary >= 11 else (2 if since_epic >= 5 else 0)
@@ -804,9 +806,10 @@ func _draw_skin(groups: Array, weights: PackedFloat32Array) -> SkinData:
 	return group[_case_rng.randi_range(0, group.size() - 1)]
 
 
-func open_tozlu_kasa() -> Dictionary:
+## Bir anahtar harcar ve cikan kozmetigi dondurur; acilamadiysa null.
+func open_tozlu_kasa() -> SkinData:
 	if boss_tokens < 1 or owned_skins.size() >= SkinCatalog.all.size():
-		return {}
+		return null
 	var groups := _case_pool()
 	var weights := _weights(groups)
 	var old_epic := since_epic
@@ -821,13 +824,10 @@ func open_tozlu_kasa() -> Dictionary:
 		owned_skins.pop_back()
 		since_epic = old_epic
 		since_legendary = old_legendary
-		return {}
+		return null
 	keys_changed.emit(boss_tokens)
 	skin_unlocked.emit(won.id)
-	var strip: Array[SkinData] = []
-	for i in 30:
-		strip.append(won if i == WIN_INDEX else _draw_skin(groups, weights))
-	return {"won": won, "strip": strip}
+	return won
 
 
 func save_game() -> bool:
@@ -1041,6 +1041,17 @@ func debug_unlock_skins() -> void:
 			owned_skins.append(skin.id)
 			skin_unlocked.emit(skin.id)
 	save_game()
+
+
+## Admin: her karaktere ve her yuvaya rastgele bir kozmetik takar (hepsini acar).
+func debug_wear_random() -> void:
+	debug_unlock_skins()
+	for key in SkinCatalog.keys():
+		var fits := SkinCatalog.all.filter(func(skin: SkinData) -> bool: return skin.key == key)
+		equipped_skins[key] = fits.pick_random().id
+	save_game()
+	for key in SkinCatalog.keys():
+		skin_equipped.emit(key, equipped_skins[key])
 
 
 func debug_low_hp() -> void:

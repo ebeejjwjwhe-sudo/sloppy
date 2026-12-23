@@ -1,39 +1,42 @@
 extends CanvasLayer
+## Tozlu Kasa penceresi: bekleyen kasa, açılış gösterisi (case_hack_show.gd) ve envanter.
 
 const Art := preload("res://scripts/pixel_art.gd")
+const Show := preload("res://scripts/case_hack_show.gd")
 const GREEN := RetroUI.ACCENT_GREEN
 const AMBER := RetroUI.ACCENT_AMBER
 const PLAIN := Color.TRANSPARENT
-const SLOTS := ["IMLEC", "UCLU PRIZ"]
-const STEP := 62
-const CENTER := 279
+const PER_PAGE := 12
+const NAGS := ["ac beni", "tozumu al", "anahtar?", "dokunma", "hapsuu", "icim disim imlec"]
 
 var _shell := Panel.new()
 var _case := Control.new()
 var _inventory := Control.new()
-var _window := Panel.new()
-var _strip := Control.new()
-var _flash := ColorRect.new()
-var _glitch := Control.new()
+var _kasa := Control.new()
+var _show := Show.new()
+var _verdict := Control.new()
 var _close_button: Button
 var _tab: Button
 var _bag: Button
 var _quick: Button
 var _keys: Label
 var _status: Label
-var _bar: Label
+var _counts: Label
 var _odds: Label
 var _pity: Label
-var _title: Label
 var _description: Label
 var _hack: Button
-var _equip: Button
 var _won: SkinData
-var _spin: Tween
-var _time := 0.0
-var _last_card := 0
-var _revealed := false
+var _title: Label
+var _kind: Label
+var _story: Label
+var _equip: Button
+var _again: Button
 var _slot := 0
+var _page := 0
+var _clock := 0.0
+var _poke := 0.0
+var _nag := ""
 
 
 func _place(parent: Control, item: Control, bounds: Rect2) -> void:
@@ -87,30 +90,29 @@ func _ready() -> void:
 	_place(_shell, screen, Rect2(8,47,584,284))
 	_place(_shell, _case, Rect2(0,42,600,294))
 	_place(_shell, _inventory, Rect2(0,42,600,294))
-	_status = _label(_case, Rect2(0,7,600,23), "> hack tozlu_kasa.exe", 14, GREEN)
-	_place(_case, _window, Rect2(21,30,558,94))
-	_window.clip_contents = true
-	RetroUI.apply_panel(_window, RetroUI.make_inset_style())
-	_place(_window, _strip, Rect2(0,15,1860,64))
-	for i in 3:
-		var mark := ColorRect.new()
-		mark.color = AMBER if i else Color(RetroUI.ACCENT_RED, 0.67)
-		_place(_window, mark, [Rect2(278,0,2,94), Rect2(274,0,10,10), Rect2(274,84,10,10)][i])
-	_bar = _label(_case, Rect2(0,124,600,21), "", 11, GREEN)
-	_odds = _label(_case, Rect2(0,145,600,19), "", 12)
-	_pity = _label(_case, Rect2(0,165,600,18), "", 11, RetroUI.TEXT_DIM)
-	_title = _label(_case, Rect2(0,187,600,24), "", 15)
-	_description = _label(_case, Rect2(0,211,600,19), "", 11)
-	_hack = _button(_case, Rect2(103,241,270,37), "", _open)
+	_status = _label(_case, Rect2(0,9,600,23), "> hack tozlu_kasa.exe", 14, GREEN)
+	_kasa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_place(_case, _kasa, Rect2(222,40,156,144))
+	_kasa.mouse_filter = Control.MOUSE_FILTER_STOP
+	_kasa.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_kasa.draw.connect(_draw_kasa)
+	_kasa.gui_input.connect(_poke_kasa)
+	_counts = _label(_case, Rect2(24,42,190,138), "", 10)
+	_odds = _label(_case, Rect2(386,42,190,138), "", 10)
+	_pity = _label(_case, Rect2(0,192,600,18), "", 11, RetroUI.TEXT_DIM)
+	_description = _label(_case, Rect2(0,210,600,19), "", 11)
+	_hack = _button(_case, Rect2(165,238,270,40), "", _open)
 	RetroUI.apply_button(_hack, GREEN)
-	_equip = _button(_case, Rect2(381,241,116,37), "KUSAN", _wear_winner)
-	_place(_shell, _flash, Rect2(0,0,600,336))
-	_place(_flash, _glitch, Rect2(0,0,600,336))
-	for i in 9:
-		var band := ColorRect.new()
-		band.color = Color.GOLD if i % 2 else Color.RED
-		_place(_glitch, band, Rect2(20 + i*41, 25+i*34, 180, 2+i%4))
-	_flash.hide()
+	_place(veil, _show, Rect2(0,0,640,360))
+	_show.finished.connect(_present)
+	_place(veil, _verdict, Rect2(0,0,640,360))
+	_title = _label(_verdict, Rect2(20,214,600,24), "", 18)
+	_kind = _label(_verdict, Rect2(170,238,300,16), "", 10, RetroUI.TEXT_DIM)
+	_story = _label(_verdict, Rect2(150,254,340,18), "", 11)
+	_equip = _button(_verdict, Rect2(130,290,120,36), "KUSAN", _wear_winner)
+	_again = _button(_verdict, Rect2(258,290,140,36), "BIR DAHA", _open)
+	_button(_verdict, Rect2(406,290,104,36), "TAMAM", _show_case)
+	_verdict.hide()
 	GameManager.case_requested.connect(_toggle)
 	visibility_changed.connect(func() -> void: GameManager.is_case_open = visible)
 	GameManager.progress_restored.connect(close)
@@ -125,12 +127,13 @@ func _toggle() -> void:
 
 
 func close() -> void:
-	if _spin != null:
-		_spin.kill()
-	_spin = null
-	_shell.position = Vector2(20,12)
-	_flash.hide()
+	_show.stop()
+	_verdict.hide()
 	hide()
+
+
+func _exit_tree() -> void:
+	GameManager.cursor_hijacked = false
 
 
 func _input(event: InputEvent) -> void:
@@ -143,16 +146,41 @@ func _input(event: InputEvent) -> void:
 		if visible and not event.is_action(&"ui_cancel") and not event.is_action(&"pause"):
 			get_viewport().set_input_as_handled()
 			if event.pressed and not event.echo and (event.keycode == KEY_SPACE or event.is_action(&"start")):
-				_skip()
-	elif visible and _spin != null and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if not _close_button.get_global_rect().has_point(event.position) and not (_revealed and _equip.get_global_rect().has_point(event.position)):
-			get_viewport().set_input_as_handled()
-			_skip()
+				_show.skip()
+	elif visible and _show.playing and event is InputEventMouseButton:
+		# İmleç hacklenmişken tıklama yalnızca gösteriyi atlar.
+		get_viewport().set_input_as_handled()
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			_show.skip()
 
 
-func _skip() -> void:
-	if _spin != null and _time >= 0.3:
-		_spin.custom_step(10.0)
+func _process(delta: float) -> void:
+	if not visible or not _case.visible or _show.visible:
+		return
+	_clock += delta
+	_poke = maxf(0.0, _poke - delta)
+	_kasa.queue_redraw()
+
+
+# Bekleyen kasa imleci gözüyle izler, dürtülünce söylenir.
+func _draw_kasa() -> void:
+	var mug := Show.Mug.BLINK if fmod(_clock, 3.4) > 3.25 else Show.Mug.CALM
+	var squash := Vector2(1.0 - 0.012 * sin(_clock * 2.4), 1.0 + 0.018 * sin(_clock * 2.4))
+	var tilt := 0.0
+	if _poke > 1.2:
+		mug = Show.Mug.HURT
+		var jolt := (_poke - 1.2) / 0.3
+		squash = Vector2(1.0 + 0.14 * jolt, 1.0 - 0.14 * jolt)
+		tilt = 0.06 * sin(_poke * 60.0) * jolt
+	Show.draw_kasa(_kasa, mug, Vector2(78, 76), 1.0, _kasa.get_local_mouse_position(), tilt, squash)
+	RetroUI.draw_bubble(_kasa, Vector2(116, 18), _nag if _poke > 0.0 else "")
+
+
+func _poke_kasa(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_poke = 1.5
+		_nag = NAGS.pick_random()
+		AudioManager.play_case_knock(randi_range(0, 8))
 
 
 func _toggle_quick() -> void:
@@ -163,27 +191,34 @@ func _toggle_quick() -> void:
 
 func _refresh() -> void:
 	var count := GameManager.owned_skins.size()
+	var total := SkinCatalog.all.size()
 	_keys.text = "Root Anahtari: %d" % GameManager.boss_tokens
-	_bag.text = "ENVANTER (%d/%d)" % [count, SkinCatalog.all.size()]
+	_bag.text = "ENVANTER (%d/%d)" % [count, total]
 	_quick.text = "Hizli Ac: " + ("ON" if SettingsManager.get_value(&"quick_case") else "OFF")
 	RetroUI.apply_button(_tab, AMBER if _case.visible else PLAIN)
 	RetroUI.apply_button(_bag, AMBER if _inventory.visible else PLAIN)
+	var shelves := PackedStringArray(["KASANIN MIDESI", ""])
+	for slot in SkinCatalog.TABS.size():
+		var items := SkinCatalog.by_slot(slot)
+		var owned := items.filter(func(skin: SkinData) -> bool: return skin.id in GameManager.owned_skins).size()
+		shelves.append("%s  %d/%d" % [SkinCatalog.KINDS[slot], owned, items.size()])
+	_counts.text = "\n".join(shelves)
 	var odds := GameManager.get_live_case_odds()
-	var parts := PackedStringArray()
+	var parts := PackedStringArray(["ORANLAR", ""])
 	for tier in 4:
-		parts.append("%s %%%s" % [SkinCatalog.NAMES[tier], String.num(odds[tier], 2)])
-	_odds.text = "   |   ".join(parts)
+		parts.append("%s  %%%s" % [SkinCatalog.NAMES[tier], String.num(odds[tier], 2)])
+	_odds.text = "\n".join(parts)
 	_pity.text = "Garanti: Beta %d/6   •   0-Day %d/12" % [GameManager.since_epic, GameManager.since_legendary]
 	if odds[3] == 0:
 		_pity.text = "Garanti: Beta %d/6   •   0-Day tamamlandi" % GameManager.since_epic
 	if odds[2] + odds[3] == 0:
 		_pity.text = "Beta ve 0-Day havuzu tamamlandi."
-	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count >= SkinCatalog.all.size() else "HACK CASE.EXE (1 ANAHTAR)"
-	_hack.disabled = count >= SkinCatalog.all.size() or GameManager.boss_tokens < 1 or _spin != null
-	_equip.visible = _won != null and _revealed
-	_hack.position.x = 103 if _equip.visible else 165
-	if _equip.visible:
-		_equip.disabled = GameManager.equipped_skins[SkinCatalog.KEYS[_won.slot]] == _won.id
+	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count >= total else "HACK CASE.EXE (1 ANAHTAR)"
+	_hack.disabled = count >= total or GameManager.boss_tokens < 1 or _show.playing
+	_again.text = "BIR DAHA (%d)" % GameManager.boss_tokens
+	_again.disabled = _hack.disabled
+	if _won != null:
+		_equip.disabled = GameManager.equipped_skins[_won.key] == _won.id
 		_equip.text = "TAKILI" if _equip.disabled else "KUSAN"
 
 
@@ -196,157 +231,116 @@ func _clear(parent: Control) -> void:
 func _icon(parent: Control, skin: SkinData, center: Vector2, locked := false) -> void:
 	var icon := TextureRect.new()
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.texture = Art.texture(skin.sprite_path)
+	icon.texture = SkinCatalog.icon(skin)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	var extent := Vector2(48,24) if skin.slot == SkinData.Slot.POWER_STRIP else Vector2(36,36)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var extent := Vector2(44, 38)
+	match skin.slot:
+		SkinData.Slot.CURSOR:
+			extent = Vector2(36, 36)
+		SkinData.Slot.POWER_STRIP:
+			extent = Vector2(64, 32)
+		SkinData.Slot.BOT, SkinData.Slot.ENEMY:
+			extent = Vector2(60, 40)
 	if locked:
 		icon.modulate = RetroUI.BEVEL_COOL
 	_place(parent, icon, Rect2(center - extent / 2, extent))
 
 
-func _cards(items: Array[SkinData]) -> void:
-	_clear(_strip)
-	for i in items.size():
-		var skin := items[i]
-		var card := Panel.new()
-		RetroUI.apply_panel(card, RetroUI.make_card_style(skin.accent_color))
-		_place(_strip, card, Rect2(i * STEP,0,56,64))
-		card.pivot_offset = Vector2(28,32)
-		_icon(card, skin, Vector2(28,26))
-		_label(card, Rect2(0,46,56,14), ["STD","OEM","BETA","0-DAY"][skin.rarity], 9, skin.accent_color.lightened(0.3))
-
-
 func _show_case() -> void:
+	_show.stop()
+	_verdict.hide()
+	_shell.show()
 	_inventory.hide()
 	_case.show()
 	_won = null
-	_revealed = false
 	_status.text = "> hack tozlu_kasa.exe"
 	_status.modulate = GREEN
-	_bar.text = "HACKING THE CASE   /   Her anahtar yeni bir gorunum acar."
-	_title.text = ""
 	_description.text = "Ilk Boss zaferi +3, sonraki her zafer +1 Root Anahtari."
-	_cards(SkinCatalog.all)
-	_strip.position.x = CENTER - 28 - STEP * 5
 	_refresh()
 
 
 func _open() -> void:
-	if _spin != null:
+	if _show.playing:
 		return
-	var result := GameManager.open_tozlu_kasa()
-	if result.is_empty():
+	var won := GameManager.open_tozlu_kasa()
+	if won == null:
+		_show_case()
 		_status.text = "Kayit yapilamadi. Anahtar harcanmadi."
 		return
-	_won = result.won
-	_cards(result.strip)
-	_last_card = 4
-	_revealed = false
-	_title.text = ""
-	_description.text = ""
-	_status.modulate = GREEN
-	_spin = create_tween().set_ignore_time_scale(true)
-	_spin.tween_method(_animate, 0.0, 2.8, 2.8)
-	_spin.tween_callback(_finish)
-	_refresh()
-	_animate(0.0)
+	_won = won
+	_verdict.hide()
+	_shell.hide()
+	_show.play(won, get_viewport().get_mouse_position())
 	if SettingsManager.get_value(&"quick_case"):
-		_spin.custom_step(10.0)
+		_show.skip(true)
 
 
-func _animate(t: float) -> void:
-	_time = t
-	var progress := clampf((t - 0.4) / 1.9, 0, 1)
-	var index := lerpf(4, GameManager.WIN_INDEX, 1.0 - pow(1.0 - progress, 3))
-	_strip.position.x = CENTER - 28 - roundf(STEP * index)
-	_window.position.x = 21 + (roundf(sin(t * 88) * 2) if t < 0.4 else 0.0)
-	if t < 2.3:
-		_status.text = "> hack tozlu_kasa.exe".left(int(t * 55))
-		for i in range(_last_card, roundi(index)):
-			AudioManager.play_case_tick()
-		var bars := int(progress * 10)
-		_bar.text = "[%s%s] %%%d    SPACE / TIK : ATLA" % ["#".repeat(bars), "-".repeat(10-bars), int(progress*100)]
-	else:
-		if not _revealed:
-			_reveal()
-		var pulse := clampf((2.8 - t) * 2, 0, 1)
-		var card := _strip.get_child(GameManager.WIN_INDEX) as Panel
-		card.scale = Vector2.ONE * (1.1 + 0.18 * pulse)
-		card.modulate = Color.WHITE * (1.0 + pulse)
-		if _won.rarity >= 2:
-			var legendary := _won.rarity == 3
-			var force := (6 if legendary else 3) * pulse
-			if SettingsManager.get_value(&"shake"):
-				_shell.position = Vector2(20,12) + (Vector2(sin(t*99),cos(t*78))*force).round()
-			_flash.color = Color.GOLD if legendary and int(t*25)%2 else _won.accent_color
-			_glitch.visible = legendary
-			_glitch.position.x = roundf(17 * sin(t * 157))
-			_flash.color.a = pulse * 0.32
-			_glitch.modulate.a = pulse * 0.5
-			_flash.visible = SettingsManager.get_value(&"flash")
-	_last_card = roundi(index)
-
-
-func _reveal() -> void:
-	_revealed = true
-	_status.text = "ACCESS GRANTED"
-	_bar.text = "[##########] %100"
-	_title.text = _won.display_name + "   /   " + SkinCatalog.NAMES[_won.rarity]
-	_title.modulate = _won.accent_color.lightened(0.3)
-	RetroUI.apply_panel(_strip.get_child(GameManager.WIN_INDEX) as Panel, RetroUI.make_card_style(_won.accent_color, 0.4))
-	_description.text = _won.desc
-	AudioManager.play_case_reveal(_won.rarity)
-	if _won.rarity == 3:
-		AudioManager.play_case_legendary()
-	_refresh()
-
-
-func _finish() -> void:
-	_spin = null
-	_flash.hide()
-	_shell.position = Vector2(20,12)
+func _present() -> void:
+	_title.text = _won.display_name.to_upper()
+	var wearer: String = SkinCatalog.TARGETS.get(_won.key, "")
+	_kind.text = "%s%s   •   surum: %s" % [SkinCatalog.KINDS[_won.slot], "" if wearer.is_empty() else " (%s)" % wearer, SkinCatalog.NAMES[_won.rarity]]
+	_story.text = _won.desc
+	_verdict.show()
 	_refresh()
 
 
 func _wear_winner() -> void:
-	GameManager.equip_skin(SkinCatalog.KEYS[_won.slot], _won.id)
+	GameManager.equip_skin(_won.key, _won.id)
 	_refresh()
 
 
-func _show_inventory(slot := -1) -> void:
+func _show_inventory(slot := -1, page := 0) -> void:
 	if slot >= 0:
 		_slot = slot
+		_page = page
 	_case.hide()
 	_inventory.show()
 	_clear(_inventory)
 	_refresh()
-	for i in SLOTS.size():
-		var filter := _button(_inventory, Rect2(14+i*288,9,282,26), SLOTS[i], _show_inventory.bind(i))
+	for i in SkinCatalog.TABS.size():
+		var filter := _button(_inventory, Rect2(14 + i * 73, 9, 71, 24), SkinCatalog.TABS[i], _show_inventory.bind(i))
 		RetroUI.apply_button(filter, AMBER if i == _slot else PLAIN)
+		filter.add_theme_font_size_override("font_size", 8)
 	var skins := SkinCatalog.by_slot(_slot)
-	skins.push_front(null)
-	for i in skins.size():
-		var skin := skins[i]
-		var key: String = SkinCatalog.KEYS[_slot]
-		var id := skin.id if skin else ""
-		var locked := id != "" and id not in GameManager.owned_skins
-		var worn: bool = GameManager.equipped_skins[key] == id
-		var rect := Rect2(14+144*(i%4),40+82*floori(i/4.0),138,78)
-		var card := _button(_inventory, rect, "", _wear.bind(key, id))
-		var edge := skin.accent_color if skin else GREEN
-		RetroUI.apply_button(card, edge, true)
-		card.add_theme_stylebox_override("normal", RetroUI.make_card_style(edge))
-		card.add_theme_stylebox_override("disabled", RetroUI.make_card_style(RetroUI.BEVEL_COOL))
-		card.disabled = locked
-		if skin:
-			_icon(card, skin, Vector2(69,21), locked)
-		else:
-			_label(card, Rect2(0,0,138,40), "[ - ]", 20, GREEN)
-		var title := skin.display_name if skin else ("Epilepsi RGB" if key == "cursor" else "Varsayilan")
-		_label(card, Rect2(0,39,138,18), title, 10, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
-		_label(card, Rect2(0,55,138,20), "KILITLI" if locked else ("TAKILI" if worn else "KUSAN"), 11, RetroUI.TEXT_DIM if locked else (GREEN if worn else edge.lightened(0.3)))
+	# Karakter skinlerinde varsayılan kart yok: takılı karta basınca çıkar.
+	if _slot not in [SkinData.Slot.BOT, SkinData.Slot.ENEMY]:
+		skins.push_front(null)
+	var pages := ceili(skins.size() / float(PER_PAGE))
+	_page = clampi(_page, 0, pages - 1)
+	var turn := _button(_inventory, Rect2(14 + 7 * 73, 9, 59, 24), "%d/%d  >" % [_page + 1, pages], _show_inventory.bind(_slot, (_page + 1) % pages))
+	turn.disabled = pages < 2
+	turn.add_theme_font_size_override("font_size", 9)
+	var shown := skins.slice(_page * PER_PAGE, (_page + 1) * PER_PAGE)
+	for i in shown.size():
+		_card(shown[i], Rect2(14 + 144 * (i % 4), 38 + 82 * floori(i / 4.0), 138, 78))
+
+
+func _card(skin: SkinData, rect: Rect2) -> void:
+	var key: String = skin.key if skin else SkinCatalog.SLOT_KEYS[_slot]
+	var id := skin.id if skin else ""
+	var locked := id != "" and id not in GameManager.owned_skins
+	var worn: bool = GameManager.equipped_skins[key] == id
+	var removable := worn and skin != null
+	var card := _button(_inventory, rect, "", _wear.bind(key, "" if removable else id))
+	var edge := skin.accent_color if skin else GREEN
+	RetroUI.apply_button(card, edge, true)
+	card.add_theme_stylebox_override("normal", RetroUI.make_card_style(edge, 0.4 if worn else 0.14))
+	card.add_theme_stylebox_override("disabled", RetroUI.make_card_style(RetroUI.BEVEL_COOL))
+	card.disabled = locked
+	if skin:
+		card.tooltip_text = "" if locked else skin.desc
+		_icon(card, skin, Vector2(69, 22), locked)
+	else:
+		_label(card, Rect2(0,0,138,40), "[ - ]", 20, GREEN)
+	var title := skin.display_name if skin else ({"cursor": "Epilepsi RGB", "power_strip": "Varsayilan"}.get(key, "Aksesuarsiz") as String)
+	_label(card, Rect2(0,42,138,16), title, 9, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
+	var state := "KILITLI" if locked else (("TAKILI: CIKAR" if removable else "TAKILI") if worn else "KUSAN")
+	if skin and SkinCatalog.TARGETS.has(key):
+		state = "%s • %s" % [SkinCatalog.TARGETS[key], "kilitli" if locked else ("CIKAR" if worn else "KUSAN")]
+	_label(card, Rect2(0,57,138,16), state, 9, RetroUI.TEXT_DIM if locked else (GREEN if worn else edge.lightened(0.3)))
 
 
 func _wear(key: String, id: String) -> void:
 	if GameManager.equip_skin(key, id):
-		_show_inventory()
+		_show_inventory(_slot, _page)

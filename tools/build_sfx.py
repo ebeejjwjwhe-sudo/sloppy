@@ -377,9 +377,18 @@ def crt(v): return mix((plop(900, 140, .06), 0, 1), (crackle(.05, 700, 300, 3200
 def laser(v): return whistle([(0, 1900), (.1, 330)], .11, 0)
 
 
+# Kasa gosterisi: imlec ele gecirilir, cogalir, isin atar, yutulur, kusulur, catlar.
+def case_hack(v): return mix((modem(0), 0, .9), (modem(0), .1, .7), (reed([(0, 620), (.3, 180), (.5, 520)], .5, 5, ((900, 200), (2600, 320)), .3, 33), .16, .8), (tek(900, .05), .6, .8))
+def case_copy(v): return mix((plop(300, 1500, .06), 0, 1), (plop(420, 1900, .05), .05, .8), (tek(1500, .03), .08, .5))
+def case_beam(v): return mix((reed([(0, 90), (1.1, 420)], 1.1, 6, ((700, 200), (2400, 400)), .06, 19), 0, .8), (whistle([(0, 300), (1.1, 1900)], 1.1, .2), 0, .4), (crackle(1.0, 30, 260, 2600), .1, .4))
+def case_gulp(v): return mix((whistle([(0, 1500), (.24, 200)], .25, .3), 0, .5), (plop(520, 90, .14), .24, 1), (voice([(0, 160), (.14, 70)], .16, "u", .2), .26, .8), (dum(60, .2), .34, .8))
+def case_burp(v): return mix((voice([(0, 130), (.1, 95), (.34, 118), (.55, 58)], .56, "o", .55), 0, 1), (voice([(0, 88), (.55, 49)], .56, "a", .7), .01, .7), (plop(200, 900, .07), .5, .7))
+def case_birth(v): return mix((crackle(.22, 120, 520, 1500), 0, 1), (plop(240, 1200, .08), .2, 1), (soften(noise(.12), .3), .2, .8), (boing(210, .4, 13, 1.7), .24, .8), (dum(70, .25), .2, .9))
+
+
 SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish) else 1) for f in (hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
     overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, win_rifki, win_ceo, win_truva, win_agi, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
-    segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser)}
+    segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth)}
 SOUNDS["break"] = (SOUNDS.pop("brk")[0], 1)
 SOUNDS["zip"] = (zipper, 1)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio", "sfx")

@@ -65,10 +65,21 @@ func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> vo
 		destination = BaseZone.CONTACT.get_center()
 	_bite_timer = 0.75 if kind == Type.FAST else 1.0
 	CastArt.dress(_sprite, SHEETS[kind])
+	_sprite.draw.connect(_draw_accessory)
 	_sprite.flip_h = goal.x < position.x
 	add_child(_sprite)
 	z_index = 5
 	add_to_group(GROUP)
+
+
+func _cast_id() -> String:
+	return SHEETS[kind]
+
+
+# _sprite'in kendi cizimine eklenir; olcek ve egim oradan gelir.
+func _draw_accessory() -> void:
+	if splat_age < 0.0:
+		CastArt.accessorize(_sprite, "acc_enemy", _cast_id(), _sprite.frame, 1.0, _sprite.flip_h)
 
 
 func hp_ratio() -> float:
@@ -358,6 +369,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	_flight = 0.0
 	queue_redraw()
 	splat_age = 0.0
+	CastArt.toss_accessory(get_parent(), "acc_enemy", global_position)
 	z_index = 1
 	if _pulse != null:
 		_pulse.kill()

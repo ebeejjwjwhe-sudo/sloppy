@@ -132,6 +132,7 @@ func take_damage(amount: float, _bot := false, electric := false, parried := fal
 func _squish(electric: bool, parried: bool) -> void:
 	AudioManager.play_roach_squish()
 	Art.burst(get_parent(), global_position, [Color("8ab4ff"), Color("e8e8f0"), Color("4d8dff"), Color("ff4f6d")][species], true)
+	CastArt.toss_accessory(get_parent(), "acc_enemy", global_position)
 	GameManager.add_xp(xp * GameManager.xp_scale)
 	GameManager.on_roach_killed(electric, false, parried, 0.0, self, reward)
 	match species:
@@ -173,6 +174,7 @@ func _draw() -> void:
 		Species.POPUP:
 			var blink := Color("d8433b") if sin(_phase * 10) > 0 else Color("2f7d43")
 			draw_string(ThemeDB.fallback_font, Vector2(-15, 5.4), _caption, HORIZONTAL_ALIGNMENT_CENTER, 30, 5, blink)
+	CastArt.accessorize(self, "acc_enemy", sheet, pose)
 	draw_set_transform(Vector2.ZERO)
 	if not hidden:
 		_draw_health(extent.y * 0.5 + 1.0, extent.x * 0.7)

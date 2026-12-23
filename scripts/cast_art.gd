@@ -16,23 +16,50 @@ const GRID: Dictionary[String, Vector2i] = {
 }
 
 
+## Aksesuar yerleri, kare merkezine göre sprite pikseli: başın üstü, gözlerin ortası, kafa genişliği.
+const HEADS: Dictionary[String, Array] = {
+	"roach_normal": [Vector2(0, -12), Vector2(0, -7), 22.0], "roach_fast": [Vector2(0, -10), Vector2(0, -6), 20.0],
+	"roach_tank": [Vector2(0, -20), Vector2(0, -12), 28.0], "roach_carrier": [Vector2(-2, -20), Vector2(19, -4), 26.0],
+	"roach_baby": [Vector2(0, -8), Vector2(0, -3), 16.0], "roach_sniper": [Vector2(0, -16), Vector2(0, -3), 22.0],
+	"captcha": [Vector2(0, -23), Vector2(0, -17), 32.0], "clippy": [Vector2(1, -18), Vector2(0, -7), 24.0],
+	"popup": [Vector2(0, -17), Vector2(-3, -5), 30.0], "deepfake": [Vector2(0, -24), Vector2(0, -5), 28.0],
+	"capacitor": [Vector2(0, -12), Vector2(-1, -4), 21.0], "null_pointer": [Vector2(-8, -17), Vector2(-1, -4), 20.0],
+	"firewall": [Vector2(0, -8), Vector2(0, -2), 34.0],
+	"intern": [Vector2(-1, -19), Vector2(-1, -12), 24.0], "reply_bot": [Vector2(0, -17), Vector2(0, -10), 24.0],
+	"guard": [Vector2(1, -32), Vector2(3, -21), 26.0],
+}
+## Kendi şapkası olan skinlerde aksesuar bu kadar yukarı biner.
+const LIFTS: Dictionary[String, float] = {
+	"roach_normal_zombi": 4.0, "roach_tank_kaplica": 7.0, "roach_baby_ordek": 5.0, "roach_sniper_korsan": 5.0,
+	"captcha_ressam": 9.0, "popup_piyango": 14.0, "capacitor_mum": 14.0, "null_pointer_hayalet": 10.0,
+	"intern_astronot": 6.0, "guard_plaj": 4.0, "guard_noel": 4.0,
+}
+
+
+## Oyuncunun taktığı skin varsa onun sayfası gelir.
 static func sheet(id: String) -> Texture2D:
-	return Art.texture("res://assets/sprites/cast/%s.png" % id)
+	var skin := SkinCatalog.worn(id)
+	return Art.texture(skin.sprite_path if skin != null else _plain(id))
+
+
+static func _plain(id: String) -> String:
+	return "res://assets/sprites/cast/%s.png" % id
 
 
 static func grid(id: String) -> Vector2i:
 	return GRID.get(id, Vector2i(4, 1) if id.begins_with("orb_") else Vector2i.ONE)
 
 
+## Yerleşim (gölge, can çubuğu) asıl sayfaya göredir; skin sayfaları şapka payı yüzünden daha büyüktür.
 static func cell(id: String) -> Vector2:
-	return sheet(id).get_size() / Vector2(grid(id))
+	return Art.texture(_plain(id)).get_size() / Vector2(grid(id))
 
 
 ## Sayfanın ilk karesi, simge olarak.
 static func portrait(id: String) -> AtlasTexture:
 	var face := AtlasTexture.new()
 	face.atlas = sheet(id)
-	face.region = Rect2(Vector2.ZERO, cell(id))
+	face.region = Rect2(Vector2.ZERO, face.atlas.get_size() / Vector2(grid(id)))
 	return face
 
 
@@ -47,8 +74,69 @@ static func dress(sprite: Sprite2D, id: String) -> void:
 
 ## Kareyi, çizim yapan düğümün o anki dönüşümüyle basar.
 static func stamp(canvas: CanvasItem, id: String, frame := 0, row := 0, zoom := PX, tint := Color.WHITE, at := Vector2.ZERO) -> void:
-	var extent := cell(id)
-	canvas.draw_texture_rect_region(sheet(id), Rect2(at - extent * zoom * 0.5, extent * zoom), Rect2(Vector2(frame, row) * extent, extent), tint)
+	var page := sheet(id)
+	var extent := page.get_size() / Vector2(grid(id))
+	canvas.draw_texture_rect_region(page, Rect2(at - extent * zoom * 0.5, extent * zoom), Rect2(Vector2(frame, row) * extent, extent), tint)
+
+
+## Gruba takılı aksesuarı (acc_bot, acc_enemy) karakterin o anki dönüşümüyle basar.
+static func accessorize(canvas: CanvasItem, group: String, id: String, frame := 0, zoom := PX, flip := false) -> void:
+	var skin := SkinCatalog.worn(group)
+	if skin == null or not HEADS.has(id):
+		return
+	# Ölü taklidinde kafa yerde, gizli Deepfake de kendini ele vermemeli.
+	if (id == "roach_tank" and frame == 5) or (id == "deepfake" and frame == 0):
+		return
+	var texture := Art.texture(skin.sprite_path)
+	var spot: Array = HEADS[id]
+	var size := clampf(spot[2] / 26.0, 0.65, 1.3)
+	var extent := texture.get_size() * size
+	var at: Vector2 = spot[0] - Vector2(0, extent.y * 0.5 - 2.0 * size + LIFTS.get(GameManager.equipped_skins.get(id, ""), 0.0))
+	match skin.fit:
+		"face":
+			at = spot[1]
+		"nose":
+			at = spot[1] + Vector2(0, 4.0 * size)
+		"float":
+			at.y -= 5.0 + 1.5 * sin(Time.get_ticks_msec() * 0.004)
+	at.y += _nod(id, frame)
+	if flip:
+		at.x = -at.x
+	canvas.draw_texture_rect(texture, Rect2((at - extent * 0.5) * zoom, extent * zoom), false)
+
+
+# build_cast.py karelerindeki kafa hareketi.
+static func _nod(id: String, frame: int) -> float:
+	match id:
+		"intern":
+			return [0.0, -1.0, 0.0, -1.0, -2.0, 2.0, 2.0][frame]
+		"guard":
+			return [0.0, 1.0, 0.0, 1.0, 0.0, -2.0, -2.0][frame]
+		"reply_bot", "clippy", "deepfake", "null_pointer", "firewall":
+			return 0.0
+	return -1.0 if frame in [1, 3] else 0.0
+
+
+## Düşman ezilince aksesuarı havaya fırlar.
+static func toss_accessory(parent: Node, group: String, at: Vector2) -> void:
+	var skin := SkinCatalog.worn(group)
+	if skin == null:
+		return
+	var loose := Sprite2D.new()
+	loose.texture = Art.texture(skin.sprite_path)
+	loose.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	loose.scale = Vector2.ONE * PX
+	loose.z_index = 6
+	parent.add_child(loose)
+	loose.global_position = at + Vector2(0, -12)
+	var side := randf_range(-34, 34)
+	var tween := loose.create_tween().set_parallel()
+	tween.tween_property(loose, "position:x", loose.position.x + side, 0.7)
+	tween.tween_property(loose, "rotation", side * 0.25, 0.7)
+	tween.tween_property(loose, "position:y", loose.position.y - 34.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(loose, "position:y", loose.position.y + 22.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(0.28)
+	tween.tween_property(loose, "modulate:a", 0.0, 0.2).set_delay(0.5)
+	tween.chain().tween_callback(loose.queue_free)
 
 
 static func shadow(canvas: CanvasItem, y: float, width: float) -> void:

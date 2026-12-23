@@ -10,6 +10,7 @@ const KEYS: Array[StringName] = [
 	&"charge", &"parry", &"ready", &"rage", &"nova", &"level", &"danger", &"zap",
 	&"zap_chain", &"crit", &"bite", &"break", &"collect", &"upgrade", &"discovery", &"epic",
 	&"mythic", &"overtime", &"full", &"connect", &"disconnect",
+	&"case_hack", &"case_copy", &"case_beam", &"case_gulp", &"case_burp", &"case_birth",
 ]
 const VARIED: Array[StringName] = [&"hit", &"final", &"squish"]
 
@@ -180,16 +181,23 @@ func _play_stream(stream: AudioStream, db: float, pitch: float) -> void:
 			return
 
 
-func play_case_tick() -> void:
-	_play(&"tick", -19.0)
+## Kasa gösterisinin sesleri: hack, copy, beam, gulp, burp, birth.
+func play_case(cue: String, pitch := 1.0) -> void:
+	_play(StringName("case_" + cue), -9.0, pitch)
 
 
-func play_case_reveal(rarity: int) -> void:
-	_play(&"reveal", -14.0, 1.0 + rarity * 0.15)
+func play_case_knock(step: int) -> void:
+	_play(&"thump", -10.0, 0.9 + 0.03 * step)
+	_play(&"tick", -14.0, 0.8 + 0.05 * step)
 
 
+## Slopdex'in Secret kaydi da bunu calar.
 func play_case_legendary() -> void:
 	_play(&"legend", -11.0)
+
+
+func play_case_slam() -> void:
+	_play(&"slam", -5.0)
 
 
 func play_level_up() -> void:

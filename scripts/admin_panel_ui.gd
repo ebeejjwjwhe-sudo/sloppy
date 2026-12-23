@@ -40,7 +40,8 @@ func _ready() -> void:
 	_button("Boss Bari %96", 10, 7, 112, _short_timer)
 	_button("Can %10'a In", 10, 9, 112, GameManager.debug_low_hp)
 	_button("Can Fullle", 126, 9, 118, _heal)
-	_button("Tum Skinleri Ac", 126, 7, 118, GameManager.debug_unlock_skins)
+	_button("Skinleri Ac", 126, 7, 68, GameManager.debug_unlock_skins)
+	_button("Giydir", 198, 7, 46, GameManager.debug_wear_random)
 	_button("Rastgele Slopdex", 10, 8, 112, GameManager.debug_discover)
 	_button("Turu Bitir (HUB)", 126, 8, 118, GameManager.end_run.bind("manual"))
 	_button("4 Bocek Cagir", 10, 10, 112, _roaches.bind(true))
@@ -49,7 +50,8 @@ func _ready() -> void:
 	_button("-%1 HP", 90, 11, 46, _damage_boss.bind(0.01))
 	_button("-%10 HP", 140, 11, 50, _damage_boss.bind(0.1))
 	_button("-%35 HP", 194, 11, 50, _damage_boss.bind(0.35))
-	_button("+3 Root Anahtari", 10, 12, 112, _token)
+	_button("+3 Anahtar", 10, 12, 70, _token)
+	_button("+100", 84, 12, 38, _token.bind(100))
 	_reset = _button("Save Sifirla", 126, 12, 118, _request_reset)
 	_button("Kaos Dalga", 10, 13, 112, _chaos)
 	_button("Tum Skinleri Sifirla", 126, 13, 118, GameManager.debug_clear_skins)
@@ -146,8 +148,8 @@ func _damage_boss(ratio: float) -> void:
 		king.take_damage(king.max_hp * ratio, true, false, false, true)
 
 
-func _token() -> void:
-	GameManager.boss_tokens += 3
+func _token(count := 3) -> void:
+	GameManager.boss_tokens += count
 	GameManager.keys_changed.emit(GameManager.boss_tokens)
 	GameManager.save_game()
 

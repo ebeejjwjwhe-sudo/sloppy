@@ -19,6 +19,13 @@ var _fire := CPUParticles2D.new()
 var _motion: Tween
 var _dialog_open := false
 var _focused := true
+var _charm := Node2D.new()
+var _charm_skin: SkinData
+## Sarkan aksesuarin acisi ve acisal hizi, balonun imlece gore yeri, sinegin saati.
+var _swing := 0.0
+var _swing_speed := 0.0
+var _float_at := Vector2(20, -20)
+var _charm_clock := 0.0
 
 
 func _ready() -> void:
@@ -47,6 +54,9 @@ func _ready() -> void:
 		part.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_pivot.add_child(_shadow)
 	_shadow.add_child(_body)
+	_pivot.add_child(_charm)
+	_charm.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_charm.draw.connect(_draw_charm)
 	_shader.shader = preload("res://assets/shaders/cursor_25d_tilt.gdshader")
 	_body.material = _shader
 	_shadow.material = _shader
@@ -96,6 +106,8 @@ func _sync() -> void:
 	if skin != null:
 		_body.texture = Art.texture(skin.sprite_path)
 	_shadow.texture = _body.texture
+	_charm_skin = SkinCatalog.worn("acc_cursor")
+	_charm.visible = _charm_skin != null
 	_body.self_modulate = _tint
 	_shader.set_shader_parameter("glitch_amount", weapon.glitch_amount)
 	_shader.set_shader_parameter("rainbow_speed", weapon.rainbow_speed)
@@ -114,6 +126,7 @@ func _sync() -> void:
 func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	_pivot.position = mouse
+	_pivot.visible = not GameManager.cursor_hijacked
 	_aura.visible = not get_tree().paused and GameManager.is_gameplay_active() and not GameManager.is_admin_open
 	_pulse = maxf(0, _pulse - delta * 6.0)
 	if _aura.visible:
@@ -121,10 +134,58 @@ func _process(delta: float) -> void:
 		_aura.position = mouse
 		_aura.queue_redraw()
 	var target_tilt := ((mouse - _last) / maxf(delta, 0.001) / 900.0).limit_length(1.0)
+	if _charm_skin != null:
+		_tick_charm(delta, mouse - _last)
 	_last = mouse
 	_tilt = _tilt.lerp(target_tilt, 1.0 - exp(-18.0 * delta))
 	_shader.set_shader_parameter("tilt", _tilt)
 	_place_body()
+
+
+func _tick_charm(delta: float, moved: Vector2) -> void:
+	delta = minf(delta, 0.05)
+	_charm_clock += delta
+	_swing_speed += (-95.0 * sin(_swing) - 3.2 * _swing_speed) * delta + moved.x * 0.16
+	_swing = clampf(_swing + _swing_speed * delta, -2.2, 2.2)
+	if absf(_swing) >= 2.2:
+		_swing_speed *= -0.4
+	# Balon imlecin gerisinde kalir, sonra yetisir.
+	_float_at = (_float_at - moved * 0.5).limit_length(46.0).lerp(Vector2(20, -20 + 2.0 * sin(_charm_clock * 2.0)), 1.0 - exp(-6.0 * delta))
+	_charm.queue_redraw()
+
+
+# Imlec kendi 24x24 karesinde (-1,-1) noktasindan baslar.
+func _draw_charm() -> void:
+	if _charm_skin == null:
+		return
+	var texture := Art.texture(_charm_skin.sprite_path)
+	var extent := texture.get_size()
+	var hook := Vector2(11, 17)
+	match _charm_skin.fit:
+		"hang":
+			var down := Vector2.DOWN.rotated(_swing)
+			_charm.draw_line(hook, hook + down * 9.0, RetroUI.INK_BLACK, 2.0)
+			_charm.draw_line(hook, hook + down * 9.0, RetroUI.STICKER, 0.7)
+			_charm.draw_set_transform(hook + down * (8.0 + extent.y * 0.5), _swing)
+			_charm.draw_texture(texture, -extent * 0.5)
+			_charm.draw_set_transform(Vector2.ZERO)
+			if _charm_skin.id == "charm_disko":
+				for i in 6:
+					var ray := Vector2.from_angle(_charm_clock * 1.6 + i * TAU / 6) * (15.0 + 4.0 * sin(_charm_clock * 5.0 + i))
+					_charm.draw_rect(Rect2(hook + down * 17.0 + ray - Vector2.ONE, Vector2(2, 2)), Color.from_hsv(fmod(i / 6.0 + _charm_clock * 0.2, 1.0), 0.6, 1.0, 0.85))
+		"balloon":
+			_charm.draw_polyline(PackedVector2Array([hook, hook.lerp(_float_at, 0.5) + Vector2(5, 2), _float_at + Vector2(0, 8)]), RetroUI.STICKER, 0.8)
+			_charm.draw_texture(texture, (_float_at - extent * 0.5).round())
+		"orbit":
+			var a := _charm_clock * 4.0
+			var spot := Vector2(10, 9) + Vector2(cos(a) * 20.0, sin(a * 1.7) * 13.0) + Vector2(sin(a * 7.0), cos(a * 9.0)) * 1.5
+			_charm.draw_set_transform(spot, 0.3 * sin(a * 7.0), Vector2(-1 if sin(a) > 0.0 else 1, 1))
+			_charm.draw_texture(texture, -extent * 0.5)
+			_charm.draw_set_transform(Vector2.ZERO)
+		"perch":
+			_charm.draw_set_transform(Vector2(2, 0), -0.5 + _swing * 0.12)
+			_charm.draw_texture(texture, Vector2(-extent.x * 0.5, 3.0 - extent.y))
+			_charm.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_aura() -> void:
@@ -265,6 +326,11 @@ func _skin_sparks(point: Vector2) -> void:
 		"donmus_kum_saati": Art.burst(self, point, Color.GOLD, false, 3)
 		"raid_damlasi": Art.burst(self, point, Color.GREEN_YELLOW, false, 4)
 		"bsod_kursor": Art.burst(self, point, Color.DODGER_BLUE, false, 4)
+		"lahmacun_ok": Art.burst(self, point, Color("ef8432"), false, 4)
+		"erimis_ok": Art.burst(self, point, Color("f08bb0"), false, 4)
+		"hamsi_ok": Art.burst(self, point, Color("8fd8f2"), false, 4)
+		"kontrol_kalemi": Art.burst(self, point, Color.YELLOW, false, 3)
+		"ucube_ok": Art.burst(self, point, Color("a45be0"), false, 6)
 
 
 func _fade(item: Node2D, duration: float) -> void:

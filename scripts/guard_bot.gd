@@ -126,5 +126,6 @@ func _draw() -> void:
 	# Fırlatırken sandalye arka ayaklarına kalkar.
 	draw_set_transform(Vector2(0, -7), -0.16 * _swing * _facing, Vector2(_facing, 1) * Vector2(1.0 + 0.08 * _swing, 1.0 - 0.06 * _swing))
 	CastArt.stamp(self, "guard", pose)
+	CastArt.accessorize(self, "acc_bot", "guard", pose)
 	draw_set_transform(Vector2.ZERO)
 	RetroUI.draw_bubble(self, Vector2(0, -34), _shout if _shout_left > 0.0 else "")

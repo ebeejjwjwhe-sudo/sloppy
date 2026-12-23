@@ -105,10 +105,90 @@ func _play() -> void:
 		gm.case_requested.emit()
 		await _wait(0.2)
 		await _snap("case")
-		_find("case_hack_ui.gd")._show_inventory(0)
-		await _wait(0.2)
-		await _snap("bag")
-		_find("case_hack_ui.gd").close()
+		var window := _find("case_hack_ui.gd")
+		gm.debug_unlock_skins()
+		for slot in SkinCatalog.TABS.size():
+			window._show_inventory(slot)
+			await _wait(0.15)
+			await _snap("bag%d" % slot)
+		window.close()
+	if _want("show"):
+		# Kasa gosterisi: secilen saniyelerde kare alir, sonra kurallari denetler.
+		gm.debug_clear_skins()
+		gm.boss_tokens = 100
+		gm.case_requested.emit()
+		var ui := _find("case_hack_ui.gd")
+		ui._open()
+		print("KONTROL 1 anahtar 1 kozmetik: ", gm.boss_tokens == 99 and gm.owned_skins.size() == 1)
+		for at: float in [0.5, 1.0, 1.9, 2.3, 3.0, 3.8, 5.2, 5.6, 6.4, 6.85, 7.2, 7.9, 8.3, 8.6, 9.4]:
+			while ui._show._t < at:
+				await get_tree().process_frame
+			await _snap("show%03d" % roundi(at * 100))
+		print("KONTROL gosteri bitti, imlec geri geldi: ", not ui._show.playing and not gm.cursor_hijacked)
+		ui._open()
+		while ui._show._t < 1.5:
+			await get_tree().process_frame
+		ui.close()
+		print("KONTROL yarida kapatinca imlec geri gelir: ", not gm.cursor_hijacked and not ui.visible and gm.owned_skins.size() == 2)
+		gm.case_requested.emit()
+		SettingsManager.set_value(&"quick_case", true)
+		var stuck := false
+		while gm.owned_skins.size() < SkinCatalog.all.size() and not stuck:
+			var before: int = gm.owned_skins.size()
+			ui._open()
+			stuck = gm.owned_skins.size() != before + 1 or ui._show.playing or not ui._verdict.visible
+			ui._wear_winner()
+			if gm.equipped_skins[ui._won.key] != ui._won.id:
+				stuck = true
+		print("KONTROL butun kozmetikler kasadan cikip takildi: ", not stuck, " ", gm.owned_skins.size(), " kalan anahtar ", gm.boss_tokens)
+		await _wait(0.1)
+		await _snap("show_quick")
+		ui._show_case()
+		await _wait(0.1)
+		await _snap("show_done")
+		var worn: Dictionary = gm.equipped_skins.duplicate()
+		gm.load_game()
+		print("KONTROL kayittan geri geldi: ", gm.equipped_skins == worn and gm.owned_skins.size() == SkinCatalog.all.size())
+		SettingsManager.set_value(&"quick_case", false)
+		ui.close()
+	if _want("skins"):
+		# Her karakter, skini ve aksesuariyla: once sapkalar, sonra gozluk ve yuzenler.
+		for id in ["swarm_bots", "guard", "electric_bot_count"]:
+			_level(id, 3)
+		gm._recalculate_stats()
+		gm.debug_freeze_timer = true
+		var looks := [["", "acc_baret", "acc_huni", "charm_nazar"], ["skin", "acc_parti", "acc_kovboy", "charm_disko"], ["", "acc_piksel_gozluk", "acc_uc_d", "charm_balon"], ["skin", "acc_hale", "acc_hedef", "charm_silindir"], ["", "acc_bitki", "acc_burun", "charm_sinek"]]
+		gm.debug_wear_random()
+		for n in looks.size():
+			for key in SkinCatalog.TARGETS:
+				var fits := SkinCatalog.all.filter(func(skin: SkinData) -> bool: return skin.key == key)
+				gm.equipped_skins[key] = fits[n % fits.size()].id if looks[n][0] == "skin" else ""
+			gm.equipped_skins["power_strip"] = ["sardalya_priz", "ucube_priz", "timsah_priz", "tost_priz", "kaset_priz"][n]
+			gm.equipped_skins["cursor"] = ["lahmacun_ok", "ucube_ok", "hamsi_ok", "protez_parmak", "sineklik"][n]
+			for i in 3:
+				gm.equipped_skins[["acc_bot", "acc_enemy", "acc_cursor"][i]] = looks[n][i + 1]
+			gm.skin_equipped.emit("cursor", "")
+			get_viewport().warp_mouse(Vector2(960, 640))
+			gm.start_run()
+			await _wait(1.2)
+			for i in 6:
+				spawner._spawn(i as Cockroach.Type, Vector2(70 + i * 100, 100))
+			for i in 4:
+				spawner.spawn_minion(i as SlopMinion.Species, Vector2(110 + i * 140, 180))
+			for i in 3:
+				spawner._spawn_special(i as SpecialEnemy.Species)
+			await _wait(0.45)
+			for bug in get_tree().get_nodes_in_group(Cockroach.GROUP):
+				if bug is SlopMinion and bug.species == SlopMinion.Species.DEEPFAKE:
+					bug._reveal()
+			await _wait(0.12)
+			await _snap("skins%d" % n)
+			for bug in get_tree().get_nodes_in_group(Cockroach.GROUP):
+				bug.take_damage(1e9)
+			await _wait(0.25)
+			await _snap("skins%d_pop" % n)
+			gm.end_run("menu")
+			await _wait(0.2)
 	if _want("pause"):
 		gm.pause_requested.emit()
 		await _wait(0.2)
