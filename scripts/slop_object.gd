@@ -70,12 +70,12 @@ func _load_stage(stage: SlopObjectData) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if _contains_point(make_canvas_position_local(event.position)):
-			_player_hit()
+			_player_hit(get_canvas_transform().affine_inverse() * event.position)
 			get_viewport().set_input_as_handled()
 
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		if _cooldown <= 0.0 and _contains_point(make_canvas_position_local(event.position)):
-			_player_hit()
+			_player_hit(get_canvas_transform().affine_inverse() * event.position)
 
 
 func _contains_point(point: Vector2) -> bool:
@@ -107,16 +107,16 @@ func _process(delta: float) -> void:
 	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < data.max_hp * 0.3 else 0.0
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _contains_point(get_local_mouse_position()):
-		_player_hit()
+		_player_hit(get_global_mouse_position())
 
 
-func _player_hit() -> void:
+func _player_hit(point: Vector2) -> void:
 	if GameManager.is_admin_open or not GameManager.is_gameplay_active() or not can_take_damage():
 		return
 	_cooldown = GameManager.hold_attack_interval
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	take_damage(hit.damage, false, false, hit.is_crit, hit.glitch_text)
-	GameManager.player_slapped.emit(global_position, hit.is_crit)
+	GameManager.cursor_strike(self, point, hit)
 
 
 func can_take_damage() -> bool:

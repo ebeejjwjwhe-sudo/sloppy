@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GloveData" format=3]
+
+[ext_resource type="Script" path="res://resources/glove_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "epilepsi_rgb"
+glove_name = "Epilepsi RGB"
+description = "RGB yoksa calismaz. (Seri: x0.55 Hasar, x0.45 Aralik, +%5 Crit)"
+sprite_path = "res://assets/sprites/cursors/rgb_cursor.png"
+damage_mult = 0.55
+interval_mult = 0.45
+aoe_radius_mult = 0.85
+crit_chance_bonus = 0.05
+hit_vfx_type = "rgb"
+accent_color = Color(0.219608, 0.85098, 0.662745, 1)
+rainbow_speed = 6.0

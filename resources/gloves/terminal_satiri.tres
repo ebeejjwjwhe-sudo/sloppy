@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GloveData" format=3]
+
+[ext_resource type="Script" path="res://resources/glove_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "terminal_satiri"
+glove_name = ">_ Satiri"
+description = "sudo apt-get ye (Dengeli: x1.15 Hasar, x0.95 Aralik, +%5 Crit)"
+sprite_path = "res://assets/sprites/cursors/terminal_cursor.png"
+damage_mult = 1.15
+interval_mult = 0.95
+aoe_radius_mult = 1
+crit_chance_bonus = 0.05
+hit_vfx_type = "glyph"
+accent_color = Color(0.317647, 0.811765, 0.4, 1)
+

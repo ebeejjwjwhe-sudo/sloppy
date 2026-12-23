@@ -40,27 +40,31 @@ var _vulnerable := 0.0
 var _shots := 0
 var _burst_cd := 0.0
 var _sprite := Sprite2D.new()
+const TAUNTS := ["Deflect.exe yok mu bro?", "Saglam kalkan lazim :)", "ModCheck parry??"]
+var _barrage_left := 3.2
+var _taunt_index := 0
 var _taunt := Label.new()
 var _flash := 0.0
 var _taunt_left := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"cursor_boss")
 	add_to_group(&"boss")
 	position = Vector2(320,82)
 	z_index = 6
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
 	_wings(false)
-	_taunt.position = Vector2(-55,-42)
-	_taunt.size = Vector2(110,16)
+	_taunt.position = Vector2(-76,-42)
+	_taunt.size = Vector2(152,16)
 	_taunt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_taunt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_taunt.add_theme_font_size_override("font_size", 10)
 	_taunt.add_theme_constant_override("outline_size", 3)
 	_taunt.modulate = Color.GOLD
 	add_child(_taunt)
-	GameManager.boss_banner.emit(TITLE, "Kimse cagirmadi. O yine de tac takti.")
+	GameManager.boss_banner.emit(TITLE, "PARRY ALMADAN MI GELDIN?! CLUELESS!" if GameManager.no_parry_taunt_mode else "Kimse cagirmadi. O yine de tac takti.")
 	_report()
 
 
@@ -181,6 +185,8 @@ func _process(delta: float) -> void:
 	_flash -= delta
 	_taunt_left -= delta
 	_taunt.visible = _taunt_left > 0
+	if _taunt.visible:
+		_taunt.position.x = clampf(position.x, 80, 560) - position.x - 76
 	_sprite.modulate = Color(4,3,2) if _flash > 0 else Color.WHITE
 	_sprite.rotation = sin(_elapsed * 24) * 0.18 if stun > 0 else sin(_elapsed * 8) * 0.045
 	queue_redraw()
@@ -193,6 +199,15 @@ func _process(delta: float) -> void:
 				_fly()
 			_report()
 		return
+	if GameManager.no_parry_taunt_mode:
+		_barrage_left -= delta
+		if _barrage_left <= 0:
+			_barrage_left += 3.2
+			_taunt.text = TAUNTS[_taunt_index]
+			_taunt_index = (_taunt_index + 1) % TAUNTS.size()
+			_taunt_left = 1.6
+			for i in range(-4, 5):
+				_shoot(position.direction_to(BASE).rotated(i * 0.018) * (195 + i * 10), minf(0.035, 5.0 / GameManager.max_hp))
 	_player_cd -= delta
 	_chain_cd -= delta
 	if flight > 0:

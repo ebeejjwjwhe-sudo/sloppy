@@ -6,11 +6,11 @@
 script = ExtResource("1_data")
 id = "ps2_mouse_kiri"
 title = "2003 PS/2 Mouse Topu Kiri"
-description = "Fare silindirinden kazidigin antik toz yumagi bilinc kazanip yanina ekstra tokat eldiveni olur."
+description = "Fare silindirinden kazidigin antik toz yumagi bilinc kazanip yaninda otomatik tokat atar."
 base_cost = 48.0
 cost_multiplier = 1.85
 max_level = 3
-required_upgrade_id = "glove_bulasik_eldiveni"
+required_upgrade_id = "glove_terminal_satiri"
 effect_type = "companion_ps2"
 effect_value = 1.0
 tree_position = Vector2(156, 64)

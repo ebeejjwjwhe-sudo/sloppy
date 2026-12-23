@@ -41,7 +41,7 @@ func _ready() -> void:
 	_button("+25% Boss Bar", 10, 201, 112, GameManager.add_boss_progress.bind(25.0))
 	_button("Overtime Baslat", 10, 255, 112, GameManager.debug_start_overtime)
 	_button("Can Fullle", 126, 255, 118, _heal)
-	_button("Tum Eldivenleri Ac", 126, 201, 118, GameManager.debug_unlock_gloves)
+	_button("Tum Imlecleri Ac", 126, 201, 118, GameManager.debug_unlock_gloves)
 	_button("Rastgele Slopdex", 10, 228, 112, GameManager.debug_discover)
 	_button("Turu Bitir (HUB)", 126, 228, 118, GameManager.end_run.bind("manual"))
 	_button("4 Bocek Cagir", 10, 282, 112, _roaches.bind(true))
@@ -89,7 +89,6 @@ func _input(event: InputEvent) -> void:
 		GameManager.is_admin_open = visible
 		_cancel_reset()
 		if visible:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			_refresh()
 
 

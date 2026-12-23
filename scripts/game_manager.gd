@@ -60,6 +60,7 @@ var run_xp_gained: float = 0.0
 var xp_multiplier := 1.0
 var crit_xp_bonus := 0.0
 var golden_orb_chance := 0.0
+var no_parry_taunt_mode := false
 var parry_unlocked := false
 var rage_unlocked := false
 var rage_current := 0.0
@@ -137,7 +138,7 @@ var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var hold_attack_interval: float:
 	get:
 		var speed := 1.60 + 0.10 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
-		return maxf(0.05, _attack_interval / (1.0 + double_tap_speed_bonus)) / speed * (1.6 if boss_slow > 0 else 1.0)
+		return maxf(0.045, _attack_interval / (1.0 + double_tap_speed_bonus) / speed * (1.6 if boss_slow > 0 else 1.0))
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
 var crit_chance: float = 0.0:
@@ -146,13 +147,19 @@ var crit_chance: float = 0.0:
 var crit_multiplier: float = 1.75
 var ai_font_crit_level: int = 0
 var double_drop_chance := 0.0
+const OLD_CURSORS := {
+	"bulasik_eldiveni": "terminal_satiri", "rgb_eldiven": "epilepsi_rgb",
+	"temu_altin": "clr_cmos", "ai_anatomi": "yedi_parmak",
+}
 var gloves: Array[GloveData] = [
-	preload("res://resources/gloves/bulasik_eldiveni.tres"),
-	preload("res://resources/gloves/rgb_eldiven.tres"),
-	preload("res://resources/gloves/temu_altin.tres"),
-	preload("res://resources/gloves/ai_anatomi.tres"),
+	preload("res://resources/gloves/eksik_cur.tres"),
+	preload("res://resources/gloves/terminal_satiri.tres"),
+	preload("res://resources/gloves/epilepsi_rgb.tres"),
+	preload("res://resources/gloves/clr_cmos.tres"),
+	preload("res://resources/gloves/yedi_parmak.tres"),
+	preload("res://resources/gloves/end_task.tres"),
 ]
-var equipped_glove_id: String = ""
+var equipped_glove_id: String = "eksik_cur"
 var ps2_companion_level: int = 0
 var twitch_mod_level: int = 0
 var electric_bot_count: int = 0
@@ -324,6 +331,7 @@ func end_run(reason: String = "time_up") -> void:
 	Engine.time_scale = 1.0
 	if run_state != RunState.ACTIVE:
 		return
+	var show_parry_tip := no_parry_taunt_mode and reason == "hp_zero"
 	run_state = RunState.HUB
 	_clear_boss()
 	rage_current = 0.0
@@ -338,6 +346,7 @@ func end_run(reason: String = "time_up") -> void:
 	if reason != "boss":
 		AudioManager.play_run_end()
 	run_ended.emit({
+		"parry_tip": show_parry_tip,
 		"xp": run_xp_gained, "bytes": run_bytes_collected, "objects": run_objects_broken,
 		"roaches": run_roaches_squished, "slopdex": run_slopdex_found, "reason": reason,
 	})
@@ -458,7 +467,7 @@ func start_boss_fight() -> void:
 	current_hp = max_hp
 	current_shield = max_shield
 	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
-	parry_unlocked = true
+	no_parry_taunt_mode = not parry_unlocked
 	if rage_unlocked:
 		_stop_rage(false)
 		add_rage(rage_max)
@@ -467,6 +476,7 @@ func start_boss_fight() -> void:
 
 
 func _clear_boss() -> void:
+	no_parry_taunt_mode = false
 	boss_active = false
 	boss_slow = 0
 	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
@@ -650,8 +660,14 @@ func _restore(state: Dictionary) -> void:
 		if level > 0 and not is_choice_locked(upgrade):
 			upgrade_levels[upgrade.id] = level
 			_purchased[upgrade.id] = upgrade
-	var saved_glove: Variant = state.get("equipped_glove_id")
-	equipped_glove_id = saved_glove if saved_glove is String and is_glove_unlocked(saved_glove) else ""
+	for old_id: String in OLD_CURSORS:
+		var new_key: String = "glove_" + OLD_CURSORS[old_id]
+		if _count(state.get("upgrade_levels"), "glove_" + old_id) > 0:
+			upgrade_levels[new_key] = 1
+			_purchased[new_key] = _upgrades[new_key]
+	var saved_glove := str(state.get("equipped_glove_id", "")).trim_prefix("glove_")
+	saved_glove = OLD_CURSORS.get(saved_glove, saved_glove)
+	equipped_glove_id = saved_glove if is_glove_unlocked(saved_glove) else "eksik_cur"
 	_recalculate_stats()
 	_reset_run()
 	player_level = maxi(1, _count(state, "player_level"))
@@ -809,6 +825,18 @@ func is_upgrade_unlocked(data: UpgradeData) -> bool:
 	return data.parent_id.is_empty() or get_upgrade_level(data.parent_id) > 0
 
 
+func cursor_strike(primary: Node2D, point: Vector2, hit: Dictionary) -> void:
+	player_slapped.emit(point, hit.is_crit)
+	var weapon := get_equipped_glove()
+	if weapon.aoe_radius_mult <= 1.05:
+		return
+	var radius := 26.0 * weapon.aoe_radius_mult
+	for group in [&"slop_objects", &"bridge_orbs", &"cockroaches", &"cursor_boss"]:
+		for target: Node2D in get_tree().get_nodes_in_group(group):
+			if target != primary and target.global_position.distance_to(point) <= radius and target.can_take_damage():
+				target.take_damage(hit.damage * 0.75)
+
+
 func get_glove(glove_id: String) -> GloveData:
 	for glove in gloves:
 		if glove.id == glove_id:
@@ -821,7 +849,8 @@ func get_equipped_glove() -> GloveData:
 
 
 func is_glove_unlocked(glove_id: String) -> bool:
-	return get_glove(glove_id) != null and get_upgrade_level("glove_" + glove_id) > 0
+	var item := get_glove(glove_id)
+	return item != null and (item.is_starter or get_upgrade_level("glove_" + glove_id) > 0)
 
 
 func equip_glove(glove_id: String) -> bool:
@@ -871,7 +900,7 @@ func buy_upgrade(data: UpgradeData) -> bool:
 
 
 func _recalculate_stats() -> void:
-	parry_unlocked = boss_active or get_upgrade_level("jp_parry_unlock") > 0
+	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
 	rage_unlocked = get_upgrade_level("jp_rage_unlock") > 0
 	if not rage_unlocked:
 		rage_current = 0.0
@@ -1004,7 +1033,7 @@ func _recalculate_stats() -> void:
 				double_drop_chance += bonus
 	var glove := get_equipped_glove()
 	if glove != null:
-		_click_damage += glove.damage_bonus
+		_click_damage = (_click_damage + glove.damage_bonus) * glove.damage_mult
 		speed_bonus += glove.attack_speed_bonus
 		crit_chance += glove.crit_chance_bonus
 		crit_multiplier += glove.crit_damage_bonus
@@ -1022,3 +1051,5 @@ func _recalculate_stats() -> void:
 	electric_damage *= damage_multiplier * bot_mult
 	double_drop_chance = clampf(double_drop_chance, 0.0, 1.0)
 	_attack_interval = BASE_HOLD_ATTACK_INTERVAL / (1.0 + speed_bonus)
+	if glove != null:
+		_attack_interval *= glove.interval_mult

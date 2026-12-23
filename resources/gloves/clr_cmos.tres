@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GloveData" format=3]
+
+[ext_resource type="Script" path="res://resources/glove_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "clr_cmos"
+glove_name = "CLR_CMOS"
+description = "CMOS'u temizler. Hayati da. (Kritik/Loot: x0.85 Hasar, +%25 Crit, +0.75x Crit Dmg, +%15 Byte)"
+sprite_path = "res://assets/sprites/cursors/clr_cmos.png"
+damage_mult = 0.85
+interval_mult = 1
+aoe_radius_mult = 0.9
+crit_chance_bonus = 0.25
+hit_vfx_type = "cmos"
+accent_color = Color(0.988235, 0.768627, 0.098039, 1)
+crit_damage_bonus = 0.75
+byte_mult_bonus = 0.15

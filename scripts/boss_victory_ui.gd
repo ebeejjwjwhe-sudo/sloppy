@@ -15,12 +15,24 @@ func _ready() -> void:
 	add_child(_veil)
 	_label("PROCESS ENDED", 29, 40, 27, Color("ffce69"))
 	_label("Anakart Savunmasi yukleniyor...", 70, 22, 13, Color("70ebdd"))
-	_story = _label(STORY, 108, 108, 12, Color("e1e9ff"))
+	var box := Panel.new()
+	box.position = Vector2(58, 108)
+	box.size = Vector2(524, 108)
+	box.add_theme_stylebox_override("panel", PixelUI.frame(Color("14192c"), Color("7b5060")))
+	_veil.add_child(box)
+	var margin := MarginContainer.new()
+	box.add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	_story = Label.new()
 	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var frame := PixelUI.frame(Color("14192c"), Color("7b5060"))
-	frame.content_margin_left = 14
-	frame.content_margin_right = 14
-	_story.add_theme_stylebox_override("normal", frame)
+	_story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_story.add_theme_font_size_override("font_size", 10)
+	_story.modulate = Color("e1e9ff")
+	_story.text = STORY
+	margin.add_child(_story)
 	_reward = _label("", 225, 32, 16, Color.GOLD)
 	for preview in [false,true]:
 		var button := Button.new()
@@ -52,7 +64,6 @@ func _label(caption: String, y: int, height: int, font: int, tint: Color) -> Lab
 
 func _present(tokens: int) -> void:
 	show()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_reward.text = "+1 KASA ANAHTARI (Toplam: %d)" % tokens
 	_veil.modulate.a = 0
 	_story.visible_ratio = 0

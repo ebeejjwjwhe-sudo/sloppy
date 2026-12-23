@@ -74,7 +74,8 @@ script = ExtResource("18_summary")
 script = ExtResource("21_helpers")
 
 [node name="GloveCursor" type="CanvasLayer" parent="."]
-layer = 5
+process_mode = 3
+layer = 120
 script = ExtResource("20_cursor")
 
 [node name="AdminPanelUI" type="CanvasLayer" parent="."]

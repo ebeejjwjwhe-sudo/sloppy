@@ -35,6 +35,7 @@ var _title := Label.new()
 var _status := Label.new()
 var _description := Label.new()
 var _hint := Label.new()
+var _starter := Button.new()
 var _levels: Dictionary[String, Label] = {}
 var _icons: Dictionary[String, TextureRect] = {}
 var _cards: Dictionary[String, Button] = {}
@@ -70,13 +71,15 @@ func _ready() -> void:
 	_canvas.size = _window.size
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_window.add_child(_canvas)
+	_nav(_starter, "Eksik .cur", 14, 114, GameManager.equip_glove.bind("eksik_cur"))
+	_starter.position.y = 278
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
 	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	GameManager.xp_changed.connect(_refresh)
 	_center()
 	_region("KUZEY  /  EKONOMI", Vector2(-132, -232), Color("78f6c3"))
-	_region("BATI  /  ELDIVEN", Vector2(-270, -130), Color("ffa28a"))
+	_region("BATI  /  IMLECLER", Vector2(-270, -130), Color("ffa28a"))
 	_region("DOGU  /  BOTLAR", Vector2(170, -130), Color("67d8ff"))
 	_region("GUNEY  /  SAVUNMA", Vector2(64, 112), Color("b7aeff"))
 	_region("MERKEZ", Vector2(-24, 22), WAITING)
@@ -256,6 +259,8 @@ func _add_card(data: UpgradeData) -> void:
 				line.points = PackedVector2Array([a, Vector2(-182, -104), Vector2(182, -104), b])
 			"ps2_mouse_kiri":
 				line.points = PackedVector2Array([a, Vector2(-102, 94), Vector2(112, 94), b])
+			"glove_end_task":
+				line.points = PackedVector2Array([a, Vector2(-184, 80), Vector2(-184, 194), b])
 			"anne_terligi":
 				line.points = PackedVector2Array([a, Vector2(-178, 30), Vector2(-270, 30), b])
 			"jp_chain_overload":
@@ -377,6 +382,7 @@ func _on_storage_changed(_current: float, _capacity: float) -> void:
 func _refresh() -> void:
 	if not visible:
 		return
+	_starter.text = "Eksik .cur TAKILI" if GameManager.equipped_glove_id == "eksik_cur" else "Imlec: Eksik .cur"
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP: %d" % GameManager.available_jp
 	_pulse.clear()
@@ -481,13 +487,13 @@ func _inspect(data: UpgradeData) -> void:
 	if data.effect_type == "unlock_glove":
 		var item := GameManager.get_glove(data.id.trim_prefix("glove_"))
 		if item != null:
-			_hint.text = "Eldivenler   /   Hasar +%s    Hız %+d%%    Kritik +%d%%    Kritik hasar +%.2fx    Byte +%d%%" % [
-				String.num(item.damage_bonus, 1), roundi(item.attack_speed_bonus * 100.0),
-				roundi(item.crit_chance_bonus * 100.0), item.crit_damage_bonus, roundi(item.byte_mult_bonus * 100.0)]
+			_hint.text = "Imlec  /  Hasar x%.2f   Aralik x%.2f   Alan x%.2f   Kritik +%d%%   Kritik hasar +%.2fx   Byte +%d%%" % [
+				item.damage_mult, item.interval_mult, item.aoe_radius_mult, roundi(item.crit_chance_bonus * 100),
+				item.crit_damage_bonus, roundi(item.byte_mult_bonus * 100)]
 	elif data.effect_type == "companion_ps2":
-		_hint.text = "Eldivenler   /   En yakın hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
+		_hint.text = "Yardimcilar   /   En yakın hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
 	elif data.effect_type == "companion_twitch_mod":
-		_hint.text = "Eldivenler   /   Canı en yüksek hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
+		_hint.text = "Yardimcilar   /   Canı en yüksek hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
 	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
 	if data.currency_type == "jp":
 		cost = "%d JP" % GameManager.get_upgrade_cost(data)
@@ -501,7 +507,7 @@ func _inspect(data: UpgradeData) -> void:
 		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
 		if glove != null:
 			_description.text = glove.description
-			_status.text = "[Su an takili]" if glove.id == GameManager.equipped_glove_id else "[Tikla: Tak]"
+			_status.text = "[TAKILI]" if glove.id == GameManager.equipped_glove_id else "[Tikla: Tak]"
 			_status.modulate = glove.accent_color
 	elif level >= data.max_level:
 		_status.text = "Maksimum seviye"

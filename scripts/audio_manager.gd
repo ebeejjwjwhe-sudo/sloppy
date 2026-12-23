@@ -20,6 +20,8 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"cmos"] = _notes([1568.0, 2093.0], 0.038)
+	_sounds[&"slam"] = _impact(0.28, 72.0, 0.38)
 	_sounds[&"boss_intro"] = _notes([110.0, 82.4, 110.0, 164.8, 123.5], 0.21)
 	_sounds[&"boss_phase"] = _notes([165.0, 220.0, 311.0, 440.0], 0.14)
 	_sounds[&"boss_stun"] = _notes([784.0, 554.0, 392.0, 196.0], 0.09)
@@ -50,6 +52,14 @@ func _ready() -> void:
 	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
 	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
 	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+
+
+func play_cmos_beep() -> void:
+	_play(&"cmos", -13.0)
+
+
+func play_end_task_slam() -> void:
+	_play(&"slam", -4.0)
 
 
 func play_boss_intro() -> void:

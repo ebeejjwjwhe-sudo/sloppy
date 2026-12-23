@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- skill_tree_ui.gd 640 px çubukları ve 24×10 JP etiketlerini düzenler. CAPS LOCK her tur sıfırdan dolar. Raid Sniper yürür ve kaçarken ateş eder.
-- boss_cockroach.gd üç fazı, altı saldırıyı, Parry ve kanat dengesini yönetir. boss_ready, boss_banner ve boss_vitals sinyalleri arenayı ve HUD’u günceller.
-- boss_victory_ui.gd boss_victory ile Bölüm 2 önizlemesini açar. GameManager kasa anahtarlarını ve bölüm durumunu kaydeder. F1 panelinde üç yeni test düğmesi var.
-- Godot 4.8’de ayrı kayıtla 110 saniyelik savaş, köprü yenilenmesi, fazlar, sersemleme, zafer, yenilgi, HUB dönüşü ve kayıt sıfırlama test edildi.
+- Görev 19 kapsamında glove_cursor.gd, player_slapped ve glove_changed ile altı 2.5D imleci, gölgeyi, vuruş efektlerini, CAPS LOCK izini ve kozmetik kancasını yönetir.
+- GameManager eski eldiven kayıtlarını taşır, silah çarpanlarını ve %75 alan hasarını uygular. Skill Tree beş silahı açar ve Eksik .cur seçimine dönüş sağlar.
+- Otomatik Raid Sniper dalgaları Deflect.exe gerektirir. boss_banner ve run_ended, Parry’siz savaşın dokuz mermilik barajına eşlik eden replik ve yenilgi ipucunu gösterir.
+- Godot 4.8’de ayrı kayıtla satın alma, kayıt göçü, Orb ve böcek hasarı, Sniper sınırı, iki Boss giriş türü ve dört satırlık zafer metni doğrulandı.

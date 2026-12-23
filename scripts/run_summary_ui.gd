@@ -11,6 +11,7 @@ var _heading := Label.new()
 var _details := Label.new()
 var _stats := Label.new()
 var _glove := Label.new()
+var _tip := Label.new()
 var _icon := TextureRect.new()
 var _connect := Button.new()
 var _dex := Button.new()
@@ -28,6 +29,8 @@ func _ready() -> void:
 	_label(_heading, 13, 21, GREEN)
 	_label(_details, 49, 16, Color.WHITE)
 	_label(_stats, 79, 11, CYAN)
+	_label(_tip, 224, 10, Color.GOLD)
+	_tip.text = "Ipucu: Deflect.exe (Parry) acmadan Kral'in mermileri acimaz!"
 	_label(_glove, 109, 14, Color.WHITE)
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,7 +66,7 @@ func _ready() -> void:
 
 func _show_glove(glove: GloveData) -> void:
 	_icon.visible = glove != null
-	_glove.text = "Eldiven: " + (glove.glove_name if glove != null else "Yok")
+	_glove.text = "Imlec: " + (glove.glove_name if glove != null else "Yok")
 	_glove.modulate = glove.accent_color if glove != null else Color("95a9c2")
 	if glove != null:
 		_icon.texture = Art.texture(glove.sprite_path)
@@ -93,6 +96,7 @@ func _button(button: Button, rect: Rect2, action: Callable, primary := false) ->
 
 
 func _reset() -> void:
+	_tip.hide()
 	_heading.add_theme_font_size_override("font_size", 21)
 	_heading.text = "BAGLANTI HAZIR"
 	_heading.modulate = GREEN
@@ -104,6 +108,7 @@ func _reset() -> void:
 func _show_result(summary: Dictionary) -> void:
 	_heading.text = "DEPO DOLDU — CIKIS YAPILDI" if summary.reason == "storage_full" else "TUR SONU"
 	_heading.add_theme_font_size_override("font_size", 18)
+	_tip.visible = summary.get("parry_tip", false)
 	if summary.reason == "hp_zero":
 		_heading.text = "EKRAN COKTU! (Overtime / Can Bitti)"
 	_heading.modulate = Color("ffac83")

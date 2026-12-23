@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "glove_end_task"
+title = "End Task"
+description = "Bu program yanit vermiyor. Sen de vermiyorsun. (Agir: x2.75 Hasar, x2.20 Aralik, x1.25 Alan, +%10 Crit)"
+base_cost = 135.0
+max_level = 1
+required_upgrade_id = "glove_clr_cmos"
+effect_type = "unlock_glove"
+tree_position = Vector2(-224, 212)

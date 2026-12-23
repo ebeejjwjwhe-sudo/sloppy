@@ -4,13 +4,11 @@
 
 [resource]
 script = ExtResource("1_data")
-id = "glove_temu_altin"
-title = "Temu Altin Eldiveni"
-description = "Sahte altin ama Byte ve kritik sever. (+%12 Kritik, +%25 Byte)"
+id = "glove_clr_cmos"
+title = "CLR_CMOS"
+description = "CMOS'u temizler. Hayati da. (Kritik/Loot: x0.85 Hasar, +%25 Crit, +0.75x Crit Dmg, +%15 Byte)"
 base_cost = 68.0
-cost_multiplier = 1.0
 max_level = 1
-required_upgrade_id = "glove_bulasik_eldiveni"
+required_upgrade_id = "glove_terminal_satiri"
 effect_type = "unlock_glove"
-effect_value = 1.0
 tree_position = Vector2(-224, 64)

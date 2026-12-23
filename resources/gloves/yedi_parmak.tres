@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GloveData" format=3]
+
+[ext_resource type="Script" path="res://resources/glove_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "yedi_parmak"
+glove_name = "Yedi Parmak"
+description = "Training data'dan fazla parmak cikti. (Genis Alan: x0.70 Hasar, x2.10 Alan, +%5 Crit)"
+sprite_path = "res://assets/sprites/cursors/yedi_parmak.png"
+damage_mult = 0.7
+interval_mult = 1.15
+aoe_radius_mult = 2.1
+crit_chance_bonus = 0.05
+hit_vfx_type = "glitch"
+accent_color = Color(0.854902, 0.466667, 0.94902, 1)
+glitch_amount = 0.8

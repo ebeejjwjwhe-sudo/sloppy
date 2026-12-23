@@ -6,11 +6,11 @@
 script = ExtResource("1_data")
 id = "anne_terligi"
 title = "45 Numara Anne Terligi"
-description = "Eldivenin bocek ezme yaricapini buyutur ve etraftaki bocekleri sok dalgasiyla yamultur."
+description = "Imlecin bocek ezme yaricapini buyutur ve etraftaki bocekleri sok dalgasiyla yamultur."
 base_cost = 38.0
 cost_multiplier = 1.8
 max_level = 4
-required_upgrade_id = "glove_bulasik_eldiveni"
+required_upgrade_id = "glove_terminal_satiri"
 effect_type = "anne_terligi"
 effect_value = 1.0
 tree_position = Vector2(-286, 64)
