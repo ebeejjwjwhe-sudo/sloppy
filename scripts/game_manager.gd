@@ -17,8 +17,10 @@ signal request_screen_shake(intensity: float, duration: float)
 signal world_changed(world: WorldData)
 signal screen_bitten()
 signal hp_changed(current_hp: float, max_hp: float, current_shield: float, max_shield: float)
-signal overtime_changed(active: bool)
-signal boss_timer_changed(remaining: float, total: float)
+signal critical_changed(active: bool)
+signal boss_progress_changed(ratio: float)
+signal prestige_changed(level: int)
+signal revived()
 signal boss_landed()
 signal pause_requested()
 signal boss_ready()
@@ -47,6 +49,7 @@ var chapter1_boss_defeated := false
 var chapter2_unlocked := false
 var boss_tokens := 0
 var boss_active := false
+var boss_dying := false
 var barrier_slow := false
 var victory_open := false
 
@@ -58,14 +61,27 @@ signal slopdex_changed()
 signal progress_restored()
 signal run_started()
 signal run_ended(summary: Dictionary)
-signal run_timer_changed(time_left: float, max_time: float)
+signal run_clock_changed(elapsed: float)
 
 enum RunState { HUB, ACTIVE }
 
 var run_state: RunState = RunState.HUB
-var base_run_duration: float = 20.0
-var max_run_duration: float = base_run_duration
-var run_time_left: float = max_run_duration
+## Tur suresi yok: can surekli akar, can bitince tur biter.
+const BASE_DRAIN := 5.0
+## Her turda sifirdan dolar. Zaman ve oldurmeler doldurur, dolunca Boss gelir.
+const BOSS_FILL_TIME := 80.0
+const BOSS_FILL_KILL := 0.0045
+const BOSS_FILL_ORB := 0.0025
+var run_elapsed := 0.0
+var boss_progress := 0.0
+var prestige := 0
+var boss_cores := 0
+var total_cores := 0
+var drain_resist := 0.0
+var _revive_used := false
+var _passive_clock := 0.0
+var _turret_clock := 0.0
+var _stats: Dictionary[String, float] = {}
 var run_bytes_collected: float = 0.0
 var run_objects_broken: int = 0
 var run_slopdex_found: int = 0
@@ -90,7 +106,32 @@ var rage_duration: float:
 var hit_scale: float:
 	get:
 		return 1.25 if is_rage_active else 1.0
-var bot_speed := 1.0
+var bot_speed: float:
+	get:
+		return 1.8 if is_rage_active and get_upgrade_level("jp_rage_bots") > 0 else 1.0
+## Surum (prestige) carpanlari. Formul oldugu icin 5. Boss'tan sonra da surer.
+var enemy_scale: float:
+	get:
+		return pow(3.0, prestige)
+var reward_scale: float:
+	get:
+		return pow(2.0, prestige)
+var orb_scale: float:
+	get:
+		return pow(1.9, prestige)
+var xp_scale: float:
+	get:
+		return pow(1.5, prestige)
+var pressure: float:
+	get:
+		return pow(1.5, prestige)
+var boss_max_hp: float:
+	get:
+		return 3600.0 * pow(7.6, prestige)
+var drain_per_second: float:
+	get:
+		var amount := BASE_DRAIN * pressure * (1.0 + run_elapsed / 60.0) * (1.0 - drain_resist)
+		return amount * 0.5 if is_rage_active else amount
 var total_runs: int = 0
 
 const SAVE_PATH := "user://sloppy_save.json"
@@ -98,9 +139,9 @@ const LEGACY_PATH := "user://slopdex.cfg"
 
 const BASE_CLICK_DAMAGE := 10.0
 const BASE_MAGNET_RADIUS := 40.0
-const BASE_HOLD_ATTACK_INTERVAL := 0.60
+const BASE_HOLD_ATTACK_INTERVAL := 0.50
 
-var base_max_storage: float = 500.0
+var base_max_storage: float = 600.0
 var base_max_hp: float = 100.0
 var max_hp: float = 100.0
 var current_hp: float = 100.0
@@ -109,20 +150,15 @@ var damage_reduction: float = 0.0:
 		damage_reduction = clampf(value, 0.0, 0.60)
 var max_shield: float = 0.0
 var current_shield: float = 0.0
-var overtime_resistance := 0.0
 var hit_area_bonus := 0.0
-var lifesteal_rate := 0.0
-var _leech_remaining := 0.0
 var run_roaches_squished: int = 0
-var is_overtime := false
-var overtime_elapsed := 0.0
-const BOSS_TIMER_DURATION: float = 75.0
-var boss_timer_remaining: float = BOSS_TIMER_DURATION
+## Can kritik seviyede (%25 alti).
+var is_critical := false
 var attack_cooldown_left: float = 0.0
 var attack_duration := 0.0
 var difficulty_percent: float:
 	get:
-		return 100.0 * (1.0 - boss_timer_remaining / BOSS_TIMER_DURATION)
+		return 100.0 * boss_progress
 
 var base_max_orbs: int = 4
 var max_active_orbs: int = base_max_orbs
@@ -144,15 +180,15 @@ var max_storage := base_max_storage
 var _click_damage := BASE_CLICK_DAMAGE
 var click_damage: float:
 	get:
-		return _click_damage * (2.0 + 0.10 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0)
+		return _click_damage * (2.0 + 0.15 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0)
 var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var daemon_haste_time_left: float = 0.0
 var hold_attack_interval: float:
 	get:
-		var speed := 1.60 + 0.05 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
+		var speed := 1.60 + 0.08 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
 		if daemon_haste_time_left > 0.0:
 			speed *= 1.30
-		return maxf(0.15, _attack_interval / speed) / (0.6 if barrier_slow else 1.0)
+		return maxf(0.10, _attack_interval / speed) / (0.6 if barrier_slow else 1.0)
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
 var crit_chance: float = 0.05:
@@ -165,46 +201,6 @@ const ORBS: Array[SlopObjectData] = [
 	preload("res://resources/orbs/orb_korsan_mp3.tres"),
 	preload("res://resources/orbs/orb_kacak_ram.tres"),
 	preload("res://resources/orbs/orb_bsod_core.tres"),
-]
-const UPGRADES: Array[UpgradeData] = [
-	preload("res://resources/upgrades/click_damage.tres"),
-	preload("res://resources/upgrades/attack_speed.tres"),
-	preload("res://resources/upgrades/hit_area.tres"),
-	preload("res://resources/upgrades/roach_explode_chance.tres"),
-	preload("res://resources/upgrades/crit_chance.tres"),
-	preload("res://resources/upgrades/crit_damage.tres"),
-	preload("res://resources/upgrades/jp_rage_unlock.tres"),
-	preload("res://resources/upgrades/jp_rage_duration.tres"),
-	preload("res://resources/upgrades/jp_rage_power.tres"),
-	preload("res://resources/upgrades/storage_capacity.tres"),
-	preload("res://resources/upgrades/jp_winrar_omurluk.tres"),
-	preload("res://resources/upgrades/magnet_range.tres"),
-	preload("res://resources/upgrades/jp_altin_damar.tres"),
-	preload("res://resources/upgrades/slop_farm.tres"),
-	preload("res://resources/upgrades/orb_split_chance.tres"),
-	preload("res://resources/upgrades/orb_tier_2.tres"),
-	preload("res://resources/upgrades/orb_tier_3.tres"),
-	preload("res://resources/upgrades/orb_tier_4.tres"),
-	preload("res://resources/upgrades/orb_tier_5.tres"),
-	preload("res://resources/upgrades/pack_modem_selalesi.tres"),
-	preload("res://resources/upgrades/pack_arka_plan_isyani.tres"),
-	preload("res://resources/upgrades/pack_firewall_alti.tres"),
-	preload("res://resources/upgrades/electric_bot_count.tres"),
-	preload("res://resources/upgrades/bot_damage.tres"),
-	preload("res://resources/upgrades/bot_speed.tres"),
-	preload("res://resources/upgrades/swarm_bots.tres"),
-	preload("res://resources/upgrades/jp_chain_overload.tres"),
-	preload("res://resources/upgrades/jp_twin_bot.tres"),
-	preload("res://resources/upgrades/run_duration.tres"),
-	preload("res://resources/upgrades/max_hp.tres"),
-	preload("res://resources/upgrades/max_shield.tres"),
-	preload("res://resources/upgrades/lifesteal.tres"),
-	preload("res://resources/upgrades/overtime_resist.tres"),
-	preload("res://resources/upgrades/swarm_armor_per_enemy.tres"),
-	preload("res://resources/upgrades/jp_parry_unlock.tres"),
-	preload("res://resources/upgrades/jp_parry_window.tres"),
-	preload("res://resources/upgrades/jp_parry_lightning.tres"),
-	preload("res://resources/upgrades/jp_parry_explode.tres"),
 ]
 var gloves: Array[GloveData] = [
 	preload("res://resources/gloves/eksik_cur.tres"),
@@ -223,10 +219,14 @@ var base_chain_range: float = 115.0
 var chain_range: float = 115.0
 var electric_damage: float:
 	get:
-		return click_damage * (0.30 + upgrade_bonus("bot_damage"))
+		return click_damage * (0.35 + stat("bot_damage")) * bot_power
 var electric_attack_interval: float = 1.15
 var swarm_count: int = 0
-var swarm_damage: float = 1.0
+var bot_power := 1.0
+var swarm_damage: float:
+	get:
+		return click_damage * 0.5 * (1.0 + stat("intern_dmg")) * bot_power
+var swarm_interval := 0.9
 var disabled_features: Dictionary = {}
 var zip_byte_buff_time: float = 0.0
 var zip_buff_time_left: float:
@@ -354,22 +354,24 @@ func _exit_tree() -> void:
 
 
 func _reset_run() -> void:
-	_leech_remaining = 0.0
 	_clear_boss()
 	victory_open = false
 	run_xp_gained = 0.0
 	run_roaches_squished = 0
+	run_elapsed = 0.0
+	boss_progress = 0.0
+	_revive_used = false
+	_passive_clock = 0.0
+	_turret_clock = 0.0
 	current_hp = max_hp
 	current_shield = max_shield
-	is_overtime = false
-	overtime_elapsed = 0.0
+	is_critical = false
 	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
-	overtime_changed.emit(false)
-	boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
+	critical_changed.emit(false)
+	boss_progress_changed.emit(0.0)
 	run_bytes_collected = 0.0
 	run_objects_broken = 0
 	run_slopdex_found = 0
-	run_time_left = max_run_duration
 
 
 func start_run() -> void:
@@ -383,7 +385,7 @@ func start_run() -> void:
 	run_state = RunState.ACTIVE
 	AudioManager.play_run_start()
 	run_started.emit()
-	run_timer_changed.emit(run_time_left, max_run_duration)
+	run_clock_changed.emit(0.0)
 
 
 func end_run(reason: String = "time_up") -> void:
@@ -392,20 +394,22 @@ func end_run(reason: String = "time_up") -> void:
 		return
 	daemon_haste_time_left = 0.0
 	zip_byte_buff_time = 0.0
+	var boss_was_active := boss_active
 	var show_parry_tip := no_parry_taunt_mode and reason == "hp_zero"
 	run_state = RunState.HUB
 	_clear_boss()
 	rage_current = 0.0
 	_stop_rage(false)
-	if is_overtime:
-		is_overtime = false
-		overtime_changed.emit(false)
+	if is_critical:
+		is_critical = false
+		critical_changed.emit(false)
 	total_runs += 1
 	save_game()
 	if reason != "boss":
 		AudioManager.play_run_end()
 	run_ended.emit({
-		"parry_tip": show_parry_tip,
+		"parry_tip": show_parry_tip, "time": run_elapsed, "boss_progress": 1.0 if boss_was_active else boss_progress,
+		"boss_reached": boss_was_active,
 		"xp": run_xp_gained, "bytes": run_bytes_collected, "objects": run_objects_broken,
 		"roaches": run_roaches_squished, "slopdex": run_slopdex_found, "reason": reason,
 	})
@@ -418,7 +422,7 @@ func can_player_attack() -> bool:
 func consume_player_attack() -> bool:
 	if not can_player_attack():
 		return false
-	attack_duration = maxf(hold_attack_interval, 0.15)
+	attack_duration = maxf(hold_attack_interval, 0.10)
 	attack_cooldown_left = attack_duration
 	return true
 
@@ -432,50 +436,75 @@ func _process(delta: float) -> void:
 		return
 	daemon_haste_time_left = maxf(0.0, daemon_haste_time_left - delta)
 	zip_byte_buff_time = maxf(0.0, zip_byte_buff_time - delta)
-	var rage_delta := minf(delta, rage_time_left)
 	if is_rage_active:
-		rage_time_left -= rage_delta
+		rage_time_left -= delta
 		if rage_time_left <= 0.0:
 			_stop_rage(true)
 		else:
 			_emit_rage()
+	run_elapsed += delta
+	run_clock_changed.emit(run_elapsed)
+	_tick_automation(delta)
 	if not boss_active:
-		boss_timer_remaining = maxf(0.0, boss_timer_remaining - delta)
-		if boss_timer_remaining <= 0.0:
-			start_boss_fight()
-		else:
-			boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
-	if _leech_remaining > 0.0:
-		heal_player(max_hp * lifesteal_rate * minf(delta, _leech_remaining))
-		_leech_remaining = maxf(0.0, _leech_remaining - delta)
-	if debug_freeze_timer:
+		add_boss_progress(delta / BOSS_FILL_TIME)
+	if debug_freeze_timer or boss_dying or not is_gameplay_active():
 		return
-	var previous := run_time_left
-	if previous > 0.0:
-		run_time_left = maxf(0.0, previous - delta)
-		for second in range(3, 0, -1):
-			if previous > second and run_time_left <= second:
-				AudioManager.play_timer_tick()
-		run_timer_changed.emit(run_time_left, max_run_duration)
-		if run_time_left > 0.0:
-			return
-	if not is_overtime:
-		is_overtime = true
-		overtime_changed.emit(true)
-		AudioManager.play_overtime()
-	# Sürenin bittiği karede yalnızca sıfırı geçen kısmı uygula.
-	var elapsed := maxf(0.0, delta - previous)
-	var slowed := clampf(rage_delta - previous, 0.0, elapsed)
-	var fraction := 0.0
-	# Bir kare 5 saniyelik sınırı geçerse iki dilimi kendi hızında hesapla.
-	while elapsed > 0.0:
-		var step := floori(overtime_elapsed / 5.0)
-		var span := minf(elapsed, (step + 1) * 5.0 - overtime_elapsed)
-		fraction += (0.02 + 0.005 * step) * (span - 0.5 * minf(span, slowed))
-		slowed = maxf(0.0, slowed - span)
-		overtime_elapsed += span
-		elapsed -= span
-	take_player_damage(max_hp * fraction * (1.0 - overtime_resistance), 0.5)
+	# Kalkan akistan etkilenmez, yalnizca darbeleri emer.
+	_lose_hp(drain_per_second * delta)
+
+
+func _tick_automation(delta: float) -> void:
+	if stat("passive") > 0.0:
+		_passive_clock += delta
+		if _passive_clock >= 1.0:
+			_passive_clock -= 1.0
+			add_bytes(stat("passive") * get_current_orb_base_byte() * byte_multiplier)
+	var bolts := int(stat("turret"))
+	if bolts > 0:
+		_turret_clock += delta * bot_speed
+		var wait := 1.7 / (1.0 + stat("turret_rate"))
+		if _turret_clock >= wait:
+			_turret_clock -= wait
+			pulse_requested.emit(Vector2(320, 316), bolts)
+
+
+func add_boss_progress(amount: float) -> void:
+	if boss_active or not is_gameplay_active():
+		return
+	boss_progress = minf(1.0, boss_progress + amount)
+	boss_progress_changed.emit(boss_progress)
+	if boss_progress >= 1.0:
+		# Bar bir oldurmeyle dolabilir: olen dusman isini bitirmeden sahne temizlenmesin.
+		start_boss_fight.call_deferred()
+
+
+func _lose_hp(amount: float) -> void:
+	current_hp = maxf(0.0, current_hp - amount)
+	if current_hp <= 0.0 and stat("revive") > 0.0 and not _revive_used:
+		_revive_used = true
+		current_hp = max_hp * stat("revive")
+		request_screen_shake.emit(7.0, 0.3)
+		AudioManager.play_level_up()
+		revived.emit()
+	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
+	var critical := current_hp > 0.0 and current_hp < max_hp * 0.25
+	if critical != is_critical:
+		is_critical = critical
+		critical_changed.emit(critical)
+		if critical:
+			AudioManager.play_overtime()
+	if current_hp <= 0.0:
+		end_run("hp_zero")
+
+
+# Boss'a elle her vurusun bedeli vardir. Once kalkan yanar.
+func boss_recoil() -> void:
+	if not is_gameplay_active():
+		return
+	var amount := 1.3 * pressure * (1.0 - minf(0.6, stat("recoil")))
+	var absorbed := minf(current_shield, amount)
+	current_shield -= absorbed
+	_lose_hp(amount - absorbed)
 
 
 func take_player_damage(amount: float, armor_weight := 1.0) -> void:
@@ -487,18 +516,15 @@ func take_player_damage(amount: float, armor_weight := 1.0) -> void:
 	var absorbed := minf(current_shield, amount)
 	current_shield -= absorbed
 	base_damaged.emit(absorbed > 0.0 and current_shield == 0.0)
-	current_hp = maxf(0.0, current_hp - (amount - absorbed))
-	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
-	if current_hp <= 0.0:
-		end_run("hp_zero")
+	_lose_hp(amount - absorbed)
 
 
 func reward_perfect_parry() -> void:
 	if max_shield > 0:
-		current_shield = minf(max_shield, current_shield + 2)
+		current_shield = minf(max_shield, current_shield + maxf(2.0, max_shield * 0.08))
 		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 	else:
-		heal_player(3)
+		heal_player(max_hp * 0.03)
 
 
 func heal_player(amount: float) -> void:
@@ -507,15 +533,20 @@ func heal_player(amount: float) -> void:
 		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 
 
-func on_roach_killed(was_electric: bool, was_midair: bool, parried := false, special_reward := 0.0, source: Node2D = null) -> void:
+func on_roach_killed(was_electric: bool, was_midair: bool, parried := false, special_reward := 0.0, source: Node2D = null, base_reward := 2.0) -> void:
 	if not is_gameplay_active():
 		return
 	run_roaches_squished += 1
-	add_rage(9.0)
+	add_rage(5.0)
+	add_boss_progress(BOSS_FILL_KILL)
+	if stat("shield_kill") > 0.0 and current_shield < max_shield:
+		current_shield = minf(max_shield, current_shield + stat("shield_kill"))
+	heal_player(stat("heal_kill"))
+	var bounty := byte_multiplier * (1.0 + stat("bounty"))
 	if special_reward > 0.0:
-		add_bytes(special_reward * byte_multiplier)
+		add_bytes(special_reward * bounty)
 		return
-	var reward := 2.0 * byte_multiplier * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0)
+	var reward := base_reward * reward_scale * bounty * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0)
 	if was_electric and source != null and source.get_local_mouse_position().length() > magnet_radius:
 		ByteDrop.scatter(source.get_parent(), source.global_position, reward)
 	else:
@@ -526,8 +557,6 @@ func start_boss_fight() -> void:
 	if not is_gameplay_active() or boss_active:
 		return
 	boss_active = true
-	boss_timer_remaining = 0.0
-	boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	no_parry_taunt_mode = not parry_unlocked
 	if rage_unlocked:
 		_stop_rage(false)
@@ -537,11 +566,9 @@ func start_boss_fight() -> void:
 
 func _clear_boss() -> void:
 	attack_cooldown_left = 0.0
-	if boss_active:
-		boss_timer_remaining = BOSS_TIMER_DURATION
-		boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	no_parry_taunt_mode = false
 	boss_active = false
+	boss_dying = false
 	barrier_slow = false
 	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
 
@@ -550,24 +577,34 @@ func defeat_boss() -> void:
 	if not boss_active:
 		return
 	chapter1_boss_defeated = true
-	chapter2_unlocked = true
 	var reward := 1 if first_boss_reward_claimed else 3
 	first_boss_reward_claimed = true
 	boss_tokens += reward
+	boss_cores += prestige + 2
+	total_cores += prestige + 2
+	prestige += 1
+	chapter2_unlocked = chapter2_unlocked or prestige >= current_world.boss_goal
 	victory_open = true
 	end_run("boss")
 	AudioManager.play_boss_defeat()
 	keys_changed.emit(boss_tokens)
+	_recalculate_stats()
+	prestige_changed.emit(prestige)
+	upgrades_changed.emit()
 	boss_victory.emit(reward)
 
 
 func record_orb_break() -> void:
-	add_rage(6.0)
+	add_rage(4.0)
 	run_objects_broken += 1
 	chapter_breaks += 1
 	if chapter_breaks == current_world.break_goal:
 		_recalculate_stats()
-	save_game()
+	heal_player(stat("heal_orb"))
+	add_boss_progress(BOSS_FILL_ORB)
+	save_dirty = true
+	if debounce_save_timer.is_stopped():
+		debounce_save_timer.start()
 
 
 func format_bytes(value: float) -> String:
@@ -594,8 +631,11 @@ func _ready() -> void:
 	slopdex_entries.sort_custom(func(a: SlopdexEntryData, b: SlopdexEntryData) -> bool:
 		return a.drop_odds > b.drop_odds
 	)
-	for upgrade in UPGRADES:
-		_upgrades[upgrade.id] = upgrade
+	for file in ResourceLoader.list_directory(current_world.upgrades_dir):
+		if file.ends_with(".tres"):
+			var upgrade := load(current_world.upgrades_dir.path_join(file)) as UpgradeData
+			if upgrade != null:
+				_upgrades[upgrade.id] = upgrade
 	load_game()
 	var autosave := Timer.new()
 	autosave.wait_time = 10.0
@@ -722,13 +762,13 @@ func open_tozlu_kasa() -> Dictionary:
 
 func save_game() -> bool:
 	var state := {
-		"save_version": 5,
+		"save_version": 6,
+		"prestige": prestige, "boss_cores": boss_cores, "total_cores": total_cores,
 		"player_level": player_level, "current_xp": current_xp,
 		"xp_to_next_level": xp_to_next_level, "run_xp_gained": run_xp_gained,
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
 		"total_runs": total_runs,
 		"boss_tokens": boss_tokens,
-		"boss_timer_remaining": boss_timer_remaining,
 		"owned_skins": owned_skins, "equipped_skins": equipped_skins,
 		"since_epic": since_epic, "since_legendary": since_legendary,
 		"first_boss_reward_claimed": first_boss_reward_claimed,
@@ -774,54 +814,23 @@ func load_game() -> void:
 		if is_same(state.get("is_muted"), true):
 			SettingsManager.set_value(&"sfx", 0.0)
 		SettingsManager.save()
-	if not state.is_empty() and _count(state, "save_version") < 5:
-		if _count(state, "save_version") < 4:
-			_migrate_tree(state)
-		# Eski 180 saniyelik döngünün tamamlanan oranını koru.
-		if state.has("boss_timer_remaining"):
-			state.boss_timer_remaining = _number(state.boss_timer_remaining) / 180.0 * BOSS_TIMER_DURATION
+	if not state.is_empty() and _count(state, "save_version") < 6:
+		_migrate_v6(state)
 		migrate = true
 	_restore(state)
 	if migrate:
 		save_game()
 
 
-# v3'te bütün JP kollarının kökü yeniden fiyatlandırılan Byte kartlarına
-# bağlıydı. Önkoşulsuz kart bırakmamak için eski ağacı bütünüyle iade et.
-func _migrate_tree(state: Dictionary) -> void:
-	const ALIASES := {
-		"glove_bulasik_eldiveni": "glove_terminal_satiri",
-		"glove_rgb_eldiven": "glove_epilepsi_rgb",
-		"glove_temu_altin": "glove_clr_cmos",
-		"glove_ai_anatomi": "glove_yedi_parmak",
-	}
-	var prices: Dictionary[String, UpgradeData] = {}
-	for file in ResourceLoader.list_directory("res://resources/upgrades"):
-		if not file.ends_with(".tres") or _upgrades.has(file.get_basename()):
-			continue
-		var old := load("res://resources/upgrades/" + file) as UpgradeData
-		if old != null:
-			prices[old.id] = old
-			prices[file.get_basename()] = old
-	var bytes := 0
-	var jp := 0
-	var levels: Variant = state.get("upgrade_levels")
-	if levels is Dictionary:
-		for key: String in levels:
-			var old: UpgradeData = prices.get(ALIASES.get(key, key))
-			if old == null:
-				continue
-			for n in mini(old.max_level, _count(levels, key)):
-				if old.currency_type == "jp":
-					jp += old.jp_costs[n] if n < old.jp_costs.size() else int(old.base_cost)
-				else:
-					bytes += ceili(old.base_cost * pow(old.cost_multiplier, n))
-	state.current_bytes = _number(state.get("current_bytes")) + bytes
-	state.total_jp_earned = maxi(_count(state, "total_jp_earned"), _count(state, "available_jp") + jp)
-	state.available_jp = state.total_jp_earned
-	state.upgrade_levels = {}
-	state.disabled_features = {}
-	print("Yeni yetenek ağacı için iade: %d B, %d JP" % [bytes, jp])
+# v6 agaci, ekonomiyi ve Boss dongusunu bastan kurdu. Eski kayit yedeklenir,
+# koleksiyon (Slopdex, kozmetik, anahtar) korunur, ilerleme sifirdan baslar.
+func _migrate_v6(state: Dictionary) -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.copy_absolute(SAVE_PATH, "user://sloppy_save_v5_yedek.json")
+	for key: String in ["current_bytes", "current_xp", "player_level", "available_jp", "total_jp_earned",
+			"upgrade_levels", "disabled_features", "run_xp_gained", "chapter2_unlocked", "chapter1_boss_defeated"]:
+		state.erase(key)
+	print("Kayit v6'ya tasindi. Eski kayit: user://sloppy_save_v5_yedek.json")
 
 
 func _legacy_state() -> Dictionary:
@@ -858,9 +867,9 @@ func _restore(state: Dictionary) -> void:
 	total_runs = _count(state, "total_runs")
 	boss_tokens = _count(state, "boss_tokens")
 	chapter1_boss_defeated = state.get("chapter1_boss_defeated", false) == true
-	boss_timer_remaining = minf(BOSS_TIMER_DURATION, _number(state.get("boss_timer_remaining", BOSS_TIMER_DURATION)))
-	if boss_timer_remaining <= 0.0:
-		boss_timer_remaining = BOSS_TIMER_DURATION
+	prestige = _count(state, "prestige")
+	total_cores = _count(state, "total_cores")
+	boss_cores = mini(total_cores, _count(state, "boss_cores"))
 	_restore_skins(state)
 	first_boss_reward_claimed = is_same(state.get("first_boss_reward_claimed", chapter1_boss_defeated), true)
 	keys_changed.emit(boss_tokens)
@@ -898,6 +907,7 @@ func _restore(state: Dictionary) -> void:
 	total_jp_earned = _count(state, "total_jp_earned")
 	available_jp = mini(total_jp_earned, _count(state, "available_jp"))
 	xp_changed.emit()
+	prestige_changed.emit(prestige)
 	# Eski CD-R deposundan taşan bakiye harcanabilir, kapasite doluyken yeni Byte alınmaz.
 	current_bytes = _number(state.get("current_bytes"))
 	progress_restored.emit()
@@ -960,10 +970,22 @@ func debug_unlock_skins() -> void:
 	save_game()
 
 
-func debug_start_overtime() -> void:
-	if is_gameplay_active() and not is_overtime:
-		run_time_left = 0.2
-		run_timer_changed.emit(run_time_left, max_run_duration)
+func debug_low_hp() -> void:
+	if is_gameplay_active():
+		_lose_hp(maxf(0.0, current_hp - max_hp * 0.1))
+
+
+func debug_set_prestige(step: int) -> void:
+	if run_state != RunState.HUB:
+		return
+	prestige = maxi(0, prestige + step)
+	if step > 0:
+		boss_cores += prestige + 1
+		total_cores += prestige + 1
+	_recalculate_stats()
+	prestige_changed.emit(prestige)
+	upgrades_changed.emit()
+	save_game()
 
 
 func storage_limit_text() -> String:
@@ -996,10 +1018,22 @@ func add_bytes(amount: float) -> void:
 		storage_full.emit()
 
 
-func roll_player_hit_damage(base_dmg: float) -> Dictionary:
+func roll_player_hit_damage(base_dmg: float, target: Node2D = null) -> Dictionary:
 	var critical := randf() < crit_chance
 	var damage := base_dmg * crit_multiplier if critical else base_dmg
-	return {"damage": damage, "is_crit": critical, "glitch_text": ""}
+	var caption := ""
+	if critical and randf() < stat("big_crit"):
+		damage *= 4.0
+		caption = "UZGUNUM, x4!"
+	if target != null and target.has_method("hp_ratio"):
+		var ratio: float = target.hp_ratio()
+		if ratio >= 1.0:
+			damage *= 1.0 + stat("first_strike")
+		elif ratio <= 0.35:
+			damage *= 1.0 + stat("execute")
+		if target is BossCockroach:
+			damage *= 1.0 + stat("boss_dmg")
+	return {"damage": damage, "is_crit": critical, "glitch_text": caption}
 
 
 func is_feature_enabled(upgrade_id: String) -> bool:
@@ -1027,11 +1061,11 @@ func get_orb_tier() -> int:
 
 
 func get_current_orb_base_hp() -> float:
-	return ORBS[get_orb_tier() - 1].max_hp
+	return ORBS[get_orb_tier() - 1].max_hp * orb_scale
 
 
 func get_current_orb_base_byte() -> float:
-	return ORBS[get_orb_tier() - 1].byte_reward
+	return ORBS[get_orb_tier() - 1].byte_reward * reward_scale
 
 
 func get_upgrades() -> Array[UpgradeData]:
@@ -1050,7 +1084,7 @@ func upgrade_bonus(id: String) -> float:
 func get_upgrade_cost(data: UpgradeData) -> int:
 	if debug_free_upgrades:
 		return 0
-	if data.currency_type == "jp":
+	if data.currency_type != "byte":
 		var level := get_upgrade_level(data.id)
 		return data.jp_costs[level] if level < data.jp_costs.size() else int(data.base_cost)
 	return roundi(data.base_cost * pow(data.cost_multiplier, get_upgrade_level(data.id)))
@@ -1061,6 +1095,8 @@ func is_choice_locked(data: UpgradeData) -> bool:
 
 
 func is_upgrade_unlocked(data: UpgradeData) -> bool:
+	if prestige < data.min_prestige and not debug_free_upgrades:
+		return false
 	if is_choice_locked(data):
 		return false
 	if not data.secondary_required_id.is_empty():
@@ -1075,14 +1111,16 @@ func cursor_radius() -> float:
 
 
 func cursor_strike(primary: Node2D, point: Vector2, hit: Dictionary) -> void:
-	_leech_remaining = 1.0
 	player_slapped.emit(point, hit.is_crit)
+	if randf() < stat("double_hit") and is_instance_valid(primary) and primary.can_take_damage():
+		primary.take_damage(hit.damage * 0.7)
 	if hit_area_bonus <= 0.0:
 		return
 	var radius := cursor_radius()
 	for group in [&"slop_objects", &"cockroaches", &"cursor_boss", &"code_blocks"]:
 		for target: Node2D in get_tree().get_nodes_in_group(group):
-			if target != primary and target.global_position.distance_to(point) <= radius and target.can_take_damage():
+			var reach: float = radius + (target.body_radius() * 0.6 if target is Cockroach else 0.0)
+			if target != primary and target.global_position.distance_to(point) <= reach and target.can_take_damage():
 				if target is SlopObject:
 					target.take_damage(hit.damage * 0.75, false, false, false, "", 1.0, point)
 				else:
@@ -1101,22 +1139,34 @@ func get_equipped_glove() -> GloveData:
 	return cosmetic if cosmetic != null else get_glove("epilepsi_rgb")
 
 
+func wallet(currency: String) -> float:
+	match currency:
+		"jp":
+			return available_jp
+		"core":
+			return boss_cores
+	return current_bytes
+
+
 func can_buy_upgrade(data: UpgradeData) -> bool:
 	return (
 		run_state == RunState.HUB and data != null and is_upgrade_unlocked(data)
 		and _upgrades.get(data.id) == data
 		and get_upgrade_level(data.id) < data.max_level
-		and (available_jp if data.currency_type == "jp" else current_bytes) >= get_upgrade_cost(data)
+		and wallet(data.currency_type) >= get_upgrade_cost(data)
 	)
 
 
 func buy_upgrade(data: UpgradeData) -> bool:
 	if not can_buy_upgrade(data):
 		return false
-	if data.currency_type == "jp":
-		available_jp -= get_upgrade_cost(data)
-	else:
-		current_bytes -= get_upgrade_cost(data)
+	match data.currency_type:
+		"jp":
+			available_jp -= get_upgrade_cost(data)
+		"core":
+			boss_cores -= get_upgrade_cost(data)
+		_:
+			current_bytes -= get_upgrade_cost(data)
 	upgrade_levels[data.id] = get_upgrade_level(data.id) + 1
 	_purchased[data.id] = data
 	if data.currency_type == "jp":
@@ -1147,27 +1197,49 @@ func _recalculate_stats() -> void:
 					damage_multiplier += entry.bonus_value
 				"slop_luck":
 					slop_luck += entry.bonus_value
-	max_run_duration = base_run_duration + upgrade_bonus("run_duration")
-	max_active_orbs = base_max_orbs + int(upgrade_bonus("slop_farm"))
-	_click_damage = BASE_CLICK_DAMAGE * pow(_upgrades["click_damage"].effect_value, get_upgrade_level("click_damage")) * damage_multiplier
-	max_storage = base_max_storage * pow(_upgrades["storage_capacity"].effect_value, get_upgrade_level("storage_capacity"))
-	_attack_interval = BASE_HOLD_ATTACK_INTERVAL / (1.0 + upgrade_bonus("attack_speed"))
-	crit_chance = 0.05 + upgrade_bonus("crit_chance")
-	crit_multiplier = 2.0 + upgrade_bonus("crit_damage")
-	hit_area_bonus = upgrade_bonus("hit_area")
-	magnet_radius = BASE_MAGNET_RADIUS * (1.0 + upgrade_bonus("magnet_range"))
-	max_hp = base_max_hp + upgrade_bonus("max_hp")
-	max_shield = upgrade_bonus("max_shield")
-	lifesteal_rate = minf(0.02, upgrade_bonus("lifesteal"))
-	overtime_resistance = minf(0.4, upgrade_bonus("overtime_resist"))
-	swarm_count = int(upgrade_bonus("swarm_bots"))
-	swarm_damage = damage_multiplier
-	electric_bot_count = int(upgrade_bonus("electric_bot_count") + upgrade_bonus("jp_twin_bot"))
-	electric_attack_interval = 1.15 / (1.0 + upgrade_bonus("bot_speed"))
-	chain_length = base_chain_length + int(upgrade_bonus("jp_chain_overload"))
-	golden_orb_chance = upgrade_bonus("jp_altin_damar")
+	_stats.clear()
+	var dmg_mult := 1.0
+	var gain_mult := 1.0
+	bot_power = 1.0
+	for data: UpgradeData in _purchased.values():
+		var level := get_upgrade_level(data.id)
+		if level <= 0:
+			continue
+		match data.effect_type:
+			"dmg_mult":
+				dmg_mult *= data.effect_value
+			"byte_mult":
+				gain_mult *= data.effect_value
+			"bot_mult":
+				bot_power *= data.effect_value
+			_:
+				_stats[data.effect_type] = stat(data.effect_type) + data.effect_value * level
+	bot_power *= 1.0 + stat("bot_all")
+	_click_damage = (BASE_CLICK_DAMAGE + stat("dmg_flat")) * (1.0 + stat("dmg_pct")) * damage_multiplier * dmg_mult
+	_attack_interval = BASE_HOLD_ATTACK_INTERVAL / (1.0 + stat("attack_speed"))
+	crit_chance = 0.05 + stat("crit_chance")
+	crit_multiplier = 2.0 + stat("crit_damage")
+	hit_area_bonus = stat("hit_area")
+	max_storage = base_max_storage * pow(2.2, get_upgrade_level("storage_capacity"))
+	max_active_orbs = base_max_orbs + int(stat("orb_count"))
+	orb_respawn_time = 2.0 / (1.0 + stat("orb_respawn"))
+	golden_orb_chance = stat("golden")
+	slop_luck += stat("slop_luck")
+	xp_multiplier = 1.0 + stat("xp_pct")
+	max_hp = base_max_hp + stat("max_hp")
+	max_shield = stat("max_shield")
+	damage_reduction = stat("armor")
+	drain_resist = minf(0.6, stat("drain"))
+	swarm_count = int(stat("interns"))
+	swarm_interval = 0.9 / (1.0 + stat("intern_speed"))
+	electric_bot_count = int(stat("reply_bots"))
+	electric_attack_interval = 1.3 / (1.0 + stat("bot_speed"))
+	chain_length = base_chain_length + int(stat("chain"))
 	if chapter_breaks >= current_world.break_goal and discovered_slopdex.size() == slopdex_entries.size():
 		byte_multiplier += 0.25
-	byte_multiplier *= maxf(1.0, upgrade_bonus("jp_winrar_omurluk"))
-	if run_state == RunState.HUB:
-		run_time_left = max_run_duration
+	byte_multiplier *= (1.0 + stat("byte_pct")) * gain_mult
+
+
+## Ayni etki anahtarini tasiyan butun kartlarin toplami.
+func stat(key: String) -> float:
+	return _stats.get(key, 0.0)

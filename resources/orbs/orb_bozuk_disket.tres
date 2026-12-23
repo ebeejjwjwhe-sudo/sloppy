@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 object_name = "Bozuk Disket"
-max_hp = 50
+max_hp = 28.0
 byte_reward = 5
 xp_reward = 2
 size = Vector2(32, 32)

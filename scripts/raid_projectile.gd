@@ -22,7 +22,7 @@ var _sprite := Sprite2D.new()
 func launch_boss(source: BossCockroach, start: Vector2, fast: bool, block: bool) -> void:
 	boss = source
 	finisher = block
-	damage_ratio = 0.16 if block else 0.085
+	damage_ratio = 0.11 if block else 0.06
 	_origin = start
 	velocity = start.direction_to(BaseZone.CONTACT.get_center()) * (175.0 if fast else SPEED)
 	_setup()
@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		AudioManager.play_roach_bite()
 		GameManager.screen_bitten.emit()
-		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if damage_ratio > 0.0 else 12.0, 0.0 if boss != null else 1.0)
+		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if damage_ratio > 0.0 else 10.0 * GameManager.pressure, 0.0 if boss != null else 1.0)
 
 
 func deflect(point: Vector2, combo: int) -> void:

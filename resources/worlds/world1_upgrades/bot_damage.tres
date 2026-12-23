@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bot_damage"
+title = "Bilgilerinize Sunarim"
+description = "Pasif agresif imza. (Mail hasari +%12 el hasari)"
+currency_type = "byte"
+base_cost = 1040.0
+cost_multiplier = 1.5
+max_level = 8
+required_upgrade_id = "electric_bot_count"
+effect_type = "bot_damage"
+effect_value = 0.12
+min_prestige = 0
+tree_position = Vector2(218, -81)

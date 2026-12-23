@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "xp_boost"
+title = "LinkedIn Motivasyonu"
+description = "'Bugun bir orb kirdim. Iste ogrendigim 7 sey.' (+%20 XP)"
+currency_type = "byte"
+base_cost = 360.0
+cost_multiplier = 1.65
+max_level = 5
+required_upgrade_id = "bug_bounty"
+effect_type = "xp_pct"
+effect_value = 0.2
+min_prestige = 0
+tree_position = Vector2(-182, -243)

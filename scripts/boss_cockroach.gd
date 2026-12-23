@@ -2,8 +2,11 @@ class_name BossCockroach
 extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
-const BOSS_HP := 5500.0
-const TITLE := "THE COCKROACH NOBODY INVITED"
+## Her sürümde aynı böcek yeni bir unvanla döner.
+const TITLES := ["THE COCKROACH NOBODY INVITED", "BOCEK CEO: SINERJI SEZONU", "TROYA BOCEGI (IMZALI SURUCU)", "PROMPT KRALI IV. HAMAM", "AGI: ARTIK GERCEKTEN BOCEK"]
+const TINTS := [Color("ffffff"), Color("b8d4ff"), Color("9dffb0"), Color("ffb3f2"), Color("ffd77a")]
+const BODY := 1.75
+const HIT_RADIUS := 42.0
 const NAMES := ["Cop Toplayici", "Overclock & Kisa Devre", "Mavi Ekran Panigi"]
 const PRIMARY := [4.2, 5.8, 5.2]
 const SECONDARY := [8.5, 7.5, 5.5]
@@ -23,7 +26,16 @@ class MaterialSlot:
 	var block := false
 	var temporary := false
 
-var hp := BOSS_HP
+var max_hp := GameManager.boss_max_hp
+var hp := max_hp
+var _hat := Node2D.new()
+var _squash := 0.0
+var _lean := 0.0
+var _last_x := 320.0
+var _stride := 0.0
+var _dying := -1.0
+var _boom := 0.0
+var _trail: Array[Vector2] = []
 var phase := 0
 var stun := 0.0
 var _crack := 0.0
@@ -49,11 +61,26 @@ func _ready() -> void:
 	z_index = 6
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
+	_sprite.add_child(_hat)
+	_hat.draw.connect(_draw_hat)
+	GameManager.boss_banner.emit("", title())
 	_wings(false)
 	for group in [SlopObject.GROUP, CodeBlock.GROUP]:
 		for item: Node2D in get_tree().get_nodes_in_group(group):
 			if not item.is_queued_for_deletion():
 				_hold(item, Role.INTRO)
+
+
+static func title() -> String:
+	return TITLES[mini(GameManager.prestige, TITLES.size() - 1)]
+
+
+func _tint() -> Color:
+	return TINTS[mini(GameManager.prestige, TINTS.size() - 1)]
+
+
+func hp_ratio() -> float:
+	return hp / max_hp
 
 
 func _exit_tree() -> void:
@@ -63,7 +90,7 @@ func _exit_tree() -> void:
 
 func _wings(open: bool) -> void:
 	_sprite.texture = Art.texture("res://assets/sprites/roaches/boss_roach%s.png" % ("_wings" if open else ""))
-	_sprite.scale = Vector2.ONE * 0.82
+	_sprite.scale = Vector2.ONE * BODY
 
 
 func _entrance(delta: float) -> void:
@@ -83,11 +110,13 @@ func _entrance(delta: float) -> void:
 		GameManager.request_screen_shake.emit(9, 0.32)
 		GameManager.boss_landed.emit()
 		_wings(true)
-		_sprite.scale = Vector2(1.1, 0.55)
-		create_tween().tween_property(_sprite, "scale", Vector2.ONE * 0.82, 0.32).set_trans(Tween.TRANS_BACK)
+		_squash = 0.55
+		for i in 6:
+			Art.burst(get_parent(), global_position + Vector2((i - 2.5) * 22, 30), Color("cdbb9a"), true)
 		AudioManager.play_boss_cry()
 		Art.burst(get_parent(), get_global_mouse_position(), CYAN, true)
 		_report()
+	_animate(delta)
 	if _intro >= 1.8 and GameManager.no_parry_taunt_mode:
 		GameManager.boss_banner.emit("", "PARRY ALMADAN MI GELDIN?! CLUELESS!")
 
@@ -121,7 +150,7 @@ func _state() -> String:
 
 func _report() -> void:
 	_last_state = _state()
-	GameManager.boss_vitals.emit(hp / BOSS_HP, "Faz %d / %s   %s" % [phase + 1, NAMES[phase], _last_state], -1)
+	GameManager.boss_vitals.emit(hp / max_hp, "Faz %d / %s   %s" % [phase + 1, NAMES[phase], _last_state], -1)
 
 
 func take_damage(amount: float, bot := false, electric := false, parry := false, debug := false) -> void:
@@ -136,21 +165,22 @@ func take_damage(amount: float, bot := false, electric := false, parry := false,
 		else:
 			AudioManager.play_hit()
 	hp = maxf(0, hp - amount * (1.0 if debug else factor))
+	_squash = maxf(_squash, 0.05 if bot or electric else 0.13)
 	if SettingsManager.get_value(&"flash"):
 		_flash = 0.075
 	if hp <= 0:
-		for i in 9:
-			Art.burst(get_parent().get_parent(), global_position + Vector2.from_angle(i * TAU / 9) * 30, Color.GOLD, true)
-		GameManager.request_screen_shake.emit(14, 0.65)
-		GameManager.defeat_boss()
+		_begin_death()
 		return
-	var next := 2 if hp <= BOSS_HP * 0.30 else (1 if hp <= BOSS_HP * 0.65 else 0)
+	var next := 2 if hp <= max_hp * 0.30 else (1 if hp <= max_hp * 0.65 else 0)
 	if next != phase:
 		_release_all()
 		phase = next
 		_primary = PRIMARY[phase]
 		_secondary = SECONDARY[phase]
 		_wings(phase == 2)
+		_squash = 0.4
+		_popup("FAZ %d: %s" % [phase + 1, NAMES[phase]])
+		(get_parent() as CockroachSpawner).summon(2 + GameManager.prestige)
 		AudioManager.play_boss_phase()
 	_report()
 
@@ -161,7 +191,7 @@ func reflected(finisher: bool) -> void:
 	for slot in _slots.duplicate():
 		if slot.role == Role.SHELL:
 			_release(slot)
-	take_damage(BOSS_HP * 0.055, false, false, true)
+	take_damage(max_hp * 0.045, false, false, true)
 	if hp <= 0:
 		return
 	if finisher:
@@ -218,7 +248,7 @@ func _pool(group: StringName, fresh := false) -> Array[Node2D]:
 	for item: Node2D in get_tree().get_nodes_in_group(group):
 		if item.boss_held or not item.can_take_damage():
 			continue
-		if fresh and ((item is CodeBlock and item.hp < item.max_hp) or (item is SlopObject and item.current_hp < item.data.max_hp)):
+		if fresh and ((item is CodeBlock and item.hp < item.max_hp) or (item is SlopObject and item.current_hp < item.max_hp)):
 			continue
 		pool.append(item)
 	pool.sort_custom(func(a: Node2D, b: Node2D) -> bool:
@@ -304,6 +334,7 @@ func _fire(start: Vector2, fast: bool, block: bool) -> void:
 	var shot := RaidProjectile.new()
 	get_parent().add_child(shot)
 	shot.launch_boss(self, start, fast, block)
+	_squash = maxf(_squash, 0.22)
 	AudioManager.play_electric_zap()
 
 
@@ -320,14 +351,14 @@ func _tick_slot(slot: MaterialSlot, delta: float) -> void:
 	match slot.role:
 		Role.THROW:
 			var side: float = [-1.0, 1.0, 0.0][slot.index]
-			var muzzle := global_position + Vector2(side * (56 if phase == 2 else 34), 16)
+			var muzzle := global_position + Vector2(side * (82 if phase == 2 else 62), 20)
 			item.global_position = slot.home.lerp(muzzle, smoothstep(0, 0.6, t))
 			item.modulate = Color("cd69ff") if slot.index % 2 == 0 else Color("afff46")
 			if t >= slot.delay:
 				_fire(muzzle, phase == 2, slot.block)
 				_release(slot, true)
 		Role.SHELL:
-			var orbit := Vector2.from_angle(_clock * 2.2 + PI * slot.index) * 48
+			var orbit := Vector2.from_angle(_clock * 2.2 + PI * slot.index) * 76
 			item.global_position = slot.home.lerp(global_position + orbit, smoothstep(0, 0.35, t))
 			if t >= 6.5:
 				_release(slot)
@@ -349,13 +380,16 @@ func _tick_slot(slot: MaterialSlot, delta: float) -> void:
 				Art.burst(get_parent(), item.global_position, RED, true)
 				_release(slot, true)
 				GameManager.screen_bitten.emit()
-				GameManager.take_player_damage(GameManager.max_hp * 0.22)
+				GameManager.take_player_damage(GameManager.max_hp * 0.15)
 
 
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active() or not GameManager.boss_active:
 		return
 	queue_redraw()
+	if _dying >= 0.0:
+		_die(delta)
+		return
 	if _intro < 1.8:
 		_entrance(delta)
 		return
@@ -363,8 +397,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0, _flash - delta)
 	_crack = maxf(0, _crack - delta)
 	stun = maxf(0, stun - delta)
-	_sprite.modulate = Color(4,4,4) if _flash > 0 else (Color("ffba63") if _crack > 0 else Color.WHITE)
-	_sprite.rotation = 1.45 if stun > 0 else 0.06 * sin(_clock * 5)
+	_animate(delta)
 	for slot in _slots.duplicate():
 		_tick_slot(slot, delta)
 		if not GameManager.boss_active:
@@ -375,7 +408,7 @@ func _process(delta: float) -> void:
 		if not _wave_hit and _wave >= _origin.distance_to(BaseZone.CONTACT.get_center()):
 			_wave_hit = true
 			GameManager.screen_bitten.emit()
-			GameManager.take_player_damage(GameManager.max_hp * 0.18)
+			GameManager.take_player_damage(GameManager.max_hp * 0.12)
 			if not GameManager.boss_active:
 				return
 		if _wave > 740:
@@ -384,6 +417,117 @@ func _process(delta: float) -> void:
 		_tick_attacks(delta)
 	if _last_state != _state():
 		_report()
+
+
+func _popup(message: String) -> void:
+	GameManager.boss_banner.emit("", message)
+
+
+## Nefes alma, yürürken yana yatma, her darbede yaylanma ve şarjda iz.
+func _animate(delta: float) -> void:
+	var speed := (position.x - _last_x) / maxf(delta, 0.001)
+	_last_x = position.x
+	_lean = lerpf(_lean, clampf(speed / 420.0, -0.3, 0.3), minf(1.0, delta * 7.0))
+	_stride += delta * (4.0 + minf(absf(speed), 300.0) * 0.07)
+	_squash = move_toward(_squash, 0.0, delta * 1.5)
+	var bounce := _squash * cos(_squash * 26.0)
+	var breath := 0.035 * sin(_clock * 4.2)
+	_sprite.scale = Vector2(1.0 + bounce + breath, 1.0 - bounce - breath) * BODY
+	_sprite.position = Vector2(randf_range(-2, 2) if _flash > 0 else 0.0, -absf(sin(_stride)) * 3.0)
+	if stun > 0:
+		_sprite.rotation = lerp_angle(_sprite.rotation, PI + 0.12 * sin(_clock * 22), minf(1.0, delta * 12))
+	else:
+		_sprite.rotation = lerp_angle(_sprite.rotation, _lean + 0.04 * sin(_clock * 5), minf(1.0, delta * 14))
+	var rage := 1.0 + (0.35 * (0.5 + 0.5 * sin(_clock * 11)) if phase == 2 else 0.0)
+	_sprite.modulate = Color(4, 4, 4) if _flash > 0 else (Color("ffba63") if _crack > 0 else _tint() * Color(rage, 1, 1))
+	_hat.queue_redraw()
+	if _has(Role.CHARGE) and stun <= 0:
+		_trail.append(global_position)
+	if _trail.size() > 6 or (not _has(Role.CHARGE) and not _trail.is_empty()):
+		_trail.pop_front()
+
+
+func _begin_death() -> void:
+	_release_all()
+	_dying = 0.0
+	_wave = -1.0
+	GameManager.boss_dying = true
+	AudioManager.play_boss_stun()
+	GameManager.boss_vitals.emit(0.0, "YANIT VERMIYOR", -1)
+	_popup("BU PROGRAM YANIT VERMIYOR...")
+	for shot in get_tree().get_nodes_in_group(&"raid_bullets"):
+		shot.queue_free()
+
+
+func _die(delta: float) -> void:
+	_dying += delta
+	_boom -= delta
+	_stride += delta * 26.0
+	var t := clampf(_dying / 1.7, 0.0, 1.0)
+	_sprite.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (2.0 + 9.0 * t)
+	_sprite.rotation += delta * (1.0 + 14.0 * t * t)
+	_sprite.scale = Vector2.ONE * BODY * (1.0 + 0.5 * t * absf(sin(_dying * 18)))
+	_sprite.modulate = _tint().lerp(Color(5, 5, 5), t)
+	if _boom <= 0.0:
+		_boom = 0.2 - 0.12 * t
+		Art.burst(get_parent(), global_position + Vector2(randf_range(-52, 52), randf_range(-40, 40)), [Color.GOLD, RED, CYAN].pick_random(), true)
+		GameManager.request_screen_shake.emit(3.0 + 6.0 * t, 0.14)
+	if t < 1.0:
+		return
+	for i in 14:
+		Art.burst(get_parent().get_parent(), global_position + Vector2.from_angle(i * TAU / 14) * (24 + 14 * (i % 3)), [Color.GOLD, Color.WHITE, RED][i % 3], true)
+	(get_parent() as CockroachSpawner).shockwave(position, 330, Color.WHITE, 0.6)
+	GameManager.request_screen_shake.emit(16, 0.7)
+	GameManager.defeat_boss()
+
+
+func _draw_legs() -> void:
+	var ink := Color("0e0e14")
+	var shell := Color("8a4a2a") * _tint()
+	for side: int in [-1, 1]:
+		for i in 3:
+			var swing := sin(_stride * 2.0 + i * 2.1 + (PI if side > 0 else 0.0))
+			var hip := Vector2(side * 20, -12 + i * 14).rotated(_sprite.rotation) + _sprite.position
+			var foot := Vector2(side * (52 + 5 * swing), -20 + i * 26 + 7 * swing)
+			if stun > 0 or _dying >= 0.0:
+				foot = hip + Vector2(side * 28, -20 + 14 * swing)
+			var knee := hip.lerp(foot, 0.5) + Vector2(side * 4, -13 - 4 * swing)
+			var leg := PackedVector2Array([hip, knee, foot])
+			draw_polyline(leg, ink, 8)
+			draw_polyline(leg, shell, 4)
+		var tip := Vector2(side * (24 + 6 * sin(_clock * 3 + side)), -66 + 4 * cos(_clock * 4)).rotated(_sprite.rotation * 0.5)
+		var feeler := PackedVector2Array([Vector2(side * 7, -32), Vector2(side * 14, -54), tip])
+		draw_polyline(feeler, ink, 5)
+		draw_polyline(feeler, shell, 2)
+
+
+# Unvana göre aksesuar. Sprite'ın çocuğu olduğu için onunla birlikte döner.
+func _draw_hat() -> void:
+	var ink := Color("0e0e14")
+	match mini(GameManager.prestige, 4):
+		0:
+			_hat.draw_rect(Rect2(-10, -27, 20, 7), ink)
+			for i in 3:
+				_hat.draw_colored_polygon(PackedVector2Array([Vector2(-9 + i * 6, -22), Vector2(-6 + i * 6, -30), Vector2(-3 + i * 6, -22)]), Color("f4b41b"))
+		1:
+			_hat.draw_rect(Rect2(-11, -15, 9, 5), ink)
+			_hat.draw_rect(Rect2(2, -15, 9, 5), ink)
+			_hat.draw_line(Vector2(-2, -13), Vector2(2, -13), ink, 2)
+			_hat.draw_colored_polygon(PackedVector2Array([Vector2(-3, -5), Vector2(3, -5), Vector2(5, 12), Vector2(0, 17), Vector2(-5, 12)]), Color("e63946"))
+		2:
+			_hat.draw_rect(Rect2(-9, -4, 18, 14), ink)
+			_hat.draw_rect(Rect2(-8, -3, 16, 12), Color("efece2"))
+			_hat.draw_string(ThemeDB.fallback_font, Vector2(-8, 3), "GUVENLI", HORIZONTAL_ALIGNMENT_CENTER, 16, 4, Color("1c7a2c"))
+			_hat.draw_polyline(PackedVector2Array([Vector2(-3, 5), Vector2(0, 8), Vector2(5, 3)]), Color("1c7a2c"), 1.5)
+		3:
+			_hat.draw_colored_polygon(PackedVector2Array([Vector2(-15, -19), Vector2(15, -19), Vector2(3, -42), Vector2(-4, -36)]), Color("5b2fb8"))
+			for i in 4:
+				_hat.draw_circle(Vector2(-7 + i * 5, -22 - (i % 2) * 7), 1.5, Color.GOLD)
+		_:
+			_hat.draw_arc(Vector2(0, -30), 11, 0, TAU, 24, Color.GOLD, 3)
+			for i in 8:
+				var ray := Vector2.from_angle(_clock * 1.5 + i * TAU / 8)
+				_hat.draw_line(ray * 34, ray * (40 + 3 * sin(_clock * 8 + i)), Color("ffd77a"), 2)
 
 
 func _tick_attacks(delta: float) -> void:
@@ -396,6 +540,7 @@ func _tick_attacks(delta: float) -> void:
 			_penalty = 7.5
 			for i in 3:
 				_fire(global_position + Vector2((i - 1) * 54, -i * 24), false, false)
+	delta *= 1.0 + 0.08 * GameManager.prestige
 	_primary -= delta
 	if _primary <= 0:
 		_primary += PRIMARY[phase]
@@ -403,7 +548,7 @@ func _tick_attacks(delta: float) -> void:
 			_charge()
 		else:
 			_volley(phase == 2)
-	if phase == 2 and hp >= BOSS_HP * 0.15:
+	if phase == 2 and hp >= max_hp * 0.15:
 		return
 	_secondary -= delta
 	if _secondary <= 0:
@@ -420,19 +565,24 @@ func _draw() -> void:
 			draw_rect(Rect2(tip - Vector2.ONE * 3, Vector2(6,6)), RED)
 	if _intro < 0.5:
 		return
-	var shadow := Vector2(0, 27 + maxf(0, 180 - position.y) * (1.0 if _intro < 1.2 else 0.0))
+	var shadow := Vector2(0, 48 + maxf(0, 180 - position.y) * (1.0 if _intro < 1.2 else 0.0))
 	draw_set_transform(shadow, 0, Vector2(1, 0.22))
-	draw_circle(Vector2.ZERO, 38, Color("030314aa"))
+	draw_circle(Vector2.ZERO, 62, Color("030314aa"))
 	draw_set_transform(Vector2.ZERO)
+	for i in _trail.size():
+		var texture := _sprite.texture
+		var ghost := to_local(_trail[i])
+		draw_texture_rect(texture, Rect2(ghost - texture.get_size() * BODY * 0.5, texture.get_size() * BODY), false, Color(1, 0.3, 0.3, 0.08 + 0.06 * i))
+	_draw_legs()
 	if _wave >= 0:
 		draw_arc(to_local(_origin), _wave, 0, TAU, 120, RED, 4)
 		draw_arc(to_local(_origin), _wave + 3, 0, TAU, 120, Color("ffe1a6"), 1)
 	if _has(Role.SHELL):
-		draw_arc(Vector2.ZERO, 39, 0, TAU, 32, Color("7bdeff99"), 2)
+		draw_arc(Vector2.ZERO, 62, 0, TAU, 32, Color("7bdeff99"), 2)
 	if stun > 0 or _crack > 0:
 		for i in 5:
-			var star := Vector2.from_angle(_clock * 4 + i * TAU / 5) * Vector2(23, 6)
-			draw_rect(Rect2(star + Vector2.UP * 30, Vector2(3,3)), Color.GOLD)
+			var star := Vector2.from_angle(_clock * 4 + i * TAU / 5) * Vector2(38, 10)
+			draw_rect(Rect2(star + Vector2.UP * 56, Vector2(5,5)), Color.GOLD)
 	for slot in _slots:
 		if not _active(slot):
 			continue

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "heal_kill_2"
+title = "Teknik Servis Abi"
+description = "'Buna format atmak lazim.' (Dusman ezince +3 can)"
+currency_type = "byte"
+base_cost = 304000.0
+cost_multiplier = 1.6
+max_level = 6
+required_upgrade_id = "heal_kill"
+effect_type = "heal_kill"
+effect_value = 3.0
+min_prestige = 2
+tree_position = Vector2(235, 193)

@@ -51,10 +51,8 @@
 \- `SlopObject`: Reusable breakable node with HP, hit feedback, Byte drops, rare Slopdex drop chance, and optional `next\_stage` chain spawn.
 
 
-6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
-
-## Current Progress
-- Görev 27: retro_ui_style.gd (`RetroUI`) tüm UI stilinin tek kaynağıdır: palet, 9-slice Win98 bevel/inset/buton, dither başlık, pop_label, slider/FileDialog teması. Yeni UI burada olmayan renk veya StyleBox kurmasın. Dönen stiller önbellektedir, değiştirme. pixel_ui.gd artık kullanılmıyor. crt_overlay.gd (layer 115) statik scanline çizer.
-- Görev 26.5 (korunuyor): game_manager.gd 20 sn başlangıç, 8 seviyeli run_duration (60 sn), Slop Çiftliği 4->16 ve 75 sn aktif oynanışlık Boss ilerlemesini yönetir. Boss sırasında süre ve Overtime akar. Kayıt v5 eski ilerlemeyi korur.
-- hud.gd boss_timer_changed ile `BOSS %XX` barını doldurur. boss_ready 1.8 sn SYSTEM_INTERRUPT girişini, boss_landed Boss can barını açar. Boss sırasında sayaç/Overtime sağ üstte küçülür. Admin butonu barı %96 yapar, 3 sn sonra Boss gelir. Beş Orb 32x32 çizimdir (1.0x, Altın 1.12x). Sınırlar 26 Orb / 24 Böcek, Orb ayrılması 36 px. Düşman, kod bloğu, bot ve priz ölçekleri 0.88-0.95x.
-- skill_tree_ui.gd 38 kartı ve üç Kaos Paketini gösterir. Üst/alt şeritler 8 px margin ve clip_contents ile her zoomda ekranda kalır. skin_catalog.gd 17 kozmetik içerir.
+6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress
+- Görev 28 (World 1 yeniden kurulum): Tur süresi yok; can sürekli akar (`drain_per_second`), `boss_progress` her turda sıfırdan dolar, Boss kesmek `prestige` +1 ve Çekirdek verir, 5. Boss World 1'i bitirir. Ölçekler game_manager.gd'de prestige üssüdür. Sinyaller: run_clock_changed, boss_progress_changed, critical_changed, prestige_changed, revived. Kayıt v6 eski ilerlemeyi sıfırlar, v5'i `user://sloppy_save_v5_yedek.json` olarak yedekler, koleksiyonu korur.
+- Yetenek ağacı 83 kart / 355 seviye. Elle .tres düzenleme: `tools/build_world1_tree.py` tablosunu değiştir, `python -X utf8` ile çalıştır (konumlar ve `PRICE` sürüm fiyatları oradan). Etkiler `GameManager.stat(anahtar)` ile okunur. Denge `tools/sim_world1.tscn` ile ölçülür (3 beceri seviyesinde 48-52 dk, 39-42 tur); her fiyat/HP değişikliğinden sonra yeniden çalıştır.
+- slop_minion.gd: CAPTCHA, Clippy, Popup, Deepfake Orb. swarm_bot.gd Stajyer, electric_bot.gd Reply-All botudur (mail_chain_vfx.gd). boss_cockroach.gd prestige'e göre unvan/aksesuar, prosedürel bacak ve ölüm animasyonu içerir. Sınırlar 26 Orb / 40 düşman.
+- retro_ui_style.gd (`RetroUI`) tüm UI stilinin tek kaynağıdır; yeni UI burada olmayan renk veya StyleBox kurmasın. Kart ikonları upgrade_icons.gd'de id ile bulunur. `resources/upgrades/` artık kullanılmıyor.

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_twin_bot"
+title = "BCC Ikizi"
+description = "Gizli kopya. +1 Reply-All Botu."
+currency_type = "jp"
+base_cost = 4.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "bot_speed"
+effect_type = "reply_bots"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(292, -85)
+jp_costs = Array[int]([4])

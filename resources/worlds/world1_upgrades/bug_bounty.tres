@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bug_bounty"
+title = "Bug Bounty"
+description = "Dusmanlar +%30 Byte. Odeme 90 is gunu icinde."
+currency_type = "byte"
+base_cost = 300.0
+cost_multiplier = 1.6
+max_level = 6
+required_upgrade_id = "byte_mult"
+effect_type = "bounty"
+effect_value = 0.3
+min_prestige = 0
+tree_position = Vector2(-118, -191)

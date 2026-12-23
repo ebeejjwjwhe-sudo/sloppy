@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "boss_dmg"
+title = "@Boss Bi Bakar misin"
+description = "Boss'a +%25 hasar. Toplantiya cagrildi."
+currency_type = "byte"
+base_cost = 10800.0
+cost_multiplier = 1.7
+max_level = 6
+required_upgrade_id = "crit_damage"
+effect_type = "boss_dmg"
+effect_value = 0.25
+min_prestige = 1
+tree_position = Vector2(-254, -7)

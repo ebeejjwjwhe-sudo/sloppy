@@ -76,6 +76,7 @@ func _ready() -> void:
 	GameManager.skill_tree_changed.connect(_sync.unbind(1))
 	GameManager.slopdex_panel_changed.connect(_sync.unbind(1))
 	GameManager.world_changed.connect(_sync.unbind(1))
+	GameManager.prestige_changed.connect(_sync.unbind(1))
 	GameManager.upgrades_changed.connect(_sync)
 	_reset()
 
@@ -131,10 +132,10 @@ func _show_result(summary: Dictionary) -> void:
 	_heading.add_theme_font_size_override("font_size", 18)
 	_tip.visible = summary.get("parry_tip", false)
 	if summary.reason == "hp_zero":
-		_heading.text = "EKRAN COKTU! (Overtime / Can Bitti)"
+		_heading.text = "BOSS SENI YEDI" if summary.get("boss_reached") else "CAN BITTI — BOSS %%%d" % floori(100.0 * summary.get("boss_progress", 0.0))
 	_heading.modulate = RetroUI.ACCENT_RED.lightened(0.25) if summary.reason == "hp_zero" else AMBER
-	_stats.text = "+%s  |  +%s XP  |  %d obje  |  %d bocek ezildi  |  %d Slopdex" % [
-		GameManager.format_bytes(summary.bytes), String.num(summary.xp, 2), summary.objects, summary.roaches, summary.slopdex
+	_stats.text = "%d sn  |  +%s  |  +%d XP  |  %d obje  |  %d dusman  |  %d Slopdex" % [
+		summary.get("time", 0.0), GameManager.format_bytes(summary.bytes), summary.xp, summary.objects, summary.roaches, summary.slopdex
 	]
 	_connect.text = "TEKRAR DENE [SPACE]"
 	_sync()
@@ -144,7 +145,7 @@ func _sync() -> void:
 	# İpucu yokken pencerenin altında boşluk kalmasın.
 	_panel.size.y = 252 if _tip.visible else 234
 	visible = not GameManager.victory_open and GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open()
-	_details.text = "1. Bölüm   /   %s   /   %d sn" % [GameManager.current_world.world_name, GameManager.max_run_duration]
+	_details.text = "SLOP v%d.0   /   %s   /   Boss %d/%d" % [GameManager.prestige + 1, GameManager.current_world.world_name, mini(GameManager.prestige, GameManager.current_world.boss_goal), GameManager.current_world.boss_goal]
 	_update_notice()
 
 

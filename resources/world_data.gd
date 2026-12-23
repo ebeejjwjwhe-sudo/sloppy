@@ -10,4 +10,8 @@ extends Resource
 @export var advanced_object: SlopObjectData
 @export var starter_object: SlopObjectData
 @export var break_goal: int = 10
+## Bu dunyanin yetenek kartlari bu klasorden okunur.
+@export_dir var upgrades_dir: String
+## Sonraki dunyayi acmak icin kesilecek Boss sayisi.
+@export var boss_goal: int = 5
 @export var slopdex_entries: Array[SlopdexEntryData] = []

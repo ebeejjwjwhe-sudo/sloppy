@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_winrar_omurluk"
+title = "WinRAR Omurluk"
+description = "Satin alan ilk insan sensin. (Tum Byte x1.25)"
+currency_type = "jp"
+base_cost = 3.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "storage_capacity"
+effect_type = "byte_mult"
+effect_value = 1.25
+min_prestige = 0
+tree_position = Vector2(-57, -148)
+jp_costs = Array[int]([3])

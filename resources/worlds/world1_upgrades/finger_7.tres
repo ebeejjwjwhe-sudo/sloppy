@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "finger_7"
+title = "7. Parmak"
+description = "AI bir tane daha ekledi. Kimse istemedi. (+8 hasar)"
+currency_type = "byte"
+base_cost = 11400.0
+cost_multiplier = 1.42
+max_level = 8
+required_upgrade_id = "click_damage"
+effect_type = "dmg_flat"
+effect_value = 8.0
+min_prestige = 1
+tree_position = Vector2(-79, 48)

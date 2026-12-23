@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "nft_gold"
+title = "NFT Yaldizi"
+description = "Sag tiklayip kaydedilemez. (Altin orb +%3 sans)"
+currency_type = "byte"
+base_cost = 266000.0
+cost_multiplier = 1.8
+max_level = 4
+required_upgrade_id = "jp_altin_damar"
+effect_type = "golden"
+effect_value = 0.03
+min_prestige = 2
+tree_position = Vector2(98, -288)

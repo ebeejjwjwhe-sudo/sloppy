@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "intern_more"
+title = "Yaz Donemi Alimlari"
+description = "500 basvuru, 1 sandalye. (+1 stajyer)"
+currency_type = "byte"
+base_cost = 475000.0
+cost_multiplier = 2.1
+max_level = 4
+required_upgrade_id = "intern_dmg"
+effect_type = "interns"
+effect_value = 1.0
+min_prestige = 2
+tree_position = Vector2(168, -166)

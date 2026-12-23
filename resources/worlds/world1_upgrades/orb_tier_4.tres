@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orb_tier_4"
+title = "Kacak RAM"
+description = "İndirilebilir RAM. Sonunda oldu."
+currency_type = "byte"
+base_cost = 617500.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "orb_tier_3"
+effect_type = "unlock_orb"
+effect_value = 4.0
+min_prestige = 2
+tree_position = Vector2(49, -300)

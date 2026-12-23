@@ -27,6 +27,7 @@ var is_overcharged: bool:
 var is_golden := false
 var _tint := Color.WHITE
 var _hp: float
+var max_hp: float
 var _hit_tween: Tween
 var _shape := RectangleShape2D.new()
 var _sprite := Sprite2D.new()
@@ -63,13 +64,14 @@ func _load_orb() -> void:
 		set_process(false)
 		return
 
-	_hp = data.max_hp
+	max_hp = data.max_hp * GameManager.orb_scale
+	_hp = max_hp
 	_shape.size = data.size
 	_sprite.texture = Art.texture(data.sprite_path)
 	_sprite.scale = Vector2.ONE
 	_sprite.position = Vector2.ZERO
 	queue_redraw()
-	_health.max_value = data.max_hp
+	_health.max_value = max_hp
 	_health.value = _hp
 	_health.size = Vector2(data.size.x, 6)
 	_health.position = -data.size * 0.5 - Vector2(0, _health.size.y + 5)
@@ -161,16 +163,20 @@ func _process(delta: float) -> void:
 	if is_golden:
 		queue_redraw()
 	_sprite.position.y = roundf(sin(_phase) * 2.0)
-	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < data.max_hp * 0.3 else 0.0
+	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < max_hp * 0.3 else 0.0
 
 
 func try_strike(point: Vector2) -> bool:
 	if not can_take_damage() or not _contains_point(to_local(point)) or not GameManager.consume_player_attack():
 		return false
-	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
+	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage, self)
 	take_damage(hit.damage, false, false, hit.is_crit, hit.glitch_text, 1.0, point)
 	GameManager.cursor_strike(self, point, hit)
 	return true
+
+
+func hp_ratio() -> float:
+	return _hp / max_hp
 
 
 func can_take_damage() -> bool:
@@ -183,14 +189,14 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 	var origin := source if source.is_finite() else get_global_mouse_position()
 	var away := origin.direction_to(global_position)
 	impulse = (velocity.normalized() if away.is_zero_approx() else away) * 76.0
-	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
+	var message := "-%d" % ceili(minf(_hp, amount))
 	if is_electric:
 		_show_popup(message, Color("66D9E8"), -3.0, 12)
 	elif is_crit:
 		AudioManager.play_crit()
 		GameManager.request_screen_shake.emit(3.2, 0.13)
 		if glitch_text.is_empty():
-			_show_popup("-" + String.num(amount, 2), Color("ffd43b"), -4.0, 21)
+			_show_popup("-%d" % ceili(amount), Color("ffd43b"), -4.0, 21)
 		else:
 			_show_popup(glitch_text, Color("eb85ff"), -4.0, 20)
 	else:
@@ -219,7 +225,7 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
 		GameManager.request_screen_shake.emit(6.5, 0.22)
 		var charge := 2.0 if is_overcharged else 1.0
-		var reward := data.byte_reward * GameManager.byte_multiplier * reward_scale * charge
+		var reward := data.byte_reward * GameManager.reward_scale * GameManager.byte_multiplier * reward_scale * charge
 		GameManager.add_xp(data.xp_reward * charge * (2.0 if is_golden else 1.0))
 		reward *= 5.0 if is_golden else 1.0
 		GameManager.add_bytes(reward)

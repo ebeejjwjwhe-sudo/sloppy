@@ -8,14 +8,19 @@ enum Type { NORMAL, FAST, TANK, CARRIER, BABY, SNIPER }
 const GROUP := &"cockroaches"
 const Art := preload("res://scripts/pixel_art.gd")
 const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru", "Raid Sniper"]
-const HEALTH := [2.0, 1.0, 7.0, 3.0, 1.0, 5.0]
+const HEALTH := [15.0, 9.0, 52.0, 28.0, 6.0, 30.0]
+const BODY := [1.6, 1.5, 2.1, 1.8, 1.35, 1.6]
+const REWARD := [2.0, 2.0, 9.0, 5.0, 0.6, 6.0]
 const SPEED := [38.0, 70.0, 20.0, 46.0, 42.0, 0.0]
-const XP := [5.0, 5.0, 18.0, 11.0, 2.0, 11.0]
+const XP := [3.0, 3.0, 11.0, 7.0, 1.0, 8.0]
 var _fuse := -1.0
 var _origin: Vector2
 var _wave := Vector2.ZERO
 var _amplitude := randf_range(6, 9)
-const BITE := [5.0, 10.0, 3.0, 6.0, 2.0, 0.0]
+const BITE := [5.0, 7.0, 9.0, 18.0, 2.5, 0.0]
+var bite_damage := 0.0
+var reward := 0.0
+var xp := 0.0
 
 var kind: Type
 var hp: float
@@ -38,12 +43,15 @@ var _scatter := Vector2.ZERO
 
 func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> void:
 	kind = type
-	scale = Vector2.ONE * (0.95 if kind in [Type.TANK, Type.CARRIER] else (0.88 if kind == Type.BABY else 0.92))
+	scale = Vector2.ONE * BODY[kind]
+	bite_damage = BITE[kind]
+	reward = REWARD[kind]
+	xp = XP[kind]
 	name = NAMES[kind]
 	destination = goal
 	_origin = position
 	_scatter = scatter
-	hp = HEALTH[kind] * 0.8 * (1.2 if late and kind != Type.BABY else 1.0)
+	hp = HEALTH[kind] * GameManager.enemy_scale * (1.0 + GameManager.run_elapsed * 0.01) * (1.2 if late and kind != Type.BABY else 1.0)
 	max_hp = hp
 	if kind == Type.SNIPER:
 		_aim_point = goal
@@ -55,6 +63,22 @@ func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> vo
 	add_child(_sprite)
 	z_index = 5
 	add_to_group(GROUP)
+
+
+func hp_ratio() -> float:
+	return hp / max_hp
+
+
+## Vuruş alanı artık görselin boyunu izler.
+func body_radius() -> float:
+	return (_sprite.texture.get_width() * 0.42 if _sprite.texture != null else 10.0) * scale.x
+
+
+func _draw_health(y: float, width: float) -> void:
+	if hp <= 0.0 or hp >= max_hp:
+		return
+	draw_rect(Rect2(-width * 0.5 - 1, y - 1, width + 2, 4), Color("0e0e14"))
+	draw_rect(Rect2(-width * 0.5, y, width * hp / max_hp, 2), Color("ff5d5d"))
 
 
 func can_take_damage() -> bool:
@@ -92,7 +116,7 @@ func _process(delta: float) -> void:
 		_scatter = _scatter.move_toward(Vector2.ZERO, 1200.0 * delta)
 		position = position.clamp(Vector2(8, 65), Vector2(632, 318))
 		return
-	if kind == Type.CARRIER and (_fuse >= 0 or position.distance_to(destination) <= 28.01):
+	if kind == Type.CARRIER and (_fuse >= 0 or position.distance_to(destination) <= 34.01):
 		if _fuse < 0:
 			_fuse = 0.8
 			_popup("PATLIYOR!", Color("ff754e"), 0.8)
@@ -160,7 +184,7 @@ func _process(delta: float) -> void:
 		var path := position - _wave
 		var step: float = SPEED[kind] * (2.3 if _rage else 1.0) * delta
 		if kind == Type.CARRIER:
-			step = minf(step, path.distance_to(destination) - 28.0)
+			step = minf(step, path.distance_to(destination) - 34.0)
 		path = path.move_toward(destination, step)
 		if kind in [Type.NORMAL, Type.BABY]:
 			var sway := _amplitude * sin(_phase * 3.5) * minf(1, path.distance_to(destination) / 28)
@@ -216,6 +240,8 @@ func _evade(delta: float) -> bool:
 
 
 func _draw() -> void:
+	if splat_age < 0.0 and _sprite.texture != null:
+		_draw_health(_sprite.texture.get_height() * 0.5 + 2, _sprite.texture.get_width() * 0.8)
 	if evade_cooldown > 0 and hp > 0:
 		draw_rect(Rect2(-10,-16,20,2), Color.DIM_GRAY)
 		draw_rect(Rect2(-10,-16,20 * evade_cooldown / 4.5,2), Color.GOLD)
@@ -248,7 +274,7 @@ func _bite() -> void:
 	if GameManager.boss_active:
 		GameManager.take_player_damage(GameManager.max_hp * 0.02, 0.0)
 		return
-	GameManager.take_player_damage(26.0 if kind == Type.CARRIER else BITE[kind])
+	GameManager.take_player_damage(bite_damage * GameManager.pressure)
 
 
 func _flash(tint: Color) -> void:
@@ -279,7 +305,8 @@ func take_damage(amount: float, _bot := false, electric := false, parried := fal
 		_pause = 2.0
 		_popup("OLU TAKLIDI?", Color.GOLD)
 	else:
-		_popup("-" + String.num(amount, 1), Color("91efff") if electric else Color.WHITE)
+		queue_redraw()
+		_popup("-%d" % ceili(amount), Color("91efff") if electric else Color.WHITE)
 
 
 func _squish(electric: bool, parried: bool) -> void:
@@ -293,8 +320,8 @@ func _squish(electric: bool, parried: bool) -> void:
 	_sprite.scale = Vector2(1.75, 0.5)
 	AudioManager.play_roach_squish()
 	_sprite.self_modulate = Color.WHITE
-	GameManager.add_xp(XP[kind])
-	GameManager.on_roach_killed(electric, airborne, parried, 0.0, self)
+	GameManager.add_xp(xp * GameManager.xp_scale)
+	GameManager.on_roach_killed(electric, airborne, parried, 0.0, self, reward)
 	Art.burst(get_parent(), global_position, Color("76ebff") if electric else Color("badb45"), kind == Type.CARRIER)
 	if airborne:
 		_popup("HAVADA EZDIN!", Color.GOLD)

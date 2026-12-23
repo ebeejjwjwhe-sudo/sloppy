@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
-const ZOOMS := [0.3, 0.5, 1.0, 2.0]
+const ZOOMS := [0.27, 0.5, 1.0, 2.0]
 var _zoom := 2
 var _drag := false
 var _panning := false
@@ -19,6 +19,15 @@ const READY := RetroUI.ACCENT_GREEN
 const MAXED := RetroUI.ACCENT_AMBER
 const WAITING := RetroUI.TEXT_LIGHT
 const GOLD := RetroUI.ACCENT_AMBER
+const CORE := Color("66fff0")
+const UNKNOWN := "unknown"
+## Kök kartın çocukları hangi bölgeye ait.
+const BRANCHES := {
+	"SALDIRI": ["attack_speed", "finger_7", "crit_chance", "jp_rage_unlock"],
+	"EKONOMI": ["storage_capacity", "slop_farm"],
+	"BOTLAR": ["swarm_bots"],
+	"SAVUNMA": ["max_hp"],
+}
 
 var _window := Control.new()
 var _canvas := Control.new()
@@ -37,6 +46,8 @@ var _description := Label.new()
 var _hint := Label.new()
 var _toggle := Button.new()
 var _levels: Dictionary[String, Label] = {}
+var _textures: Dictionary[String, Texture2D] = {}
+var _mystery: Texture2D = Icons.texture(UNKNOWN)
 var _icons: Dictionary[String, TextureRect] = {}
 var _cards: Dictionary[String, Button] = {}
 var _links: Dictionary[String, Line2D] = {}
@@ -62,9 +73,9 @@ func _ready() -> void:
 	for label: Label in [_balance, _count, _zoom_label]:
 		RetroUI.apply_panel(label, RetroUI.make_inset_style())
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label(_top, _balance, Vector2(0, 0), Vector2(88, 22), 10)
+	_label(_top, _balance, Vector2(0, 0), Vector2(78, 22), 10)
 	_balance.add_theme_color_override("font_color", READY)
-	_label(_top, _count, Vector2(94, 0), Vector2(62, 22), 10)
+	_label(_top, _count, Vector2(82, 0), Vector2(80, 22), 9)
 	_count.add_theme_color_override("font_color", GOLD)
 	_nav(_top, Button.new(), "-", 166, 24, _zoom_center.bind(-1))
 	_label(_top, _zoom_label, Vector2(194, 0), Vector2(70, 22), 9)
@@ -88,11 +99,6 @@ func _ready() -> void:
 	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	GameManager.xp_changed.connect(_refresh)
 	_center()
-	_region("KUZEY  /  EKONOMI", Vector2(-60, -364), RetroUI.ACCENT_GREEN)
-	_region("BATI  /  SALDIRI", Vector2(-412, -105), RetroUI.ACCENT_RED.lightened(0.25))
-	_region("DOGU  /  BOTLAR", Vector2(180, -156), RetroUI.ACCENT_AMBER)
-	_region("GUNEY  /  SAVUNMA", Vector2(130, 192), RetroUI.TEXT_LIGHT)
-
 	_label(_bottom, _title, Vector2(4, 4), Vector2(278, 16), 10)
 	_label(_bottom, _status, Vector2(286, 4), Vector2(334, 16), 10)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -109,6 +115,8 @@ func _ready() -> void:
 			_root = data
 	for data: UpgradeData in _by_id.values():
 		_add_card(data)
+	_place_regions()
+	GameManager.prestige_changed.connect(_refresh.unbind(1))
 	GameManager.skill_tree_changed.connect(_set_open)
 	GameManager.storage_changed.connect(_on_storage_changed)
 	GameManager.upgrades_changed.connect(_refresh)
@@ -165,6 +173,21 @@ func _draw_grid() -> void:
 			_window.draw_rect(Rect2(x, y, 2, 2), RetroUI.CHIP)
 
 
+func _place_regions() -> void:
+	var tints := {"SALDIRI": RetroUI.ACCENT_RED.lightened(0.25), "EKONOMI": READY, "BOTLAR": GOLD, "SAVUNMA": RetroUI.TEXT_LIGHT}
+	for caption: String in BRANCHES:
+		var sum := Vector2.ZERO
+		var reach := 0.0
+		for data: UpgradeData in _by_id.values():
+			var head := data
+			while _by_id.has(head.parent_id) and _by_id[head.parent_id] != _root:
+				head = _by_id[head.parent_id]
+			if head.id in BRANCHES[caption]:
+				sum += data.tree_position
+				reach = maxf(reach, data.tree_position.length())
+		_region(caption, sum.normalized() * (reach + 46.0) - Vector2(30, 8), tints[caption])
+
+
 func _region(caption: String, pos: Vector2, tint: Color) -> void:
 	var label := Label.new()
 	label.text = caption
@@ -198,7 +221,7 @@ func _zoom_at(step: int, focus: Vector2) -> void:
 		label.add_theme_font_size_override("font_size", 22 if _zoom == 0 else (17 if _zoom == 1 else 11))
 	for id in _levels:
 		var badge := _levels[id]
-		if _by_id[id].currency_type != "jp":
+		if _by_id[id].currency_type == "byte":
 			badge.visible = _zoom > 1 or _by_id[id].is_toggleable_feature
 
 
@@ -259,15 +282,15 @@ func _respec() -> void:
 		GameManager.respec_jp_upgrades()
 
 
-func _hex(button: Button) -> void:
+func _hex(button: Button, tint: Color) -> void:
 	var points := PackedVector2Array([Vector2(9, 0), Vector2(27, 0), Vector2(36, 18),
 		Vector2(27, 36), Vector2(9, 36), Vector2(0, 18), Vector2(9, 0)])
 	button.draw_colored_polygon(points, RetroUI.HEADER_DARK)
-	button.draw_polyline(points, GOLD, 3)
+	button.draw_polyline(points, tint, 3)
 
 
 func _add_card(data: UpgradeData) -> void:
-	var jp := data.currency_type == "jp"
+	var jp := data.currency_type != "byte"
 	var parent: UpgradeData = _by_id.get(data.parent_id)
 	if parent != null:
 		var line := Line2D.new()
@@ -296,16 +319,15 @@ func _add_card(data: UpgradeData) -> void:
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if jp:
 		button.flat = true
-		button.draw.connect(_hex.bind(button))
+		button.draw.connect(_hex.bind(button, CORE if data.currency_type == "core" else GOLD))
 	_canvas.add_child(button)
 	_cards[data.id] = button
 	var path := ""
-	if data.effect_type == "electric_bot_count":
-		path = "res://assets/sprites/electric_bot.png"
-	elif data.effect_type == "unlock_orb":
+	if data.effect_type == "unlock_orb":
 		path = GameManager.ORBS[int(data.effect_value) - 1].sprite_path
 	var icon := TextureRect.new()
-	icon.texture = Art.texture(path) if not path.is_empty() else Icons.texture(data.id if Icons.PATTERNS.has(data.id) else data.effect_type)
+	_textures[data.id] = Art.texture(path) if not path.is_empty() else Icons.texture(data.id if Icons.PATTERNS.has(data.id) or Icons.ALIAS.has(data.id) else data.effect_type)
+	icon.texture = _textures[data.id]
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size = Vector2(16, 16)
@@ -330,7 +352,7 @@ func _add_card(data: UpgradeData) -> void:
 		badge.position = Vector2(0, -1)
 		badge.add_theme_font_size_override("font_size", 7)
 		var frame := RetroUI.fill_style(RetroUI.PANEL_BIOS)
-		frame.border_color = GOLD
+		frame.border_color = CORE if data.currency_type == "core" else GOLD
 		frame.set_content_margin_all(0)
 		tag.add_theme_stylebox_override("panel", frame)
 		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -386,34 +408,41 @@ func _refresh() -> void:
 	if not visible:
 		return
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
-	_count.text = "JP: %d" % GameManager.available_jp
+	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]
 	_pulse.clear()
 	for data: UpgradeData in _by_id.values():
 		var level := GameManager.get_upgrade_level(data.id)
 		var locked := not GameManager.is_upgrade_unlocked(data)
 		var shown := GameManager.debug_reveal_all_upgrades or level > 0 or not locked
 		var button := _cards[data.id]
+		# Sis: açık kartların bir sonrası "?" görünür, daha ötesi gizlidir.
+		var hinted := shown or _is_near(data)
+		button.visible = hinted
+		if _links.has(data.id):
+			_links[data.id].visible = hinted
+		var secret := hinted and not shown and not _peek(data)
+		_icons[data.id].texture = _mystery if secret else _textures[data.id]
 		button.modulate.a = 1.0 if shown else 0.5
 		var maxed := level >= data.max_level
 		var available := GameManager.can_buy_upgrade(data)
 		var color := LOCKED if locked else RetroUI.BEVEL_DARK
-		var state := str(level)
+		var state := str(level) if shown else ("v%d" % (data.min_prestige + 1) if GameManager.prestige < data.min_prestige else "")
 		if maxed:
 			color = MAXED
 			state = "★"
 		elif available:
 			color = NEW if level == 0 else READY
-		if data.currency_type == "jp":
+		if data.currency_type != "byte":
 			button.modulate = Color.WHITE
 			button.self_modulate = Color.WHITE if shown else RetroUI.TEXT_DIM
 			_icons[data.id].modulate = button.self_modulate
 			if available:
 				_pulse.append(button)
 			_arrows[data.id].hide()
-			_levels[data.id].text = "OK" if maxed else "%d JP" % GameManager.get_upgrade_cost(data)
-			_levels[data.id].add_theme_color_override("font_color", READY if maxed else GOLD)
+			_levels[data.id].text = "OK" if maxed else ("%d CK" if data.currency_type == "core" else "%d JP") % GameManager.get_upgrade_cost(data)
+			_levels[data.id].add_theme_color_override("font_color", READY if maxed else (CORE if data.currency_type == "core" else GOLD))
 			_links[data.id].modulate.a = 1.0 if shown else 0.25
-			_links[data.id].default_color = GOLD
+			_links[data.id].default_color = CORE if data.currency_type == "core" else GOLD
 			continue
 		_arrows[data.id].visible = available
 		_arrows[data.id].modulate = color
@@ -436,48 +465,68 @@ func _refresh() -> void:
 		_inspect(_selected if _cards[_selected.id].visible else _root)
 
 
-func _effect_text(data: UpgradeData, level: int) -> String:
+## Bir önceki kartı alınmış ama sürümü (Boss) yetmeyen kartlar ne olduklarını gösterir.
+func _peek(data: UpgradeData) -> bool:
+	return data.parent_id.is_empty() or GameManager.get_upgrade_level(data.parent_id) > 0
+
+
+func _is_near(data: UpgradeData) -> bool:
+	var parent: UpgradeData = _by_id.get(data.parent_id)
+	return parent == null or GameManager.get_upgrade_level(parent.id) > 0 or GameManager.is_upgrade_unlocked(parent)
+
+
+func _effect_text(data: UpgradeData, _level: int) -> String:
+	var g := GameManager
 	match data.effect_type:
-		"orb_split_chance", "roach_explode_chance", "roach_spawn_orb_chance":
-			var chance := roundi(100 * data.effect_value * level)
-			var extra := "  /  İki Orb şansı %35" if data.id == "orb_split_chance" and level >= 4 else ""
-			return "Tetiklenme şansı   %%%d%s" % [chance, extra]
-		"swarm_armor_per_enemy":
-			return "Canlı düşman başına %%%.1f   /   Üst sınır %%35" % (level * 1.5)
+		"dmg_flat", "dmg_pct", "dmg_mult":
+			return "El hasari   %d" % roundi(g.click_damage)
+		"attack_speed":
+			return "Vurus araligi   %.2f sn   (saniyede %.1f vurus)" % [g.hold_attack_interval, 1.0 / g.hold_attack_interval]
 		"unlock_orb":
-			var orb := GameManager.ORBS[int(data.effect_value) - 1]
-			return "%d HP   /   %d B   /   %d XP" % [orb.max_hp, orb.byte_reward, orb.xp_reward]
+			var orb: SlopObjectData = g.ORBS[int(data.effect_value) - 1]
+			return "%d HP   /   %s   /   %d XP" % [orb.max_hp * g.orb_scale, g.format_bytes(orb.byte_reward * g.reward_scale), orb.xp_reward]
 		"orb_count":
-			var count := GameManager.max_active_orbs
-			var next := "  →  %d" % (count + int(data.effect_value)) if level < data.max_level else ""
-			return "Maksimum Orb   %d%s" % [count, next]
-		"run_duration":
-			var duration := GameManager.max_run_duration
-			var next := "  →  %d sn" % (duration + data.effect_value) if level < data.max_level else ""
-			return "Bağlantı süresi   %d sn%s" % [duration, next]
-		"max_storage":
-			return "Depo kapasitesi   " + GameManager.storage_limit_text()
-		"magnet_radius":
-			return "Mıknatıs yarıçapı   %d px" % GameManager.magnet_radius
+			return "Sahnedeki orb   %d" % g.max_active_orbs
+		"orb_respawn":
+			return "Orb gelme suresi   %.2f sn" % g.orb_respawn_time
+		"storage":
+			return "Depo   %s   →   her seviye x2.2" % g.storage_limit_text()
+		"byte_pct", "byte_mult":
+			return "Toplam Byte carpani   x%.2f" % g.byte_multiplier
 		"crit_chance", "crit_damage":
-			return "Kritik şansı %d%%   /   Kritik hasar %.2fx" % [roundi(GameManager.crit_chance * 100), GameManager.crit_multiplier]
-		"electric_bot_count", "bot_damage", "bot_speed":
-			return "Bot %d   /   Sekme %d   /   Hasar %.2f   /   Aralık %.2f sn" % [GameManager.electric_bot_count, GameManager.chain_length, GameManager.electric_damage, GameManager.electric_attack_interval]
-		"swarm_count":
-			return "Bot sayısı   %d" % GameManager.swarm_count
-		"max_shield", "max_hp":
-			return "Can %d   /   Kalkan %d" % [GameManager.max_hp, GameManager.max_shield]
-		"lifesteal":
-			return "Can çalma %%%.1f/sn" % (100 * GameManager.lifesteal_rate)
-		"overtime_resist":
-			return "Overtime direnci %%%d" % roundi(GameManager.overtime_resistance * 100)
+			return "Kritik sansi %%%d   /   Kritik hasar x%.2f" % [roundi(g.crit_chance * 100), g.crit_multiplier]
+		"max_hp", "max_shield":
+			return "Can %d   /   Kalkan %d" % [g.max_hp, g.max_shield]
+		"drain":
+			return "Can akisi -%%%d   /   su an basta %.1f/sn" % [roundi(g.drain_resist * 100), g.BASE_DRAIN * g.pressure * (1.0 - g.drain_resist)]
+		"interns", "intern_dmg", "intern_speed":
+			return "Stajyer %d   /   Hasar %d   /   Aralik %.2f sn" % [g.swarm_count, g.swarm_damage, g.swarm_interval]
+		"reply_bots", "bot_damage", "bot_speed", "chain":
+			return "Bot %d   /   Mail %d hedefe   /   Hasar %d   /   Aralik %.2f sn" % [g.electric_bot_count, g.chain_length + 1, g.electric_damage, g.electric_attack_interval]
+		"turret", "turret_rate":
+			return "%d mermi   /   %.2f sn arayla" % [int(g.stat("turret")), 1.7 / (1.0 + g.stat("turret_rate"))]
+		"bot_all", "bot_mult":
+			return "Bot hasar carpani   x%.2f" % g.bot_power
+		"passive":
+			return "Turda saniyede   %s" % g.format_bytes(g.stat("passive") * g.get_current_orb_base_byte() * g.byte_multiplier)
 		"hit_area":
-			return "Yarıçap %d px" % GameManager.cursor_radius()
-	return "Tokat hasarı   %.2f     /     Vuruş aralığı   %.2f sn" % [GameManager.click_damage, GameManager.hold_attack_interval]
+			return "Vurus yaricapi   %d px" % g.cursor_radius()
+		"heal_kill", "heal_orb", "shield_kill", "recoil", "revive", "flag", "unlock_chaos_pack":
+			return ""
+	return "Su anki toplam   +%%%d" % roundi(g.stat(data.effect_type) * 100)
 
 
 func _inspect(data: UpgradeData) -> void:
 	_selected = data
+	var shown_text := GameManager.debug_reveal_all_upgrades or _peek(data)
+	if not shown_text:
+		var before: UpgradeData = _by_id.get(data.parent_id)
+		_title.text = "???"
+		_description.text = "Once '%s' kartini al." % (before.title if before != null else "?")
+		_hint.text = ""
+		_status.text = ""
+		_toggle.hide()
+		return
 	var level: int = GameManager.get_upgrade_level(data.id)
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
 	_toggle.visible = data.is_toggleable_feature and level > 0
@@ -489,7 +538,10 @@ func _inspect(data: UpgradeData) -> void:
 	if data == _root:
 		_hint.text += "    /    Sürükle: Gez    •    Tekerlek: Yakınlaştır"
 	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
-	if data.currency_type == "jp":
+	if data.currency_type == "core":
+		cost = "%d CEKIRDEK" % GameManager.get_upgrade_cost(data)
+		_hint.text = "Cekirdek yalnizca Boss keserek kazanilir."
+	elif data.currency_type == "jp":
 		cost = "%d JP" % GameManager.get_upgrade_cost(data)
 		_hint.text = "JP sıfırlama ücretsizdir. Byte yükseltmeleri korunur."
 		if GameManager.is_choice_locked(data):
@@ -504,6 +556,8 @@ func _inspect(data: UpgradeData) -> void:
 		_toggle.text = "KAPAT" if enabled else "AC"
 	elif level >= data.max_level:
 		_status.text = "Maksimum seviye"
+	elif GameManager.prestige < data.min_prestige:
+		_status.text = "%d. Boss'u kes (SLOP v%d.0)" % [data.min_prestige, data.min_prestige + 1]
 	elif GameManager.is_choice_locked(data):
 		_status.text = "Seçim kilitli"
 	elif not GameManager.is_upgrade_unlocked(data):
@@ -517,7 +571,7 @@ func _inspect(data: UpgradeData) -> void:
 		_status.text = "Satın almak için tıkla   ·   %s" % cost
 		_status.modulate = READY
 	else:
-		_status.text = "Yetersiz %s   ·   %s" % ["JP" if data.currency_type == "jp" else "Byte", cost]
+		_status.text = "Yetersiz %s   ·   %s" % [{"jp": "JP", "core": "Cekirdek"}.get(data.currency_type, "Byte"), cost]
 
 
 func _buy(data: UpgradeData) -> void:

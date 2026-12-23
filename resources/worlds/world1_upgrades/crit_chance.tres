@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crit_chance"
+title = "Chat Gercek mi?"
+description = "Bazen gercek. O zaman cok aciyor. (+%4 kritik)"
+currency_type = "byte"
+base_cost = 180.0
+cost_multiplier = 1.55
+max_level = 6
+required_upgrade_id = "click_damage"
+effect_type = "crit_chance"
+effect_value = 0.04
+min_prestige = 0
+tree_position = Vector2(-91, -1)

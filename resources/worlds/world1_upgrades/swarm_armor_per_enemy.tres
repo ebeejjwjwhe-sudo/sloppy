@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "swarm_armor_per_enemy"
+title = "Suru Zirhi"
+description = "Kalabalikta kimse seni bulamaz. (Dusman basina +%1.2 zirh)"
+currency_type = "byte"
+base_cost = 228000.0
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "armor"
+effect_type = "flag"
+effect_value = 0.012
+min_prestige = 2
+tree_position = Vector2(-27, 303)

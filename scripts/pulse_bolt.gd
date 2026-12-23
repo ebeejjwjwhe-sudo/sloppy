@@ -13,11 +13,13 @@ static func candidates(world: Node, point: Vector2) -> Array[Node2D]:
 	var near: Array[Node2D] = []
 	var far: Array[Node2D] = []
 	var orbs := SlopObject.GROUP
-	for group: StringName in [orbs, Cockroach.GROUP, CodeBlock.GROUP]:
+	for group: StringName in [Cockroach.GROUP, &"boss", orbs, CodeBlock.GROUP]:
 		for obj: Node2D in world.get_tree().get_nodes_in_group(group):
 			if obj.can_take_damage():
 				var d := point.distance_squared_to(obj.global_position)
-				if d > 20 * 20 and d <= 260 * 260:
+				if group == Cockroach.GROUP or group == &"boss":
+					near.append(obj)
+				elif d > 20 * 20 and d <= 260 * 260 and near.is_empty():
 					near.append(obj)
 				else:
 					far.append(obj)
@@ -31,7 +33,7 @@ func launch(point: Vector2, target: Node2D, angle: float) -> void:
 	global_position = point
 	z_index = 7
 	_target = target
-	_damage = GameManager.click_damage * 0.75
+	_damage = GameManager.click_damage * 0.75 * GameManager.bot_power
 	_direction = Vector2.from_angle(angle)
 	if target != null and point != target.global_position:
 		_direction = point.direction_to(target.global_position).rotated(sin(angle + 0.6) * 0.55)

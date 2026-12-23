@@ -32,7 +32,7 @@ func configure(which: Species, origin: Vector2) -> void:
 	hp = GameManager.get_current_orb_base_hp() * HP_MULT[which]
 	max_hp = hp
 	_reward = GameManager.get_current_orb_base_byte() * BYTE_MULT[which]
-	scale = Vector2.ONE * 0.92
+	scale = Vector2.ONE * 1.5
 	z_index = 5
 	_sprite.texture_filter = TEXTURE_FILTER_NEAREST
 	_sprite.texture = _texture_for(which)
@@ -113,7 +113,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	remove_from_group(SPECIAL_GROUP)
 	AudioManager.play_roach_squish()
 	Art.burst(get_parent(), global_position, COLORS[species], true)
-	GameManager.add_xp(2.0)
+	GameManager.add_xp(14.0 * GameManager.xp_scale)
 	GameManager.on_roach_killed(electric, false, parried, _reward)
 	queue_free()
 

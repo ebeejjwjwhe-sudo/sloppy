@@ -25,7 +25,7 @@ func _ready() -> void:
 	_button("+100 XP", 10, 0, 66, GameManager.add_xp.bind(100.0))
 	_button("+5 JP", 80, 0, 46, GameManager.debug_add_jp)
 	_button("Altin Orb Dogur", 130, 0, 114, GameManager.debug_golden_requested.emit)
-	_button("+100 B", 10, 1, 50, GameManager.add_bytes.bind(100.0))
+	_button("SURUM +1", 10, 1, 50, GameManager.debug_set_prestige.bind(1))
 	_button("+1 KB", 64, 1, 46, GameManager.add_bytes.bind(1024.0))
 	_button("+10 KB", 114, 1, 50, GameManager.add_bytes.bind(10240.0))
 	_button("Depo Doldur", 168, 1, 76, _fill)
@@ -35,8 +35,8 @@ func _ready() -> void:
 	_freeze = _button("", 10, 5, 234, _toggle_freeze)
 	_button("Raid Sniper Cagir", 10, 6, 112, _sniper)
 	_button("Rage Fullle", 126, 6, 118, GameManager.add_rage.bind(100.0))
-	_button("Boss Suresi 3sn", 10, 7, 112, _short_timer)
-	_button("Overtime Baslat", 10, 9, 112, GameManager.debug_start_overtime)
+	_button("Boss Bari %96", 10, 7, 112, _short_timer)
+	_button("Can %10'a In", 10, 9, 112, GameManager.debug_low_hp)
 	_button("Can Fullle", 126, 9, 118, _heal)
 	_button("Tum Skinleri Ac", 126, 7, 118, GameManager.debug_unlock_skins)
 	_button("Rastgele Slopdex", 10, 8, 112, GameManager.debug_discover)
@@ -127,8 +127,7 @@ func _short_timer() -> void:
 	close()
 	GameManager.start_run()
 	if GameManager.is_gameplay_active() and not GameManager.boss_active:
-		GameManager.boss_timer_remaining = 3.0
-		GameManager.boss_timer_changed.emit(GameManager.boss_timer_remaining, GameManager.BOSS_TIMER_DURATION)
+		GameManager.add_boss_progress(0.96 - GameManager.boss_progress)
 
 
 func _start_boss() -> void:
@@ -140,7 +139,7 @@ func _start_boss() -> void:
 func _damage_boss() -> void:
 	var king := get_tree().get_first_node_in_group(&"boss") as BossCockroach
 	if king != null:
-		king.take_damage(BossCockroach.BOSS_HP * 0.35, true, false, false, true)
+		king.take_damage(king.max_hp * 0.35, true, false, false, true)
 
 
 func _token() -> void:
@@ -202,7 +201,7 @@ func _refresh() -> void:
 	_state(_free, "Ucretsiz Upgrade", GameManager.debug_free_upgrades)
 	_state(_reveal, "Tum Agaci Goster", GameManager.debug_reveal_all_upgrades)
 	_state(_storage, "Sinirsiz Depo", GameManager.debug_infinite_storage)
-	_state(_freeze, "Sureyi Dondur", GameManager.debug_freeze_timer)
+	_state(_freeze, "Can Akmasin", GameManager.debug_freeze_timer)
 
 
 func _state(button: Button, caption: String, enabled: bool) -> void:

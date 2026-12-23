@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chain_cc"
+title = "CC: Herkes"
+description = "Mail +1 kisiye daha seker. IK dahil."
+currency_type = "byte"
+base_cost = 33000.0
+cost_multiplier = 2.6
+max_level = 2
+required_upgrade_id = "bot_damage"
+effect_type = "chain"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(274, -132)

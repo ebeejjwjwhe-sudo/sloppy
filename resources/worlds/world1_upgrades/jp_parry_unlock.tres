@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_parry_unlock"
+title = "Deflect.exe"
+description = "Mermiye tikla, sahibine iade et. Kargo ucretsiz."
+currency_type = "jp"
+base_cost = 1.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "max_shield"
+effect_type = "flag"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(-60, 222)
+jp_costs = Array[int]([1])

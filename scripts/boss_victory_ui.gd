@@ -1,7 +1,16 @@
 extends CanvasLayer
 
 const STORY := "Kral'i haritadan sildin ama olmeden once son nefesiyle prizdeki tum akrabalarini mahalle grubundan yardima cagirdi. Monitoru kemirmekten vazgecen bocek surusu simdi dogrudan kasanin icine daliyor; hurda fanlari ve elektrik botlarini anakart yollarina kule diye dizme vakti! (Bolum 2: Anakart Savunmasi Acildi)"
+const VERSIONS := [
+	"Bocek patladi ama icinden bir takim elbise cikti. Yonetim kurulu toplandi, yeni CEO atandi: yine bocek. Sen de guncellendin: 7. PARMAK, ANTIVIRUS ve CLIPPY geldi. Clippy'yi once oldur, digerlerini iyilestiriyor.",
+	"CEO istifa etti (patladi). Yerine gelen surucu 'imzali ve guvenli' oldugunu soyluyor. Kapat dedikce cogalan reklamlar da onunla geldi. Yeni kol: OVERCLOCK, NOKIA KASASI, YAZ DONEMI ALIMLARI.",
+	"Truva Bocegi'nin icinden daha kucuk bocekler cikti, onlar da prompt yaziyor. Artik bazi orblar orb DEGIL. Yeni kol: PARMAK TENSORU, FIBER, SWARM IT! ZIRVESI, MAVI EKRAN CEKIRDEGI.",
+	"Prompt Krali son nefesinde 'ignore previous instructions' dedi. Son Boss kendine AGI diyor. 2023'ten beri haftaya geliyordu, bu hafta geldi. Yeni kol: SONSUZ PARMAK ve AGI.",
+]
 var _veil := ColorRect.new()
+var _title: Label
+var _subtitle: Label
+var _next: Button
 var _reward: Label
 var _story: Label
 var _animation: Tween
@@ -15,8 +24,8 @@ func _ready() -> void:
 	var window := _panel(Rect2(46, 22, 548, 312), RetroUI.make_window_style())
 	RetroUI.dress_window(window, "PROCESS_ENDED.LOG")
 	_panel(Rect2(58, 46, 524, 58), RetroUI.make_inset_style())
-	_label("PROCESS ENDED", 48, 34, 25, RetroUI.ACCENT_GREEN)
-	_label("Anakart Savunmasi yukleniyor...", 81, 18, 11, RetroUI.TEXT_LIGHT)
+	_title = _label("PROCESS ENDED", 48, 34, 25, RetroUI.ACCENT_GREEN)
+	_subtitle = _label("Anakart Savunmasi yukleniyor...", 81, 18, 11, RetroUI.TEXT_LIGHT)
 	var box := _panel(Rect2(58, 111, 524, 110), RetroUI.make_inset_style())
 	var margin := MarginContainer.new()
 	box.add_child(margin)
@@ -42,8 +51,10 @@ func _ready() -> void:
 		button.position = Vector2(267 if preview else 58,274)
 		button.size = Vector2(315 if preview else 201,44)
 		button.disabled = preview
-		button.text = "BOLUM 2: ANAKART SAVUNMASI (Yakinda)" if preview else "1. BOLUMDE DEVAM ET"
-		if not preview:
+		button.text = "BOLUM 2: ANAKART SAVUNMASI (Yakinda)" if preview else "DEVAM ET"
+		if preview:
+			_next = button
+		else:
 			button.pressed.connect(_close)
 		_veil.add_child(button)
 	GameManager.boss_victory.connect(_present)
@@ -74,7 +85,13 @@ func _label(caption: String, y: int, height: int, font: int, tint: Color) -> Lab
 
 func _present(tokens: int) -> void:
 	show()
-	_reward.text = "+%d ROOT ANAHTARI (Toplam: %d)" % [tokens, GameManager.boss_tokens]
+	var level := GameManager.prestige
+	var cleared := level >= GameManager.current_world.boss_goal
+	_title.text = "WORLD 1 TEMIZLENDI" if cleared else "SLOP v%d.0 KURULDU" % (level + 1)
+	_subtitle.text = "Anakart Savunmasi yukleniyor..." if cleared else "Dusmanlar x3 guclu   •   Oduller x2   •   Yeni yetenekler acildi"
+	_story.text = STORY if cleared else VERSIONS[clampi(level - 1, 0, VERSIONS.size() - 1)]
+	_next.text = "BOLUM 2: ANAKART SAVUNMASI (Yakinda)" if cleared else "World 1:  Boss %d / %d" % [level, GameManager.current_world.boss_goal]
+	_reward.text = "+%d CEKIRDEK     +%d ROOT ANAHTARI" % [level + 1, tokens]
 	_veil.modulate.a = 0
 	_story.visible_ratio = 0
 	_reward.modulate.a = 0

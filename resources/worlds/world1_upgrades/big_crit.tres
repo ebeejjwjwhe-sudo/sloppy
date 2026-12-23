@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "big_crit"
+title = "Bir Dil Modeli Olarak..."
+description = "Kritikler %6 sansla 4 kat vurup ozur diler."
+currency_type = "byte"
+base_cost = 370500.0
+cost_multiplier = 1.8
+max_level = 4
+required_upgrade_id = "crit_damage"
+effect_type = "big_crit"
+effect_value = 0.06
+min_prestige = 2
+tree_position = Vector2(-229, 37)

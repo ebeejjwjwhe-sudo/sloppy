@@ -2,9 +2,12 @@ class_name CockroachSpawner
 extends Node2D
 
 const SPECIAL_PACKS := ["pack_arka_plan_isyani", "pack_arka_plan_isyani", "pack_firewall_alti"]
-const INTERVALS := [3.8, 3.2, 2.9, 2.6]
-const MIN_WAVE := [1, 1, 1, 2]
-const MAX_ROACHES := 24
+const INTERVALS := [2.1, 1.7, 1.4, 1.2]
+const MIN_WAVE := [1, 2, 2, 3]
+const MAX_ROACHES := 40
+## Tür başına gereken sürüm (prestige) ve o sürümde Boss barının en az doluluğu.
+const MINION_PRESTIGE := [0, 1, 2, 3]
+const MINION_CHANCE := 0.22
 const Targets := preload("res://scripts/chain_targets.gd")
 const GROUP := &"roach_spawners"
 var _arrows := Node2D.new()
@@ -16,7 +19,7 @@ var _gold_delay := 0.0
 var _combo := 0
 var _hitstop_id := 0
 var _special_elapsed: Array[float] = [0.0, 0.0, 0.0]
-var _warmup := 2.5
+var _warmup := 1.2
 var _elapsed := 0.0
 var _holding := false
 
@@ -55,7 +58,7 @@ func _reset() -> void:
 	_miss_delay = 0
 	_gold_delay = 0
 	_combo = 0
-	_warmup = 2.5
+	_warmup = 1.2
 	_elapsed = 0.0
 	_holding = false
 	clear_roaches()
@@ -108,11 +111,47 @@ func _process(delta: float) -> void:
 		if _elapsed < INTERVALS[tier]:
 			return
 	_elapsed = 0.0
-	for i in randi_range(MIN_WAVE[tier], 2 + (tier >> 1)):
+	for i in randi_range(MIN_WAVE[tier], 2 + ((tier + 1) >> 1)) + mini(3, (GameManager.prestige + 1) >> 1):
+		var species := _roll_minion()
+		if species >= 0:
+			spawn_minion(species as SlopMinion.Species, _edge())
+			continue
 		if tier > 0 and GameManager.parry_unlocked and randf() < 0.25:
 			request_sniper()
 		else:
 			_warn(randi_range(0, tier) as Cockroach.Type)
+
+
+func _roll_minion() -> int:
+	if randf() >= MINION_CHANCE:
+		return -1
+	var pool: Array[int] = []
+	for i in MINION_PRESTIGE.size():
+		if GameManager.prestige > MINION_PRESTIGE[i] or (GameManager.prestige == MINION_PRESTIGE[i] and _tier() >= 1):
+			pool.append(i)
+	return pool.pick_random() if not pool.is_empty() else -1
+
+
+func spawn_minion(species: SlopMinion.Species, origin: Vector2, small := false, scatter := Vector2.ZERO, forced := false) -> void:
+	if not GameManager.is_gameplay_active() or (GameManager.boss_active and not forced and not small):
+		return
+	if get_tree().get_node_count_in_group(Cockroach.GROUP) >= MAX_ROACHES:
+		return
+	var bug := SlopMinion.new()
+	bug.configure(species, origin, BaseZone.contact_point(origin), small)
+	bug._scatter = scatter
+	bug.died.connect(_on_death)
+	add_child(bug)
+
+
+## Boss faz değiştirince yardıma çağırır.
+func summon(count: int) -> void:
+	for i in count:
+		var origin := _edge()
+		if GameManager.prestige >= 2 and i % 2 == 0:
+			spawn_minion(SlopMinion.Species.POPUP, origin, false, Vector2.ZERO, true)
+		else:
+			_spawn((i % 2) as Cockroach.Type, origin, Vector2.ZERO, true)
 
 
 func _tick_specials(delta: float) -> void:
@@ -168,7 +207,7 @@ func _fire_bolts(point: Vector2, count: int) -> void:
 
 
 func _on_death(point: Vector2, chain_depth: int, visited: Dictionary) -> void:
-	if chain_depth < Targets.MAX_DEPTH and randf() < GameManager.upgrade_bonus("roach_explode_chance"):
+	if chain_depth < Targets.MAX_DEPTH and randf() < GameManager.stat("bsod_chance"):
 		AudioManager.play_bsod_pop()
 		shockwave(point, 58, Color("348aff"), 0.28)
 		shockwave(point, 55, Color("defaff"), 0.17)
@@ -217,8 +256,8 @@ func _edge() -> Vector2:
 	return Vector2(randf_range(32, 132) if randf() < 0.5 else randf_range(508, 608), 6)
 
 
-func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> void:
-	if GameManager.boss_active or not GameManager.is_gameplay_active():
+func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO, forced := false) -> void:
+	if (GameManager.boss_active and not forced) or not GameManager.is_gameplay_active():
 		return
 	if get_tree().get_node_count_in_group(Cockroach.GROUP) >= MAX_ROACHES:
 		return
@@ -279,19 +318,20 @@ func _try_hit(point: Vector2) -> bool:
 	for block: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
 		if block.try_strike(world):
 			return true
-	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= 24 * GameManager.hit_scale + GameManager.hit_area_bonus:
+	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= BossCockroach.HIT_RADIUS * GameManager.hit_scale + GameManager.hit_area_bonus:
 		if not GameManager.consume_player_attack():
 			return false
-		var strike := GameManager.roll_player_hit_damage(GameManager.click_damage)
+		var strike := GameManager.roll_player_hit_damage(GameManager.click_damage, boss)
 		var primary := boss
 		primary.take_damage(strike.damage)
 		GameManager.cursor_strike(primary, to_global(point), strike)
+		GameManager.boss_recoil()
 		return true
-	var closest := GameManager.cursor_radius()
+	var closest := GameManager.cursor_radius() * 0.5
 	var target: Cockroach
 	for child in get_children():
 		if child is Cockroach:
-			var distance := point.distance_to(child.position)
+			var distance: float = point.distance_to(child.position) - child.body_radius()
 			if child.can_take_damage():
 				if distance <= closest:
 					target = child
@@ -303,7 +343,7 @@ func _try_hit(point: Vector2) -> bool:
 		return false
 	if not GameManager.consume_player_attack():
 		return false
-	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
+	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage, target)
 	target.take_damage(hit.damage)
 	GameManager.cursor_strike(target, to_global(point), hit)
 	return true

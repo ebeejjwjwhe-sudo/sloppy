@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "belt_area"
+title = "Baba Kemeri"
+description = "Terligin son formu. (+4 px vurus alani)"
+currency_type = "byte"
+base_cost = 494000.0
+cost_multiplier = 2.0
+max_level = 3
+required_upgrade_id = "hit_area"
+effect_type = "hit_area"
+effect_value = 4.0
+min_prestige = 2
+tree_position = Vector2(-156, 192)
