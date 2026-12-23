@@ -32,6 +32,8 @@ var _hit_tween: Tween
 var _shape := RectangleShape2D.new()
 var _sprite := Sprite2D.new()
 var _phase := 0.0
+## Darbe yüzünün kalan süresi.
+var _ouch := 0.0
 var _health := ProgressBar.new()
 
 
@@ -39,7 +41,6 @@ func _ready() -> void:
 	var collider := CollisionShape2D.new()
 	collider.shape = _shape
 	add_child(collider)
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
 	_phase = randf() * TAU
 	_update_scale()
@@ -67,14 +68,14 @@ func _load_orb() -> void:
 	max_hp = data.max_hp * GameManager.orb_scale
 	_hp = max_hp
 	_shape.size = data.size
-	_sprite.texture = Art.texture(data.sprite_path)
-	_sprite.scale = Vector2.ONE
+	CastArt.dress(_sprite, data.art)
 	_sprite.position = Vector2.ZERO
 	queue_redraw()
 	_health.max_value = max_hp
 	_health.value = _hp
 	_health.size = Vector2(data.size.x, 6)
 	_health.position = -data.size * 0.5 - Vector2(0, _health.size.y + 5)
+	_health.hide()
 	show()
 
 
@@ -93,7 +94,7 @@ func _draw() -> void:
 	if data == null:
 		return
 	if is_overcharged:
-		var frame := Rect2(-data.size / 2, data.size).grow(3)
+		var frame := Rect2(-data.size / 2, data.size).grow(5)
 		draw_rect(frame, Color("17e7ff55"), false, 7)
 		draw_rect(frame, Color("6affff"), false, 2)
 		for i in 4:
@@ -107,9 +108,7 @@ func _draw() -> void:
 			if sin(_phase * 3 + i) > 0.35:
 				draw_line(p - Vector2(2, 0), p + Vector2(3, 0), Color.LIGHT_YELLOW)
 				draw_line(p - Vector2(0, 2), p + Vector2(0, 3), Color.LIGHT_YELLOW)
-	for i in range(-2, 3):
-		var half := roundf(data.size.x * 0.36) - i * i * 2
-		draw_rect(Rect2(-half, data.size.y * 0.46 + i, half * 2, 1), Color("06081199"))
+	CastArt.shadow(self, data.size.y * 0.5 + 2.0, data.size.x * 0.9)
 
 
 func _update_scale() -> void:
@@ -162,8 +161,18 @@ func _process(delta: float) -> void:
 	_phase += delta * 3.0
 	if is_golden:
 		queue_redraw()
-	_sprite.position.y = roundf(sin(_phase) * 2.0)
-	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < max_hp * 0.3 else 0.0
+	_ouch = maxf(0.0, _ouch - delta)
+	# Zıplayarak salınır; canı azalınca gözleri büyür ve titrer.
+	var scared := _hp < max_hp * 0.45
+	_sprite.position.y = -absf(sin(_phase * 0.8)) * 3.0
+	_sprite.position.x = roundf(sin(_phase * 22.0)) if scared else 0.0
+	_sprite.rotation = 0.09 * sin(_phase * 0.8)
+	if _ouch > 0.0:
+		_sprite.frame = 3
+	elif scared:
+		_sprite.frame = 2
+	else:
+		_sprite.frame = 1 if fmod(_phase, 9.0) < 0.4 else 0
 
 
 func try_strike(point: Vector2) -> bool:
@@ -207,10 +216,13 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			_show_popup(message)
 	_hp = maxf(0.0, _hp - amount)
 	_health.value = _hp
+	_health.show()
+	_ouch = 0.16
+	_sprite.frame = 3
 
 	if _hit_tween != null and _hit_tween.is_valid():
 		_hit_tween.kill()
-	var base := Vector2.ONE
+	var base := Vector2.ONE * CastArt.PX
 	_sprite.scale = base * Vector2(1.18, 0.8)
 	_sprite.modulate = Color(3.2, 3.2, 3.2)
 	_hit_tween = create_tween()
@@ -234,6 +246,9 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		GameManager.try_roll_slopdex()
 		remove_from_group(GROUP)
 		object_destroyed.emit(self)
+		# Çıkartma gibi buruşup yok olur.
+		_health.hide()
+		_hit_tween.tween_property(_sprite, "scale", base * Vector2(1.5, 0.15), 0.07)
 		_hit_tween.tween_callback(queue_free)
 
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Kavanozda AI"
+max_hp = 455.0
+byte_reward = 229.0
+xp_reward = 20.0
+size = Vector2(32, 32)
+color = Color(0.953, 0.604, 0.706, 1)
+art = "orb_kavanoz"
+tier = 5
+upgrade_id = "orb_kind_kavanoz"

@@ -185,6 +185,8 @@ var debug_free_upgrades := false
 var debug_reveal_all_upgrades := false
 var debug_infinite_storage := false
 var debug_freeze_timer := false
+## Admin: hiçbir şey can ya da kalkan azaltmaz.
+var debug_god_mode := false
 
 var current_bytes: float = 0.0
 var save_dirty := false
@@ -214,6 +216,19 @@ const ORBS: Array[SlopObjectData] = [
 	preload("res://resources/orbs/orb_korsan_mp3.tres"),
 	preload("res://resources/orbs/orb_kacak_ram.tres"),
 	preload("res://resources/orbs/orb_bsod_core.tres"),
+]
+## Kademelerin kardeş orbları. Ağaçtaki "orb_kind" kartları açar.
+const EXTRA_ORBS: Array[SlopObjectData] = [
+	preload("res://resources/orbs/orb_bulunan_usb.tres"),
+	preload("res://resources/orbs/orb_bayat_cay.tres"),
+	preload("res://resources/orbs/orb_klavye_tostu.tres"),
+	preload("res://resources/orbs/orb_strecli_kumanda.tres"),
+	preload("res://resources/orbs/orb_kalemli_kaset.tres"),
+	preload("res://resources/orbs/orb_toplu_fare.tres"),
+	preload("res://resources/orbs/orb_gece_modemi.tres"),
+	preload("res://resources/orbs/orb_tuplu_ekran.tres"),
+	preload("res://resources/orbs/orb_garaj_sunucusu.tres"),
+	preload("res://resources/orbs/orb_kavanoz_ai.tres"),
 ]
 var gloves: Array[GloveData] = [
 	preload("res://resources/gloves/eksik_cur.tres"),
@@ -516,6 +531,8 @@ func add_boss_progress(amount: float) -> void:
 
 
 func _lose_hp(amount: float) -> void:
+	if debug_god_mode:
+		return
 	current_hp = maxf(0.0, current_hp - amount)
 	if current_hp <= 0.0 and stat("revive") > 0.0 and not _revive_used:
 		_revive_used = true
@@ -536,7 +553,7 @@ func _lose_hp(amount: float) -> void:
 
 # Boss'a elle her vurusun bedeli vardir. Once kalkan yanar.
 func boss_recoil() -> void:
-	if not is_gameplay_active():
+	if debug_god_mode or not is_gameplay_active():
 		return
 	var amount := 1.3 * pressure * (1.0 - minf(0.6, stat("recoil")))
 	var absorbed := minf(current_shield, amount)
@@ -545,7 +562,7 @@ func boss_recoil() -> void:
 
 
 func take_player_damage(amount: float, armor_weight := 1.0) -> void:
-	if amount <= 0.0 or not is_gameplay_active():
+	if debug_god_mode or amount <= 0.0 or not is_gameplay_active():
 		return
 	var enemies := get_tree().get_node_count_in_group(&"cockroaches")
 	var bonus_dr := minf(enemies * upgrade_bonus("swarm_armor_per_enemy"), 0.35)
@@ -972,6 +989,7 @@ func reset_save() -> void:
 	debug_reveal_all_upgrades = false
 	debug_infinite_storage = false
 	debug_freeze_timer = false
+	debug_god_mode = false
 	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp"]:
 		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 			push_warning("Kayıt silinemedi: " + path)
@@ -1116,6 +1134,25 @@ func get_orb_tier() -> int:
 		if get_upgrade_level("orb_tier_%d" % tier) > 0:
 			return tier
 	return 1
+
+
+## Kademedeki açık orblardan birini seçer.
+func pick_orb(tier: int) -> SlopObjectData:
+	var pool: Array[SlopObjectData] = [ORBS[tier - 1]]
+	for orb in EXTRA_ORBS:
+		if orb.tier == tier and get_upgrade_level(orb.upgrade_id) > 0:
+			pool.append(orb)
+	return pool.pick_random()
+
+
+## Orb açan kartın orbu, başka kartlarda null.
+func orb_of_card(data: UpgradeData) -> SlopObjectData:
+	if data.effect_type == "unlock_orb":
+		return ORBS[int(data.effect_value) - 1]
+	for orb in EXTRA_ORBS:
+		if orb.upgrade_id == data.id:
+			return orb
+	return null
 
 
 func get_current_orb_base_hp() -> float:

@@ -15,4 +15,4 @@ required_upgrade_id = "click_damage"
 effect_type = "storage"
 effect_value = 2.2
 min_prestige = 0
-tree_position = Vector2(-59, -84)
+tree_position = Vector2(-75, -65)

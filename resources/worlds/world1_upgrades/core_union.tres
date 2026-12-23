@@ -15,5 +15,5 @@ required_upgrade_id = "intern_speed"
 effect_type = "bot_mult"
 effect_value = 2.0
 min_prestige = 3
-tree_position = Vector2(340, -242)
+tree_position = Vector2(315, -133)
 jp_costs = Array[int]([5])

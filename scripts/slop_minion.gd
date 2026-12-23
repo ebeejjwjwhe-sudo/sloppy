@@ -46,7 +46,7 @@ func configure(which: Species, origin: Vector2, goal: Vector2, is_small := false
 	_wander = Vector2(randf_range(120, 520), randf_range(90, 200))
 	_facing = signf(goal.x - origin.x + 0.01)
 	if which == Species.DEEPFAKE:
-		_orb = Art.texture(GameManager.ORBS[GameManager.get_orb_tier() - 1].sprite_path)
+		_orb = CastArt.portrait(GameManager.pick_orb(GameManager.get_orb_tier()).art)
 	add_to_group(GROUP)
 
 
@@ -194,4 +194,4 @@ func _draw_orb(tint: Color) -> void:
 	if _orb == null:
 		return
 	var shift := randf_range(-3, 3) if fmod(_phase, 1.4) < 0.08 else 0.0
-	draw_texture(_orb, Vector2(-16 + shift, -16), Color(1, 0.72, 0.75) * tint if _revealed else tint)
+	draw_texture_rect(_orb, Rect2(-18 + shift, -18, 36, 36), false, Color(1, 0.72, 0.75) * tint if _revealed else tint)

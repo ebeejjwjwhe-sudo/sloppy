@@ -15,5 +15,5 @@ required_upgrade_id = "run_duration"
 effect_type = "revive"
 effect_value = 0.4
 min_prestige = 2
-tree_position = Vector2(211, 199)
+tree_position = Vector2(150, 183)
 jp_costs = Array[int]([4])

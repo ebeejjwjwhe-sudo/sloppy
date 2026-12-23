@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
-const ZOOMS := [0.22, 0.5, 1.0, 1.5]
+const ZOOMS := [0.18, 0.5, 1.0, 1.5]
 ## Kareli defterin kare boyu (yakınlık 1 iken).
 const SQUARE := 16.0
 const CARD := Vector2(80, 58)
@@ -525,8 +525,13 @@ func _add_card(data: UpgradeData) -> void:
 	_canvas.add_child(button)
 	_cards[data.id] = button
 	var icon := TextureRect.new()
-	var plain: Texture2D = Art.texture(GameManager.ORBS[int(data.effect_value) - 1].sprite_path) if data.effect_type == "unlock_orb" else Icons.texture(data.id)
-	_textures[data.id] = RetroUI.sticker_texture(plain, maxi(1, plain.get_width() >> 4))
+	var orb := GameManager.orb_of_card(data)
+	if orb != null:
+		# Orb çizimleri zaten beyaz kesme payıyla gelir.
+		_textures[data.id] = CastArt.portrait(orb.art)
+	else:
+		var plain := Icons.texture(data.id)
+		_textures[data.id] = RetroUI.sticker_texture(plain, maxi(1, plain.get_width() >> 4))
 	icon.texture = _textures[data.id]
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -670,8 +675,8 @@ func _effect_text(data: UpgradeData, _level: int) -> String:
 			return "El hasari   %d" % roundi(g.click_damage)
 		"attack_speed":
 			return "Vurus araligi   %.2f sn   (saniyede %.1f vurus)" % [g.hold_attack_interval, 1.0 / g.hold_attack_interval]
-		"unlock_orb":
-			var orb: SlopObjectData = g.ORBS[int(data.effect_value) - 1]
+		"unlock_orb", "orb_kind":
+			var orb := g.orb_of_card(data)
 			return "%d HP   /   %s   /   %d XP" % [orb.max_hp * g.orb_scale, g.format_bytes(orb.byte_reward * g.reward_scale), orb.xp_reward]
 		"orb_count":
 			return "Sahnedeki orb   %d" % g.max_active_orbs

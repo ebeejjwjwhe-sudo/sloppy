@@ -15,5 +15,5 @@ required_upgrade_id = "orb_tier_2"
 effect_type = "unlock_chaos_pack"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(172, -217)
+tree_position = Vector2(146, -207)
 is_toggleable_feature = true

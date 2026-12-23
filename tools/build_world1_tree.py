@@ -44,6 +44,16 @@ orb_tier_2|Cizik CD|Dis macunuyla tamir edildi. (90 HP orb, bol Byte)|b|130|1|1|
 orb_tier_3|Korsan MP3|linkin_park_numb_REAL.mp3.exe|b|900|1|1|orb_tier_2|unlock_orb|3|1
 orb_tier_4|Kacak RAM|İndirilebilir RAM. Sonunda oldu.|b|6500|1|1|orb_tier_3|unlock_orb|4|2
 orb_tier_5|Mavi Ekran Cekirdegi|Kirarsan bilgisayar kapanabilir. Kir.|b|42000|1|1|orb_tier_4|unlock_orb|5|3
+orb_kind_usb|Yerde Bulunan USB|Otoparkta buldun ve taktin. Cesur. (Yeni orb cesidi)|b|24|1|1|slop_farm|orb_kind|1|0
+orb_kind_cay|Bayat Cay|Dunden kalma, monitor sicakliginda. (Yeni orb cesidi)|b|32|1|1|orb_kind_usb|orb_kind|2|0
+orb_kind_tost|Klavye Tostu|Icinden A tusu cikti. (Yeni orb cesidi)|b|60|1|1|orb_tier_2|orb_kind|3|0
+orb_kind_kumanda|Strecli Kumanda|Annen 2004'te sardi, hala sifir. (Yeni orb cesidi)|b|75|1|1|orb_kind_tost|orb_kind|4|0
+orb_kind_kaset|Kalemli Kaset|Geri sarma suresi: bir kursun kalem. (Yeni orb cesidi)|b|110|1|1|orb_tier_3|orb_kind|5|1
+orb_kind_fare|Toplu Fare|Topunu okulda caldilar, geri geldi. (Yeni orb cesidi)|b|140|1|1|orb_kind_kaset|orb_kind|6|1
+orb_kind_modem|Gece Modemi|Isigi yanip sonuyor, bir sey biliyor. (Yeni orb cesidi)|b|700|1|1|orb_tier_4|orb_kind|7|2
+orb_kind_tup|Tuplu Ekran|Yanina vurunca netlesiyor. (Yeni orb cesidi)|b|900|1|1|orb_kind_modem|orb_kind|8|2
+orb_kind_sunucu|Garaj Sunucusu|'Bulut' dedikleri bu. (Yeni orb cesidi)|b|4500|1|1|orb_tier_5|orb_kind|9|3
+orb_kind_kavanoz|Kavanozda AI|Tursu suyunda egitildi. (Yeni orb cesidi)|b|6000|1|1|orb_kind_sunucu|orb_kind|10|3
 jp_altin_damar|Altin Damar|Yeni orblar %5 sansla altin olur. (Byte x5)|j|2||1|orb_tier_2|golden|0.05|0
 nft_gold|NFT Yaldizi|Sag tiklayip kaydedilemez. (Altin orb +%3 sans)|b|2800|1.8|4|jp_altin_damar|golden|0.03|2
 slop_luck|Algoritma Sansi|Kesfet seni sevdi. Sebebi belirsiz. (Nadir esya sansi +%12)|b|120|1.8|4|slop_farm|slop_luck|0.12|0
@@ -143,7 +153,29 @@ root = kids[""][0]
 # Sirayla: bati (saldiri), kuzey (ekonomi), dogu (bot), guney (savunma).
 place(root, math.radians(118), math.radians(478), 0)
 
-# Komsu kartlar ust uste binmesin.
+def under(card, a, b, gap=34):
+    """Karti a-b cizgisinin altindan cikaracak itme; altinda degilse None."""
+    (px, py), (ax, ay), (bx, by) = card, a, b
+    dx, dy = bx - ax, by - ay
+    size = dx * dx + dy * dy or 1
+    t = ((px - ax) * dx + (py - ay) * dy) / size
+    if not 0.05 < t < 0.95:
+        return None
+    ox, oy = px - ax - t * dx, py - ay - t * dy
+    far = math.hypot(ox, oy)
+    if far >= gap:
+        return None
+    if far < 0.01:
+        ox, oy, far = -dy, dx, math.sqrt(size)
+    return ox / far * (gap - far), oy / far * (gap - far)
+
+
+def crossings():
+    return [(i, k) for k, n in nodes.items() if n["parent"] for i in nodes
+        if i not in (k, n["parent"]) and under(nodes[i]["pos"], n["pos"], nodes[n["parent"]]["pos"], 26)]
+
+
+# Komsu kartlar ust uste binmesin, cizgiler yabanci kartin altindan gecmesin.
 ids = list(nodes)
 for _ in range(4000):
     moved = False
@@ -160,6 +192,18 @@ for _ in range(4000):
                     a["pos"] = (a["pos"][0] - ux * push, a["pos"][1] - uy * push)
                 b["pos"] = (b["pos"][0] + ux * push, b["pos"][1] + uy * push)
                 moved = True
+    if _ < 1500:
+        for k, n in nodes.items():
+            if not n["parent"]:
+                continue
+            for i in ids:
+                if i in (root, k, n["parent"]):
+                    continue
+                push = under(nodes[i]["pos"], n["pos"], nodes[n["parent"]]["pos"])
+                if push:
+                    x, y = nodes[i]["pos"]
+                    nodes[i]["pos"] = (x + push[0] * 0.35, y + push[1] * 0.35)
+                    moved = True
     if not moved:
         break
 
@@ -189,7 +233,7 @@ for n in nodes.values():
         f.write("\n".join(lines) + "\n")
 
 xs, ys = [n["pos"][0] for n in nodes.values()], [n["pos"][1] for n in nodes.values()]
-print("alan", min(xs), max(xs), min(ys), max(ys), "kaldi" if moved else "cakisma yok")
+print("alan", min(xs), max(xs), min(ys), max(ys), "kaldi" if moved else "cakisma yok", "/ kart altindan gecen cizgi:", crossings())
 levels = sum(int(n["max"]) for n in nodes.values())
 rings = collections.Counter(n["ring"] for n in nodes.values())
 print(len(nodes), "yetenek,", levels, "seviye, surume gore:", dict(rings))

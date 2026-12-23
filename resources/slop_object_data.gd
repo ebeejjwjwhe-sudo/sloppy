@@ -9,3 +9,9 @@ extends Resource
 @export var size: Vector2 = Vector2(48, 48)
 @export var next_stage: SlopObjectData
 @export_file("*.png") var sprite_path: String
+## CastArt kare sayfası (orb_*).
+@export var art: String
+## Ait olduğu kademe. Aynı kademedeki orbların canı ve parası birbirine yakındır.
+@export var tier := 1
+## Boş değilse orb, ağaçta bu kart alınınca çıkmaya başlar.
+@export var upgrade_id: String

@@ -15,4 +15,4 @@ required_upgrade_id = "attack_speed"
 effect_type = "hit_area"
 effect_value = 3.0
 min_prestige = 0
-tree_position = Vector2(-135, 166)
+tree_position = Vector2(-100, 187)

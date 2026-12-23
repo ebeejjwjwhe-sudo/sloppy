@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orb_kind_kaset"
+title = "Kalemli Kaset"
+description = "Geri sarma suresi: bir kursun kalem. (Yeni orb cesidi)"
+currency_type = "byte"
+base_cost = 4840.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "orb_tier_3"
+effect_type = "orb_kind"
+effect_value = 5.0
+min_prestige = 1
+tree_position = Vector2(-8, -300)

@@ -670,6 +670,219 @@ def heart(f):
     return s.finish()
 
 
+# ---------------------------------------------------------------- orblar (0 sakin, 1 goz kirpma, 2 endiseli, 3 darbe)
+
+def orb_face(s, x, y, f, gap=6, r=3, mouth="grin", w=5):
+    if f == 3:
+        dead_eye(s, x - gap, y, r - 1); dead_eye(s, x + gap, y, r - 1); shout(s, x, y + r + 5, w * .7, 4)
+    elif f == 1:
+        for side in (-1, 1): s.r(x + side * gap - r, y, r * 2, 2, INK)
+    elif f == 2:
+        eye(s, x - gap, y, r + 1, 0, 1); eye(s, x + gap, y, r + 1, 0, 1)
+        s.l(x - gap - r, y - r - 2, x - gap + r - 1, y - r - 4, INK, 2).l(x + gap + r - 1, y - r - 2, x + gap - r, y - r - 4, INK, 2)
+    else:
+        eye(s, x - gap, y, r, 1, 0, r); eye(s, x + gap, y, r, 1, 0, r)
+    if f == 2:
+        for i in range(-w + 1, w - 1, 2): s.r(x + i, y + r + 4 + (i // 2 % 2), 2, 2, INK)
+    elif f != 3:
+        if mouth == "grin": grin(s, x, y + r + 5, w, 3)
+        elif mouth == "smirk": s.l(x - w + 1, y + r + 4, x + w - 2, y + r + 4, INK, 2).r(x + w - 2, y + r + 2, 2, 2, INK)
+        else: s.l(x - w + 1, y + r + 5, x + w - 2, y + r + 5, INK, 2)
+    return s
+
+
+def orb_disket(f):
+    s = Sheet(54, 54); c = "5f86cf"; lid_color[0] = PAPER
+    s.p([(-21, -21), (15, -21), (21, -15), (21, 21), (-21, 21)], c).cut()
+    s.r(-11, -21, 23, 12, STEEL).cut().r(4, -19, 5, 8, INK).flat()
+    s.r(-16, -4, 33, 25, PAPER).cut().r(-16, -4, 33, 4, RED).flat()
+    orb_face(s, 0, 6, f, 7, 4, "smirk", 6); return s.flat().finish()
+
+
+def orb_usb(f):
+    s = Sheet(54, 54); c = "7280a6"; lid_color[0] = c
+    s.r(-8, -23, 16, 12, STEEL).cut().r(-5, -19, 4, 4, INK).r(2, -19, 4, 4, INK).flat()
+    s.r(-13, -12, 26, 34, c).cut()
+    s.r(-13, 13, 26, 6, YELLOW).cut()
+    for x in (-10, -2, 6): s.l(x, 18, x + 4, 14, INK, 2)
+    s.flat(); s.r(9, -10, 2, 2, "6dff8a" if f != 1 else GREEN).flat()
+    s.l(-14, 0, -20, 6 if f != 3 else -7, c, 3).l(13, 0, 19, -6, c, 3).cut()
+    orb_face(s, 0, -3, f, 5, 3, "grin", 5); return s.flat().finish()
+
+
+def orb_cay(f):
+    s = Sheet(54, 54); c = "c8431f"; lid_color[0] = c
+    s.e(0, 19, 22, 5, WHITE).cut().e(0, 18, 14, 2, RED).flat()
+    s.p([(-15, -16), (15, -16), (11, -3), (14, 9), (9, 18), (-9, 18), (-14, 9), (-11, -3)], "e9f4f7").cut()
+    s.p([(-12, -10), (12, -10), (9, -3), (12, 9), (8, 16), (-8, 16), (-12, 9), (-9, -3)], c).flat()
+    s.r(-12, -10, 24, 2, "f08a3c").r(-11, -14, 2, 5, WHITE).r(9, 5, 2, 6, "f08a3c").flat()
+    k = f % 2 * 2
+    s.l(-6, -19, -4 - k, -23, STEEL, 2).l(4, -19, 6 - k, -23, STEEL, 2).flat()
+    orb_face(s, 0, -1, f, 5, 3, "smirk", 5); return s.flat().finish()
+
+
+def orb_cd(f):
+    s = Sheet(54, 54); lid_color[0] = "dfe6f2"
+    s.e(0, 0, 22, 22, "dfe6f2").cut()
+    for a, col in ((-.55, "f6a8c8"), (-.2, "f8e08a"), (.15, "a8ecc0"), (.5, "9fc6f8")):
+        for base in (a, a + math.pi):
+            s.p([(8 * math.cos(base), 8 * math.sin(base)), (20 * math.cos(base), 20 * math.sin(base)), (20 * math.cos(base + .34), 20 * math.sin(base + .34)), (8 * math.cos(base + .34), 8 * math.sin(base + .34))], col)
+    s.flat()
+    s.l(-15, 12, -5, 17, WHITE, 5).cut().r(-12, 13, 2, 2, TEAL).r(-8, 15, 2, 2, TEAL).flat()
+    r = 7 if f == 3 else 5
+    s.e(0, 6, r + 1, r + 1, INK).e(0, 6, r - 1, r - 1, "2a2230").r(-3, 6 - r + 1, 6, 2, WHITE).e(0, 6 + r * .5, 3, 2, RED).flat()
+    if f == 3: dead_eye(s, -7, -7, 3); dead_eye(s, 7, -7, 3)
+    elif f == 1: s.r(-11, -6, 8, 2, INK).r(3, -6, 8, 2, INK)
+    else: eye(s, -7, -7, 5, 0, 1 if f == 2 else 0); eye(s, 7, -7, 5 if f == 2 else 4, 0, 1 if f == 2 else 0)
+    return s.flat().finish()
+
+
+def orb_tost(f):
+    s = Sheet(54, 54); crust, c = "b8702f", "f2cf8e"; lid_color[0] = c
+    s.e(-9, -11, 13, 11, crust).e(9, -11, 13, 11, crust).r(-19, -11, 38, 32, crust).cut()
+    s.e(-8, -10, 10, 8, c).e(8, -10, 10, 8, c).r(-15, -10, 30, 28, c).flat()
+    for i in range(3): s.l(-13 + i * 9, 17, -7 + i * 9, 11, "d99a4c", 2)
+    s.p([(10, -21), (16, -17), (21, 0), (15, -4), (11, -10)], YELLOW).cut()
+    s.r(-19, 8, 12, 11, WHITE).cut().r(-17, 10, 8, 6, STEEL).text(-13, 9, "A", INK).flat()
+    orb_face(s, 0, -7, f, 6, 4, "grin", 6); return s.flat().finish()
+
+
+def orb_kumanda(f):
+    s = Sheet(54, 54); c = "3f918b"; lid_color[0] = c
+    s.r(-12, -22, 24, 44, c).cut().r(5, -20, 4, 3, RED).flat()
+    for y in (5, 10, 15):
+        for i, x in enumerate((-8, -2, 4)): s.r(x, y, 4, 3, [YELLOW, STEEL, RED][(i + y) % 3] if y == 5 else STEEL)
+    s.flat()
+    s.p([(-17, -4), (-12, -7), (-12, 1)], "cfeaf5").p([(17, 14), (12, 10), (12, 19)], "cfeaf5").cut()
+    for y in (-14, 3, 19): s.l(-12, y, 11, y - 5, "aac4d6")
+    s.r(-10, -19, 2, 14, "dff3fb").flat()
+    orb_face(s, 0, -11, f, 5, 3, "flat", 5); return s.flat().finish()
+
+
+def orb_mp3(f):
+    s = Sheet(54, 54); c = "54c46a"; lid_color[0] = "d8f5c4"; k = [0, 0, 2, -5][f]
+    s.l(-11, -14, -20, -18 + k, WHITE, 2).l(-20, -18 + k, -21, -8 + k, WHITE, 2).l(11, -14, 20, -18 + k, WHITE, 2).l(20, -18 + k, 21, -8 + k, WHITE, 2).cut()
+    s.e(-20, -7 + k, 3, 4, WHITE).e(20, -7 + k, 3, 4, WHITE).cut()
+    s.r(-14, -22, 28, 44, c).cut()
+    s.r(-11, -18, 22, 21, INK).r(-10, -17, 20, 19, "d8f5c4").flat()
+    s.e(0, 12, 8, 8, WHITE).cut().e(0, 12, 3, 3, c).r(-6, 11, 2, 2, SLATE).r(5, 11, 2, 2, SLATE).flat()
+    orb_face(s, 0, -11, f, 5, 3, "grin", 6); return s.flat().finish()
+
+
+def orb_kaset(f):
+    s = Sheet(54, 54); c = "ef8432"; lid_color[0] = WHITE
+    s.l(-14, 20, 16, -21, YELLOW, 4).cut().l(15, -20, 17, -23, PINK, 4).flat()
+    s.r(-23, -14, 46, 30, c).cut()
+    s.r(-19, -11, 38, 20, PAPER).cut().r(-19, -11, 38, 3, RED).flat()
+    s.p([(-12, 16), (-9, 10), (9, 10), (12, 16)], "c4621f").cut()
+    for side in (-1, 1):
+        x = side * 9
+        if f == 3: s.e(x, -1, 6, 6, INK); s.e(x, -1, 5, 5, WHITE); dead_eye(s, x, -1, 3)
+        elif f == 1: s.e(x, -1, 6, 6, INK).e(x, -1, 5, 5, WHITE).r(x - 5, -2, 10, 2, INK)
+        else: eye(s, x, -1, 5, -1 if f == 0 else 0, 0 if f == 0 else 2)
+    if f == 3: shout(s, 0, 5, 3, 3)
+    elif f == 2: s.l(-3, 6, 3, 5, INK, 2)
+    else: s.l(-4, 4, 3, 6, INK, 2)
+    s.l(-20, 14, -23, 20, "5a3524", 2).l(-23, 20, -17, 22, "5a3524", 2).flat()
+    return s.finish()
+
+
+def orb_fare(f):
+    s = Sheet(54, 54); c = "e6dcc2"; lid_color[0] = c
+    s.l(0, -16, 5, -21, SLATE, 2).l(5, -21, 14, -20, SLATE, 2).l(14, -20, 18, -24, SLATE, 2).cut()
+    s.e(0, 3, 17, 20, c).cut()
+    s.l(0, -16, 0, -6, INK).l(-16, -4, 15, -4, INK).r(-2, -14, 4, 7, SLATE).flat()
+    s.e(-13, -13, 6, 6, c).e(13, -13, 6, 6, c).cut().e(-13, -13, 3, 3, PINK).e(13, -13, 3, 3, PINK).flat()
+    s.e(16, 16, 6, 6, GREY).cut()
+    orb_face(s, 0, 4, f, 6, 4, "smirk", 5)
+    s.l(-8, 12, -16, 10, INK).l(-8, 14, -16, 15, INK); return s.flat().finish()
+
+
+def orb_ram(f):
+    s = Sheet(54, 54); c = "2f9d57"; lid_color[0] = c
+    s.p([(-23, -12), (23, -12), (23, 12), (3, 12), (3, 9), (-2, 9), (-2, 12), (-23, 12)], c).cut()
+    for x in range(-21, 21, 4):
+        if not -5 < x < 3: s.r(x, 8, 3, 5, YELLOW)
+    for x in (-21, 14): s.r(x, -8, 7, 12, "22242e").r(x + 1, -7, 2, 1, GREY)
+    s.flat()
+    s.p([(-15, -12), (-9, -21), (0, -17), (9, -21), (15, -12)], "2a2230").cut().e(0, -15, 2, 2, WHITE).r(-1, -13, 3, 2, WHITE).flat()
+    s.l(-4, 13, -7, 21, c, 3).l(4, 13, 7, 21, c, 3).cut()
+    orb_face(s, 0, -4, f, 6, 4, "grin", 6)
+    if f != 3: s.e(-6, -4, 5, 5, INK).l(-14, -11, 14, -8, INK)
+    return s.flat().finish()
+
+
+def orb_modem(f):
+    s = Sheet(54, 54); c = "4b5bb0"; lid_color[0] = c; k = [0, 0, -4, 5][f]
+    for side in (-1, 1): s.l(side * 14, -4, side * (17 + k), -21, "2b3060", 4)
+    s.cut()
+    s.p([(-20, -6), (20, -6), (23, 14), (-23, 14)], c).cut()
+    s.r(-18, 14, 7, 4, INK).r(11, 14, 7, 4, INK).flat()
+    for i, x in enumerate((-19, -15, 13, 17)): s.r(x, 9, 3, 3, ["6dff8a", YELLOW, "ff6a5c", "6dff8a"][(i + f) % 4])
+    s.flat()
+    if f != 3:
+        for r in (4, 8): s.l(-r, -13 - r * .3, 0, -14 - r, "8fe3ff", 2).l(0, -14 - r, r, -13 - r * .3, "8fe3ff", 2)
+        s.flat()
+    orb_face(s, 0, 0, f, 7, 4, "smirk", 6); return s.flat().finish()
+
+
+def orb_tup(f):
+    s = Sheet(54, 54); c = "9a6238"; lid_color[0] = "cfd8e3"
+    s.l(-2, -14, -11, -23, STEEL, 2).l(2, -14, 9, -22, STEEL, 2).cut()
+    s.r(-23, -14, 46, 32, c).cut().r(-16, 18, 6, 4, "5b3820").r(10, 18, 6, 4, "5b3820").cut()
+    s.r(-20, -11, 31, 26, INK).r(-19, -10, 29, 24, "cfd8e3").flat()
+    for i in range(34):
+        s.r(-19 + (i * 37 + f * 11) % 27, -10 + (i * 53 + f * 17) % 23, 2, 1, "8f9db0")
+    s.r(14, -9, 6, 6, INK).r(15, -8, 4, 4, YELLOW).r(14, 0, 6, 6, INK).r(15, 1, 4, 4, YELLOW)
+    for y in (9, 12): s.r(13, y, 8, 1, INK)
+    s.flat()
+    orb_face(s, -5, -2, f, 6, 4, "grin", 6); return s.flat().finish()
+
+
+def orb_bsod(f):
+    s = Sheet(54, 54); c = "1f6fe0"
+    s.r(-5, 13, 10, 6, SLATE).r(-12, 18, 24, 4, SLATE).cut()
+    s.r(-23, -20, 46, 35, "d9d3c4").cut()
+    s.r(-20, -17, 40, 27, INK).r(-19, -16, 38, 25, c if f != 3 else WHITE).flat()
+    ink = WHITE if f != 3 else c
+    if f == 3: dead_eye(s, -8, -8, 3); dead_eye(s, 8, -8, 3); s.e(0, 3, 6, 5, c)
+    else:
+        for x in (-8, 8):
+            if f == 1: s.r(x - 3, -8, 6, 2, ink)
+            else: s.r(x - 2, -11, 5, 7, ink).r(x - (0 if f == 0 else 1), -8, 2, 3, INK)
+        s.l(-8, 5, -4, 1, ink, 2).l(-4, 1, 4, 1, ink, 2).l(4, 1, 8, 5, ink, 2)
+        if f == 2: s.p([(13, -8), (16, -2), (10, -2)], "8fe3ff").e(13, -1, 3, 3, "8fe3ff")
+    s.r(15, 11, 3, 2, RED).flat()
+    return s.finish()
+
+
+def orb_sunucu(f):
+    s = Sheet(54, 54); c = "566079"; lid_color[0] = c
+    s.r(-17, -22, 34, 43, c).cut()
+    for y in (-19, 9, 15): s.r(-14, y, 28, 4, INK).r(-12, y + 1, 9, 1, SLATE).r(8, y + 1, 2, 2, "6dff8a" if (y + f) % 2 else "ff6a5c").r(11, y + 1, 2, 2, YELLOW)
+    s.flat()
+    s.r(-20, -15, 40, 4, RED).cut().p([(17, -14), (23, -19), (22, -8)], RED).cut()
+    if f in (0, 2): s.p([(20, -6), (22, -1), (18, -1)], "8fe3ff").e(20, 0, 2, 2, "8fe3ff").flat()
+    orb_face(s, 0, -5, f, 7, 4, "grin", 7); return s.flat().finish()
+
+
+def orb_kavanoz(f):
+    s = Sheet(54, 54); c = "f39ab4"; lid_color[0] = c; b = [0, 1, 2, -2][f]
+    s.r(-15, -14, 30, 35, "a9e6d2").cut()
+    s.r(-13, -22, 26, 8, RED).cut()
+    for x in range(-11, 12, 4): s.r(x, -20, 1, 5, "a83028")
+    s.flat()
+    for x, y, r in ((-6, -5, 6), (0, -7, 7), (6, -5, 6), (-7, 1, 6), (7, 1, 6), (0, 2, 9)): s.e(x, y + b, r, r, c)
+    s.cut()
+    s.l(-6, -9 + b, -3, -6 + b, "d56c8c", 2).l(1, -11 + b, 1, -7 + b, "d56c8c", 2).l(6, -9 + b, 4, -6 + b, "d56c8c", 2)
+    s.e(-9, 15, 1.5, 1.5, WHITE).e(9, 12 - f * 2, 1.5, 1.5, WHITE).r(-13, -11, 2, 26, "dffaf0").flat()
+    s.r(-9, 15, 18, 6, PAPER).cut().text(0, 14, "AI", INK).flat()
+    orb_face(s, 0, -1 + b, f, 5, 4, "smirk", 5); return s.flat().finish()
+
+
+ORBS = [orb_disket, orb_usb, orb_cay, orb_cd, orb_tost, orb_kumanda, orb_mp3, orb_kaset, orb_fare, orb_ram, orb_modem, orb_tup, orb_bsod, orb_sunucu, orb_kavanoz]
+
+
 # ad: (cizim, kare sayisi, satir sayisi)
 CAST = {
     "roach_normal": (roach_normal, 6, 1), "roach_fast": (roach_fast, 6, 1), "roach_tank": (roach_tank, 6, 1),
@@ -680,6 +893,7 @@ CAST = {
     "intern": (intern, 7, 5), "reply_bot": (reply_bot, 4, 1), "guard": (guard, 7, 1), "slipper": (slipper, 1, 1),
     "boss": (boss, 6, 5), "boss_icon": (boss_icon, 1, 5), "heart": (heart, 2, 1), "wing": (wing, 1, 1),
 }
+CAST.update({draw.__name__: (draw, 4, 1) for draw in ORBS})
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sprites", "cast")
 

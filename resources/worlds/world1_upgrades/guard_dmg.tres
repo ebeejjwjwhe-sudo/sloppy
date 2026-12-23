@@ -15,4 +15,4 @@ required_upgrade_id = "guard"
 effect_type = "guard_dmg"
 effect_value = 0.25
 min_prestige = 0
-tree_position = Vector2(281, -51)
+tree_position = Vector2(304, 19)

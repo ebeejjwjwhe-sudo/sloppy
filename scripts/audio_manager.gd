@@ -1,14 +1,24 @@
 extends Node
 
-const RATE := 22050
-const POOL_SIZE := 10
+const POOL_SIZE := 14
+## Sesleri tools/build_sfx.py üretir. VARIED sesleri üçer çeşittir, her çalışta biri seçilir.
+const ROOT := "res://assets/audio/sfx/"
+const KEYS: Array[StringName] = [
+	&"mech", &"crt", &"laser", &"modem", &"thump", &"overcharge", &"segfault", &"kernel_panic",
+	&"tick", &"reveal", &"legend", &"stack", &"ram", &"zip", &"bsod", &"bolt",
+	&"cmos", &"slam", &"boss_intro", &"boss_cry", &"boss_phase", &"boss_stun", &"boss_defeat", &"evade",
+	&"charge", &"parry", &"ready", &"rage", &"nova", &"level", &"danger", &"zap",
+	&"zap_chain", &"crit", &"bite", &"break", &"collect", &"upgrade", &"discovery", &"epic",
+	&"mythic", &"overtime", &"full", &"connect", &"disconnect",
+]
+const VARIED: Array[StringName] = [&"hit", &"final", &"squish"]
 
 const CUSTOM_DIR := "user://custom_sfx"
 var _custom: AudioStream
 var _preview := AudioStreamPlayer.new()
 var _last_custom := -60
 var _players: Array[AudioStreamPlayer] = []
-var _sounds: Dictionary[StringName, AudioStreamWAV] = {}
+var _sounds: Dictionary[StringName, Array] = {}
 var _random := RandomNumberGenerator.new()
 var _last_bolt := -90
 var _last_bsod := -40
@@ -30,55 +40,11 @@ func _ready() -> void:
 	_custom = _read_audio(SettingsManager.get_value(&"custom_hit_sfx_path"))
 	if _custom != null and not _valid_length(_custom.get_length()):
 		_custom = null
-	_sounds[&"mech"] = _impact(0.088, 670.0, 0.56)
-	_sounds[&"crt"] = _zap(0.069, 0.02)
-	_sounds[&"laser"] = _laser()
-	_sounds[&"thump"] = _impact(0.11, 165.0, 0.22)
-	_sounds[&"overcharge"] = _notes([740.0, 1480.0, 2220.0], 0.046)
-	_sounds[&"segfault"] = _notes([1760.0, 330.0, 1320.0, 220.0], 0.034)
-	_sounds[&"kernel_panic"] = _impact(0.32, 96.0, 0.58)
-	_sounds[&"tick"] = _notes([1550.0], 0.018)
-	_sounds[&"reveal"] = _notes([440.0, 660.0, 880.0], 0.08)
-	_sounds[&"legend"] = _notes([220.0, 440.0, 554.4, 659.3, 880.0, 1108.7, 1760.0], 0.095)
-	_sounds[&"modem"] = _notes([1250.0, 2170.0, 980.0, 1730.0], 0.022)
-	_sounds[&"stack"] = _notes([330.0, 660.0, 990.0, 1320.0, 1760.0], 0.055)
-	_sounds[&"ram"] = _notes([440.0, 660.0], 0.065)
-	_sounds[&"zip"] = _notes([180.0, 1046.5, 784.0, 1568.0], 0.07)
-	_sounds[&"bsod"] = _impact(0.19, 148.0, 0.48)
-	_sounds[&"bolt"] = _notes([1976.0, 1318.5, 880.0], 0.024)
-	_sounds[&"cmos"] = _notes([1568.0, 2093.0], 0.038)
-	_sounds[&"slam"] = _impact(0.28, 72.0, 0.38)
-	_sounds[&"boss_intro"] = _fan_scrape()
-	_sounds[&"boss_cry"] = _zap(0.48, 0.22)
-	_sounds[&"boss_phase"] = _notes([165.0, 220.0, 311.0, 440.0], 0.14)
-	_sounds[&"boss_stun"] = _notes([784.0, 554.0, 392.0, 196.0], 0.09)
-	_sounds[&"boss_defeat"] = _notes([130.8, 196.0, 261.6, 329.6, 392.0, 523.2, 784.0], 0.16)
-	_sounds[&"evade"] = _notes([520.0, 840.0, 1240.0], 0.043)
-	_sounds[&"charge"] = _notes([330.0, 440.0, 660.0, 880.0, 1320.0], 0.11)
-	_sounds[&"parry"] = _notes([852.0, 1457.0, 2365.0, 3495.0], 0.32, true)
-	_sounds[&"ready"] = _notes([587.33, 880.0, 1174.66], 0.08)
-	_sounds[&"rage"] = _notes([146.83, 293.66, 440.0, 587.33], 0.075)
-	_sounds[&"nova"] = _impact(0.66, 104, 0.34)
-	_sounds[&"level"] = _notes([784.0, 1174.66, 1568.0], 0.105)
-	_sounds[&"danger"] = _notes([698.46], 0.07)
-	_sounds[&"zap"] = _zap(0.135, 0.12)
-	_sounds[&"zap_chain"] = _zap(0.18, 0.32)
-	_sounds[&"crit"] = _notes([1568.0, 2349.32, 1046.5], 0.045)
-	_sounds[&"squish"] = _impact(0.135, 485.0, 0.72)
-	_sounds[&"bite"] = _impact(0.16, 128.0, 0.24)
-	_sounds[&"hit"] = _impact(0.065, 210.0, 0.12)
-	_sounds[&"break"] = _impact(0.14, 310.0, 0.66)
-	_sounds[&"final"] = _impact(0.24, 168.0, 0.44)
-	_sounds[&"collect"] = _notes([880.0], 0.085)
-	_sounds[&"upgrade"] = _notes([523.25, 784.0], 0.12)
-	_sounds[&"discovery"] = _notes([659.25, 988.0], 0.105)
-	_sounds[&"epic"] = _notes([523.25, 659.25, 1046.5], 0.13)
-	_sounds[&"mythic"] = _notes([392.0, 523.25, 659.25, 1046.5], 0.145)
-	_sounds[&"overtime"] = _notes([440.0, 330.0, 220.0], 0.09)
-	_sounds[&"full"] = _notes([330.0, 247.0], 0.085)
-	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
-	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
-	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+	for key: StringName in KEYS:
+		_sounds[key] = [load(ROOT + key + ".wav")]
+	for key: StringName in VARIED:
+		for i in 3:
+			_sounds.get_or_add(key, []).append(load(ROOT + "%s_%d.wav" % [key, i]))
 
 
 func play_stack_overflow() -> void:
@@ -113,22 +79,6 @@ func play_cmos_beep() -> void:
 
 func play_end_task_slam() -> void:
 	_play(&"slam", -4.0)
-
-
-func _fan_scrape() -> AudioStreamWAV:
-	var samples := PackedByteArray()
-	var frames := roundi(RATE * 0.72)
-	samples.resize(frames * 2)
-	var phase := 0.0
-	var grit := 0.0
-	for i in frames:
-		var t := float(i) / frames
-		phase += TAU * (42.0 + t * 84.0) / RATE
-		grit = lerpf(grit, _random.randf_range(-1, 1), 0.28)
-		var scrape := pow(maxf(0, sin(phase * 0.22)), 4) * grit
-		var wave := 0.42 * sin(phase) + 0.19 * sin(phase * 3) + 0.8 * scrape
-		samples.encode_s16(i * 2, roundi(21000 * wave * sin(PI * t)))
-	return _wav(samples)
 
 
 func play_boss_cry() -> void:
@@ -203,32 +153,6 @@ func play_run_end() -> void:
 	_play(&"disconnect", -12.0)
 
 
-func _wav(samples: PackedByteArray) -> AudioStreamWAV:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = RATE
-	stream.stereo = false
-	stream.data = samples
-	return stream
-
-
-func _zap(duration: float, bass: float) -> AudioStreamWAV:
-	var frames := roundi(RATE * duration)
-	var samples := PackedByteArray()
-	samples.resize(frames * 2)
-	var phase := 0.0
-	var crackle := 0.0
-	for i in frames:
-		var t := float(i) / frames
-		if i % 3 == 0:
-			crackle = _random.randf_range(-1.0, 1.0)
-		phase += TAU * (2450.0 - 1620.0 * t + 500.0 * crackle) / RATE
-		var pulse := 0.7 + 0.3 * cos(t * TAU * 6.0)
-		var wave := lerpf(0.55 * signf(sin(phase)) + 0.45 * crackle, sin(phase * 0.25), bass)
-		samples.encode_s16(i * 2, roundi(25000.0 * wave * pulse * (1.0 - t)))
-	return _wav(samples)
-
-
 func play_electric_zap(hops: int = 0) -> void:
 	var now := Time.get_ticks_msec()
 	if now - _last_zap < 60:
@@ -238,44 +162,8 @@ func play_electric_zap(hops: int = 0) -> void:
 	_play(&"zap_chain" if strength > 0 else &"zap", -17.0 + strength * 0.7, 1.0 + strength * 0.045)
 
 
-func _impact(duration: float, frequency: float, noise_mix: float) -> AudioStreamWAV:
-	var frames := roundi(duration * RATE)
-	var samples := PackedByteArray()
-	samples.resize(frames * 2)
-	var phase := 0.0
-	var noise := 0.0
-	for i in frames:
-		var progress := float(i) / frames
-		phase += TAU * frequency * (1.0 - 0.83 * progress) / RATE
-		noise = lerpf(noise, _random.randf_range(-1.0, 1.0), 0.55)
-		var envelope := minf(1.0, i / 32.0) * pow(1.0 - progress, 2.5)
-		var sample := lerpf(sin(phase), noise, noise_mix)
-		samples.encode_s16(i * 2, roundi(24000.0 * sample * envelope))
-	return _wav(samples)
-
-
-func _notes(frequencies: Array[float], seconds: float, chord := false) -> AudioStreamWAV:
-	var frames := roundi(seconds * RATE)
-	var samples := PackedByteArray()
-	samples.resize(2 * frames * (1 if chord else frequencies.size()))
-	for i in frames:
-		var t := float(i) / RATE
-		var envelope := minf(1.0, t / 0.004) * pow(1.0 - t / seconds, 1.6)
-		var mix := 0.0
-		for n in frequencies.size():
-			var phase := TAU * frequencies[n] * t
-			var tone := (sin(phase) + 0.24 * sin(3.0 * phase)) * envelope
-			if chord:
-				mix += tone / frequencies.size()
-			else:
-				samples.encode_s16(2 * (n * frames + i), roundi(20000.0 * tone))
-		if chord:
-			samples.encode_s16(2 * i, roundi(24000.0 * mix))
-	return _wav(samples)
-
-
 func _play(key: StringName, db: float, pitch := 1.0) -> void:
-	_play_stream(_sounds[key], db, pitch)
+	_play_stream(_sounds[key].pick_random(), db, pitch)
 
 
 func _play_stream(stream: AudioStream, db: float, pitch: float) -> void:
@@ -316,7 +204,7 @@ func _hit_stream() -> AudioStream:
 	var preset: String = SettingsManager.get_value(&"hit_sfx_preset")
 	if preset == "custom" and _custom != null:
 		return _custom
-	return _sounds.get(StringName(preset), _sounds[&"hit"])
+	return _sounds.get(StringName(preset), _sounds[&"hit"]).pick_random()
 
 
 func play_hit(is_bot: bool = false) -> void:
@@ -351,7 +239,7 @@ func play_hit_preview() -> void:
 
 func play_break(is_final_stage: bool = false) -> void:
 	if is_final_stage:
-		_play(&"final", -10.0)
+		_play(&"final", -10.0, _random.randf_range(0.94, 1.08))
 	else:
 		_play(&"break", -13.0)
 
@@ -399,18 +287,6 @@ func play_storage_full() -> void:
 		return
 	_last_full = now
 	_play(&"full", -16.0)
-
-
-func _laser() -> AudioStreamWAV:
-	var samples := PackedByteArray()
-	var frames := roundi(0.11 * RATE)
-	samples.resize(frames * 2)
-	var phase := 0.0
-	for i in frames:
-		var t := float(i) / frames
-		phase += TAU * (2100.0 - 210.0 * floorf(t * 8.0)) / RATE
-		samples.encode_s16(i * 2, roundi(13000.0 * signf(sin(phase)) * (1.0 - t)))
-	return _wav(samples)
 
 
 func _read_audio(path: String) -> AudioStream:

@@ -15,4 +15,4 @@ required_upgrade_id = "storage_capacity"
 effect_type = "byte_pct"
 effect_value = 0.12
 min_prestige = 0
-tree_position = Vector2(-230, -187)
+tree_position = Vector2(-193, -125)

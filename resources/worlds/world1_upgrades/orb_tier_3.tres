@@ -15,4 +15,4 @@ required_upgrade_id = "orb_tier_2"
 effect_type = "unlock_orb"
 effect_value = 3.0
 min_prestige = 1
-tree_position = Vector2(4, -225)
+tree_position = Vector2(-48, -223)

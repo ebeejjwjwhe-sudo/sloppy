@@ -21,11 +21,19 @@ static func sheet(id: String) -> Texture2D:
 
 
 static func grid(id: String) -> Vector2i:
-	return GRID.get(id, Vector2i.ONE)
+	return GRID.get(id, Vector2i(4, 1) if id.begins_with("orb_") else Vector2i.ONE)
 
 
 static func cell(id: String) -> Vector2:
 	return sheet(id).get_size() / Vector2(grid(id))
+
+
+## Sayfanın ilk karesi, simge olarak.
+static func portrait(id: String) -> AtlasTexture:
+	var face := AtlasTexture.new()
+	face.atlas = sheet(id)
+	face.region = Rect2(Vector2.ZERO, cell(id))
+	return face
 
 
 static func dress(sprite: Sprite2D, id: String) -> void:

@@ -8,6 +8,7 @@ var _free: Button
 var _reveal: Button
 var _storage: Button
 var _freeze: Button
+var _god: Button
 var _reset: Button
 var _confirm := Timer.new()
 
@@ -32,7 +33,8 @@ func _ready() -> void:
 	_free = _button("", 10, 2, 234, _toggle_free)
 	_reveal = _button("", 10, 3, 234, _toggle_reveal)
 	_storage = _button("", 10, 4, 234, _toggle_storage)
-	_freeze = _button("", 10, 5, 234, _toggle_freeze)
+	_freeze = _button("", 10, 5, 115, _toggle_freeze)
+	_god = _button("", 129, 5, 115, _toggle_god)
 	_button("Raid Sniper Cagir", 10, 6, 112, _sniper)
 	_button("Rage Fullle", 126, 6, 118, GameManager.add_rage.bind(100.0))
 	_button("Boss Bari %96", 10, 7, 112, _short_timer)
@@ -43,8 +45,10 @@ func _ready() -> void:
 	_button("Turu Bitir (HUB)", 126, 8, 118, GameManager.end_run.bind("manual"))
 	_button("4 Bocek Cagir", 10, 10, 112, _roaches.bind(true))
 	_button("Bocek Temizle", 126, 10, 118, _roaches.bind(false))
-	_button("Boss Baslat", 10, 11, 112, _start_boss)
-	_button("Boss -%35 HP", 126, 11, 118, _damage_boss)
+	_button("Boss Baslat", 10, 11, 76, _start_boss)
+	_button("-%1 HP", 90, 11, 46, _damage_boss.bind(0.01))
+	_button("-%10 HP", 140, 11, 50, _damage_boss.bind(0.1))
+	_button("-%35 HP", 194, 11, 50, _damage_boss.bind(0.35))
 	_button("+3 Root Anahtari", 10, 12, 112, _token)
 	_reset = _button("Save Sifirla", 126, 12, 118, _request_reset)
 	_button("Kaos Dalga", 10, 13, 112, _chaos)
@@ -136,10 +140,10 @@ func _start_boss() -> void:
 	close()
 
 
-func _damage_boss() -> void:
+func _damage_boss(ratio: float) -> void:
 	var king := get_tree().get_first_node_in_group(&"boss") as BossCockroach
 	if king != null:
-		king.take_damage(king.max_hp * 0.35, true, false, false, true)
+		king.take_damage(king.max_hp * ratio, true, false, false, true)
 
 
 func _token() -> void:
@@ -197,11 +201,19 @@ func _toggle_freeze() -> void:
 	_refresh()
 
 
+func _toggle_god() -> void:
+	GameManager.debug_god_mode = not GameManager.debug_god_mode
+	if GameManager.debug_god_mode:
+		_heal()
+	_refresh()
+
+
 func _refresh() -> void:
 	_state(_free, "Ucretsiz Upgrade", GameManager.debug_free_upgrades)
 	_state(_reveal, "Tum Agaci Goster", GameManager.debug_reveal_all_upgrades)
 	_state(_storage, "Sinirsiz Depo", GameManager.debug_infinite_storage)
 	_state(_freeze, "Can Akmasin", GameManager.debug_freeze_timer)
+	_state(_god, "Sinirsiz Can", GameManager.debug_god_mode)
 
 
 func _state(button: Button, caption: String, enabled: bool) -> void:

@@ -15,4 +15,4 @@ required_upgrade_id = "antivirus"
 effect_type = "turret"
 effect_value = 1.0
 min_prestige = 2
-tree_position = Vector2(558, 8)
+tree_position = Vector2(560, 68)

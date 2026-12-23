@@ -15,4 +15,4 @@ required_upgrade_id = "finger_tensor"
 effect_type = "dmg_flat"
 effect_value = 200.0
 min_prestige = 4
-tree_position = Vector2(-476, 161)
+tree_position = Vector2(-468, 233)

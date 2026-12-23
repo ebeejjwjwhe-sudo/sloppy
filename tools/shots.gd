@@ -124,6 +124,64 @@ func _play() -> void:
 			await _snap("start%d" % i)
 		await _wait(0.6)
 	gm.debug_freeze_timer = true
+	if _want("tree_orbs"):
+		for id in ["slop_farm", "orb_tier_2", "orb_tier_3", "orb_kind_usb", "orb_kind_tost", "orb_kind_kaset"]:
+			_level(id, 1)
+		gm.upgrades_changed.emit()
+		var page := _find("skill_tree_ui.gd")
+		page._canvas.position = Vector2(310, 127) - page._by_id["orb_tier_2"].tree_position
+		await _wait(0.2)
+		await _snap("tree_orbs")
+	if _want("orbs"):
+		for tier in range(2, 6):
+			_level("orb_tier_%d" % tier, 1)
+		for orb in gm.EXTRA_ORBS:
+			_level(orb.upgrade_id, 1)
+		_level("slop_farm", 6)
+		gm._recalculate_stats()
+		gm.start_run()
+		var all: Array = gm.ORBS + gm.EXTRA_ORBS
+		var live := get_tree().get_nodes_in_group(SlopObject.GROUP)
+		for i in live.size():
+			live[i].data = all[i % all.size()]
+			live[i]._load_orb()
+		await _wait(0.45)
+		for i in mini(4, live.size()):
+			if is_instance_valid(live[i]):
+				live[i].take_damage(live[i].max_hp * 0.6)
+		await _wait(0.08)
+		await _snap("orbs")
+		await _wait(0.4)
+		await _snap("orbs2")
+		gm.end_run("menu")
+	if _want("admin"):
+		gm.debug_freeze_timer = false
+		gm.start_run()
+		var admin := _find("admin_panel_ui.gd")
+		admin._toggle_god()
+		var before: Array = [gm.current_hp, gm.current_shield]
+		gm.take_player_damage(1e9)
+		gm.boss_recoil()
+		await _wait(0.5)
+		print("KONTROL sinirsiz can: ", before == [gm.current_hp, gm.current_shield] and gm.is_gameplay_active())
+		gm.start_boss_fight()
+		await _wait(3.4)
+		for ratio: float in [0.01, 0.1]:
+			var hp: float = spawner.boss.hp_ratio()
+			admin._damage_boss(ratio)
+			print("KONTROL boss -", ratio, ": ", snappedf(hp - spawner.boss.hp_ratio(), 0.0001))
+		admin._toggle_god()
+		var full: float = gm.current_hp + gm.current_shield
+		gm.take_player_damage(5.0)
+		print("KONTROL kapaninca hasar isler: ", gm.current_hp + gm.current_shield < full)
+		admin._toggle_god()
+		admin._refresh()
+		admin.show()
+		await _wait(0.2)
+		await _snap("admin")
+		admin.hide()
+		gm.end_run("menu")
+		gm.debug_freeze_timer = true
 	if _want("game"):
 		gm.start_run()
 		await _wait(2.0)

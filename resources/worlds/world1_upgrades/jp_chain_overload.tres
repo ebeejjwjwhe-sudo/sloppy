@@ -15,5 +15,5 @@ required_upgrade_id = "chain_cc"
 effect_type = "chain"
 effect_value = 2.0
 min_prestige = 1
-tree_position = Vector2(533, -244)
+tree_position = Vector2(627, -169)
 jp_costs = Array[int]([3])

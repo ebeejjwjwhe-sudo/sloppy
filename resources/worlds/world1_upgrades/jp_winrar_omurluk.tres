@@ -15,5 +15,5 @@ required_upgrade_id = "storage_capacity"
 effect_type = "byte_mult"
 effect_value = 1.25
 min_prestige = 0
-tree_position = Vector2(-145, -146)
+tree_position = Vector2(-200, -187)
 jp_costs = Array[int]([3])

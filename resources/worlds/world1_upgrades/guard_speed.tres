@@ -15,4 +15,4 @@ required_upgrade_id = "guard"
 effect_type = "guard_speed"
 effect_value = 0.15
 min_prestige = 0
-tree_position = Vector2(276, 11)
+tree_position = Vector2(261, 144)

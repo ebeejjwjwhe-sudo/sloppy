@@ -15,4 +15,4 @@ required_upgrade_id = "click_damage"
 effect_type = "dmg_flat"
 effect_value = 8.0
 min_prestige = 1
-tree_position = Vector2(-124, 41)
+tree_position = Vector2(-87, 62)

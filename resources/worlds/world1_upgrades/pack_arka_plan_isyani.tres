@@ -15,5 +15,5 @@ required_upgrade_id = "pack_modem_selalesi"
 effect_type = "unlock_chaos_pack"
 effect_value = 1.0
 min_prestige = 2
-tree_position = Vector2(148, -289)
+tree_position = Vector2(245, -315)
 is_toggleable_feature = true

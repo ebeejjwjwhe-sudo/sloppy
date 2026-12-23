@@ -60,11 +60,11 @@ func _load_world(_world: WorldData) -> void:
 func _pick_starter(roll: float) -> SlopObjectData:
 	var tier := GameManager.get_orb_tier()
 	if tier == 1 or roll < 0.35:
-		return GameManager.ORBS[tier - 1]
+		return GameManager.pick_orb(tier)
 	if tier == 2 or roll < 0.80:
-		return GameManager.ORBS[tier - 2]
+		return GameManager.pick_orb(tier - 1)
 	var index := floori((roll - 0.80) * 5.0 * (tier - 2))
-	return GameManager.ORBS[mini(index, tier - 3)]
+	return GameManager.pick_orb(mini(index, tier - 3) + 1)
 
 
 func _spawn_golden() -> void:

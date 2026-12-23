@@ -15,4 +15,4 @@ required_upgrade_id = "first_strike"
 effect_type = "execute"
 effect_value = 0.4
 min_prestige = 1
-tree_position = Vector2(-421, -25)
+tree_position = Vector2(-420, 46)

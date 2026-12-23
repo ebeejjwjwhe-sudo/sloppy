@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1")
 object_name = "Mavi Ekran Cekirdegi"
-max_hp = 480
-byte_reward = 230
-xp_reward = 20
+max_hp = 480.0
+byte_reward = 230.0
+xp_reward = 20.0
 size = Vector2(32, 32)
-color = Color(0.094, 0.490, 1.000, 1)
-sprite_path = "res://assets/sprites/orb_bsod_core.png"
+color = Color(0.122, 0.435, 0.878, 1)
+art = "orb_bsod"
+tier = 5
+upgrade_id = ""

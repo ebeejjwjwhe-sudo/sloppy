@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Kalemli Kaset"
+max_hp = 170.0
+byte_reward = 38.0
+xp_reward = 7.0
+size = Vector2(32, 32)
+color = Color(0.937, 0.518, 0.196, 1)
+art = "orb_kaset"
+tier = 3
+upgrade_id = "orb_kind_kaset"

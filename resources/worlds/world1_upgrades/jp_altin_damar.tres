@@ -15,5 +15,5 @@ required_upgrade_id = "orb_tier_2"
 effect_type = "golden"
 effect_value = 0.05
 min_prestige = 0
-tree_position = Vector2(88, -223)
+tree_position = Vector2(132, -270)
 jp_costs = Array[int]([2])

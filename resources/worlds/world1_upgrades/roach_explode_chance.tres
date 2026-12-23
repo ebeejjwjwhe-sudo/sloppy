@@ -15,4 +15,4 @@ required_upgrade_id = "hit_area"
 effect_type = "bsod_chance"
 effect_value = 0.08
 min_prestige = 0
-tree_position = Vector2(-214, 249)
+tree_position = Vector2(-194, 278)

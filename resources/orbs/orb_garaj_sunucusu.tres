@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Garaj Sunucusu"
+max_hp = 505.0
+byte_reward = 254.0
+xp_reward = 20.0
+size = Vector2(32, 32)
+color = Color(0.337, 0.376, 0.475, 1)
+art = "orb_sunucu"
+tier = 5
+upgrade_id = "orb_kind_sunucu"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Strecli Kumanda"
+max_hp = 84.0
+byte_reward = 12.7
+xp_reward = 4.0
+size = Vector2(32, 32)
+color = Color(0.247, 0.569, 0.545, 1)
+art = "orb_kumanda"
+tier = 2
+upgrade_id = "orb_kind_kumanda"

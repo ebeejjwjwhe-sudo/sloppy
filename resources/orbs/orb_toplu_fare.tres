@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Toplu Fare"
+max_hp = 150.0
+byte_reward = 33.5
+xp_reward = 7.0
+size = Vector2(32, 32)
+color = Color(0.902, 0.863, 0.761, 1)
+art = "orb_fare"
+tier = 3
+upgrade_id = "orb_kind_fare"
