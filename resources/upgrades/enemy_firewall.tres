@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "enemy_firewall"
+title = "Firewall Derleyici"
+description = "Ustte durup simsek ileten 5 parcali duvar orer. Oldurunce duvarlar KERNEL PANIC ile patlar (12B)! (Ac/Kapa)"
+currency_type = "byte"
+is_toggleable_feature = true
+base_cost = 195.0
+max_level = 1
+required_upgrade_id = "enemy_null_pointer"
+effect_type = "unlock_special_enemy"
+effect_value = 3.0
+tree_position = Vector2(120, -396)

@@ -14,6 +14,7 @@ var _aim := Vector2.ZERO
 var _gold_delay := 0.0
 var _combo := 0
 var _hitstop_id := 0
+var _special_elapsed: Array[float] = [0.0, 0.0, 0.0]
 var _warmup := 2.5
 var _elapsed := 0.0
 var _cooldown := 0.0
@@ -45,6 +46,7 @@ func _begin_boss() -> void:
 
 
 func _reset() -> void:
+	_special_elapsed.fill(0.0)
 	boss = null
 	_hitstop_id += 1
 	Engine.time_scale = 1.0
@@ -93,6 +95,7 @@ func _process(delta: float) -> void:
 		_try_hit(get_local_mouse_position(), false)
 	if GameManager.boss_active or not GameManager.is_gameplay_active():
 		return
+	_tick_specials(delta)
 	var tier := _tier()
 	if _warmup > 0.0:
 		_warmup -= delta
@@ -108,6 +111,44 @@ func _process(delta: float) -> void:
 			request_sniper()
 		else:
 			_warn(randi_range(0, tier) as Cockroach.Type)
+
+
+func _tick_specials(delta: float) -> void:
+	var due := -1
+	var overdue := 0.0
+	for i in SpecialEnemy.IDS.size():
+		if not GameManager.is_feature_enabled(SpecialEnemy.IDS[i]):
+			_special_elapsed[i] = 0.0
+			continue
+		_special_elapsed[i] += delta
+		var wait: float = _special_elapsed[i] - SpecialEnemy.INTERVALS[i]
+		if wait >= overdue:
+			due = i
+			overdue = wait
+	if due >= 0 and _spawn_special(due as SpecialEnemy.Species):
+		_special_elapsed[due] = 0.0
+
+
+func debug_special(which: SpecialEnemy.Species) -> void:
+	if OS.is_debug_build():
+		_spawn_special(which)
+
+
+func _spawn_special(which: SpecialEnemy.Species) -> bool:
+	if not GameManager.is_gameplay_active() or GameManager.boss_active:
+		return false
+	if get_tree().get_node_count_in_group(SpecialEnemy.SPECIAL_GROUP) >= 2 or get_tree().get_node_count_in_group(Cockroach.GROUP) >= MAX_ROACHES:
+		return false
+	var bug := SpecialEnemy.new()
+	var point := Vector2(66 if randf() < 0.5 else 574, randf_range(90, 150))
+	if which == SpecialEnemy.Species.CAPACITOR:
+		point = _edge()
+	elif which == SpecialEnemy.Species.FIREWALL:
+		point.y = 87
+	bug.configure(which, point)
+	bug.died.connect(_on_death)
+	add_child(bug)
+	return true
 
 
 func _chaos() -> void:

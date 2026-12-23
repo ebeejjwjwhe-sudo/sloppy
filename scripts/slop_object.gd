@@ -21,6 +21,10 @@ var current_hp: float:
 	get:
 		return _hp
 
+var _charge_left := 0.0
+var is_overcharged: bool:
+	get:
+		return _charge_left > 0.0
 var is_golden := false
 var _tint := Color.WHITE
 var _hp: float
@@ -91,9 +95,24 @@ func _contains_point(point: Vector2) -> bool:
 	return is_visible_in_tree() and Rect2(-_shape.size * GameManager.hit_scale / 2.0, _shape.size * GameManager.hit_scale).has_point(point)
 
 
+func apply_overcharge(duration: float) -> void:
+	if bridge or is_golden or not can_take_damage():
+		return
+	_charge_left = duration
+	queue_redraw()
+
+
 func _draw() -> void:
 	if data == null:
 		return
+	if is_overcharged:
+		var frame := Rect2(-data.size / 2, data.size).grow(3)
+		draw_rect(frame, Color("17e7ff55"), false, 7)
+		draw_rect(frame, Color("6affff"), false, 2)
+		for i in 4:
+			var spark := Vector2.from_angle(i * PI / 2 + _phase * 3)
+			spark *= (frame.size * 0.5) / maxf(absf(spark.x), absf(spark.y))
+			draw_rect(Rect2(spark.round() - Vector2.ONE * 2, Vector2(4, 4)), Color.WHITE)
 	if is_golden:
 		for i in 9:
 			var p := (Vector2.from_angle(_phase * 0.4 + TAU * i / 9) * (data.size.x * 0.55 + sin(_phase + i) * 5)).round()
@@ -111,6 +130,7 @@ func _update_scale() -> void:
 
 
 func _drift(delta: float) -> void:
+	var previous := global_position
 	position += (velocity + impulse + separation.limit_length(52)) * delta
 	impulse *= exp(-9.0 * delta)
 	var edge := position.clamp(MIN_POINT, MAX_POINT)
@@ -128,12 +148,28 @@ func _drift(delta: float) -> void:
 		if velocity.dot(normal) < 0:
 			velocity = velocity.bounce(normal)
 		impulse = impulse.slide(normal)
+	for wall: FirewallWallPiece in get_tree().get_nodes_in_group(FirewallWallPiece.GROUP):
+		var half := FirewallWallPiece.HALF + data.size * scale * 0.5
+		var offset := global_position - wall.global_position
+		if absf(offset.x) >= half.x or absf(offset.y) >= half.y:
+			continue
+		var from := previous - wall.global_position
+		var axis := Vector2.UP if from.y <= 0 else Vector2.DOWN
+		if absf(from.x) >= half.x and absf(from.y) < half.y:
+			axis = Vector2.LEFT if from.x < 0 else Vector2.RIGHT
+		global_position += axis * (half.dot(axis.abs()) - offset.dot(axis))
+		if velocity.dot(axis) < 0:
+			velocity = velocity.bounce(axis)
+		impulse = impulse.slide(axis)
 
 
 func _process(delta: float) -> void:
 	_update_scale()
 	if not GameManager.is_gameplay_active() or _hp <= 0:
 		return
+	if is_overcharged:
+		_charge_left = maxf(0.0, _charge_left - delta)
+		queue_redraw()
 	_drift(delta)
 	_phase += delta * 3.0
 	if is_golden:
@@ -207,14 +243,15 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		var xp := 4.0 if final_stage else (1.0 if _stage_index == 0 else 2.0)
 		if is_crit:
 			xp *= 1.0 + GameManager.crit_xp_bonus
-		GameManager.add_xp(xp * (2.0 if is_golden else 1.0))
+		var charge_bonus := 2.0 if is_overcharged else 1.0
+		GameManager.add_xp(xp * charge_bonus * (2.0 if is_golden else 1.0))
 		GameManager.record_layer_break(final_stage, _stage_index > 0 or data == GameManager.current_world.advanced_object)
 		AudioManager.play_break(data.next_stage == null)
 		var stage_luck := 1.0
 		if _stage_index > 0:
 			stage_luck = 2.5 if data.next_stage == null else 1.5
 		GameManager.try_roll_slopdex(stage_luck)
-		var reward: float = data.byte_reward * GameManager.byte_multiplier * reward_scale
+		var reward: float = data.byte_reward * GameManager.byte_multiplier * reward_scale * charge_bonus
 		if is_golden:
 			reward *= 5.0
 			_show_popup("ALTIN ORB x5!", Color.GOLD, -8, 12)

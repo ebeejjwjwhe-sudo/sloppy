@@ -23,6 +23,9 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"overcharge"] = _notes([740.0, 1480.0, 2220.0], 0.046)
+	_sounds[&"segfault"] = _notes([1760.0, 330.0, 1320.0, 220.0], 0.034)
+	_sounds[&"kernel_panic"] = _impact(0.32, 96.0, 0.58)
 	_sounds[&"tick"] = _notes([1550.0], 0.018)
 	_sounds[&"reveal"] = _notes([440.0, 660.0, 880.0], 0.08)
 	_sounds[&"legend"] = _notes([220.0, 440.0, 554.4, 659.3, 880.0, 1108.7, 1760.0], 0.095)
@@ -287,6 +290,18 @@ func play_break(is_final_stage: bool = false) -> void:
 		_play(&"final", -10.0)
 	else:
 		_play(&"break", -13.0)
+
+
+func play_overcharge() -> void:
+	_play(&"overcharge", -13.0)
+
+
+func play_segfault() -> void:
+	_play(&"segfault", -14.0)
+
+
+func play_kernel_panic() -> void:
+	_play(&"kernel_panic", -11.0)
 
 
 func play_collect() -> void:

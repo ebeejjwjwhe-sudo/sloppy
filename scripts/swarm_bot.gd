@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 	global_position = global_position.move_toward(destination, SPEED * delta)
 	if _cooldown <= 0.0 and global_position.is_equal_approx(contact):
 		Art.burst(get_parent(), contact, Color("ffad43"))
-		if target is CodeBlock:
+		if target is CodeBlock or target is SpecialEnemy:
 			target.take_damage(GameManager.swarm_damage, true)
 		else:
 			target.take_damage(GameManager.swarm_damage, true, false, false, "", 1.0, global_position)
@@ -59,6 +59,7 @@ func _nearest_target() -> Node2D:
 	var best := INF
 	var objects := get_tree().get_nodes_in_group(SlopObject.GROUP)
 	objects.append_array(get_tree().get_nodes_in_group(CodeBlock.GROUP))
+	objects.append_array(get_tree().get_nodes_in_group(SpecialEnemy.SPECIAL_GROUP))
 	for obj: Node2D in objects:
 		if obj == null or not obj.can_take_damage():
 			continue

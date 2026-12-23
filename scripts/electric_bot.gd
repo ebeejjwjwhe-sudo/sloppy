@@ -39,6 +39,9 @@ func _process(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(Cockroach.GROUP):
 		if node is Cockroach and node.can_take_damage():
 			candidates.append(node)
+	for wall: FirewallWallPiece in get_tree().get_nodes_in_group(FirewallWallPiece.GROUP):
+		if wall.can_take_damage():
+			candidates.append(wall)
 	for piece: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
 		if piece.can_take_damage():
 			candidates.append(piece)

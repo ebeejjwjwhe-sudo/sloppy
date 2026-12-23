@@ -506,6 +506,8 @@ func _inspect(data: UpgradeData) -> void:
 	_selected = data
 	var level: int = GameManager.get_upgrade_level(data.id)
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
+	if data.effect_type == "unlock_special_enemy":
+		_title.text += "   ·   %d sn" % SpecialEnemy.INTERVALS[int(data.effect_value) - 1]
 	_toggle.visible = data.is_toggleable_feature and level > 0
 	_description.size = Vector2(526, 32) if data.is_toggleable_feature else Vector2(612, 16)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if data.is_toggleable_feature else TextServer.AUTOWRAP_OFF

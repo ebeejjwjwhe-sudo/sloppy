@@ -54,7 +54,10 @@ func _ready() -> void:
 	_button("Tum Skinleri Sifirla", 126, 13, 118, GameManager.debug_clear_skins)
 	_button("0101 Seridi Cagir", 10, 14, 112, _block.bind(CodeBlock.Kind.BITS))
 	_button("Bozuk RAM Cagir", 126, 14, 118, _block.bind(CodeBlock.Kind.RAM))
-	_button("ZIP Bombasi Cagir", 10, 15, 234, _block.bind(CodeBlock.Kind.ZIP))
+	_button("ZIP Bombasi Cagir", 10, 15, 112, _block.bind(CodeBlock.Kind.ZIP))
+	_button("Kapasitor Cagir", 126, 15, 118, _special.bind(SpecialEnemy.Species.CAPACITOR))
+	_button("Null Pointer Cagir", 10, 16, 112, _special.bind(SpecialEnemy.Species.NULL_POINTER))
+	_button("Firewall Cagir", 126, 16, 118, _special.bind(SpecialEnemy.Species.FIREWALL))
 	GameManager.boss_victory.connect(_hide_admin.unbind(1))
 	_reset.add_theme_color_override("font_color", RED)
 	add_child(_confirm)
@@ -76,14 +79,14 @@ func _label(caption: String, y: int, tint: Color) -> void:
 func _button(caption: String, x: int, row: int, width: int, action: Callable) -> Button:
 	var button := Button.new()
 	PixelUI.button(button)
-	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_font_size_override("font_size", 10)
 	button.text = caption
-	button.position = Vector2(x, 24 + row * 20.5)
+	button.position = Vector2(x, 24 + row * 19.25)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(action)
 	_panel.add_child(button)
-	button.size = Vector2(width, 20)
+	button.size = Vector2(width, 19)
 	return button
 
 
@@ -105,6 +108,14 @@ func _exit_tree() -> void:
 func _hide_admin() -> void:
 	hide()
 	GameManager.is_admin_open = false
+
+
+func _special(which: SpecialEnemy.Species) -> void:
+	if GameManager.boss_active:
+		return
+	_hide_admin()
+	GameManager.start_run()
+	get_tree().call_group(CockroachSpawner.GROUP, "debug_special", which)
 
 
 func _block(kind: CodeBlock.Kind) -> void:

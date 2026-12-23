@@ -42,6 +42,7 @@ var _reset := Button.new()
 var _confirm := Timer.new()
 
 
+var _haste := Label.new()
 var _zip := Label.new()
 
 
@@ -53,6 +54,14 @@ func _ready() -> void:
 	_zip.add_theme_constant_override("outline_size", 3)
 	_zip.hide()
 	add_child(_zip)
+	_haste.position = Vector2(454, 61)
+	_haste.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_haste.modulate = Color("d494ff")
+	_haste.add_theme_font_size_override("font_size", 11)
+	_haste.add_theme_constant_override("outline_size", 3)
+	_haste.text = "HASTE +%30"
+	_haste.hide()
+	add_child(_haste)
 	for control: Button in [_upgrades, _finish, _sound, _reset]:
 		PixelUI.button(control)
 	PixelUI.meter(_storage, Color("158778"))
@@ -372,6 +381,7 @@ func _overtime(active: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	_haste.visible = GameManager.daemon_haste_time_left > 0.0
 	_zip.visible = GameManager.zip_buff_time_left > 0.0
 	if _zip.visible:
 		_zip.text = "ZIP +%%25  %.1f sn" % GameManager.zip_buff_time_left

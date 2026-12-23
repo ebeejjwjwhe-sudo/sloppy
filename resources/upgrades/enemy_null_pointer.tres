@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "enemy_null_pointer"
+title = "Null Pointer Surungen"
+description = "Zikzak cizen, Parry mermisi atan hizli bug acar. Oldurunce 5 sn +%30 saldiri hizi alirsin! (Ac/Kapa)"
+currency_type = "byte"
+is_toggleable_feature = true
+base_cost = 125.0
+max_level = 1
+required_upgrade_id = "enemy_kapasitor"
+effect_type = "unlock_special_enemy"
+effect_value = 2.0
+tree_position = Vector2(40, -396)

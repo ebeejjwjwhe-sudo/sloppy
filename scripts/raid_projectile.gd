@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		AudioManager.play_roach_bite()
 		GameManager.screen_bitten.emit()
-		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if boss != null else 12.0, 0.0 if boss != null else 1.0)
+		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if damage_ratio > 0.0 else 12.0, 0.0 if boss != null else 1.0)
 
 
 func deflect(point: Vector2, combo: int) -> void:
@@ -131,6 +131,13 @@ func _return_step(delta: float) -> void:
 	var goal := _target.global_position if _target != null else _origin
 	var previous := global_position
 	global_position = previous.move_toward(goal, RETURN_SPEED * delta)
+	for wall: FirewallWallPiece in get_tree().get_nodes_in_group(FirewallWallPiece.GROUP):
+		var half := FirewallWallPiece.HALF + Vector2(3, 3)
+		var bounds := Rect2(wall.global_position - half, half * 2)
+		if _crosses_wall(bounds, previous, global_position):
+			wall.take_damage(GameManager.click_damage)
+			queue_free()
+			return
 	for orb: SlopObject in get_tree().get_nodes_in_group(SlopObject.GROUP):
 		if not orb.can_take_damage() or orb.get_instance_id() in _cut:
 			continue
@@ -144,6 +151,16 @@ func _return_step(delta: float) -> void:
 	if global_position.distance_to(goal) <= 5:
 		_impact()
 		queue_free()
+
+
+func _crosses_wall(bounds: Rect2, start: Vector2, end: Vector2) -> bool:
+	if bounds.has_point(start) or bounds.has_point(end):
+		return true
+	var corners := [bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)]
+	for i in 4:
+		if Geometry2D.segment_intersects_segment(start, end, corners[i], corners[(i + 1) % 4]) != null:
+			return true
+	return false
 
 
 func _impact() -> void:

@@ -153,9 +153,12 @@ var click_damage: float:
 	get:
 		return _click_damage * (2.0 + 0.25 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0)
 var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
+var daemon_haste_time_left: float = 0.0
 var hold_attack_interval: float:
 	get:
 		var speed := 1.60 + 0.10 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
+		if daemon_haste_time_left > 0.0:
+			speed *= 1.30
 		return maxf(0.045, _attack_interval / (1.0 + double_tap_speed_bonus) / speed * (1.6 if boss_slow > 0 else 1.0))
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
@@ -356,6 +359,7 @@ func end_run(reason: String = "time_up") -> void:
 	Engine.time_scale = 1.0
 	if run_state != RunState.ACTIVE:
 		return
+	daemon_haste_time_left = 0.0
 	zip_byte_buff_time = 0.0
 	var show_parry_tip := no_parry_taunt_mode and reason == "hp_zero"
 	run_state = RunState.HUB
@@ -384,6 +388,7 @@ func _process(delta: float) -> void:
 	if current_hp <= 0.0:
 		end_run("hp_zero")
 		return
+	daemon_haste_time_left = maxf(0.0, daemon_haste_time_left - delta)
 	zip_byte_buff_time = maxf(0.0, zip_byte_buff_time - delta)
 	var rage_delta := minf(delta, rage_time_left)
 	if is_rage_active:
@@ -459,12 +464,15 @@ func heal_player(amount: float) -> void:
 		hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 
 
-func on_roach_killed(_was_electric: bool, was_midair: bool, parried := false) -> void:
+func on_roach_killed(_was_electric: bool, was_midair: bool, parried := false, special_reward := 0.0) -> void:
 	if not is_gameplay_active():
 		return
 	run_roaches_squished += 1
 	add_rage(9.0)
 	heal_player(roach_lifesteal)
+	if special_reward > 0.0:
+		add_bytes(special_reward * byte_multiplier)
+		return
 	add_bytes((2.0 + pecete_ganimet_level) * byte_multiplier * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0))
 
 
@@ -792,6 +800,7 @@ func _restore(state: Dictionary) -> void:
 	is_slopdex_open = false
 	upgrade_levels.clear()
 	disabled_features.clear()
+	daemon_haste_time_left = 0.0
 	zip_byte_buff_time = 0.0
 	var disabled: Variant = state.get("disabled_features", {})
 	_purchased.clear()
