@@ -1,0 +1,1666 @@
+﻿tower,research,level,value
+Antiair,Damage,0,0%
+Antiair,Damage,1,+2%
+Antiair,Damage,2,+4%
+Antiair,Damage,3,+6%
+Antiair,Damage,4,+9%
+Antiair,Damage,5,+12%
+Antiair,Damage,6,+15%
+Antiair,Damage,7,+18%
+Antiair,Damage,8,+21%
+Antiair,Damage,9,+25%
+Antiair,Damage,10,+30%
+Antiair,Max upgrade level,0,3
+Antiair,Max upgrade level,1,4
+Antiair,Max upgrade level,2,5
+Antiair,Max upgrade level,3,6
+Antiair,Max upgrade level,4,7
+Antiair,Max upgrade level,5,8
+Antiair,Max upgrade level,6,9
+Antiair,Max upgrade level,7,10
+Antiair,Max experience level,0,4
+Antiair,Max experience level,1,5
+Antiair,Max experience level,2,6
+Antiair,Max experience level,3,7
+Antiair,Max experience level,4,9
+Antiair,Max experience level,5,10
+Antiair,Max experience level,6,12
+Antiair,Max experience level,7,14
+Antiair,Max experience level,8,16
+Antiair,Max experience level,9,18
+Antiair,Max experience level,10,20
+Antiair,Projectile speed,0,0%
+Antiair,Projectile speed,1,+2%
+Antiair,Projectile speed,2,+4%
+Antiair,Projectile speed,3,+6%
+Antiair,Projectile speed,4,+9%
+Antiair,Projectile speed,5,+12%
+Antiair,Projectile speed,6,+15%
+Antiair,Projectile speed,7,+18%
+Antiair,Projectile speed,8,+21%
+Antiair,Projectile speed,9,+25%
+Antiair,Projectile speed,10,+30%
+Antiair,Range,0,0%
+Antiair,Range,1,+1%
+Antiair,Range,2,+2%
+Antiair,Range,3,+3%
+Antiair,Range,4,+4%
+Antiair,Range,5,+5%
+Antiair,Range,6,+7%
+Antiair,Range,7,+9%
+Antiair,Range,8,+11%
+Antiair,Range,9,+13%
+Antiair,Range,10,+15%
+Antiair,Price,0,42
+Antiair,Price,1,41
+Antiair,Price,2,40
+Antiair,Price,3,39
+Antiair,Price,4,38
+Antiair,Price,5,37
+Antiair,Price,6,36
+Antiair,Price,7,35
+Antiair,Price,8,34
+Antiair,Price,9,33
+Antiair,Price,10,31
+Antiair,Attack speed,0,0%
+Antiair,Attack speed,1,+2%
+Antiair,Attack speed,2,+4%
+Antiair,Attack speed,3,+6%
+Antiair,Attack speed,4,+9%
+Antiair,Attack speed,5,+12%
+Antiair,Attack speed,6,+15%
+Antiair,Attack speed,7,+18%
+Antiair,Attack speed,8,+21%
+Antiair,Attack speed,9,+25%
+Antiair,Attack speed,10,+30%
+Antiair,Rotation speed,0,0%
+Antiair,Rotation speed,1,+2%
+Antiair,Rotation speed,2,+4%
+Antiair,Rotation speed,3,+6%
+Antiair,Rotation speed,4,+9%
+Antiair,Rotation speed,5,+12%
+Antiair,Rotation speed,6,+15%
+Antiair,Rotation speed,7,+18%
+Antiair,Rotation speed,8,+21%
+Antiair,Rotation speed,9,+25%
+Antiair,Rotation speed,10,+30%
+Antiair,Experience Multiplier,0,0%
+Antiair,Experience Multiplier,1,+3%
+Antiair,Experience Multiplier,2,+6%
+Antiair,Experience Multiplier,3,+9%
+Antiair,Experience Multiplier,4,+12%
+Antiair,Experience Multiplier,5,+16%
+Antiair,Experience Multiplier,6,+20%
+Antiair,Experience Multiplier,7,+24%
+Antiair,Experience Multiplier,8,+28%
+Antiair,Experience Multiplier,9,+33%
+Antiair,Experience Multiplier,10,+40%
+Antiair,Upgrade price,0,0%
+Antiair,Upgrade price,1,-1%
+Antiair,Upgrade price,2,-2%
+Antiair,Upgrade price,3,-3%
+Antiair,Upgrade price,4,-4%
+Antiair,Upgrade price,5,-5%
+Antiair,Upgrade price,6,-6%
+Antiair,Upgrade price,7,-8%
+Antiair,Upgrade price,8,-10%
+Antiair,Upgrade price,9,-12%
+Antiair,Upgrade price,10,-15%
+Antiair,Starting Level,0,1
+Antiair,Starting Level,1,2
+Antiair,Starting Level,2,3
+Antiair,Starting Level,3,4
+Antiair,Damage - Aimed drop,0,20%
+Antiair,Damage - Aimed drop,1,21.5%
+Antiair,Damage - Aimed drop,2,24%
+Antiair,Damage - Aimed drop,3,26%
+Antiair,Attack speed - Fast mechanism,0,×1.25
+Antiair,Attack speed - Fast mechanism,1,×1.27
+Antiair,Attack speed - Fast mechanism,2,×1.295
+Antiair,Attack speed - Fast mechanism,3,×1.33
+Antiair,Rotation and Projectile speed - Foundation,0,×1.5
+Antiair,Rotation and Projectile speed - Foundation,1,×1.53
+Antiair,Rotation and Projectile speed - Foundation,2,×1.58
+Antiair,Rotation and Projectile speed - Foundation,3,×1.65
+Antiair,Damage - Heavy weapons,0,×1.25
+Antiair,Damage - Heavy weapons,1,×1.27
+Antiair,Damage - Heavy weapons,2,×1.3
+Antiair,Damage - Heavy weapons,3,×1.35
+Antiair,Bonus damage - Ultimate,0,+20%
+Antiair,Bonus damage - Ultimate,1,+21.5%
+Antiair,Bonus damage - Ultimate,2,+23.5%
+Antiair,Bonus damage - Ultimate,3,+26%
+Blast,Damage,0,0%
+Blast,Damage,1,+2%
+Blast,Damage,2,+4%
+Blast,Damage,3,+6%
+Blast,Damage,4,+9%
+Blast,Damage,5,+12%
+Blast,Damage,6,+15%
+Blast,Damage,7,+18%
+Blast,Damage,8,+21%
+Blast,Damage,9,+25%
+Blast,Damage,10,+30%
+Blast,Max upgrade level,0,3
+Blast,Max upgrade level,1,4
+Blast,Max upgrade level,2,5
+Blast,Max upgrade level,3,6
+Blast,Max upgrade level,4,7
+Blast,Max upgrade level,5,8
+Blast,Max upgrade level,6,9
+Blast,Max upgrade level,7,10
+Blast,Max experience level,0,4
+Blast,Max experience level,1,5
+Blast,Max experience level,2,6
+Blast,Max experience level,3,7
+Blast,Max experience level,4,9
+Blast,Max experience level,5,10
+Blast,Max experience level,6,12
+Blast,Max experience level,7,14
+Blast,Max experience level,8,16
+Blast,Max experience level,9,18
+Blast,Max experience level,10,20
+Blast,Range,0,0%
+Blast,Range,1,+1%
+Blast,Range,2,+2%
+Blast,Range,3,+3%
+Blast,Range,4,+4%
+Blast,Range,5,+5%
+Blast,Range,6,+6%
+Blast,Range,7,+7%
+Blast,Range,8,+9%
+Blast,Range,9,+11%
+Blast,Range,10,+13%
+Blast,Price,0,75
+Blast,Price,1,74
+Blast,Price,2,72
+Blast,Price,3,71
+Blast,Price,4,69
+Blast,Price,5,68
+Blast,Price,6,66
+Blast,Price,7,65
+Blast,Price,8,63
+Blast,Price,9,61
+Blast,Price,10,57
+Blast,Attack speed,0,0%
+Blast,Attack speed,1,+1%
+Blast,Attack speed,2,+2%
+Blast,Attack speed,3,+4%
+Blast,Attack speed,4,+6%
+Blast,Attack speed,5,+8%
+Blast,Attack speed,6,+10%
+Blast,Attack speed,7,+12%
+Blast,Attack speed,8,+14%
+Blast,Attack speed,9,+16%
+Blast,Attack speed,10,+20%
+Blast,Experience multiplier,0,0%
+Blast,Experience multiplier,1,+3%
+Blast,Experience multiplier,2,+6%
+Blast,Experience multiplier,3,+9%
+Blast,Experience multiplier,4,+12%
+Blast,Experience multiplier,5,+16%
+Blast,Experience multiplier,6,+20%
+Blast,Experience multiplier,7,+24%
+Blast,Experience multiplier,8,+28%
+Blast,Experience multiplier,9,+33%
+Blast,Experience multiplier,10,+40%
+Blast,Upgrade price,0,0%
+Blast,Upgrade price,1,-1%
+Blast,Upgrade price,2,-2%
+Blast,Upgrade price,3,-3%
+Blast,Upgrade price,4,-4%
+Blast,Upgrade price,5,-5%
+Blast,Upgrade price,6,-6%
+Blast,Upgrade price,7,-8%
+Blast,Upgrade price,8,-10%
+Blast,Upgrade price,9,-12%
+Blast,Upgrade price,10,-15%
+Blast,Stun chance,0,0%
+Blast,Stun chance,1,+1%
+Blast,Stun chance,2,+2%
+Blast,Stun chance,3,+3%
+Blast,Stun chance,4,+4%
+Blast,Stun chance,5,+6%
+Blast,Stun chance,6,+8%
+Blast,Stun chance,7,+10%
+Blast,Stun chance,8,+13%
+Blast,Stun chance,9,+16%
+Blast,Stun chance,10,+20%
+Blast,Stun duration,0,0%
+Blast,Stun duration,1,2%
+Blast,Stun duration,2,4%
+Blast,Stun duration,3,6%
+Blast,Stun duration,4,8%
+Blast,Stun duration,5,10%
+Blast,Stun duration,6,12%
+Blast,Stun duration,7,15%
+Blast,Stun duration,8,18%
+Blast,Stun duration,9,21%
+Blast,Stun duration,10,25%
+Blast,Starting level,0,1
+Blast,Starting level,1,2
+Blast,Starting level,2,3
+Blast,Starting level,3,4
+Blast,Passive XP at max upgrade level,0,0
+Blast,Passive XP at max upgrade level,1,+0.1/s
+Blast,Passive XP at max upgrade level,2,+0.2/s
+Blast,Passive XP at max upgrade level,3,+0.3/s
+Blast,Passive XP at max upgrade level,4,+0.4/s
+Blast,Passive XP at max upgrade level,5,+0.5/s
+Blast,Attack speed - Fast mechanism,0,×1.2
+Blast,Attack speed - Fast mechanism,1,×1.215
+Blast,Attack speed - Fast mechanism,2,×1.235
+Blast,Attack speed - Fast mechanism,3,×1.27
+Blast,Damage - Heavy shell,0,×1.68
+Blast,Damage - Heavy shell,1,×1.78
+Blast,Damage - Heavy shell,2,×1.93
+Blast,Damage - Heavy shell,3,×2.18
+Blast,Attack speed - Heavy shell,0,×0.8
+Blast,Attack speed - Heavy shell,1,×0.81
+Blast,Attack speed - Heavy shell,2,×0.83
+Blast,Attack speed - Heavy shell,3,×0.85
+Blast,Stun chance - Heavy shell,0,×1.1
+Blast,Stun chance - Heavy shell,1,×1.12
+Blast,Stun chance - Heavy shell,2,×1.155
+Blast,Stun chance - Heavy shell,3,×1.2
+Blast,Stun duration - Sonic wave,0,×1.2
+Blast,Stun duration - Sonic wave,1,×1.22
+Blast,Stun duration - Sonic wave,2,×1.245
+Blast,Stun duration - Sonic wave,3,×1.275
+Blast,Distance - Stopping force,0,0.5 tile
+Blast,Distance - Stopping force,1,0.53 tile
+Blast,Distance - Stopping force,2,0.56 tile
+Blast,Distance - Stopping force,3,0.6 tile
+Blast,Distance - Stopping force,0,1.5 tiles
+Blast,Distance - Stopping force,1,1.6 tiles
+Blast,Distance - Stopping force,2,1.7 tiles
+Blast,Distance - Stopping force,3,1.8 tiles
+Blast,Chance to throwback - Stopping force,0,10%
+Blast,Chance to throwback - Stopping force,1,10.75%
+Blast,Chance to throwback - Stopping force,2,11.75%
+Blast,Chance to throwback - Stopping force,3,13%
+Blast,Damage - Ultimate,0,150%
+Blast,Damage - Ultimate,1,155%
+Blast,Damage - Ultimate,2,160%
+Blast,Damage - Ultimate,3,165%
+Blast,Damage - Ultimate,0,300%
+Blast,Damage - Ultimate,1,315%
+Blast,Damage - Ultimate,2,330%
+Blast,Damage - Ultimate,3,350%
+Cannon,Damage,0,+0%
+Cannon,Damage,1,+2%
+Cannon,Damage,2,+4%
+Cannon,Damage,3,+6%
+Cannon,Damage,4,+8%
+Cannon,Damage,5,+11%
+Cannon,Damage,6,+14%
+Cannon,Damage,7,+17%
+Cannon,Damage,8,+21%
+Cannon,Damage,9,+25%
+Cannon,Damage,10,+30%
+Cannon,Maximum upgrade level,0,3
+Cannon,Maximum upgrade level,1,4
+Cannon,Maximum upgrade level,2,5
+Cannon,Maximum upgrade level,3,6
+Cannon,Maximum upgrade level,4,7
+Cannon,Maximum upgrade level,5,8
+Cannon,Maximum upgrade level,6,9
+Cannon,Maximum upgrade level,7,10
+Cannon,Max experience level,0,4
+Cannon,Max experience level,1,5
+Cannon,Max experience level,2,6
+Cannon,Max experience level,3,7
+Cannon,Max experience level,4,9
+Cannon,Max experience level,5,10
+Cannon,Max experience level,6,12
+Cannon,Max experience level,7,14
+Cannon,Max experience level,8,16
+Cannon,Max experience level,9,18
+Cannon,Max experience level,10,20
+Cannon,Projectile speed,0,+0%
+Cannon,Projectile speed,1,+2%
+Cannon,Projectile speed,2,+4%
+Cannon,Projectile speed,3,+6%
+Cannon,Projectile speed,4,+9%
+Cannon,Projectile speed,5,+12%
+Cannon,Projectile speed,6,+15%
+Cannon,Projectile speed,7,+18%
+Cannon,Projectile speed,8,+21%
+Cannon,Projectile speed,9,+25%
+Cannon,Projectile speed,10,+30%
+Cannon,Range,0,+0%
+Cannon,Range,1,+1%
+Cannon,Range,2,+2%
+Cannon,Range,3,+3%
+Cannon,Range,4,+4%
+Cannon,Range,5,+5%
+Cannon,Range,6,+6%
+Cannon,Range,7,+7%
+Cannon,Range,8,+9%
+Cannon,Range,9,+11%
+Cannon,Range,10,+13%
+Cannon,Price,0,60
+Cannon,Price,1,59
+Cannon,Price,2,58
+Cannon,Price,3,57
+Cannon,Price,4,56
+Cannon,Price,5,55
+Cannon,Price,6,54
+Cannon,Price,7,53
+Cannon,Price,8,51
+Cannon,Price,9,50
+Cannon,Price,10,46
+Cannon,Attack speed,0,+0%
+Cannon,Attack speed,1,+2%
+Cannon,Attack speed,2,+4%
+Cannon,Attack speed,3,+6%
+Cannon,Attack speed,4,+9%
+Cannon,Attack speed,5,+12%
+Cannon,Attack speed,6,+15%
+Cannon,Attack speed,7,+18%
+Cannon,Attack speed,8,+21%
+Cannon,Attack speed,9,+25%
+Cannon,Attack speed,10,+30%
+Cannon,Rotation speed,0,+0%
+Cannon,Rotation speed,1,+2%
+Cannon,Rotation speed,2,+4%
+Cannon,Rotation speed,3,+6%
+Cannon,Rotation speed,4,+8%
+Cannon,Rotation speed,5,+11%
+Cannon,Rotation speed,6,+14%
+Cannon,Rotation speed,7,+17%
+Cannon,Rotation speed,8,+21%
+Cannon,Rotation speed,9,+25%
+Cannon,Rotation speed,10,+30%
+Cannon,Experience multiplier,0,+0%
+Cannon,Experience multiplier,1,+3%
+Cannon,Experience multiplier,2,+6%
+Cannon,Experience multiplier,3,+9%
+Cannon,Experience multiplier,4,+12%
+Cannon,Experience multiplier,5,+15%
+Cannon,Experience multiplier,6,+19%
+Cannon,Experience multiplier,7,+23%
+Cannon,Experience multiplier,8,+27%
+Cannon,Experience multiplier,9,+32%
+Cannon,Experience multiplier,10,+40%
+Cannon,Upgrade price,0,0%
+Cannon,Upgrade price,1,-1%
+Cannon,Upgrade price,2,-2%
+Cannon,Upgrade price,3,-3%
+Cannon,Upgrade price,4,-4%
+Cannon,Upgrade price,5,-5%
+Cannon,Upgrade price,6,-6%
+Cannon,Upgrade price,7,-8%
+Cannon,Upgrade price,8,-10%
+Cannon,Upgrade price,9,-12%
+Cannon,Upgrade price,10,-15%
+Cannon,Starting Level,0,1
+Cannon,Starting Level,1,2
+Cannon,Starting Level,2,3
+Cannon,Starting Level,3,4
+Cannon,Damage - Shrapnel,0,60%
+Cannon,Damage - Shrapnel,1,63%
+Cannon,Damage - Shrapnel,2,68%
+Cannon,Damage - Shrapnel,3,75%
+Cannon,Range - Long barrel,0,1.2x
+Cannon,Range - Long barrel,1,1.218x
+Cannon,Range - Long barrel,2,1.242x
+Cannon,Range - Long barrel,3,1.27x
+Cannon,Rotation and Projectile speed - Foundation,0,1.5x
+Cannon,Rotation and Projectile speed - Foundation,1,1.54x
+Cannon,Rotation and Projectile speed - Foundation,2,1.59x
+Cannon,Rotation and Projectile speed - Foundation,3,1.65x
+Cannon,Piercing - Foundation,0,1.2x
+Cannon,Piercing - Foundation,1,1.21x
+Cannon,Piercing - Foundation,2,1.23x
+Cannon,Piercing - Foundation,3,1.26x
+Cannon,Damage - Mental Pressure,0,25%
+Cannon,Damage - Mental Pressure,1,26%
+Cannon,Damage - Mental Pressure,2,27.5%
+Cannon,Damage - Mental Pressure,3,29.5%
+Cannon,Interval - Ultimate,0,20s
+Cannon,Interval - Ultimate,1,19s
+Cannon,Interval - Ultimate,2,17.7s
+Cannon,Interval - Ultimate,3,16s
+Crusher,Damage,0,+0%
+Crusher,Damage,1,+2%
+Crusher,Damage,2,+4%
+Crusher,Damage,3,+6%
+Crusher,Damage,4,+8%
+Crusher,Damage,5,+11%
+Crusher,Damage,6,+14%
+Crusher,Damage,7,+17%
+Crusher,Damage,8,+21%
+Crusher,Damage,9,+25%
+Crusher,Damage,10,+30%
+Crusher,Range,0,+0%
+Crusher,Range,1,+1%
+Crusher,Range,2,+2%
+Crusher,Range,3,+3%
+Crusher,Range,4,+4%
+Crusher,Range,5,+5%
+Crusher,Range,6,+6%
+Crusher,Range,7,+8%
+Crusher,Range,8,+10%
+Crusher,Range,9,+12%
+Crusher,Range,10,+15%
+Crusher,Duration,0,+0%
+Crusher,Duration,1,+1%
+Crusher,Duration,2,+2%
+Crusher,Duration,3,+3%
+Crusher,Duration,4,+4%
+Crusher,Duration,5,+5%
+Crusher,Duration,6,+6%
+Crusher,Duration,7,+8%
+Crusher,Duration,8,+10%
+Crusher,Duration,9,+12%
+Crusher,Duration,10,+15%
+Crusher,Experience Multiplier,0,+0%
+Crusher,Experience Multiplier,1,+3%
+Crusher,Experience Multiplier,2,+6%
+Crusher,Experience Multiplier,3,+9%
+Crusher,Experience Multiplier,4,+12%
+Crusher,Experience Multiplier,5,+16%
+Crusher,Experience Multiplier,6,+20%
+Crusher,Experience Multiplier,7,+24%
+Crusher,Experience Multiplier,8,+28%
+Crusher,Experience Multiplier,9,+33%
+Crusher,Experience Multiplier,10,+40%
+Crusher,Price,0,200
+Crusher,Price,1,198
+Crusher,Price,2,196
+Crusher,Price,3,194
+Crusher,Price,4,192
+Crusher,Price,5,190
+Crusher,Price,6,188
+Crusher,Price,7,185
+Crusher,Price,8,182
+Crusher,Price,9,179
+Crusher,Price,10,175
+Crusher,Upgrade price,0,0%
+Crusher,Upgrade price,1,-1%
+Crusher,Upgrade price,2,-2%
+Crusher,Upgrade price,3,-3%
+Crusher,Upgrade price,4,-4%
+Crusher,Upgrade price,5,-5%
+Crusher,Upgrade price,6,-6%
+Crusher,Upgrade price,7,-8%
+Crusher,Upgrade price,8,-10%
+Crusher,Upgrade price,9,-12%
+Crusher,Upgrade price,10,-15%
+Crusher,Passive XP at max upgrade level,0,+0/s
+Crusher,Passive XP at max upgrade level,1,+0.1/s
+Crusher,Passive XP at max upgrade level,2,+0.2/s
+Crusher,Passive XP at max upgrade level,3,+0.3/s
+Crusher,Passive XP at max upgrade level,4,+0.4/s
+Crusher,Passive XP at max upgrade level,5,+0.5/s
+Crusher,Starting level,0,1
+Crusher,Starting level,1,2
+Crusher,Starting level,2,3
+Crusher,Starting level,3,4
+Crusher,Experience Multiplier,0,+0%
+Crusher,Experience Multiplier,1,+5%
+Crusher,Experience Multiplier,2,+10%
+Crusher,Experience Multiplier,3,+15%
+Crusher,Experience Multiplier,4,+20%
+Crusher,Experience Multiplier,5,+25%
+Crusher,Experience Multiplier,6,+30%
+Crusher,Experience Multiplier,7,+35%
+Crusher,Experience Multiplier,8,+40%
+Crusher,Experience Multiplier,9,+45%
+Crusher,Experience Multiplier,10,+50%
+Crusher,Damage - Heavy vice,0,+0%
+Crusher,Damage - Heavy vice,1,+3%
+Crusher,Damage - Heavy vice,2,+8%
+Crusher,Damage - Heavy vice,3,+15%
+Crusher,Bonus experience - Careful processing,0,+0%
+Crusher,Bonus experience - Careful processing,1,+2%
+Crusher,Bonus experience - Careful processing,2,+5%
+Crusher,Bonus experience - Careful processing,3,+10%
+Crusher,Chance - Disorientation,0,+0%
+Crusher,Chance - Disorientation,1,+0.25%
+Crusher,Chance - Disorientation,2,+0.5%
+Crusher,Chance - Disorientation,3,+0.9%
+Crusher,Chance - Disorientation,0,+0%
+Crusher,Chance - Disorientation,1,+0.5%
+Crusher,Chance - Disorientation,2,+1%
+Crusher,Chance - Disorientation,3,+2%
+Crusher,Bonus coins - Ultimate,0,+0
+Crusher,Bonus coins - Ultimate,1,+0.4
+Crusher,Bonus coins - Ultimate,2,+1
+Crusher,Bonus coins - Ultimate,3,+2
+Crusher,Bonus coins - Ultimate,0,+0%
+Crusher,Bonus coins - Ultimate,1,+15%
+Crusher,Bonus coins - Ultimate,2,+40%
+Crusher,Bonus coins - Ultimate,3,+70%
+Flamethrower,Damage,0,+0%
+Flamethrower,Damage,1,+2%
+Flamethrower,Damage,2,+4%
+Flamethrower,Damage,3,+6%
+Flamethrower,Damage,4,+9%
+Flamethrower,Damage,5,+12%
+Flamethrower,Damage,6,+15%
+Flamethrower,Damage,7,+18%
+Flamethrower,Damage,8,+21%
+Flamethrower,Damage,9,+25%
+Flamethrower,Damage,10,+30%
+Flamethrower,Range,0,+0%
+Flamethrower,Range,1,+1%
+Flamethrower,Range,2,+2%
+Flamethrower,Range,3,+3%
+Flamethrower,Range,4,+4%
+Flamethrower,Range,5,+5%
+Flamethrower,Range,6,+6%
+Flamethrower,Range,7,+8%
+Flamethrower,Range,8,+10%
+Flamethrower,Range,9,+12%
+Flamethrower,Range,10,+15%
+Flamethrower,Rotation Speed,0,+0%
+Flamethrower,Rotation Speed,1,+2%
+Flamethrower,Rotation Speed,2,+4%
+Flamethrower,Rotation Speed,3,+6%
+Flamethrower,Rotation Speed,4,+8%
+Flamethrower,Rotation Speed,5,+10%
+Flamethrower,Rotation Speed,6,+12%
+Flamethrower,Rotation Speed,7,+15%
+Flamethrower,Rotation Speed,8,+18%
+Flamethrower,Rotation Speed,9,+21%
+Flamethrower,Rotation Speed,10,+25%
+Flamethrower,Experience Multiplier,0,+0%
+Flamethrower,Experience Multiplier,1,+3%
+Flamethrower,Experience Multiplier,2,+6%
+Flamethrower,Experience Multiplier,3,+9%
+Flamethrower,Experience Multiplier,4,+12%
+Flamethrower,Experience Multiplier,5,+16%
+Flamethrower,Experience Multiplier,6,+20%
+Flamethrower,Experience Multiplier,7,+24%
+Flamethrower,Experience Multiplier,8,+28%
+Flamethrower,Experience Multiplier,9,+33%
+Flamethrower,Experience Multiplier,10,+40%
+Flamethrower,Upgrade Price,0,0%
+Flamethrower,Upgrade Price,1,-1%
+Flamethrower,Upgrade Price,2,-2%
+Flamethrower,Upgrade Price,3,-3%
+Flamethrower,Upgrade Price,4,-4%
+Flamethrower,Upgrade Price,5,-5%
+Flamethrower,Upgrade Price,6,-6%
+Flamethrower,Upgrade Price,7,-8%
+Flamethrower,Upgrade Price,8,-10%
+Flamethrower,Upgrade Price,9,-12%
+Flamethrower,Upgrade Price,10,-15%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,0,+0%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,1,+3%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,2,+6%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,3,+9%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,4,+12%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,5,+15%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,6,+18%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,7,+22%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,8,+26%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,9,+30%
+Flamethrower,(Unique Characteristics) - Duration of burning buff,10,+35%
+Flamethrower,Freezing percent - Napalm,0,12%
+Flamethrower,Freezing percent - Napalm,1,13%
+Flamethrower,Freezing percent - Napalm,2,15%
+Flamethrower,Freezing percent - Napalm,3,17%
+Flamethrower,Duration - Napalm,0,1.40x
+Flamethrower,Duration - Napalm,1,1.43x
+Flamethrower,Duration - Napalm,2,1.48x
+Flamethrower,Duration - Napalm,3,1.55x
+Flamethrower,Damage - Cold fire,0,1.25x
+Flamethrower,Damage - Cold fire,1,1.27x
+Flamethrower,Damage - Cold fire,2,1.29x
+Flamethrower,Damage - Cold fire,3,1.31x
+Flamethrower,Freezing percent - Cold fire,0,25%
+Flamethrower,Freezing percent - Cold fire,1,26.5%
+Flamethrower,Freezing percent - Cold fire,2,28.0%
+Flamethrower,Freezing percent - Cold fire,3,30.0%
+Flamethrower,Damage - Plasma ignition,0,1.40x
+Flamethrower,Damage - Plasma ignition,1,1.43x
+Flamethrower,Damage - Plasma ignition,2,1.48x
+Flamethrower,Damage - Plasma ignition,3,1.55x
+Flamethrower,Shooting angle - Direct Supply,0,1.4x
+Flamethrower,Shooting angle - Direct Supply,1,1.43x
+Flamethrower,Shooting angle - Direct Supply,2,1.48x
+Flamethrower,Shooting angle - Direct Supply,3,1.55x
+Flamethrower,Range - Direct Supply,0,1.1x
+Flamethrower,Range - Direct Supply,1,1.108x
+Flamethrower,Range - Direct Supply,2,1.115x
+Flamethrower,Range - Direct Supply,3,1.125x
+Flamethrower,HP Threshold - Ultimate,0,1.00%
+Flamethrower,HP Threshold - Ultimate,1,1.05%
+Flamethrower,HP Threshold - Ultimate,2,1.10%
+Flamethrower,HP Threshold - Ultimate,3,1.20%
+Flamethrower,HP Threshold - Ultimate,0,4.00%
+Flamethrower,HP Threshold - Ultimate,1,4.25%
+Flamethrower,HP Threshold - Ultimate,2,4.60%
+Flamethrower,HP Threshold - Ultimate,3,5.00%
+Freezing,Max upgrade level,0,3
+Freezing,Max upgrade level,1,4
+Freezing,Max upgrade level,2,5
+Freezing,Max upgrade level,3,6
+Freezing,Max upgrade level,4,7
+Freezing,Max upgrade level,5,8
+Freezing,Max upgrade level,6,9
+Freezing,Max upgrade level,7,10
+Freezing,Max experience level,0,4
+Freezing,Max experience level,1,5
+Freezing,Max experience level,2,6
+Freezing,Max experience level,3,7
+Freezing,Max experience level,4,9
+Freezing,Max experience level,5,10
+Freezing,Max experience level,6,12
+Freezing,Max experience level,7,14
+Freezing,Max experience level,8,16
+Freezing,Max experience level,9,18
+Freezing,Max experience level,10,20
+Freezing,Range,0,0%
+Freezing,Range,1,+1%
+Freezing,Range,2,+2%
+Freezing,Range,3,+3%
+Freezing,Range,4,+4%
+Freezing,Range,5,+5%
+Freezing,Range,6,+6%
+Freezing,Range,7,+7%
+Freezing,Range,8,+9%
+Freezing,Range,9,+11%
+Freezing,Range,10,+13%
+Freezing,Price,0,80
+Freezing,Price,1,79
+Freezing,Price,2,77
+Freezing,Price,3,76
+Freezing,Price,4,74
+Freezing,Price,5,73
+Freezing,Price,6,71
+Freezing,Price,7,70
+Freezing,Price,8,68
+Freezing,Price,9,66
+Freezing,Price,10,62
+Freezing,Upgrade price,0,0%
+Freezing,Upgrade price,1,-1%
+Freezing,Upgrade price,2,-2%
+Freezing,Upgrade price,3,-3%
+Freezing,Upgrade price,4,-4%
+Freezing,Upgrade price,5,-5%
+Freezing,Upgrade price,6,-6%
+Freezing,Upgrade price,7,-8%
+Freezing,Upgrade price,8,-10%
+Freezing,Upgrade price,9,-12%
+Freezing,Upgrade price,10,-15%
+Freezing,Starting level,0,1
+Freezing,Starting level,1,2
+Freezing,Starting level,2,3
+Freezing,Starting level,3,4
+Freezing,Damage - Cold evaporation,0,+3%
+Freezing,Damage - Cold evaporation,1,+3.15%
+Freezing,Damage - Cold evaporation,2,+3.35%
+Freezing,Damage - Cold evaporation,3,+3.7%
+Freezing,Freezing speed - Slow freezing,0,×0.5
+Freezing,Freezing speed - Slow freezing,1,×0.52
+Freezing,Freezing speed - Slow freezing,2,×0.55
+Freezing,Freezing speed - Slow freezing,3,×0.6
+Freezing,Freezing percent - Slow freezing,0,×1.2
+Freezing,Freezing percent - Slow freezing,1,×1.22
+Freezing,Freezing percent - Slow freezing,2,×1.25
+Gauss,Damage,0,+0%
+Gauss,Damage,1,+2%
+Gauss,Damage,2,+4%
+Gauss,Damage,3,+6%
+Gauss,Damage,4,+8%
+Gauss,Damage,5,+10%
+Gauss,Damage,6,+14%
+Gauss,Damage,7,+17%
+Gauss,Damage,8,+21%
+Gauss,Damage,9,+25%
+Gauss,Damage,10,+30%
+Gauss,Rotation Speed,0,+0%
+Gauss,Rotation Speed,1,+1%
+Gauss,Rotation Speed,2,+2%
+Gauss,Rotation Speed,3,+3%
+Gauss,Rotation Speed,4,+4%
+Gauss,Rotation Speed,5,+5%
+Gauss,Rotation Speed,6,+6%
+Gauss,Rotation Speed,7,+8%
+Gauss,Rotation Speed,8,+10%
+Gauss,Rotation Speed,9,+12%
+Gauss,Rotation Speed,10,+15%
+Gauss,Experience Multiplier,0,+0%
+Gauss,Experience Multiplier,1,+3%
+Gauss,Experience Multiplier,2,+6%
+Gauss,Experience Multiplier,3,+9%
+Gauss,Experience Multiplier,4,+12%
+Gauss,Experience Multiplier,5,+15%
+Gauss,Experience Multiplier,6,+19%
+Gauss,Experience Multiplier,7,+23%
+Gauss,Experience Multiplier,8,+28%
+Gauss,Experience Multiplier,9,+33%
+Gauss,Experience Multiplier,10,+40%
+Gauss,Upgrade Price,0,0%
+Gauss,Upgrade Price,1,-1%
+Gauss,Upgrade Price,2,-2%
+Gauss,Upgrade Price,3,-3%
+Gauss,Upgrade Price,4,-4%
+Gauss,Upgrade Price,5,-5%
+Gauss,Upgrade Price,6,-6%
+Gauss,Upgrade Price,7,-8%
+Gauss,Upgrade Price,8,-10%
+Gauss,Upgrade Price,9,-12%
+Gauss,Upgrade Price,10,-15%
+Gauss,(Unique Characteristics) - Speed of batteries charge,0,+0%
+Gauss,(Unique Characteristics) - Speed of batteries charge,1,+1%
+Gauss,(Unique Characteristics) - Speed of batteries charge,2,+2%
+Gauss,(Unique Characteristics) - Speed of batteries charge,3,+4%
+Gauss,(Unique Characteristics) - Speed of batteries charge,4,+6%
+Gauss,(Unique Characteristics) - Speed of batteries charge,5,+8%
+Gauss,(Unique Characteristics) - Speed of batteries charge,6,+10%
+Gauss,(Unique Characteristics) - Speed of batteries charge,7,+12%
+Gauss,(Unique Characteristics) - Speed of batteries charge,8,+14%
+Gauss,(Unique Characteristics) - Speed of batteries charge,9,+17%
+Gauss,(Unique Characteristics) - Speed of batteries charge,10,+20%
+Gauss,Bonus coins - Superconductors,0,+0%
+Gauss,Bonus coins - Superconductors,1,+3%
+Gauss,Bonus coins - Superconductors,2,+8%
+Gauss,Bonus coins - Superconductors,3,+15%
+Gauss,Duration - Superconductors,0,+0s
+Gauss,Duration - Superconductors,1,+0.6s
+Gauss,Duration - Superconductors,2,+1.5s
+Gauss,Duration - Superconductors,3,+2.5s
+Gauss,Bonus double time - Ultimate,0,+0s
+Gauss,Bonus double time - Ultimate,1,+0.3s
+Gauss,Bonus double time - Ultimate,2,+0.7s
+Gauss,Bonus double time - Ultimate,3,+1.2s
+Gauss,Bonus double time - Ultimate,0,+0%
+Gauss,Bonus double time - Ultimate,1,+4%
+Gauss,Bonus double time - Ultimate,2,+11%
+Gauss,Bonus double time - Ultimate,3,+20%
+Gauss,Damage - Overload,0,+0%
+Gauss,Damage - Overload,1,+0.75%
+Gauss,Damage - Overload,2,+1.5%
+Gauss,Damage - Overload,3,+2.5%
+Gauss,Duration - Overload,0,+0s
+Gauss,Duration - Overload,1,+1s
+Gauss,Duration - Overload,2,+2s
+Gauss,Duration - Overload,3,+3s
+Gauss,Shots interval - Overload,0,0
+Gauss,Shots interval - Overload,1,-1
+Gauss,Damage - Self improvement,0,+0%
+Gauss,Damage - Self improvement,1,+0.5%
+Gauss,Damage - Self improvement,2,+1.5%
+Gauss,Damage - Self improvement,3,+3%
+Gauss,Burned XP - Self improvement,0,0%
+Gauss,Burned XP - Self improvement,1,-1%
+Gauss,Burned XP - Self improvement,2,-2.5%
+Gauss,Burned XP - Self improvement,3,-5%
+Gauss,Burned XP - Self improvement,0,+0%
+Gauss,Burned XP - Self improvement,1,+1%
+Gauss,Burned XP - Self improvement,2,+2.5%
+Gauss,Burned XP - Self improvement,3,+5%
+Gauss,Required XP - Self improvement,0,-0
+Gauss,Required XP - Self improvement,1,-100
+Gauss,Required XP - Self improvement,2,-250
+Gauss,Required XP - Self improvement,3,-400
+Laser,Damage,0,+0%
+Laser,Damage,1,+2%
+Laser,Damage,2,+4%
+Laser,Damage,3,+6%
+Laser,Damage,4,+8%
+Laser,Damage,5,+11%
+Laser,Damage,6,+14%
+Laser,Damage,7,+17%
+Laser,Damage,8,+21%
+Laser,Damage,9,+25%
+Laser,Damage,10,+30%
+Laser,Range,0,+0%
+Laser,Range,1,+1%
+Laser,Range,2,+2%
+Laser,Range,3,+3%
+Laser,Range,4,+4%
+Laser,Range,5,+5%
+Laser,Range,6,+6%
+Laser,Range,7,+8%
+Laser,Range,8,+10%
+Laser,Range,9,+12%
+Laser,Range,10,+15%
+Laser,- Speed of batteries recharge,0,+0%
+Laser,- Speed of batteries recharge,1,+2%
+Laser,- Speed of batteries recharge,2,+4%
+Laser,- Speed of batteries recharge,3,+6%
+Laser,- Speed of batteries recharge,4,+8%
+Laser,- Speed of batteries recharge,5,+10%
+Laser,- Speed of batteries recharge,6,+12%
+Laser,- Speed of batteries recharge,7,+15%
+Laser,- Speed of batteries recharge,8,+18%
+Laser,- Speed of batteries recharge,9,+21%
+Laser,- Speed of batteries recharge,10,+25%
+Laser,Rotation Speed,0,+0%
+Laser,Rotation Speed,1,+2%
+Laser,Rotation Speed,2,+4%
+Laser,Rotation Speed,3,+6%
+Laser,Rotation Speed,4,+8%
+Laser,Rotation Speed,5,+10%
+Laser,Rotation Speed,6,+12%
+Laser,Rotation Speed,7,+15%
+Laser,Rotation Speed,8,+18%
+Laser,Rotation Speed,9,+21%
+Laser,Rotation Speed,10,+25%
+Laser,Experience Multiplier,0,+0%
+Laser,Experience Multiplier,1,+3%
+Laser,Experience Multiplier,2,+6%
+Laser,Experience Multiplier,3,+9%
+Laser,Experience Multiplier,4,+12%
+Laser,Experience Multiplier,5,+16%
+Laser,Experience Multiplier,6,+20%
+Laser,Experience Multiplier,7,+24%
+Laser,Experience Multiplier,8,+28%
+Laser,Experience Multiplier,9,+33%
+Laser,Experience Multiplier,10,+40%
+Laser,Upgrade Price,0,0%
+Laser,Upgrade Price,1,-1%
+Laser,Upgrade Price,2,-2%
+Laser,Upgrade Price,3,-3%
+Laser,Upgrade Price,4,-4%
+Laser,Upgrade Price,5,-5%
+Laser,Upgrade Price,6,-6%
+Laser,Upgrade Price,7,-8%
+Laser,Upgrade Price,8,-10%
+Laser,Upgrade Price,9,-12%
+Laser,Upgrade Price,10,-15%
+Laser,Charging speed - Ionization,0,50%
+Laser,Charging speed - Ionization,1,53%
+Laser,Charging speed - Ionization,2,56%
+Laser,Charging speed - Ionization,3,60%
+Laser,Charging speed reduce - Ionization,0,10.00%
+Laser,Charging speed reduce - Ionization,1,9.25%
+Laser,Charging speed reduce - Ionization,2,8.50%
+Laser,Charging speed reduce - Ionization,3,7.50%
+Laser,Damage - High frequency,0,0.40x
+Laser,Damage - High frequency,1,0.42x
+Laser,Damage - High frequency,2,0.45x
+Laser,Damage - High frequency,3,0.48x
+Laser,Max enemies - High frequency,0,6
+Laser,Max enemies - High frequency,1,7
+Laser,Damage - Mirrors system,0,0.45x
+Laser,Damage - Mirrors system,1,0.47x
+Laser,Damage - Mirrors system,2,0.505x
+Laser,Damage - Mirrors system,3,0.55x
+Laser,Damage - Large batteries,0,0.85x
+Laser,Damage - Large batteries,1,0.86x
+Laser,Damage - Large batteries,2,0.88x
+Laser,Damage - Large batteries,3,0.90x
+Laser,Rotation speed - Large batteries,0,10%
+Laser,Rotation speed - Large batteries,1,11%
+Laser,Rotation speed - Large batteries,2,13%
+Laser,Rotation speed - Large batteries,3,15%
+Laser,Duration - Large batteries,0,1.40x
+Laser,Duration - Large batteries,1,1.43x
+Laser,Duration - Large batteries,2,1.48x
+Laser,Duration - Large batteries,3,1.55x
+Laser,Bonus damage - Ultimate,0,2.5%
+Laser,Bonus damage - Ultimate,1,2.75%
+Laser,Bonus damage - Ultimate,2,3.10%
+Laser,Bonus damage - Ultimate,3,3.5%
+Laser,Duration - Ultimate,0,12.0s
+Laser,Duration - Ultimate,1,13.0s
+Laser,Duration - Ultimate,2,14.0s
+Laser,Duration - Ultimate,3,16.0s
+Minigun,Damage,0,+0%
+Minigun,Damage,1,+2%
+Minigun,Damage,2,+4%
+Minigun,Damage,3,+6%
+Minigun,Damage,4,+9%
+Minigun,Damage,5,+12%
+Minigun,Damage,6,+15%
+Minigun,Damage,7,+18%
+Minigun,Damage,8,+21%
+Minigun,Damage,9,+25%
+Minigun,Damage,10,+30%
+Minigun,Projectile Speed,0,+0%
+Minigun,Projectile Speed,1,+2%
+Minigun,Projectile Speed,2,+4%
+Minigun,Projectile Speed,3,+6%
+Minigun,Projectile Speed,4,+9%
+Minigun,Projectile Speed,5,+12%
+Minigun,Projectile Speed,6,+15%
+Minigun,Projectile Speed,7,+18%
+Minigun,Projectile Speed,8,+21%
+Minigun,Projectile Speed,9,+25%
+Minigun,Projectile Speed,10,+30%
+Minigun,Range,0,+0%
+Minigun,Range,1,+1%
+Minigun,Range,2,+2%
+Minigun,Range,3,+3%
+Minigun,Range,4,+4%
+Minigun,Range,5,+5%
+Minigun,Range,6,+6%
+Minigun,Range,7,+7%
+Minigun,Range,8,+9%
+Minigun,Range,9,+11%
+Minigun,Range,10,+13%
+Minigun,Attack Speed,0,+0%
+Minigun,Attack Speed,1,+2%
+Minigun,Attack Speed,2,+4%
+Minigun,Attack Speed,3,+6%
+Minigun,Attack Speed,4,+9%
+Minigun,Attack Speed,5,+12%
+Minigun,Attack Speed,6,+15%
+Minigun,Attack Speed,7,+18%
+Minigun,Attack Speed,8,+21%
+Minigun,Attack Speed,9,+25%
+Minigun,Attack Speed,10,+30%
+Minigun,Rotation Speed,0,+0%
+Minigun,Rotation Speed,1,+2%
+Minigun,Rotation Speed,2,+4%
+Minigun,Rotation Speed,3,+6%
+Minigun,Rotation Speed,4,+8%
+Minigun,Rotation Speed,5,+10%
+Minigun,Rotation Speed,6,+12%
+Minigun,Rotation Speed,7,+15%
+Minigun,Rotation Speed,8,+18%
+Minigun,Rotation Speed,9,+21%
+Minigun,Rotation Speed,10,+25%
+Minigun,Experience Multiplier,0,+0%
+Minigun,Experience Multiplier,1,+3%
+Minigun,Experience Multiplier,2,+6%
+Minigun,Experience Multiplier,3,+9%
+Minigun,Experience Multiplier,4,+12%
+Minigun,Experience Multiplier,5,+16%
+Minigun,Experience Multiplier,6,+20%
+Minigun,Experience Multiplier,7,+24%
+Minigun,Experience Multiplier,8,+28%
+Minigun,Experience Multiplier,9,+33%
+Minigun,Experience Multiplier,10,+40%
+Minigun,Upgrade Price,0,-0%
+Minigun,Upgrade Price,1,-1%
+Minigun,Upgrade Price,2,-2%
+Minigun,Upgrade Price,3,-3%
+Minigun,Upgrade Price,4,-4%
+Minigun,Upgrade Price,5,-5%
+Minigun,Upgrade Price,6,-6%
+Minigun,Upgrade Price,7,-8%
+Minigun,Upgrade Price,8,-10%
+Minigun,Upgrade Price,9,-12%
+Minigun,Upgrade Price,10,-15%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,0,+0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,1,+1.5%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,2,+3.0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,3,+4.5%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,4,+6.0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,5,+7.5%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,6,+9.0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,7,+11.0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,8,+13.0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,9,+15.0%
+Minigun,(Unique Characteristics) - Weapons acceleration speed,10,+18.0%
+Minigun,Rotation speed - Foundation,0,1.50x
+Minigun,Rotation speed - Foundation,1,1.52x
+Minigun,Rotation speed - Foundation,2,1.55x
+Minigun,Rotation speed - Foundation,3,1.60x
+Minigun,Hot bullet bonus DPS - Foundation,0,5.0%
+Minigun,Hot bullet bonus DPS - Foundation,1,5.2%
+Minigun,Hot bullet bonus DPS - Foundation,2,5.5%
+Minigun,Hot bullet bonus DPS - Foundation,3,6.0%
+Minigun,Acceleration - Heavy Mechanism,0,0.80x
+Minigun,Acceleration - Heavy Mechanism,1,0.81x
+Minigun,Acceleration - Heavy Mechanism,2,0.83x
+Minigun,Acceleration - Heavy Mechanism,3,0.86x
+Minigun,Attack Speed - Heavy mechanism,0,1.3x
+Minigun,Attack Speed - Heavy mechanism,1,1.32x
+Minigun,Attack Speed - Heavy mechanism,2,1.355x
+Minigun,Attack Speed - Heavy mechanism,3,1.4x
+Minigun,Duration - Hot bullets,0,5.0s
+Minigun,Duration - Hot bullets,1,5.2s
+Minigun,Duration - Hot bullets,2,5.5s
+Minigun,Duration - Hot bullets,3,6.0s
+Minigun,Damage - Hot bullets,0,15%
+Minigun,Damage - Hot bullets,1,16%
+Minigun,Damage - Hot bullets,2,17.5%
+Minigun,Damage - Hot bullets,3,20%
+Minigun,Attack speed - Ultimate,0,18%
+Minigun,Attack speed - Ultimate,1,19%
+Minigun,Attack speed - Ultimate,2,22%
+Minigun,Attack speed - Ultimate,3,25%
+Minigun,Build interval - Ultimate,0,60s
+Minigun,Build interval - Ultimate,1,58s
+Minigun,Build interval - Ultimate,2,54.5s
+Minigun,Build interval - Ultimate,3,50s
+Minigun,Range - Ultimate,0,45%
+Minigun,Range - Ultimate,1,51%
+Minigun,Range - Ultimate,2,60%
+Missile,Damage,0,+0%
+Missile,Damage,1,+2%
+Missile,Damage,2,+4%
+Missile,Damage,3,+6%
+Missile,Damage,4,+9%
+Missile,Damage,5,+12%
+Missile,Damage,6,+15%
+Missile,Damage,7,+18%
+Missile,Damage,8,+21%
+Missile,Damage,9,+25%
+Missile,Damage,10,+30%
+Missile,Projectile Speed,0,+0%
+Missile,Projectile Speed,1,+2%
+Missile,Projectile Speed,2,+4%
+Missile,Projectile Speed,3,+6%
+Missile,Projectile Speed,4,+9%
+Missile,Projectile Speed,5,+12%
+Missile,Projectile Speed,6,+15%
+Missile,Projectile Speed,7,+18%
+Missile,Projectile Speed,8,+21%
+Missile,Projectile Speed,9,+25%
+Missile,Projectile Speed,10,+30%
+Missile,Range,0,+0%
+Missile,Range,1,+1%
+Missile,Range,2,+2%
+Missile,Range,3,+3%
+Missile,Range,4,+4%
+Missile,Range,5,+5%
+Missile,Range,6,+6%
+Missile,Range,7,+7%
+Missile,Range,8,+9%
+Missile,Range,9,+11%
+Missile,Range,10,+13%
+Missile,Attack Speed,0,+0%
+Missile,Attack Speed,1,+2%
+Missile,Attack Speed,2,+4%
+Missile,Attack Speed,3,+6%
+Missile,Attack Speed,4,+9%
+Missile,Attack Speed,5,+12%
+Missile,Attack Speed,6,+15%
+Missile,Attack Speed,7,+18%
+Missile,Attack Speed,8,+21%
+Missile,Attack Speed,9,+25%
+Missile,Attack Speed,10,+30%
+Missile,Rotation Speed,0,+0%
+Missile,Rotation Speed,1,+2%
+Missile,Rotation Speed,2,+4%
+Missile,Rotation Speed,3,+6%
+Missile,Rotation Speed,4,+9%
+Missile,Rotation Speed,5,+12%
+Missile,Rotation Speed,6,+15%
+Missile,Rotation Speed,7,+18%
+Missile,Rotation Speed,8,+21%
+Missile,Rotation Speed,9,+25%
+Missile,Rotation Speed,10,+30%
+Missile,Experience Multiplier,0,+0%
+Missile,Experience Multiplier,1,+3%
+Missile,Experience Multiplier,2,+6%
+Missile,Experience Multiplier,3,+9%
+Missile,Experience Multiplier,4,+12%
+Missile,Experience Multiplier,5,+16%
+Missile,Experience Multiplier,6,+20%
+Missile,Experience Multiplier,7,+24%
+Missile,Experience Multiplier,8,+28%
+Missile,Experience Multiplier,9,+33%
+Missile,Experience Multiplier,10,+40%
+Missile,Upgrade Price,0,0%
+Missile,Upgrade Price,1,-1%
+Missile,Upgrade Price,2,-2%
+Missile,Upgrade Price,3,-3%
+Missile,Upgrade Price,4,-4%
+Missile,Upgrade Price,5,-5%
+Missile,Upgrade Price,6,-6%
+Missile,Upgrade Price,7,-8%
+Missile,Upgrade Price,8,-10%
+Missile,Upgrade Price,9,-12%
+Missile,Upgrade Price,10,-15%
+Missile,(Unique Characteristics) - Range of explosions,0,+0%
+Missile,(Unique Characteristics) - Range of explosions,1,+2%
+Missile,(Unique Characteristics) - Range of explosions,2,+4%
+Missile,(Unique Characteristics) - Range of explosions,3,+6%
+Missile,(Unique Characteristics) - Range of explosions,4,+8%
+Missile,(Unique Characteristics) - Range of explosions,5,+10%
+Missile,(Unique Characteristics) - Range of explosions,6,+12%
+Missile,(Unique Characteristics) - Range of explosions,7,+15%
+Missile,(Unique Characteristics) - Range of explosions,8,+18%
+Missile,(Unique Characteristics) - Range of explosions,9,+21%
+Missile,(Unique Characteristics) - Range of explosions,10,+25%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,0,+0%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,1,+2%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,2,+4%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,3,+6%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,4,+8%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,5,+10%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,6,+12%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,7,+15%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,8,+18%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,9,+21%
+Missile,(Unique Characteristics) -  Speed of aiming of Long Range Missiles,10,+25%
+Missile,Damage - Compact Missiles,0,38%
+Missile,Damage - Compact Missiles,1,40%
+Missile,Damage - Compact Missiles,2,42%
+Missile,Damage - Compact Missiles,3,45%
+Missile,Projectiles rotation speed - Vertical Launch,0,30%
+Missile,Projectiles rotation speed - Vertical Launch,1,32%
+Missile,Projectiles rotation speed - Vertical Launch,2,35%
+Missile,Projectiles rotation speed - Vertical Launch,3,40%
+Missile,Range - Vertical Launch,0,1.2x
+Missile,Range - Vertical Launch,1,1.205x
+Missile,Range - Vertical Launch,2,1.21x
+Missile,Range - Vertical Launch,3,1.22x
+Missile,Range - Vertical Launch,0,1.2x
+Missile,Range - Vertical Launch,1,1.21x
+Missile,Range - Vertical Launch,2,1.225x
+Missile,Range - Vertical Launch,3,1.25x
+Missile,Damage - Ultimate,0,30%
+Missile,Damage - Ultimate,1,32%
+Missile,Damage - Ultimate,2,34%
+Missile,Damage - Ultimate,3,37%
+Missile,Damage - Outweighted shells,0,20%
+Missile,Damage - Outweighted shells,1,21.5%
+Missile,Damage - Outweighted shells,2,23.5%
+Missile,Damage - Outweighted shells,3,26%
+Missile,HP threshold - Outweighted shells,0,80%
+Missile,HP threshold - Outweighted shells,1,78%
+Missile,HP threshold - Outweighted shells,2,76%
+Missile,HP threshold - Outweighted shells,3,73%
+Multishot,Damage,0,0%
+Multishot,Damage,1,+2%
+Multishot,Damage,2,+4%
+Multishot,Damage,3,+6%
+Multishot,Damage,4,+8%
+Multishot,Damage,5,+11%
+Multishot,Damage,6,+14%
+Multishot,Damage,7,+17%
+Multishot,Damage,8,+21%
+Multishot,Damage,9,+25%
+Multishot,Damage,10,+30%
+Multishot,Max experience level,0,4
+Multishot,Max experience level,1,5
+Multishot,Max experience level,2,6
+Multishot,Max experience level,3,7
+Multishot,Max experience level,4,9
+Multishot,Max experience level,5,10
+Multishot,Max experience level,6,12
+Multishot,Max experience level,7,14
+Multishot,Max experience level,8,16
+Multishot,Max experience level,9,18
+Multishot,Max experience level,10,20
+Multishot,Max upgrade level,0,3
+Multishot,Max upgrade level,1,4
+Multishot,Max upgrade level,2,5
+Multishot,Max upgrade level,3,6
+Multishot,Max upgrade level,4,7
+Multishot,Max upgrade level,5,8
+Multishot,Max upgrade level,6,9
+Multishot,Max upgrade level,7,10
+Multishot,Projectile speed,0,0%
+Multishot,Projectile speed,1,+2%
+Multishot,Projectile speed,2,+4%
+Multishot,Projectile speed,3,+6%
+Multishot,Projectile speed,4,+9%
+Multishot,Projectile speed,5,+12%
+Multishot,Projectile speed,6,+15%
+Multishot,Projectile speed,7,+18%
+Multishot,Projectile speed,8,+21%
+Multishot,Projectile speed,9,+25%
+Multishot,Projectile speed,10,+30%
+Multishot,Projectile speed,0,0%
+Multishot,Projectile speed,1,+1%
+Multishot,Projectile speed,2,+2%
+Multishot,Projectile speed,3,+3%
+Multishot,Projectile speed,4,+4%
+Multishot,Projectile speed,5,+5%
+Multishot,Projectile speed,6,+6%
+Multishot,Projectile speed,7,+8%
+Multishot,Projectile speed,8,+10%
+Multishot,Projectile speed,9,+12%
+Multishot,Projectile speed,10,+15%
+Multishot,Range,0,0%
+Multishot,Range,1,+1%
+Multishot,Range,2,+2%
+Multishot,Range,3,+3%
+Multishot,Range,4,+4%
+Multishot,Range,5,+5%
+Multishot,Range,6,+6%
+Multishot,Range,7,+7%
+Multishot,Range,8,+9%
+Multishot,Range,9,+11%
+Multishot,Range,10,+13%
+Multishot,Price,0,90
+Multishot,Price,1,89
+Multishot,Price,2,87
+Multishot,Price,3,86
+Multishot,Price,4,84
+Multishot,Price,5,82
+Multishot,Price,6,80
+Multishot,Price,7,78
+Multishot,Price,8,76
+Multishot,Price,9,74
+Multishot,Price,10,70
+Multishot,Attack speed,0,0%
+Multishot,Attack speed,1,+2%
+Multishot,Attack speed,2,+4%
+Multishot,Attack speed,3,+6%
+Multishot,Attack speed,4,+8%
+Multishot,Attack speed,5,+11%
+Multishot,Attack speed,6,+14%
+Multishot,Attack speed,7,+17%
+Multishot,Attack speed,8,+21%
+Multishot,Attack speed,9,+25%
+Multishot,Attack speed,10,+30%
+Multishot,Rotation speed,0,0%
+Multishot,Rotation speed,1,+2%
+Multishot,Rotation speed,2,+4%
+Multishot,Rotation speed,3,+6%
+Multishot,Rotation speed,4,+9%
+Multishot,Rotation speed,5,+12%
+Multishot,Rotation speed,6,+15%
+Multishot,Rotation speed,7,+18%
+Multishot,Rotation speed,8,+21%
+Multishot,Rotation speed,9,+25%
+Multishot,Rotation speed,10,+30%
+Multishot,Experience multiplier,0,0%
+Multishot,Experience multiplier,1,+3%
+Multishot,Experience multiplier,2,+6%
+Multishot,Experience multiplier,3,+9%
+Multishot,Experience multiplier,4,+12%
+Multishot,Experience multiplier,5,+16%
+Multishot,Experience multiplier,6,+20%
+Multishot,Experience multiplier,7,+24%
+Multishot,Experience multiplier,8,+28%
+Multishot,Experience multiplier,9,+33%
+Multishot,Experience multiplier,10,+40%
+Multishot,Upgrade price,0,0%
+Multishot,Upgrade price,1,-1%
+Multishot,Upgrade price,2,-2%
+Multishot,Upgrade price,3,-3%
+Multishot,Upgrade price,4,-4%
+Multishot,Upgrade price,5,-5%
+Multishot,Upgrade price,6,-6%
+Multishot,Upgrade price,7,-8%
+Multishot,Upgrade price,8,-10%
+Multishot,Upgrade price,9,-12%
+Multishot,Upgrade price,10,-15%
+Multishot,Shooting angle,0,0%
+Multishot,Shooting angle,1,-2%
+Multishot,Shooting angle,2,-4%
+Multishot,Shooting angle,3,-6%
+Multishot,Shooting angle,4,-8%
+Multishot,Shooting angle,5,-10%
+Multishot,Shooting angle,6,-12%
+Multishot,Shooting angle,7,-15%
+Multishot,Shooting angle,8,-18%
+Multishot,Shooting angle,9,-21%
+Multishot,Shooting angle,10,-25%
+Multishot,Projectile count,0,0%
+Multishot,Projectile count,1,+2%
+Multishot,Projectile count,2,+4%
+Multishot,Projectile count,3,+6%
+Multishot,Projectile count,4,+8%
+Multishot,Projectile count,5,+10%
+Multishot,Projectile count,6,+12%
+Multishot,Projectile count,7,+15%
+Multishot,Projectile count,8,+18%
+Multishot,Projectile count,9,+21%
+Multishot,Projectile count,10,+25%
+Multishot,Starting level,0,1
+Multishot,Starting level,1,2
+Multishot,Starting level,2,3
+Multishot,Starting level,3,4
+Multishot,Passive XP at max upgrade level,0,0/s
+Multishot,Passive XP at max upgrade level,1,+0.1/s
+Multishot,Passive XP at max upgrade level,2,+0.2/s
+Multishot,Passive XP at max upgrade level,3,+0.3/s
+Multishot,Passive XP at max upgrade level,4,+0.4/s
+Multishot,Passive XP at max upgrade level,5,+0.5/s
+Multishot,Damage to next enemy - Penetrating bullets,0,70%
+Multishot,Damage to next enemy - Penetrating bullets,1,72%
+Multishot,Damage to next enemy - Penetrating bullets,2,75%
+Multishot,Damage to next enemy - Penetrating bullets,3,80%
+Multishot,Shooting angle - Compact weapons,0,×0.75
+Multishot,Shooting angle - Compact weapons,1,×0.74
+Multishot,Shooting angle - Compact weapons,2,×0.72
+Multishot,Shooting angle - Compact weapons,3,×0.69
+Multishot,Damage - Counter attack,0,2%
+Multishot,Damage - Counter attack,1,2.25%
+Multishot,Damage - Counter attack,2,2.5%
+Multishot,Damage - Counter attack,3,2.75%
+Multishot,Damage - Comedy bullet,0,500%
+Multishot,Damage - Comedy bullet,1,520%
+Multishot,Damage - Comedy bullet,2,555%
+Multishot,Damage - Comedy bullet,3,600%
+Multishot,Max damage stack - Comedy bullet,0,15
+Multishot,Max damage stack - Comedy bullet,1,17
+Multishot,Max damage stack - Comedy bullet,2,19
+Sniper,Damage,0,+0%
+Sniper,Damage,1,+2%
+Sniper,Damage,2,+4%
+Sniper,Damage,3,+6%
+Sniper,Damage,4,+9%
+Sniper,Damage,5,+12%
+Sniper,Damage,6,+15%
+Sniper,Damage,7,+18%
+Sniper,Damage,8,+21%
+Sniper,Damage,9,+25%
+Sniper,Damage,10,+30%
+Sniper,Aiming speed,0,+0%
+Sniper,Aiming speed,1,+1%
+Sniper,Aiming speed,2,+2%
+Sniper,Aiming speed,3,+3%
+Sniper,Aiming speed,4,+5%
+Sniper,Aiming speed,5,+7%
+Sniper,Aiming speed,6,+9%
+Sniper,Aiming speed,7,+11%
+Sniper,Aiming speed,8,+13%
+Sniper,Aiming speed,9,+16%
+Sniper,Aiming speed,10,+20%
+Splash,Damage,0,0%
+Splash,Damage,1,+2%
+Splash,Damage,2,+4%
+Splash,Damage,3,+6%
+Splash,Damage,4,+8%
+Splash,Damage,5,+11%
+Splash,Damage,6,+14%
+Splash,Damage,7,+17%
+Splash,Damage,8,+21%
+Splash,Damage,9,+25%
+Splash,Damage,10,+30%
+Splash,Piercing,0,0%
+Splash,Piercing,1,+1%
+Splash,Piercing,2,+2%
+Splash,Piercing,3,+3%
+Splash,Piercing,4,+4%
+Splash,Piercing,5,+5%
+Splash,Piercing,6,+6%
+Splash,Piercing,7,+8%
+Splash,Piercing,8,+10%
+Splash,Piercing,9,+12%
+Splash,Piercing,10,+15%
+Splash,Max experience level,0,4
+Splash,Max experience level,1,5
+Splash,Max experience level,2,6
+Splash,Max experience level,3,7
+Splash,Max experience level,4,9
+Splash,Max experience level,5,10
+Splash,Max experience level,6,12
+Splash,Max experience level,7,14
+Splash,Max experience level,8,16
+Splash,Max experience level,9,18
+Splash,Max experience level,10,20
+Splash,Range,0,0%
+Splash,Range,1,+1%
+Splash,Range,2,+2%
+Splash,Range,3,+3%
+Splash,Range,4,+4%
+Splash,Range,5,+5%
+Splash,Range,6,+6%
+Splash,Range,7,+7%
+Splash,Range,8,+9%
+Splash,Range,9,+11%
+Splash,Range,10,+13%
+Splash,Price,0,80
+Splash,Price,1,79
+Splash,Price,2,77
+Splash,Price,3,76
+Splash,Price,4,74
+Splash,Price,5,73
+Splash,Price,6,71
+Splash,Price,7,70
+Splash,Price,8,68
+Splash,Price,9,66
+Splash,Price,10,62
+Splash,Attack speed,0,0%
+Splash,Attack speed,1,+2%
+Splash,Attack speed,2,+4%
+Splash,Attack speed,3,+6%
+Splash,Attack speed,4,+8%
+Splash,Attack speed,5,+11%
+Splash,Attack speed,6,+14%
+Splash,Attack speed,7,+17%
+Splash,Attack speed,8,+21%
+Splash,Attack speed,9,+25%
+Splash,Attack speed,10,+30%
+Splash,Upgrade price,0,0%
+Splash,Upgrade price,1,-1%
+Splash,Upgrade price,2,-2%
+Splash,Upgrade price,3,-3%
+Splash,Upgrade price,4,-4%
+Splash,Upgrade price,5,-5%
+Splash,Upgrade price,6,-6%
+Splash,Upgrade price,7,-8%
+Splash,Upgrade price,8,-10%
+Splash,Upgrade price,9,-12%
+Splash,Upgrade price,10,-15%
+Splash,Tower power,0,0
+Splash,Tower power,1,+0.1%
+Splash,Tower power,2,+0.2%
+Splash,Tower power,3,+0.3%
+Splash,Damage to next enemy - Penetrating bullets,0,×1.45
+Splash,Damage to next enemy - Penetrating bullets,1,×1.48
+Splash,Damage to next enemy - Penetrating bullets,2,×1.5
+Splash,Attack speed - Fast mechanism,0,×1.2
+Splash,Attack speed - Fast mechanism,1,×1.215
+Splash,Attack speed - Fast mechanism,2,×1.235
+Splash,Attack speed - Fast mechanism,3,×1.26
+Splash,Damage - Rifled barrels,0,×1.2
+Splash,Damage - Rifled barrels,1,×1.21
+Splash,Damage - Rifled barrels,2,×1.225
+Splash,Damage - Rifled barrels,3,×1.245
+Tesla,Damage,0,+0%
+Tesla,Damage,1,+2%
+Tesla,Damage,2,+4%
+Tesla,Damage,3,+6%
+Tesla,Damage,4,+8%
+Tesla,Damage,5,+11%
+Tesla,Damage,6,+14%
+Tesla,Damage,7,+17%
+Tesla,Damage,8,+21%
+Tesla,Damage,9,+25%
+Tesla,Damage,10,+30%
+Tesla,Range,0,+0%
+Tesla,Range,1,+1%
+Tesla,Range,2,+2%
+Tesla,Range,3,+3%
+Tesla,Range,4,+4%
+Tesla,Range,5,+5%
+Tesla,Range,6,+6%
+Tesla,Range,7,+7%
+Tesla,Range,8,+9%
+Tesla,Range,9,+11%
+Tesla,Range,10,+13%
+Tesla,Attack Speed,0,+0%
+Tesla,Attack Speed,1,+2%
+Tesla,Attack Speed,2,+4%
+Tesla,Attack Speed,3,+6%
+Tesla,Attack Speed,4,+9%
+Tesla,Attack Speed,5,+12%
+Tesla,Attack Speed,6,+15%
+Tesla,Attack Speed,7,+18%
+Tesla,Attack Speed,8,+21%
+Tesla,Attack Speed,9,+25%
+Tesla,Attack Speed,10,+30%
+Tesla,Rotation Speed,0,+0%
+Tesla,Rotation Speed,1,+2%
+Tesla,Rotation Speed,2,+4%
+Tesla,Rotation Speed,3,+6%
+Tesla,Rotation Speed,4,+9%
+Tesla,Rotation Speed,5,+12%
+Tesla,Rotation Speed,6,+15%
+Tesla,Rotation Speed,7,+18%
+Tesla,Rotation Speed,8,+21%
+Tesla,Rotation Speed,9,+25%
+Tesla,Rotation Speed,10,+30%
+Tesla,Experience Multiplier,0,+0%
+Tesla,Experience Multiplier,1,+3%
+Tesla,Experience Multiplier,2,+6%
+Tesla,Experience Multiplier,3,+9%
+Tesla,Experience Multiplier,4,+12%
+Tesla,Experience Multiplier,5,+16%
+Tesla,Experience Multiplier,6,+20%
+Tesla,Experience Multiplier,7,+24%
+Tesla,Experience Multiplier,8,+28%
+Tesla,Experience Multiplier,9,+33%
+Tesla,Experience Multiplier,10,+40%
+Tesla,Upgrade Price,0,0%
+Tesla,Upgrade Price,1,-1%
+Tesla,Upgrade Price,2,-2%
+Tesla,Upgrade Price,3,-3%
+Tesla,Upgrade Price,4,-4%
+Tesla,Upgrade Price,5,-5%
+Tesla,Upgrade Price,6,-6%
+Tesla,Upgrade Price,7,-8%
+Tesla,Upgrade Price,8,-10%
+Tesla,Upgrade Price,9,-12%
+Tesla,Upgrade Price,10,-15%
+Tesla,(Unique Characteristics) - Length of chain lightnings,0,+0%
+Tesla,(Unique Characteristics) - Length of chain lightnings,1,+3%
+Tesla,(Unique Characteristics) - Length of chain lightnings,2,+6%
+Tesla,(Unique Characteristics) - Length of chain lightnings,3,+9%
+Tesla,(Unique Characteristics) - Length of chain lightnings,4,+12%
+Tesla,(Unique Characteristics) - Length of chain lightnings,5,+15%
+Tesla,(Unique Characteristics) - Length of chain lightnings,6,+18%
+Tesla,(Unique Characteristics) - Length of chain lightnings,7,+22%
+Tesla,(Unique Characteristics) - Length of chain lightnings,8,+26%
+Tesla,(Unique Characteristics) - Length of chain lightnings,9,+30%
+Tesla,(Unique Characteristics) - Length of chain lightnings,10,+35%
+Tesla,Damage - High Current,0,1.22x
+Tesla,Damage - High Current,1,1.24x
+Tesla,Damage - High Current,2,1.27x
+Tesla,Damage - High Current,3,1.30x
+Tesla,Min damage - Increased Voltage,0,20.0%
+Tesla,Min damage - Increased Voltage,1,20.7%
+Tesla,Min damage - Increased Voltage,2,21.5%
+Tesla,Min damage - Increased Voltage,3,22.5%
+Tesla,Damage - Large Batteries,0,1.45x
+Tesla,Damage - Large Batteries,1,1.47x
+Tesla,Damage - Large Batteries,2,1.50x
+Tesla,Damage - Large Batteries,3,1.55x
+Tesla,Attack Speed - Large Batteries,0,0.80x
+Tesla,Attack Speed - Large Batteries,1,0.82x
+Tesla,Attack Speed - Large Batteries,2,0.85x
+Tesla,Damage - Ultimate,0,20.0%
+Tesla,Damage - Ultimate,1,21.0%
+Tesla,Damage - Ultimate,2,22.5%
+Tesla,Damage - Ultimate,3,25.0%
+Tesla,Duration - Ultimate,0,10.0s
+Tesla,Duration - Ultimate,1,10.7s
+Tesla,Duration - Ultimate,2,11.5s
+Tesla,Duration - Ultimate,3,12.5s
+Tesla,Damage - Ball Lightning,0,350%
+Tesla,Damage - Ball Lightning,1,370%
+Tesla,Damage - Ball Lightning,2,395%
+Tesla,Damage - Ball Lightning,3,425%
+Venom,Damage,0,+0%
+Venom,Damage,1,+2%
+Venom,Damage,2,+4%
+Venom,Damage,3,+6%
+Venom,Damage,4,+9%
+Venom,Damage,5,+12%
+Venom,Damage,6,+15%
+Venom,Damage,7,+18%
+Venom,Damage,8,+21%
+Venom,Damage,9,+25%
+Venom,Damage,10,+30%
+Venom,Projectile Speed,0,+0%
+Venom,Projectile Speed,1,+1%
+Venom,Projectile Speed,2,+2%
+Venom,Projectile Speed,3,+4%
+Venom,Projectile Speed,4,+6%
+Venom,Projectile Speed,5,+8%
+Venom,Projectile Speed,6,+10%
+Venom,Projectile Speed,7,+12%
+Venom,Projectile Speed,8,+14%
+Venom,Projectile Speed,9,+16%
+Venom,Projectile Speed,10,+20%
+Venom,Range,0,+0%
+Venom,Range,1,+1%
+Venom,Range,2,+2%
+Venom,Range,3,+3%
+Venom,Range,4,+4%
+Venom,Range,5,+6%
+Venom,Range,6,+8%
+Venom,Range,7,+10%
+Venom,Range,8,+12%
+Venom,Range,9,+14%
+Venom,Range,10,+17%
+Venom,Attack Speed,0,+0%
+Venom,Attack Speed,1,+2%
+Venom,Attack Speed,2,+4%
+Venom,Attack Speed,3,+6%
+Venom,Attack Speed,4,+9%
+Venom,Attack Speed,5,+12%
+Venom,Attack Speed,6,+15%
+Venom,Attack Speed,7,+18%
+Venom,Attack Speed,8,+21%
+Venom,Attack Speed,9,+25%
+Venom,Attack Speed,10,+30%
+Venom,Rotation Speed,0,+0%
+Venom,Rotation Speed,1,+2%
+Venom,Rotation Speed,2,+4%
+Venom,Rotation Speed,3,+6%
+Venom,Rotation Speed,4,+8%
+Venom,Rotation Speed,5,+10%
+Venom,Rotation Speed,6,+12%
+Venom,Rotation Speed,7,+15%
+Venom,Rotation Speed,8,+18%
+Venom,Rotation Speed,9,+21%
+Venom,Rotation Speed,10,+25%
+Venom,Experience Multiplier,0,+0%
+Venom,Experience Multiplier,1,+3%
+Venom,Experience Multiplier,2,+6%
+Venom,Experience Multiplier,3,+9%
+Venom,Experience Multiplier,4,+12%
+Venom,Experience Multiplier,5,+16%
+Venom,Experience Multiplier,6,+20%
+Venom,Experience Multiplier,7,+24%
+Venom,Experience Multiplier,8,+28%
+Venom,Experience Multiplier,9,+33%
+Venom,Experience Multiplier,10,+40%
+Venom,Upgrade Price,0,0%
+Venom,Upgrade Price,1,-1%
+Venom,Upgrade Price,2,-2%
+Venom,Upgrade Price,3,-3%
+Venom,Upgrade Price,4,-4%
+Venom,Upgrade Price,5,-5%
+Venom,Upgrade Price,6,-6%
+Venom,Upgrade Price,7,-8%
+Venom,Upgrade Price,8,-10%
+Venom,Upgrade Price,9,-12%
+Venom,Upgrade Price,10,-15%
+Venom,(Unique Characteristics) - Poison buffs last longer,0,+0%
+Venom,(Unique Characteristics) - Poison buffs last longer,1,+2%
+Venom,(Unique Characteristics) - Poison buffs last longer,2,+4%
+Venom,(Unique Characteristics) - Poison buffs last longer,3,+6%
+Venom,(Unique Characteristics) - Poison buffs last longer,4,+9%
+Venom,(Unique Characteristics) - Poison buffs last longer,5,+12%
+Venom,(Unique Characteristics) - Poison buffs last longer,6,+15%
+Venom,(Unique Characteristics) - Poison buffs last longer,7,+18%
+Venom,(Unique Characteristics) - Poison buffs last longer,8,+21%
+Venom,(Unique Characteristics) - Poison buffs last longer,9,+25%
+Venom,(Unique Characteristics) - Poison buffs last longer,10,+30%
+Venom,Damage - Hard Shells,0,2.5x
+Venom,Damage - Hard Shells,1,2.7x
+Venom,Damage - Hard Shells,2,3.05x
+Venom,Damage - Hard Shells,3,3.5x
+Venom,Projectile speed - Fast shells,0,1.80x
+Venom,Projectile speed - Fast shells,1,1.90x
+Venom,Projectile speed - Fast shells,2,2.05x
+Venom,Projectile speed - Fast shells,3,2.30x
+Venom,Damage - Concentrated Poison,0,1.2x
+Venom,Damage - Concentrated Poison,1,1.22x
+Venom,Damage - Concentrated Poison,2,1.255x
+Venom,Damage - Concentrated Poison,3,1.3x
+Venom,Damage - Poisonous Cloud,0,0.1
+Venom,Damage - Poisonous Cloud,1,0.105
+Venom,Damage - Poisonous Cloud,2,0.112
+Venom,Damage - Poisonous Cloud,3,0.12
+Venom,Range - Ultimate,0,1.7 tiles
+Venom,Range - Ultimate,1,1.8 tiles
+Venom,Range - Ultimate,2,1.95 tiles
+Venom,Range - Ultimate,3,2.1 tiles
+Venom,Chance - Ultimate,0,15%
+Venom,Chance - Ultimate,1,15.7%
+Venom,Chance - Ultimate,2,16.5%
+Venom,Chance - Ultimate,3,17.5%
+Venom,Chance - Ultimate,0,35%
+Venom,Chance - Ultimate,1,36.5%
+Venom,Chance - Ultimate,2,38.5%
+Venom,Chance - Ultimate,3,41.0%
+Venom,Duration - Ultimate,0,10.0s
+Venom,Duration - Ultimate,1,10.6s
+Venom,Duration - Ultimate,2,11.5s
+Venom,Duration - Ultimate,3,12.5s
+Venom,Effects prolongation,0,15%
+Venom,Effects prolongation,1,16.5%
+Venom,Effects prolongation,2,18.5%
+Venom,Effects prolongation,3,22%

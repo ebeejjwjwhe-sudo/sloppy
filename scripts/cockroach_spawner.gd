@@ -173,8 +173,7 @@ func _tick_specials(delta: float) -> void:
 
 
 func debug_special(which: SpecialEnemy.Species) -> void:
-	if OS.is_debug_build():
-		_spawn_special(which)
+	_spawn_special(which)
 
 
 func _spawn_special(which: SpecialEnemy.Species) -> bool:

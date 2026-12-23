@@ -44,6 +44,8 @@ var _beat := -1
 var _clock := 0.0
 var _poke := 0.0
 var _nag := ""
+## Az once takilan kart: parlayarak yerine oturur.
+var _fresh := ""
 
 
 func _place(parent: Control, item: Control, bounds: Rect2) -> void:
@@ -122,7 +124,10 @@ func _ready() -> void:
 	_button(_verdict, Rect2(406,290,104,36), "TAMAM", _show_case)
 	_verdict.hide()
 	GameManager.case_requested.connect(_toggle)
-	visibility_changed.connect(func() -> void: GameManager.is_case_open = visible)
+	visibility_changed.connect(func() -> void:
+		GameManager.is_case_open = visible
+		AudioManager.play_ui(&"open" if visible else &"close")
+	)
 	GameManager.progress_restored.connect(close)
 
 
@@ -209,6 +214,7 @@ func _poke_kasa(event: InputEvent) -> void:
 func _toggle_quick() -> void:
 	SettingsManager.set_value(&"quick_case", not SettingsManager.get_value(&"quick_case"))
 	SettingsManager.save()
+	AudioManager.play_ui(&"on" if SettingsManager.get_value(&"quick_case") else &"off")
 	_refresh()
 
 
@@ -309,7 +315,9 @@ func _present() -> void:
 
 
 func _wear_winner() -> void:
-	GameManager.equip_skin(_won.key, _won.id)
+	if GameManager.equip_skin(_won.key, _won.id):
+		AudioManager.play_ui(&"equip")
+		UiFeel.sparkle(_equip, _equip.size * 0.5, _won.accent_color, 70.0)
 	_refresh()
 
 
@@ -358,6 +366,9 @@ func _card(skin: SkinData, rect: Rect2) -> void:
 		_icon(card, skin, Vector2(CARD.x * 0.5, 29), locked)
 	else:
 		_label(card, Rect2(0,0,CARD.x,54), "[ - ]", 20, GREEN)
+	if worn and _fresh == key:
+		UiFeel.sparkle(card, Vector2(CARD.x * 0.5, 29), edge.lightened(0.3))
+		RetroUI.pop_label(card, 1.09)
 	var title := skin.display_name if skin else ({"cursor": "Epilepsi RGB", "power_strip": "Varsayilan"}.get(key, "Aksesuarsiz") as String)
 	_label(card, Rect2(0,56,CARD.x,16), title, 9, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
 	var state := "KILITLI" if locked else (("TAKILI: CIKAR" if removable else "TAKILI") if worn else "KUSAN")
@@ -368,4 +379,7 @@ func _card(skin: SkinData, rect: Rect2) -> void:
 
 func _wear(key: String, id: String) -> void:
 	if GameManager.equip_skin(key, id):
+		AudioManager.play_ui(&"unequip" if id.is_empty() else &"equip")
+		_fresh = key
 		_show_inventory()
+		_fresh = ""

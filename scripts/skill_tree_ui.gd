@@ -23,6 +23,7 @@ const READY := RetroUI.ACCENT_GREEN
 const WAITING := RetroUI.TEXT_LIGHT
 const GOLD := RetroUI.ACCENT_AMBER
 const UNKNOWN := "unknown"
+const REFUSE := 0.45
 ## Kök kartın çocukları hangi bölgeye ait.
 const BRANCHES := {
 	"SALDIRI": ["attack_speed", "finger_7", "crit_chance", "jp_rage_unlock"],
@@ -40,6 +41,8 @@ var _tag := Label.new()
 var _frame := Control.new()
 var _bar: Control
 var _bought := {}
+## Alinamayan kartlar: titrer ve ustleri kirmizi kalemle cizilir.
+var _refused := {}
 var _last_run := ""
 var _start_button := Button.new()
 var _dex := Button.new()
@@ -119,7 +122,7 @@ func _ready() -> void:
 	_label(_bottom, _description, Vector2(4, 20), Vector2(612, 16), 9)
 	_description.modulate = RetroUI.TEXT_LIGHT
 	_label(_bottom, _hint, Vector2(4, 35), Vector2(612, 16), 9)
-	_nav(_bottom, _toggle, "", 542, 78, func() -> void: GameManager.toggle_feature(_selected.id))
+	_nav(_bottom, _toggle, "", 542, 78, func() -> void: _flip(_selected))
 	_toggle.position.y = 25
 	_toggle.hide()
 	_hint.modulate = RetroUI.TEXT_DIM
@@ -471,6 +474,11 @@ func _draw_card(data: UpgradeData) -> void:
 	elif level >= data.max_level:
 		for grow: float in [4.0, 7.0]:
 			button.draw_rect(Rect2(left, 0, ICON, ICON).grow(grow), Color(RetroUI.PEN_RED, 0.8), false, 1)
+	if _refused.has(data.id):
+		var ink := Color(RetroUI.PEN_RED, 1.0 - _refused[data.id] / REFUSE)
+		var box := Rect2(left - 2, -2, ICON + 4, ICON + 4)
+		button.draw_line(box.position, box.end, ink, 3.0)
+		button.draw_line(Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y), ink, 3.0)
 	if _bought.has(data.id):
 		var t: float = _bought[data.id] / 0.6
 		for i in 12:
@@ -580,6 +588,13 @@ func _process(delta: float) -> void:
 		_cards[id].queue_redraw()
 		if _bought[id] > 0.6:
 			_bought.erase(id)
+	for id: String in _refused.keys():
+		_refused[id] += delta
+		var left := maxf(0.0, 1.0 - _refused[id] / REFUSE)
+		_icons[id].position.x = (CARD.x - ICON) * 0.5 - 2 + 5.0 * left * sin(_refused[id] * 55.0)
+		_cards[id].queue_redraw()
+		if left <= 0.0:
+			_refused.erase(id)
 	for id in _icons:
 		var icon := _icons[id]
 		icon.rotation = lerp_angle(icon.rotation, 0.13 * sin(_phase * 2.0) if id == _hover else 0.0, minf(1.0, delta * 12.0))
@@ -774,9 +789,26 @@ func _inspect(data: UpgradeData) -> void:
 func _buy(data: UpgradeData) -> void:
 	_inspect(data)
 	if _toggle.visible:
-		GameManager.toggle_feature(data.id)
+		_flip(data)
 		return
 	if GameManager.buy_upgrade(data):
 		_celebrate(data)
-	elif GameManager.get_upgrade_level(data.id) < data.max_level and GameManager.is_upgrade_unlocked(data):
+		return
+	if GameManager.get_upgrade_level(data.id) >= data.max_level:
+		AudioManager.play_ui(&"sticker")
+		return
+	_refused[data.id] = 0.0
+	if GameManager.is_upgrade_unlocked(data):
+		AudioManager.play_ui(&"broke")
+		# Yetmeyen para kirmizi yanip soner.
+		var purse := _balance if data.currency_type == "byte" else _count
+		RetroUI.pop_label(purse, 1.15)
+		purse.create_tween().tween_property(purse, "modulate", Color.WHITE, 0.5).from(Color(3.0, 0.6, 0.6))
 		GameManager.purchase_denied.emit()
+	else:
+		AudioManager.play_ui(&"locked")
+
+
+func _flip(data: UpgradeData) -> void:
+	GameManager.toggle_feature(data.id)
+	AudioManager.play_ui(&"on" if GameManager.is_feature_enabled(data.id) else &"off")

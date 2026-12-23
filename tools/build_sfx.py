@@ -415,7 +415,26 @@ def bit_gift(v): return mix((boing(230, .3, 20, 2.2), 0, 1), (kazoo([(0, 523), (
 def case_birth(v): return mix((crackle(.22, 120, 520, 1500), 0, 1), (plop(240, 1200, .08), .2, 1), (soften(noise(.12), .3), .2, .8), (boing(210, .4, 13, 1.7), .24, .8), (dum(70, .25), .2, .9))
 
 
-SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish, bit_goof, bit_serious) else 1) for f in (hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
+# Arayuz: ayarlar, dugmeler, agac, Slopdex, kusanma. Oyun duraklasa da calar (audio_manager.gd play_ui).
+def ui_click(v): return mix((tek([1180, 1290, 1080][v], .03), 0, .9), (plop(420 + 40 * v, 760, .035), .004, .7))
+def ui_slide(v): return tek(1900, .022)
+def ui_open(v): return mix((crackle(.07, 420, 220, 2300), 0, .5), (plop(320, 980, .07), .03, 1), (clink(1568, .16, .5), .08, .4))
+def ui_close(v): return mix((plop(900, 300, .07), 0, 1), (tek(620, .05), .05, .7))
+def ui_page(v): return mix((soften([x * math.sin(math.pi * i / (.17 * RATE)) for i, x in enumerate(noise(.17))], .5), 0, 1), (crackle(.1, 160, 380, 2600), .06, .4), (tek(700, .05), .17, .8))
+def ui_sticker(v): return mix((crackle(.06, 500, 260, 2500), 0, .7), (plop(380, 1250, .06), .04, 1), (clink(1760, .14, .5), .07, .4))
+def ui_equip(v): return mix((crackle(.09, 200, 520, 2400), 0, .8), (dum(130, .1), .09, 1), (clink(1319, .16, .6), .11, .6), (clink(1976, .26, .6), .18, .6))
+def ui_unequip(v): return mix((crackle(.1, 520, 180, 2100), 0, .8), (plop(760, 260, .08), .08, 1))
+def ui_on(v): return mix((tek(900, .04), 0, .8), (clink(1568, .16, .5), .03, .7))
+def ui_off(v): return mix((tek(900, .04), 0, .8), (clink(1047, .16, .4), .03, .7))
+def ui_locked(v): return mix((tek(420, .05), 0, 1), (tek(390, .05), .07, .9), (jingle(.09), .01, .4))
+
+
+def ui_broke(v):
+    """Para yetmedi: bos kasa cekmecesi + 'ih-ih'."""
+    return mix((dum(95, .09), 0, .8), (tek(520, .05), .01, .6), (kazoo([(0, 233), (.08, 220)], .09), .05, .8), (kazoo([(0, 185), (.16, 155)], .17), .17, 1))
+
+
+SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish, bit_goof, bit_serious, ui_click) else 1) for f in (ui_click, ui_slide, ui_open, ui_close, ui_page, ui_sticker, ui_equip, ui_unequip, ui_on, ui_off, ui_locked, ui_broke, hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
     overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, win_rifki, win_ceo, win_truva, win_agi, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
     segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth, bit_goof, bit_serious, bit_lock, bit_slash, bit_shatter, bit_rewind, bit_saga, bit_dread, bit_near, bit_threat, bit_lick, bit_splat, bit_gift)}
 SOUNDS["break"] = (SOUNDS.pop("brk")[0], 1)

@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 
 
 func debug_spawn(kind: CodeBlock.Kind) -> void:
-	if OS.is_debug_build() and GameManager.is_gameplay_active() and not GameManager.boss_active:
+	if GameManager.is_gameplay_active() and not GameManager.boss_active:
 		_spawn(kind)
 
 

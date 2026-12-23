@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const AdminLock := preload("res://scripts/admin_lock_ui.gd")
 const RED := RetroUI.ACCENT_RED
 const GREEN := RetroUI.ACCENT_GREEN
 
@@ -15,9 +16,6 @@ var _confirm := Timer.new()
 
 func _ready() -> void:
 	hide()
-	if not OS.is_debug_build():
-		set_process_input(false)
-		return
 	_panel.position = Vector2(378, 1)
 	_panel.size = Vector2(254, 358)
 	var bar := RetroUI.dress_window(_panel, "DEBUG_BIOS.SYS  [F1]", true, RetroUI.HEADER_DARK, true)
@@ -87,7 +85,7 @@ func _button(caption: String, x: int, row: int, width: int, action: Callable) ->
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_F1 and event.pressed and not event.echo:
+	if AdminLock.unlocked and event is InputEventKey and event.keycode == KEY_F1 and event.pressed and not event.echo:
 		get_viewport().set_input_as_handled()
 		visible = not visible
 		GameManager.is_admin_open = visible

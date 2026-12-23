@@ -5,7 +5,7 @@ signal binds_changed()
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
-	&"fullscreen": false, &"master": 1.0, &"sfx": 1.0,
+	&"fullscreen": false, &"master": 1.0, &"sfx": 1.0, &"music": 0.8,
 	&"shake": true, &"flash": true, &"quick_case": false,
 	&"hit_sfx_preset": "default", &"custom_hit_sfx_path": ""
 }
@@ -30,11 +30,12 @@ var custom_file_name: String:
 
 
 func _ready() -> void:
-	if AudioServer.get_bus_index("SFX") == -1:
-		AudioServer.add_bus()
-		var index := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(index, "SFX")
-		AudioServer.set_bus_send(index, "Master")
+	for bus: String in ["SFX", "Music"]:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			var index := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(index, bus)
+			AudioServer.set_bus_send(index, "Master")
 	_config.load(PATH)
 	for key: StringName in DEFAULTS:
 		_values[key] = _validated(key, _config.get_value("settings", key, DEFAULTS[key]))
@@ -43,7 +44,7 @@ func _ready() -> void:
 
 
 func _validated(key: StringName, value: Variant) -> Variant:
-	if key in [&"master", &"sfx"] and (value is float or value is int):
+	if key in [&"master", &"sfx", &"music"] and (value is float or value is int):
 		return clampf(value, 0.0, 1.0) if is_finite(value) else 1.0
 	if typeof(value) != typeof(DEFAULTS[key]):
 		return DEFAULTS[key]
@@ -71,8 +72,8 @@ func _apply(key: StringName) -> void:
 	match key:
 		&"fullscreen":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if _values[key] else DisplayServer.WINDOW_MODE_WINDOWED)
-		&"master", &"sfx":
-			var index := AudioServer.get_bus_index("Master" if key == &"master" else "SFX")
+		&"master", &"sfx", &"music":
+			var index := AudioServer.get_bus_index({&"master": "Master", &"sfx": "SFX", &"music": "Music"}[key])
 			AudioServer.set_bus_volume_linear(index, _values[key])
 			AudioServer.set_bus_mute(index, _values[key] == 0.0)
 

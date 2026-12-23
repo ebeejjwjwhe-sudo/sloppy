@@ -41,6 +41,7 @@ func _ready() -> void:
 
 func open() -> void:
 	AudioManager.stop_game_sounds()
+	AudioManager.music.menu_open = true
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	_splash.text = SPLASHES.pick_random()
@@ -49,6 +50,7 @@ func open() -> void:
 
 func _play() -> void:
 	hide()
+	AudioManager.music.menu_open = false
 	get_tree().paused = _was_paused
 
 

@@ -1,0 +1,650 @@
+﻿tab,section,section_unlock_keys,upgrade,cost_keys,effect
+Harmony,Gameplay,0,Auto Restart Run,20,Automatically restart battles after being defeated
+Harmony,Gameplay,0,Ad Gem Stack (Level 1/4),10,Ad gems can stack up to 2x
+Harmony,Gameplay,0,Ad Gem Stack (Level 2/4),20,Ad gems can stack up to 3x
+Harmony,Gameplay,0,Ad Gem Stack (Level 3/4),40,Ad gems can stack up to 4x
+Harmony,Gameplay,0,Ad Gem Stack (Level 4/4),60,Ad gems can stack up to 5x
+Harmony,Gameplay,0,Damage Cap Slider,25,Scale Damage by enemy HP. Edit via Damage Stat in battle. Disabled during Intro Sprint
+Harmony,Gameplay,0,Global Presets,20,+3 global presets
+Harmony,Gameplay,0,Perk Presets,20,+3 perk presets
+Harmony,Cards,5,Additional Card Slot (1/6),5,+1 card slot
+Harmony,Cards,5,Additional Card Slot (2/6),10,+1 card slot
+Harmony,Cards,5,Additional Card Slot (3/6),20,+1 card slot
+Harmony,Cards,5,Additional Card Slot (4/6),40,+1 card slot
+Harmony,Cards,5,Additional Card Slot (5/6),60,+1 card slot
+Harmony,Cards,5,Additional Card Slot (6/6),80,+1 card slot
+Harmony,Cards,5,Charge Berserker,5,0.1% of enemy damage is added to berserker when you kill them
+Harmony,Cards,5,Demon Mode Automation (1/2),10,Demon Mode will activate when its cooldown is complete
+Harmony,Cards,5,Smart Demon Mode Automation (2/2),25,Demon Mode will activate to save the tower from a killing blow
+Harmony,Cards,5,Nuke Automation (1/2),10,Nuke will activate when its cooldown is complete
+Harmony,Cards,5,Smart Nuke Automation (2/2),25,Nuke will activate to save the tower from a killing blow
+Harmony,Cards,5,Death Ray Toggle,15,"Adds a toggle to Death Ray card. When disabled, Death Ray will no longer kill enemies, but instead do damage equal to 99% of their remaining health"
+Harmony,Cards,5,Spawn Accelerator Toggle,20,"Adds a toggle to Wave Accelerator card. When disabled, Spawn Accelerator (mastery) will no longer have any effect"
+Harmony,Cards,5,Life Saving Ordering,50,Allows to choose the order that death saves are consumed
+Harmony,Cards,5,Energy Shield Restriction,50,"Adds a toggle to Energy Shield card. When enabled, Energy Shield charges will only be depleted in cases the tower would take a fatal hit"
+Harmony,Ultimate Weapons,5,Missile Barrage Automation (1/2),10,Missile Barrage will activate when its cooldown is complete
+Harmony,Ultimate Weapons,5,Smart Missile Barrage Automation (2/2),25,Missile Barrage will activate when the tower is hit
+Harmony,Ultimate Weapons,5,Black Hole Size Slider,25,Adds a slider to adjust the size of Black Holes
+Harmony,Ultimate Weapons,5,Swamp Range Slider,25,Adds a slider to adjust the size of Swamp puddles
+Harmony,Modules,5,Auto Shatter Rare Modules,5,Unlock to toggle to automatically shatter rare modules
+Harmony,Modules,5,Daily Mission Shard Type,10,Set the shard type reward for daily missions
+Harmony,Modules,5,Free Mission Reroll,15,Unlimited free mission rerolls
+Harmony,Modules,5,Module Reroll Discount (1/8),5,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (2/8),10,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (3/8),15,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (4/8),20,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (5/8),25,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (6/8),30,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (7/8),35,2.5% discount on module rerolls
+Harmony,Modules,5,Module Reroll Discount (8/8),40,2.5% discount on module rerolls
+Harmony,Modules,5,Module Presets,20,+3 module presets
+Harmony,Bots,10,Bot Respec Discount (1/4),5,33% discount on bot respecs
+Harmony,Bots,10,Bot Respec Discount (2/4),10,33% discount on bot respecs
+Harmony,Bots,10,Bot Respec Discount (3/4),15,33% discount on bot respecs
+Harmony,Bots,10,Bot Presets (4/4),20,+3 bot presets and removes bot respec limits
+Harmony,Bots,10,Bot Range (1/4),10,+2m range to bots
+Harmony,Bots,10,Bot Range (2/4),20,+2m range to bots
+Harmony,Bots,10,Bot Range (3/4),30,+2m range to bots
+Harmony,Bots,10,Bot Range (4/4),40,+2m range to bots
+Harmony,Bots,10,Bot Cooldown Sliders,15,Adds a slider to adjust each bot's cooldown
+Harmony,Workshop,10,Workshop Respec Discount (1/4),5,+33% gem discount on workshop respecs
+Harmony,Workshop,10,Workshop Respec Discount (2/4),10,+33% gem discount on workshop respecs
+Harmony,Workshop,10,Workshop Respec Discount (3/4),15,+33% gem discount on workshop respecs
+Harmony,Workshop,10,Workshop Presets (4/4),20,+3 workshop presets
+Harmony,Workshop,10,Enhancements Discount (1/9),2,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (2/9),4,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (3/9),6,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (4/9),8,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (5/9),10,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (6/9),12,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (7/9),14,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (8/9),16,2.5% discount to enhancements
+Harmony,Workshop,10,Enhancements Discount (9/9),18,2.5% discount to enhancements
+Harmony,Workshop,10,Workshop Orb Adjuster,15,Adjust the range where workshop orbs orbit the tower
+Harmony,Guardian,10,Guardian Respec Discount (1/4),5,33% gem discount on guardian respecs
+Harmony,Guardian,10,Guardian Respec Discount (2/4),10,33% gem discount on guardian respecs
+Harmony,Guardian,10,Guardian Respec Discount (3/4),15,33% gem discount on guardian respecs
+Harmony,Guardian,10,Guardian Presets (4/4),20,+3 guardian presets
+Power,Damage,,Damage 1,10,+5% | 10
+Power,Damage,,Damage 2,20,+10% | 30
+Power,Damage,,Damage 3,40,+15% | 70
+Power,Damage,,Damage 4,70,+20% | 140
+Power,Damage,,Damage 5,110,+25% | 250
+Power,Attack Speed,,Attack Speed 1,10,+5% | 10
+Power,Attack Speed,,Attack Speed 2,20,+10% | 30
+Power,Attack Speed,,Attack Speed 3,40,+15% | 70
+Power,Attack Speed,,Attack Speed 4,70,+20% | 140
+Power,Attack Speed,,Attack Speed 5,110,+25% | 250
+Power,Critical Chance,,Critical Chance 1,10,+1% | 10
+Power,Critical Chance,,Critical Chance 2,20,+2% | 30
+Power,Critical Chance,,Critical Chance 3,40,+3% | 70
+Power,Critical Chance,,Critical Chance 4,70,+4% | 140
+Power,Critical Chance,,Critical Chance 5,110,+5% | 250
+Power,Critical Factor,,Critical Factor 1,10,+5% | 10
+Power,Critical Factor,,Critical Factor 2,20,+10% | 30
+Power,Critical Factor,,Critical Factor 3,40,+15% | 70
+Power,Critical Factor,,Critical Factor 4,70,+20% | 140
+Power,Critical Factor,,Critical Factor 5,110,+25% | 250
+Power,Damage / Meter,,Damage / Meter 1,10,+5% | 10
+Power,Damage / Meter,,Damage / Meter 2,20,+10% | 30
+Power,Damage / Meter,,Damage / Meter 3,40,+15% | 70
+Power,Damage / Meter,,Damage / Meter 4,70,+20% | 140
+Power,Damage / Meter,,Damage / Meter 5,110,+25% | 250
+Power,Multishot Chance,,Multishot Chance 1,10,+4% | 10
+Power,Multishot Chance,,Multishot Chance 2,20,+8% | 30
+Power,Multishot Chance,,Multishot Chance 3,40,+12% | 70
+Power,Multishot Chance,,Multishot Chance 4,70,+16% | 140
+Power,Multishot Chance,,Multishot Chance 5,110,+20% | 250
+Power,Rapid Fire Chance,,Rapid Fire Chance 1,10,+4% | 10
+Power,Rapid Fire Chance,,Rapid Fire Chance 2,20,+8% | 30
+Power,Rapid Fire Chance,,Rapid Fire Chance 3,40,+12% | 70
+Power,Rapid Fire Chance,,Rapid Fire Chance 4,70,+16% | 140
+Power,Rapid Fire Chance,,Rapid Fire Chance 5,110,+20% | 250
+Power,Bounce Shot Chance,,Bounce Shot Chance 1,10,+4% | 10
+Power,Bounce Shot Chance,,Bounce Shot Chance 2,20,+8% | 30
+Power,Bounce Shot Chance,,Bounce Shot Chance 3,40,+12% | 70
+Power,Bounce Shot Chance,,Bounce Shot Chance 4,70,+16% | 140
+Power,Bounce Shot Chance,,Bounce Shot Chance 5,110,+20% | 250
+Power,Super Critical Chance,,Super Critical Chance 1,10,+2% | 10
+Power,Super Critical Chance,,Super Critical Chance 2,20,+4% | 30
+Power,Super Critical Chance,,Super Critical Chance 3,40,+6% | 70
+Power,Super Critical Chance,,Super Critical Chance 4,70,+8% | 140
+Power,Super Critical Chance,,Super Critical Chance 5,110,+10% | 250
+Power,Super Critical Multiplier,,Super Critical Multiplier 1,10,+5% | 10
+Power,Super Critical Multiplier,,Super Critical Multiplier 2,20,+10% | 30
+Power,Super Critical Multiplier,,Super Critical Multiplier 3,40,+15% | 70
+Power,Super Critical Multiplier,,Super Critical Multiplier 4,70,+20% | 140
+Power,Super Critical Multiplier,,Super Critical Multiplier 5,110,+25% | 250
+Power,Rend Armor Chance,,Rend Armor Chance 1,10,+4% | 10
+Power,Rend Armor Chance,,Rend Armor Chance 2,20,+8% | 30
+Power,Rend Armor Chance,,Rend Armor Chance 3,40,+12% | 70
+Power,Rend Armor Chance,,Rend Armor Chance 4,70,+16% | 140
+Power,Rend Armor Chance,,Rend Armor Chance 5,110,+20% | 250
+Power,Rend Armor Multiplier,,Rend Armor Multiplier 1,10,+5% | 10
+Power,Rend Armor Multiplier,,Rend Armor Multiplier 2,20,+10% | 30
+Power,Rend Armor Multiplier,,Rend Armor Multiplier 3,40,+15% | 70
+Power,Rend Armor Multiplier,,Rend Armor Multiplier 4,70,+20% | 140
+Power,Rend Armor Multiplier,,Rend Armor Multiplier 5,110,+25% | 250
+Power,Health,,Health 1,10,+5% | 10
+Power,Health,,Health 2,20,+10% | 30
+Power,Health,,Health 3,40,+15% | 70
+Power,Health,,Health 4,70,+20% | 140
+Power,Health,,Health 5,110,+25% | 250
+Power,Health Regen,,Health Regen 1,10,+5% | 10
+Power,Health Regen,,Health Regen 2,20,+10% | 30
+Power,Health Regen,,Health Regen 3,40,+15% | 70
+Power,Health Regen,,Health Regen 4,70,+20% | 140
+Power,Health Regen,,Health Regen 5,110,+25% | 250
+Power,Defense %,,Defense % 1,20,+0.5% | 20
+Power,Defense %,,Defense % 2,40,+1.0% | 60
+Power,Defense %,,Defense % 3,70,+1.5% | 130
+Power,Defense Absolute,,Defense Absolute 1,10,+5% | 10
+Power,Defense Absolute,,Defense Absolute 2,20,+10% | 30
+Power,Defense Absolute,,Defense Absolute 3,40,+15% | 70
+Power,Defense Absolute,,Defense Absolute 4,70,+20% | 140
+Power,Defense Absolute,,Defense Absolute 5,110,+25% | 250
+Power,Thorn Damage,,Thorn Damage 1,10,+5% | 10
+Power,Thorn Damage,,Thorn Damage 2,20,+10% | 30
+Power,Thorn Damage,,Thorn Damage 3,40,+15% | 70
+Power,Thorn Damage,,Thorn Damage 4,70,+20% | 140
+Power,Thorn Damage,,Thorn Damage 5,110,+25% | 250
+Power,Knockback Chance,,Knockback Chance 1,10,+1% | 10
+Power,Knockback Chance,,Knockback Chance 2,20,+2% | 30
+Power,Knockback Chance,,Knockback Chance 3,40,+3% | 70
+Power,Knockback Chance,,Knockback Chance 4,70,+4% | 140
+Power,Knockback Chance,,Knockback Chance 5,110,+5% | 250
+Power,Knockback Force,,Knockback Force 1,10,+5% | 10
+Power,Knockback Force,,Knockback Force 2,20,+10% | 30
+Power,Knockback Force,,Knockback Force 3,40,+15% | 70
+Power,Knockback Force,,Knockback Force 4,70,+20% | 140
+Power,Knockback Force,,Knockback Force 5,110,+25% | 250
+Power,Orb Speed,,Orb Speed 1,10,+5% | 10
+Power,Orb Speed,,Orb Speed 2,20,+10% | 30
+Power,Orb Speed,,Orb Speed 3,40,+15% | 70
+Power,Orb Speed,,Orb Speed 4,70,+20% | 140
+Power,Orb Speed,,Orb Speed 5,110,+25% | 250
+Power,Orbs,,Orbs 1,20,+1 | 20
+Power,Orbs,,Orbs 2,40,+2 | 60
+Power,Shockwave Size,,Shockwave Size 1,10,+5% | 10
+Power,Shockwave Size,,Shockwave Size 2,20,+10% | 30
+Power,Shockwave Size,,Shockwave Size 3,40,+15% | 70
+Power,Shockwave Size,,Shockwave Size 4,70,+20% | 140
+Power,Shockwave Size,,Shockwave Size 5,110,+25% | 250
+Power,Shockwave Frequency,,Shockwave Frequency 1,20,-1s | 20
+Power,Shockwave Frequency,,Shockwave Frequency 2,40,-2s | 60
+Power,Death Defy,,Death Defy 1,20,+2% | 20
+Power,Death Defy,,Death Defy 2,40,+4% | 60
+Power,Death Defy,,Death Defy 3,80,+6% | 140
+Power,Death Defy,,Death Defy 4,140,+8% | 280
+Power,Death Defy,,Death Defy 5,220,+10% | 500
+Power,Wall Health,,Wall Health 1,10,+5% | 10
+Power,Wall Health,,Wall Health 2,20,+10% | 30
+Power,Wall Health,,Wall Health 3,40,+15% | 70
+Power,Wall Health,,Wall Health 4,70,+20% | 140
+Power,Wall Health,,Wall Health 5,110,+25% | 250
+Power,Wall Rebuild,,Wall Rebuild 1,20,-20s | 20
+Power,Wall Rebuild,,Wall Rebuild 2,40,-40s | 60
+Power,Wall Rebuild,,Wall Rebuild 3,80,-60s | 140
+Power,Wall Rebuild,,Wall Rebuild 4,140,-80s | 280
+Power,Wall Rebuild,,Wall Rebuild 5,220,-100s | 500
+Power,Cash Bonus,,Cash Bonus 1,10,+5% | 10
+Power,Cash Bonus,,Cash Bonus 2,20,+10% | 30
+Power,Cash Bonus,,Cash Bonus 3,40,+15% | 70
+Power,Cash Bonus,,Cash Bonus 4,70,+20% | 140
+Power,Cash Bonus,,Cash Bonus 5,110,+25% | 250
+Power,Cash / Wave,,Cash / Wave 1,10,+100% | 10
+Power,Cash / Wave,,Cash / Wave 2,20,+200% | 30
+Power,Cash / Wave,,Cash / Wave 3,40,+300% | 70
+Power,Cash / Wave,,Cash / Wave 4,70,+400% | 140
+Power,Cash / Wave,,Cash / Wave 5,110,+500% | 250
+Power,Coins / Kill,,Coins / Kill 1,10,+5% | 10
+Power,Coins / Kill,,Coins / Kill 2,20,+10% | 30
+Power,Coins / Kill,,Coins / Kill 3,40,+15% | 70
+Power,Coins / Kill,,Coins / Kill 4,70,+20% | 140
+Power,Coins / Kill,,Coins / Kill 5,110,+25% | 250
+Power,Coins / Wave,,Coins / Wave 1,10,+100% | 10
+Power,Coins / Wave,,Coins / Wave 2,20,+200% | 30
+Power,Coins / Wave,,Coins / Wave 3,40,+300% | 70
+Power,Coins / Wave,,Coins / Wave 4,70,+400% | 140
+Power,Coins / Wave,,Coins / Wave 5,110,+500% | 250
+Power,Free Attack Upgrade,,Free Attack Upgrade 1,10,+5% | 10
+Power,Free Attack Upgrade,,Free Attack Upgrade 2,20,+10% | 30
+Power,Free Attack Upgrade,,Free Attack Upgrade 3,40,+15% | 70
+Power,Free Attack Upgrade,,Free Attack Upgrade 4,70,+20% | 140
+Power,Free Attack Upgrade,,Free Attack Upgrade 5,110,+25% | 250
+Power,Free Defense Upgrade,,Free Defense Upgrade 1,10,+5% | 10
+Power,Free Defense Upgrade,,Free Defense Upgrade 2,20,+10% | 30
+Power,Free Defense Upgrade,,Free Defense Upgrade 3,40,+15% | 70
+Power,Free Defense Upgrade,,Free Defense Upgrade 4,70,+20% | 140
+Power,Free Defense Upgrade,,Free Defense Upgrade 5,110,+25% | 250
+Power,Free Utility Upgrade,,Free Utility Upgrade 1,10,+5% | 10
+Power,Free Utility Upgrade,,Free Utility Upgrade 2,20,+10% | 30
+Power,Free Utility Upgrade,,Free Utility Upgrade 3,40,+15% | 70
+Power,Free Utility Upgrade,,Free Utility Upgrade 4,70,+20% | 140
+Power,Free Utility Upgrade,,Free Utility Upgrade 5,110,+25% | 250
+Power,Interest / Wave,,Interest / Wave 1,10,+100% | 10
+Power,Interest / Wave,,Interest / Wave 2,20,+200% | 30
+Power,Interest / Wave,,Interest / Wave 3,40,+300% | 70
+Power,Interest / Wave,,Interest / Wave 4,70,+400% | 140
+Power,Interest / Wave,,Interest / Wave 5,110,+500% | 250
+Power,Recovery Amount,,Recovery Amount 1,10,+5% | 10
+Power,Recovery Amount,,Recovery Amount 2,20,+10% | 30
+Power,Recovery Amount,,Recovery Amount 3,40,+15% | 70
+Power,Recovery Amount,,Recovery Amount 4,70,+20% | 140
+Power,Recovery Amount,,Recovery Amount 5,110,+25% | 250
+Power,Max Recovery,,Max Recovery 1,10,+20% | 10
+Power,Max Recovery,,Max Recovery 2,20,+40% | 30
+Power,Max Recovery,,Max Recovery 3,40,+80% | 70
+Power,Max Recovery,,Max Recovery 4,70,+100% | 140
+Power,Max Recovery,,Max Recovery 5,110,+120% | 250
+Power,Enemy Attack Skip,,Enemy Attack Skip 1,20,+0.5% | 20
+Power,Enemy Attack Skip,,Enemy Attack Skip 2,40,+1.0% | 60
+Power,Enemy Attack Skip,,Enemy Attack Skip 3,80,+1.5% | 140
+Power,Enemy Health Skip,,Enemy Health Skip 1,20,+0.5% | 20
+Power,Enemy Health Skip,,Enemy Health Skip 2,40,+1.0% | 60
+Power,Enemy Health Skip,,Enemy Health Skip 3,80,+1.5% | 140
+Power,Ultimate Damage,,Ultimate Damage 1,5,+5% | 5
+Power,Ultimate Damage,,Ultimate Damage 2,10,+10% | 15
+Power,Ultimate Damage,,Ultimate Damage 3,20,+15% | 35
+Power,Ultimate Damage,,Ultimate Damage 4,35,+20% | 70
+Power,Ultimate Damage,,Ultimate Damage 5,55,+25% | 125
+Power,Chain Lightning Damage,,Chain Lightning Damage 1,10,+5% | 10
+Power,Chain Lightning Damage,,Chain Lightning Damage 2,20,+10% | 30
+Power,Chain Lightning Damage,,Chain Lightning Damage 3,40,+15% | 70
+Power,Chain Lightning Damage,,Chain Lightning Damage 4,70,+20% | 140
+Power,Chain Lightning Damage,,Chain Lightning Damage 5,110,+25% | 250
+Power,Smart Missile Damage,,Smart Missile Damage 1,10,+5% | 10
+Power,Smart Missile Damage,,Smart Missile Damage 2,20,+10% | 30
+Power,Smart Missile Damage,,Smart Missile Damage 3,40,+15% | 70
+Power,Smart Missile Damage,,Smart Missile Damage 4,70,+20% | 140
+Power,Smart Missile Damage,,Smart Missile Damage 5,110,+25% | 250
+Power,Death Wave Damage,,Death Wave Damage 1,10,+5% | 10
+Power,Death Wave Damage,,Death Wave Damage 2,20,+10% | 30
+Power,Death Wave Damage,,Death Wave Damage 3,40,+15% | 70
+Power,Death Wave Damage,,Death Wave Damage 4,70,+20% | 140
+Power,Death Wave Damage,,Death Wave Damage 5,110,+25% | 250
+Power,Inner Land Mine Damage,,Inner Land Mine Damage 1,10,+5% | 10
+Power,Inner Land Mine Damage,,Inner Land Mine Damage 2,20,+10% | 30
+Power,Inner Land Mine Damage,,Inner Land Mine Damage 3,40,+15% | 70
+Power,Inner Land Mine Damage,,Inner Land Mine Damage 4,70,+20% | 140
+Power,Inner Land Mine Damage,,Inner Land Mine Damage 5,110,+25% | 250
+Power,Golden Tower Bonus,,Golden Tower Bonus 1,10,+1% | 10
+Power,Golden Tower Bonus,,Golden Tower Bonus 2,20,+2% | 30
+Power,Golden Tower Bonus,,Golden Tower Bonus 3,40,+3% | 70
+Power,Golden Tower Bonus,,Golden Tower Bonus 4,70,+4% | 140
+Power,Golden Tower Bonus,,Golden Tower Bonus 5,110,+5% | 250
+Power,Swamp Damage,,Swamp Damage 1,10,+5% | 10
+Power,Swamp Damage,,Swamp Damage 2,20,+10% | 30
+Power,Swamp Damage,,Swamp Damage 3,40,+15% | 70
+Power,Swamp Damage,,Swamp Damage 4,70,+20% | 140
+Power,Swamp Damage,,Swamp Damage 5,110,+25% | 250
+Power,Spotlight Bonus,,Spotlight Bonus 1,10,+5% | 10
+Power,Spotlight Bonus,,Spotlight Bonus 2,20,+10% | 30
+Power,Spotlight Bonus,,Spotlight Bonus 3,40,+15% | 70
+Power,Spotlight Bonus,,Spotlight Bonus 4,70,+20% | 140
+Power,Spotlight Bonus,,Spotlight Bonus 5,110,+25% | 250
+Power,Black Hole Size,,Black Hole Size 1,10,+5% | 10
+Power,Black Hole Size,,Black Hole Size 2,20,+10% | 30
+Power,Black Hole Size,,Black Hole Size 3,40,+15% | 70
+Power,Black Hole Size,,Black Hole Size 4,70,+20% | 140
+Power,Black Hole Size,,Black Hole Size 5,110,+25% | 250
+Enemies,Basic,,Basic 1,25,25 | -1% | -1% | +0.01
+Enemies,Basic,,Basic 2,26,51 | -2% | -2% | +0.02
+Enemies,Basic,,Basic 3,28,79 | -3% | -3% | +0.03
+Enemies,Basic,,Basic 4,29,108 | -4% | -4% | +0.04
+Enemies,Basic,,Basic 5,30,138 | -5% | -5% | +0.05
+Enemies,Basic,,Basic 6,32,170 | -6% | -6% | +0.06
+Enemies,Basic,,Basic 7,34,204 | -7% | -7% | +0.07
+Enemies,Basic,,Basic 8,35,129 | -8% | -8% | +0.08
+Enemies,Basic,,Basic 9,37,276 | -9% | -9% | +0.09
+Enemies,Basic,,Basic 10,39,315 | -10% | -10% | +0.10
+Enemies,Basic,,Basic 11,41,356 | -11% | -11% | +0.11
+Enemies,Basic,,Basic 12,43,399 | -12% | -12% | +0.12
+Enemies,Basic,,Basic 13,45,444 | -13% | -13% | +0.13
+Enemies,Basic,,Basic 14,47,491 | -14% | -14% | +0.14
+Enemies,Basic,,Basic 15,49,540 | -15% | -15% | +0.15
+Enemies,Basic,,Basic 16,52,592 | -16% | -16% | +0.16
+Enemies,Basic,,Basic 17,55,647 | -17% | -17% | +0.17
+Enemies,Basic,,Basic 18,57,704 | -18% | -18% | +0.18
+Enemies,Basic,,Basic 19,60,764 | -19% | -19% | +0.19
+Enemies,Basic,,Basic 20,63,827 | -20% | -20% | +0.20
+Enemies,Basic,,Basic 21,66,893 | -21% | -21% | +0.21
+Enemies,Basic,,Basic 22,70,963 | -22% | -22% | +0.22
+Enemies,Basic,,Basic 23,73,1036 | -23% | -23% | +0.23
+Enemies,Basic,,Basic 24,77,1113 | -24% | -24% | +0.24
+Enemies,Basic,,Basic 25,81,1194 | -25% | -25% | +0.25
+Enemies,Basic,,Basic 26,85,1279 | -26% | -26% | +0.26
+Enemies,Basic,,Basic 27,89,1368 | -27% | -27% | +0.27
+Enemies,Basic,,Basic 28,93,1461 | -28% | -28% | +0.28
+Enemies,Basic,,Basic 29,98,1559 | -29% | -29% | +0.29
+Enemies,Basic,,Basic 30,103,1662 | -30% | -30% | +0.30
+Enemies,Fast,,Fast 1,25,25 | -1% | -1% | -1%
+Enemies,Fast,,Fast 2,26,51 | -2% | -2% | -2%
+Enemies,Fast,,Fast 3,28,79 | -3% | -3% | -3%
+Enemies,Fast,,Fast 4,29,108 | -4% | -4% | -4%
+Enemies,Fast,,Fast 5,30,138 | -5% | -5% | -5%
+Enemies,Fast,,Fast 6,32,170 | -6% | -6% | -6%
+Enemies,Fast,,Fast 7,34,204 | -7% | -7% | -7%
+Enemies,Fast,,Fast 8,35,129 | -8% | -8% | -8%
+Enemies,Fast,,Fast 9,37,276 | -9% | -9% | -9%
+Enemies,Fast,,Fast 10,39,315 | -10% | -10% | -10%
+Enemies,Fast,,Fast 11,41,356 | -11% | -11% | -11%
+Enemies,Fast,,Fast 12,43,399 | -12% | -12% | -12%
+Enemies,Fast,,Fast 13,45,444 | -13% | -13% | -13%
+Enemies,Fast,,Fast 14,47,491 | -14% | -14% | -14%
+Enemies,Fast,,Fast 15,49,540 | -15% | -15% | -15%
+Enemies,Fast,,Fast 16,52,592 | -16% | -16% | -16%
+Enemies,Fast,,Fast 17,55,647 | -17% | -17% | -17%
+Enemies,Fast,,Fast 18,57,704 | -18% | -18% | -18%
+Enemies,Fast,,Fast 19,60,764 | -19% | -19% | -19%
+Enemies,Fast,,Fast 20,63,827 | -20% | -20% | -20%
+Enemies,Fast,,Fast 21,66,893 | -21% | -21% | -21%
+Enemies,Fast,,Fast 22,70,963 | -22% | -22% | -22%
+Enemies,Fast,,Fast 23,73,1036 | -23% | -23% | -23%
+Enemies,Fast,,Fast 24,77,1113 | -24% | -24% | -24%
+Enemies,Fast,,Fast 25,81,1194 | -25% | -25% | -25%
+Enemies,Fast,,Fast 26,85,1279 | -26% | -26% | -26%
+Enemies,Fast,,Fast 27,89,1368 | -27% | -27% | -27%
+Enemies,Fast,,Fast 28,93,1461 | -28% | -28% | -28%
+Enemies,Fast,,Fast 29,98,1559 | -29% | -29% | -29%
+Enemies,Fast,,Fast 30,103,1662 | -30% | -30% | -30%
+Enemies,Tank,,Tank 1,25,25 | -1% | -1% | -1%
+Enemies,Tank,,Tank 2,26,51 | -2% | -2% | -2%
+Enemies,Tank,,Tank 3,28,79 | -3% | -3% | -3%
+Enemies,Tank,,Tank 4,29,108 | -4% | -4% | -4%
+Enemies,Tank,,Tank 5,30,138 | -5% | -5% | -5%
+Enemies,Tank,,Tank 6,32,170 | -6% | -6% | -6%
+Enemies,Tank,,Tank 7,34,204 | -7% | -7% | -7%
+Enemies,Tank,,Tank 8,35,129 | -8% | -8% | -8%
+Enemies,Tank,,Tank 9,37,276 | -9% | -9% | -9%
+Enemies,Tank,,Tank 10,39,315 | -10% | -10% | -10%
+Enemies,Tank,,Tank 11,41,356 | -11% | -11% | -11%
+Enemies,Tank,,Tank 12,43,399 | -12% | -12% | -12%
+Enemies,Tank,,Tank 13,45,444 | -13% | -13% | -13%
+Enemies,Tank,,Tank 14,47,491 | -14% | -14% | -14%
+Enemies,Tank,,Tank 15,49,540 | -15% | -15% | -15%
+Enemies,Tank,,Tank 16,52,592 | -16% | -16% | -16%
+Enemies,Tank,,Tank 17,55,647 | -17% | -17% | -17%
+Enemies,Tank,,Tank 18,57,704 | -18% | -18% | -18%
+Enemies,Tank,,Tank 19,60,764 | -19% | -19% | -19%
+Enemies,Tank,,Tank 20,63,827 | -20% | -20% | -20%
+Enemies,Tank,,Tank 21,66,893 | -21% | -21% | -21%
+Enemies,Tank,,Tank 22,70,963 | -22% | -22% | -22%
+Enemies,Tank,,Tank 23,73,1036 | -23% | -23% | -23%
+Enemies,Tank,,Tank 24,77,1113 | -24% | -24% | -24%
+Enemies,Tank,,Tank 25,81,1194 | -25% | -25% | -25%
+Enemies,Tank,,Tank 26,85,1279 | -26% | -26% | -26%
+Enemies,Tank,,Tank 27,89,1368 | -27% | -27% | -27%
+Enemies,Tank,,Tank 28,93,1461 | -28% | -28% | -28%
+Enemies,Tank,,Tank 29,98,1559 | -29% | -29% | -29%
+Enemies,Tank,,Tank 30,103,1662 | -30% | -30% | -30%
+Enemies,Boss,,Boss 1,25,25 | -1% | -1% | +0.1%
+Enemies,Boss,,Boss 2,26,51 | -2% | -2% | +0.2%
+Enemies,Boss,,Boss 3,28,79 | -3% | -3% | +0.3%
+Enemies,Boss,,Boss 4,29,108 | -4% | -4% | +0.4%
+Enemies,Boss,,Boss 5,30,138 | -5% | -5% | +0.5%
+Enemies,Boss,,Boss 6,32,170 | -6% | -6% | +0.6%
+Enemies,Boss,,Boss 7,34,204 | -7% | -7% | +0.7%
+Enemies,Boss,,Boss 8,35,129 | -8% | -8% | +0.8%
+Enemies,Boss,,Boss 9,37,276 | -9% | -9% | +0.9%
+Enemies,Boss,,Boss 10,39,315 | -10% | -10% | +1.0%
+Enemies,Boss,,Boss 11,41,356 | -11% | -11% | +1.1%
+Enemies,Boss,,Boss 12,43,399 | -12% | -12% | +1.2%
+Enemies,Boss,,Boss 13,45,444 | -13% | -13% | +1.3%
+Enemies,Boss,,Boss 14,47,491 | -14% | -14% | +1.4%
+Enemies,Boss,,Boss 15,49,540 | -15% | -15% | +1.5%
+Enemies,Boss,,Boss 16,52,592 | -16% | -16% | +1.6%
+Enemies,Boss,,Boss 17,55,647 | -17% | -17% | +1.7%
+Enemies,Boss,,Boss 18,57,704 | -18% | -18% | +1.8%
+Enemies,Boss,,Boss 19,60,764 | -19% | -19% | +1.9%
+Enemies,Boss,,Boss 20,63,827 | -20% | -20% | +2.0%
+Enemies,Boss,,Boss 21,66,893 | -21% | -21% | +2.1%
+Enemies,Boss,,Boss 22,70,963 | -22% | -22% | +2.2%
+Enemies,Boss,,Boss 23,73,1036 | -23% | -23% | +2.3%
+Enemies,Boss,,Boss 24,77,1113 | -24% | -24% | +2.4%
+Enemies,Boss,,Boss 25,81,1194 | -25% | -25% | +2.5%
+Enemies,Boss,,Boss 26,85,1279 | -26% | -26% | +2.6%
+Enemies,Boss,,Boss 27,89,1368 | -27% | -27% | +2.7%
+Enemies,Boss,,Boss 28,93,1461 | -28% | -28% | +2.8%
+Enemies,Boss,,Boss 29,98,1559 | -29% | -29% | +2.9%
+Enemies,Boss,,Boss 30,103,1662 | -30% | -30% | +3.0%
+Enemies,Ranged,,Ranged 1,25,25 | -1% | -1% | -1%
+Enemies,Ranged,,Ranged 2,26,51 | -2% | -2% | -2%
+Enemies,Ranged,,Ranged 3,28,79 | -3% | -3% | -3%
+Enemies,Ranged,,Ranged 4,29,108 | -4% | -4% | -4%
+Enemies,Ranged,,Ranged 5,30,138 | -5% | -5% | -5%
+Enemies,Ranged,,Ranged 6,32,170 | -6% | -6% | -6%
+Enemies,Ranged,,Ranged 7,34,204 | -7% | -7% | -7%
+Enemies,Ranged,,Ranged 8,35,129 | -8% | -8% | -8%
+Enemies,Ranged,,Ranged 9,37,276 | -9% | -9% | -9%
+Enemies,Ranged,,Ranged 10,39,315 | -10% | -10% | -10%
+Enemies,Ranged,,Ranged 11,41,356 | -11% | -11% | -11%
+Enemies,Ranged,,Ranged 12,43,399 | -12% | -12% | -12%
+Enemies,Ranged,,Ranged 13,45,444 | -13% | -13% | -13%
+Enemies,Ranged,,Ranged 14,47,491 | -14% | -14% | -14%
+Enemies,Ranged,,Ranged 15,49,540 | -15% | -15% | -15%
+Enemies,Ranged,,Ranged 16,52,592 | -16% | -16% | -16%
+Enemies,Ranged,,Ranged 17,55,647 | -17% | -17% | -17%
+Enemies,Ranged,,Ranged 18,57,704 | -18% | -18% | -18%
+Enemies,Ranged,,Ranged 19,60,764 | -19% | -19% | -19%
+Enemies,Ranged,,Ranged 20,63,827 | -20% | -20% | -20%
+Enemies,Ranged,,Ranged 21,66,893 | -21% | -21% | -21%
+Enemies,Ranged,,Ranged 22,70,963 | -22% | -22% | -22%
+Enemies,Ranged,,Ranged 23,73,1036 | -23% | -23% | -23%
+Enemies,Ranged,,Ranged 24,77,1113 | -24% | -24% | -24%
+Enemies,Ranged,,Ranged 25,81,1194 | -25% | -25% | -25%
+Enemies,Ranged,,Ranged 26,85,1279 | -26% | -26% | -26%
+Enemies,Ranged,,Ranged 27,89,1368 | -27% | -27% | -27%
+Enemies,Ranged,,Ranged 28,93,1461 | -28% | -28% | -28%
+Enemies,Ranged,,Ranged 29,98,1559 | -29% | -29% | -29%
+Enemies,Ranged,,Ranged 30,103,1662 | -30% | -30% | -30%
+Enemies,Protector,,Protector 1,25,25 | -1% | -1% | -1%
+Enemies,Protector,,Protector 2,26,51 | -2% | -2% | -2%
+Enemies,Protector,,Protector 3,28,79 | -3% | -3% | -3%
+Enemies,Protector,,Protector 4,29,108 | -4% | -4% | -4%
+Enemies,Protector,,Protector 5,30,138 | -5% | -5% | -5%
+Enemies,Protector,,Protector 6,32,170 | -6% | -6% | -6%
+Enemies,Protector,,Protector 7,34,204 | -7% | -7% | -7%
+Enemies,Protector,,Protector 8,35,129 | -8% | -8% | -8%
+Enemies,Protector,,Protector 9,37,276 | -9% | -9% | -9%
+Enemies,Protector,,Protector 10,39,315 | -10% | -10% | -10%
+Enemies,Protector,,Protector 11,41,356 | -11% | -11% | -11%
+Enemies,Protector,,Protector 12,43,399 | -12% | -12% | -12%
+Enemies,Protector,,Protector 13,45,444 | -13% | -13% | -13%
+Enemies,Protector,,Protector 14,47,491 | -14% | -14% | -14%
+Enemies,Protector,,Protector 15,49,540 | -15% | -15% | -15%
+Enemies,Protector,,Protector 16,52,592 | -16% | -16% | -16%
+Enemies,Protector,,Protector 17,55,647 | -17% | -17% | -17%
+Enemies,Protector,,Protector 18,57,704 | -18% | -18% | -18%
+Enemies,Protector,,Protector 19,60,764 | -19% | -19% | -19%
+Enemies,Protector,,Protector 20,63,827 | -20% | -20% | -20%
+Enemies,Protector,,Protector 21,66,893 | -21% | -21% | -21%
+Enemies,Protector,,Protector 22,70,963 | -22% | -22% | -22%
+Enemies,Protector,,Protector 23,73,1036 | -23% | -23% | -23%
+Enemies,Protector,,Protector 24,77,1113 | -24% | -24% | -24%
+Enemies,Protector,,Protector 25,81,1194 | -25% | -25% | -25%
+Enemies,Protector,,Protector 26,85,1279 | -26% | -26% | -26%
+Enemies,Protector,,Protector 27,89,1368 | -27% | -27% | -27%
+Enemies,Protector,,Protector 28,93,1461 | -28% | -28% | -28%
+Enemies,Protector,,Protector 29,98,1559 | -29% | -29% | -29%
+Enemies,Protector,,Protector 30,103,1662 | -30% | -30% | -30%
+Enemies,Vampire,,Vampire 1,25,25 | -1% | -1% | -1%
+Enemies,Vampire,,Vampire 2,26,51 | -2% | -2% | -2%
+Enemies,Vampire,,Vampire 3,28,79 | -3% | -3% | -3%
+Enemies,Vampire,,Vampire 4,29,108 | -4% | -4% | -4%
+Enemies,Vampire,,Vampire 5,30,138 | -5% | -5% | -5%
+Enemies,Vampire,,Vampire 6,32,170 | -6% | -6% | -6%
+Enemies,Vampire,,Vampire 7,34,204 | -7% | -7% | -7%
+Enemies,Vampire,,Vampire 8,35,129 | -8% | -8% | -8%
+Enemies,Vampire,,Vampire 9,37,276 | -9% | -9% | -9%
+Enemies,Vampire,,Vampire 10,39,315 | -10% | -10% | -10%
+Enemies,Vampire,,Vampire 11,41,356 | -11% | -11% | -11%
+Enemies,Vampire,,Vampire 12,43,399 | -12% | -12% | -12%
+Enemies,Vampire,,Vampire 13,45,444 | -13% | -13% | -13%
+Enemies,Vampire,,Vampire 14,47,491 | -14% | -14% | -14%
+Enemies,Vampire,,Vampire 15,49,540 | -15% | -15% | -15%
+Enemies,Vampire,,Vampire 16,52,592 | -16% | -16% | -16%
+Enemies,Vampire,,Vampire 17,55,647 | -17% | -17% | -17%
+Enemies,Vampire,,Vampire 18,57,704 | -18% | -18% | -18%
+Enemies,Vampire,,Vampire 19,60,764 | -19% | -19% | -19%
+Enemies,Vampire,,Vampire 20,63,827 | -20% | -20% | -20%
+Enemies,Vampire,,Vampire 21,66,893 | -21% | -21% | -21%
+Enemies,Vampire,,Vampire 22,70,963 | -22% | -22% | -22%
+Enemies,Vampire,,Vampire 23,73,1036 | -23% | -23% | -23%
+Enemies,Vampire,,Vampire 24,77,1113 | -24% | -24% | -24%
+Enemies,Vampire,,Vampire 25,81,1194 | -25% | -25% | -25%
+Enemies,Vampire,,Vampire 26,85,1279 | -26% | -26% | -26%
+Enemies,Vampire,,Vampire 27,89,1368 | -27% | -27% | -27%
+Enemies,Vampire,,Vampire 28,93,1461 | -28% | -28% | -28%
+Enemies,Vampire,,Vampire 29,98,1559 | -29% | -29% | -29%
+Enemies,Vampire,,Vampire 30,103,1662 | -30% | -30% | -30%
+Enemies,Scatter,,Scatter 1,25,25 | -1% | -1% | -1%
+Enemies,Scatter,,Scatter 2,26,51 | -2% | -2% | -2%
+Enemies,Scatter,,Scatter 3,28,79 | -3% | -3% | -3%
+Enemies,Scatter,,Scatter 4,29,108 | -4% | -4% | -4%
+Enemies,Scatter,,Scatter 5,30,138 | -5% | -5% | -5%
+Enemies,Scatter,,Scatter 6,32,170 | -6% | -6% | -6%
+Enemies,Scatter,,Scatter 7,34,204 | -7% | -7% | -7%
+Enemies,Scatter,,Scatter 8,35,129 | -8% | -8% | -8%
+Enemies,Scatter,,Scatter 9,37,276 | -9% | -9% | -9%
+Enemies,Scatter,,Scatter 10,39,315 | -10% | -10% | -10%
+Enemies,Scatter,,Scatter 11,41,356 | -11% | -11% | -11%
+Enemies,Scatter,,Scatter 12,43,399 | -12% | -12% | -12%
+Enemies,Scatter,,Scatter 13,45,444 | -13% | -13% | -13%
+Enemies,Scatter,,Scatter 14,47,491 | -14% | -14% | -14%
+Enemies,Scatter,,Scatter 15,49,540 | -15% | -15% | -15%
+Enemies,Scatter,,Scatter 16,52,592 | -16% | -16% | -16%
+Enemies,Scatter,,Scatter 17,55,647 | -17% | -17% | -17%
+Enemies,Scatter,,Scatter 18,57,704 | -18% | -18% | -18%
+Enemies,Scatter,,Scatter 19,60,764 | -19% | -19% | -19%
+Enemies,Scatter,,Scatter 20,63,827 | -20% | -20% | -20%
+Enemies,Scatter,,Scatter 21,66,893 | -21% | -21% | -21%
+Enemies,Scatter,,Scatter 22,70,963 | -22% | -22% | -22%
+Enemies,Scatter,,Scatter 23,73,1036 | -23% | -23% | -23%
+Enemies,Scatter,,Scatter 24,77,1113 | -24% | -24% | -24%
+Enemies,Scatter,,Scatter 25,81,1194 | -25% | -25% | -25%
+Enemies,Scatter,,Scatter 26,85,1279 | -26% | -26% | -26%
+Enemies,Scatter,,Scatter 27,89,1368 | -27% | -27% | -27%
+Enemies,Scatter,,Scatter 28,93,1461 | -28% | -28% | -28%
+Enemies,Scatter,,Scatter 29,98,1559 | -29% | -29% | -29%
+Enemies,Scatter,,Scatter 30,103,1662 | -30% | -30% | -30%
+Enemies,Ray,,Ray 1,25,25 | -1% | -1% | -1%
+Enemies,Ray,,Ray 2,26,51 | -2% | -2% | -2%
+Enemies,Ray,,Ray 3,28,79 | -3% | -3% | -3%
+Enemies,Ray,,Ray 4,29,108 | -4% | -4% | -4%
+Enemies,Ray,,Ray 5,30,138 | -5% | -5% | -5%
+Enemies,Ray,,Ray 6,32,170 | -6% | -6% | -6%
+Enemies,Ray,,Ray 7,34,204 | -7% | -7% | -7%
+Enemies,Ray,,Ray 8,35,129 | -8% | -8% | -8%
+Enemies,Ray,,Ray 9,37,276 | -9% | -9% | -9%
+Enemies,Ray,,Ray 10,39,315 | -10% | -10% | -10%
+Enemies,Ray,,Ray 11,41,356 | -11% | -11% | -11%
+Enemies,Ray,,Ray 12,43,399 | -12% | -12% | -12%
+Enemies,Ray,,Ray 13,45,444 | -13% | -13% | -13%
+Enemies,Ray,,Ray 14,47,491 | -14% | -14% | -14%
+Enemies,Ray,,Ray 15,49,540 | -15% | -15% | -15%
+Enemies,Ray,,Ray 16,52,592 | -16% | -16% | -16%
+Enemies,Ray,,Ray 17,55,647 | -17% | -17% | -17%
+Enemies,Ray,,Ray 18,57,704 | -18% | -18% | -18%
+Enemies,Ray,,Ray 19,60,764 | -19% | -19% | -19%
+Enemies,Ray,,Ray 20,63,827 | -20% | -20% | -20%
+Enemies,Ray,,Ray 21,66,893 | -21% | -21% | -21%
+Enemies,Ray,,Ray 22,70,963 | -22% | -22% | -22%
+Enemies,Ray,,Ray 23,73,1036 | -23% | -23% | -23%
+Enemies,Ray,,Ray 24,77,1113 | -24% | -24% | -24%
+Enemies,Ray,,Ray 25,81,1194 | -25% | -25% | -25%
+Enemies,Ray,,Ray 26,85,1279 | -26% | -26% | -26%
+Enemies,Ray,,Ray 27,89,1368 | -27% | -27% | -27%
+Enemies,Ray,,Ray 28,93,1461 | -28% | -28% | -28%
+Enemies,Ray,,Ray 29,98,1559 | -29% | -29% | -29%
+Enemies,Ray,,Ray 30,103,1662 | -30% | -30% | -30%
+Enemies,Saboteur,,Saboteur 1,25,25 | -1% | -1% | +1%
+Enemies,Saboteur,,Saboteur 2,26,51 | -2% | -2% | +2%
+Enemies,Saboteur,,Saboteur 3,28,79 | -3% | -3% | +3%
+Enemies,Saboteur,,Saboteur 4,29,108 | -4% | -4% | +4%
+Enemies,Saboteur,,Saboteur 5,30,138 | -5% | -5% | +5%
+Enemies,Saboteur,,Saboteur 6,32,170 | -6% | -6% | +6%
+Enemies,Saboteur,,Saboteur 7,34,204 | -7% | -7% | +7%
+Enemies,Saboteur,,Saboteur 8,35,129 | -8% | -8% | +8%
+Enemies,Saboteur,,Saboteur 9,37,276 | -9% | -9% | +9%
+Enemies,Saboteur,,Saboteur 10,39,315 | -10% | -10% | +10%
+Enemies,Saboteur,,Saboteur 11,41,356 | -11% | -11% | +11%
+Enemies,Saboteur,,Saboteur 12,43,399 | -12% | -12% | +12%
+Enemies,Saboteur,,Saboteur 13,45,444 | -13% | -13% | +13%
+Enemies,Saboteur,,Saboteur 14,47,491 | -14% | -14% | +14%
+Enemies,Saboteur,,Saboteur 15,49,540 | -15% | -15% | +15%
+Enemies,Saboteur,,Saboteur 16,52,592 | -16% | -16% | +16%
+Enemies,Saboteur,,Saboteur 17,55,647 | -17% | -17% | +17%
+Enemies,Saboteur,,Saboteur 18,57,704 | -18% | -18% | +18%
+Enemies,Saboteur,,Saboteur 19,60,764 | -19% | -19% | +19%
+Enemies,Saboteur,,Saboteur 20,63,827 | -20% | -20% | +20%
+Enemies,Saboteur,,Saboteur 21,66,893 | -21% | -21% | +21%
+Enemies,Saboteur,,Saboteur 22,70,963 | -22% | -22% | +22%
+Enemies,Saboteur,,Saboteur 23,73,1036 | -23% | -23% | +23%
+Enemies,Saboteur,,Saboteur 24,77,1113 | -24% | -24% | +24%
+Enemies,Saboteur,,Saboteur 25,81,1194 | -25% | -25% | +25%
+Enemies,Saboteur,,Saboteur 26,85,1279 | -26% | -26% | +26%
+Enemies,Saboteur,,Saboteur 27,89,1368 | -27% | -27% | +27%
+Enemies,Saboteur,,Saboteur 28,93,1461 | -28% | -28% | +28%
+Enemies,Saboteur,,Saboteur 29,98,1559 | -29% | -29% | +29%
+Enemies,Saboteur,,Saboteur 30,103,1662 | -30% | -30% | +30%
+Enemies,Commander,,Commander 1,25,25 | -1% | -1% | -1%
+Enemies,Commander,,Commander 2,26,51 | -2% | -2% | -2%
+Enemies,Commander,,Commander 3,28,79 | -3% | -3% | -3%
+Enemies,Commander,,Commander 4,29,108 | -4% | -4% | -4%
+Enemies,Commander,,Commander 5,30,138 | -5% | -5% | -5%
+Enemies,Commander,,Commander 6,32,170 | -6% | -6% | -6%
+Enemies,Commander,,Commander 7,34,204 | -7% | -7% | -7%
+Enemies,Commander,,Commander 8,35,129 | -8% | -8% | -8%
+Enemies,Commander,,Commander 9,37,276 | -9% | -9% | -9%
+Enemies,Commander,,Commander 10,39,315 | -10% | -10% | -10%
+Enemies,Commander,,Commander 11,41,356 | -11% | -11% | -11%
+Enemies,Commander,,Commander 12,43,399 | -12% | -12% | -12%
+Enemies,Commander,,Commander 13,45,444 | -13% | -13% | -13%
+Enemies,Commander,,Commander 14,47,491 | -14% | -14% | -14%
+Enemies,Commander,,Commander 15,49,540 | -15% | -15% | -15%
+Enemies,Commander,,Commander 16,52,592 | -16% | -16% | -16%
+Enemies,Commander,,Commander 17,55,647 | -17% | -17% | -17%
+Enemies,Commander,,Commander 18,57,704 | -18% | -18% | -18%
+Enemies,Commander,,Commander 19,60,764 | -19% | -19% | -19%
+Enemies,Commander,,Commander 20,63,827 | -20% | -20% | -20%
+Enemies,Commander,,Commander 21,66,893 | -21% | -21% | -21%
+Enemies,Commander,,Commander 22,70,963 | -22% | -22% | -22%
+Enemies,Commander,,Commander 23,73,1036 | -23% | -23% | -23%
+Enemies,Commander,,Commander 24,77,1113 | -24% | -24% | -24%
+Enemies,Commander,,Commander 25,81,1194 | -25% | -25% | -25%
+Enemies,Commander,,Commander 26,85,1279 | -26% | -26% | -26%
+Enemies,Commander,,Commander 27,89,1368 | -27% | -27% | -27%
+Enemies,Commander,,Commander 28,93,1461 | -28% | -28% | -28%
+Enemies,Commander,,Commander 29,98,1559 | -29% | -29% | -29%
+Enemies,Commander,,Commander 30,103,1662 | -30% | -30% | -30%
+Enemies,Overcharge,,Overcharge 1,25,25 | -1% | -1% | -1%
+Enemies,Overcharge,,Overcharge 2,26,51 | -2% | -2% | -2%
+Enemies,Overcharge,,Overcharge 3,28,79 | -3% | -3% | -3%
+Enemies,Overcharge,,Overcharge 4,29,108 | -4% | -4% | -4%
+Enemies,Overcharge,,Overcharge 5,30,138 | -5% | -5% | -5%
+Enemies,Overcharge,,Overcharge 6,32,170 | -6% | -6% | -6%
+Enemies,Overcharge,,Overcharge 7,34,204 | -7% | -7% | -7%
+Enemies,Overcharge,,Overcharge 8,35,129 | -8% | -8% | -8%
+Enemies,Overcharge,,Overcharge 9,37,276 | -9% | -9% | -9%
+Enemies,Overcharge,,Overcharge 10,39,315 | -10% | -10% | -10%
+Enemies,Overcharge,,Overcharge 11,41,356 | -11% | -11% | -11%
+Enemies,Overcharge,,Overcharge 12,43,399 | -12% | -12% | -12%
+Enemies,Overcharge,,Overcharge 13,45,444 | -13% | -13% | -13%
+Enemies,Overcharge,,Overcharge 14,47,491 | -14% | -14% | -14%
+Enemies,Overcharge,,Overcharge 15,49,540 | -15% | -15% | -15%
+Enemies,Overcharge,,Overcharge 16,52,592 | -16% | -16% | -16%
+Enemies,Overcharge,,Overcharge 17,55,647 | -17% | -17% | -17%
+Enemies,Overcharge,,Overcharge 18,57,704 | -18% | -18% | -18%
+Enemies,Overcharge,,Overcharge 19,60,764 | -19% | -19% | -19%
+Enemies,Overcharge,,Overcharge 20,63,827 | -20% | -20% | -20%
+Enemies,Overcharge,,Overcharge 21,66,893 | -21% | -21% | -21%
+Enemies,Overcharge,,Overcharge 22,70,963 | -22% | -22% | -22%
+Enemies,Overcharge,,Overcharge 23,73,1036 | -23% | -23% | -23%
+Enemies,Overcharge,,Overcharge 24,77,1113 | -24% | -24% | -24%
+Enemies,Overcharge,,Overcharge 25,81,1194 | -25% | -25% | -25%
+Enemies,Overcharge,,Overcharge 26,85,1279 | -26% | -26% | -26%
+Enemies,Overcharge,,Overcharge 27,89,1368 | -27% | -27% | -27%
+Enemies,Overcharge,,Overcharge 28,93,1461 | -28% | -28% | -28%
+Enemies,Overcharge,,Overcharge 29,98,1559 | -29% | -29% | -29%
+Enemies,Overcharge,,Overcharge 30,103,1662 | -30% | -30% | -30%

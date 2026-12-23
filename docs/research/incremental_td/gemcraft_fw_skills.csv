@@ -1,0 +1,25 @@
+﻿skill,type,per_level,per_5_levels,max_level,unlock
+Mana Stream,Wrath,+4% mana per monster kill,-4% lower mana pool milestones,50,Start
+True Colors,Focus,+3% damage and specials multiplier to pure gems,"+18% damage and specials multiplier to dual, triple and quad gems",No cap,J1 Endurance
+Fusion,Focus,-1% first grade gem cost,-3% gem combination cost,50,Start
+Orb of Presence,Focus,-0.5% banishment cost,+1 orblet appears around the orb,50,W1 Endurance
+Resonance,Focus,+3% gem damage,+0.5% gem range,No cap,R4 Journey
+Demolition,Wrath,+4% gem bomb range and damage spread,"gem wasps have +10% damage, live +10% longer and have +10% attack range",50,L3 Journey
+Critical Hit,Component,4% higher Critical Hit gem component power,additional 4% higher Critical Hit gem component power for grade 7+ gems,No cap,B5 Journey
+Mana Leech,Component,4% higher Mana Leech gem component power,additional 4% higher Mana Leech gem component power for grade 7+ gems,No cap,Z5 Endurance
+Bleeding,Component,4% higher Bleeding gem component power,additional 4% higher Bleeding gem component power for grade 7+ gems,No cap,I4 Endurance
+Armor Tearing,Component,7% higher Armor Tearing gem component power,additional 9% higher Armor Tearing gem component power for grade 7+ gems,No cap,N3 Journey
+Poison,Component,4% higher Poison gem component power,additional 4% higher Poison gem component power for grade 7+ gems,No cap,P1 Endurance
+Slowing,Component,4% longer Slowing gem effect,additional 4% longer Slowing gem effect for grade 7+ gems,No cap,N5 Endurance
+Freeze,Strike Spell,"-0,5% Freeze spell recharge time",+3% Freeze spell range,50,Y3 Journey
+Whiteout,Strike Spell,-1% Whiteout spell recharge time,+3% Whiteout spell range,50,G3 Endurance
+Ice Shards,Strike Spell,-1% Ice Shards spell recharge time,+3% Ice Shards spell range,50,H4 Endurance
+Bolt,Enhancement Spell,-1% Bolt spell recharge time,+1 Bolt shot per spell,50,Q1 Journey
+Beam,Enhancement Spell,-1% Beam spell recharge time,+0.5 sec Beam duration,50,X4 Journey
+Barrage,Enhancement Spell,-1% Barrage spell recharge time,+1 Barrage shell per spell,50,M3 Journey
+Fury,Wrath,+1% xp bonus for monsters in enraged waves,-3% enraging monster hit points and armor penalty,50,E2 Endurance
+Amplifiers,Construction,+0.4% range and firing speed ratio spread,+0.4% damage and special effect ratio spread,No cap,V4 Endurance
+Pylons,Construction,+2% pylon range,+10% pylon shot damage,50,U3 Journey
+Lanterns,Construction,+2% lantern firing speed,+1 lantern target limit,50,T1 Journey
+Traps,Construction,+5% specials multiplier bonus for gems in traps,+3% trap firing speed,No cap,S4 Journey
+Seeker Sense,Wrath,+5% shadow cores found,+5% xp gained after monster kills,50,D5 Endurance

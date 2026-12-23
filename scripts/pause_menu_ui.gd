@@ -42,11 +42,12 @@ func _ready() -> void:
 		_panel(Rect2(x,38,296,254), RetroUI.make_group_style())
 	_panel(Rect2(332,72,280,142), RetroUI.make_inset_style())
 	_label("GENEL", Rect2(36,46,264,22), 13, INK, false)
-	_toggle(&"fullscreen", "Tam Ekran", 70)
-	_slider(&"master", "Ana Ses (Master)", 99)
-	_slider(&"sfx", "SFX Ses", 128)
-	_toggle(&"shake", "Ekran Sarsintisi", 157)
-	_toggle(&"flash", "Ekran Flaslari", 186)
+	_toggle(&"fullscreen", "Tam Ekran", 67)
+	_slider(&"master", "Ana Ses (Master)", 92)
+	_slider(&"sfx", "SFX Ses", 117)
+	_slider(&"music", "Muzik", 142)
+	_toggle(&"shake", "Ekran Sarsintisi", 167)
+	_toggle(&"flash", "Ekran Flaslari", 192)
 	_keys = _button("TUS ATAMALARI", Rect2(36,217,264,26), _binds.open, AMBER)
 	_ease_info = _label("", Rect2(28,245,280,13), 9, INK)
 	_ease = _button("", Rect2(28,259,280,28), _cycle_ease)
@@ -89,10 +90,11 @@ func _ready() -> void:
 
 
 func _toggle(key: StringName, caption: String, y: int) -> void:
-	_label(caption, Rect2(36,y,178,26), 12, INK, false)
-	_toggles[key] = _button("", Rect2(230,y,70,26), func() -> void:
+	_label(caption, Rect2(36,y,178,23), 12, INK, false)
+	_toggles[key] = _button("", Rect2(230,y,70,23), func() -> void:
 		SettingsManager.set_value(key, not SettingsManager.get_value(key))
 		_sync_toggle(key)
+		AudioManager.play_ui(&"on" if SettingsManager.get_value(key) else &"off")
 	)
 
 
@@ -103,17 +105,19 @@ func _sync_toggle(key: StringName) -> void:
 
 
 func _slider(key: StringName, caption: String, y: int) -> void:
-	_label(caption, Rect2(36,y,112,26), 12, INK, false)
+	_label(caption, Rect2(36,y,112,23), 12, INK, false)
 	var slider := HSlider.new()
 	slider.max_value = 100
 	slider.step = 1
 	RetroUI.apply_slider(slider)
-	_place(slider, Rect2(150,y,107,26))
+	_place(slider, Rect2(150,y,107,23))
 	_sliders[key] = slider
-	_percent[key] = _label("", Rect2(259,y,43,26), 11, INK)
+	_percent[key] = _label("", Rect2(259,y,43,23), 11, INK)
 	slider.value_changed.connect(func(value: float) -> void:
 		SettingsManager.set_value(key, value / 100.0)
 		_percent[key].text = "%%%d" % value
+		if key != &"music":
+			AudioManager.play_ui(&"slide")
 	)
 
 
@@ -229,6 +233,7 @@ func open() -> void:
 	if visible:
 		return
 	Engine.time_scale = 1.0
+	AudioManager.play_ui(&"open")
 	prev_paused = get_tree().paused
 	get_tree().paused = true
 	_from_main = main_menu.visible
@@ -251,6 +256,8 @@ func open() -> void:
 
 
 func close() -> void:
+	if visible:
+		AudioManager.play_ui(&"close")
 	hide()
 	_binds.close()
 	if _from_main:

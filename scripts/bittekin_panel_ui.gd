@@ -1,7 +1,8 @@
 extends "res://scripts/menu_ui.gd"
-## F2: Bittekin'in her sahnesini, konusunu ve harita olayını tek tuşla izletir. Yalnızca hata ayıklama sürümünde.
+## F2: Bittekin'in her sahnesini, konusunu ve harita olayını tek tuşla izletir. Admin kodu girilince açılır (admin_lock_ui.gd).
 ## guide ve visit world_scene.gd'den verilir.
 
+const AdminLock := preload("res://scripts/admin_lock_ui.gd")
 const Lines := preload("res://scripts/bittekin_lines.gd")
 const Flashback := preload("res://scripts/bittekin_flashback.gd")
 const VISITS := [["Hiz buffi", "hiz"], ["Guc buffi", "guc"], ["Sumuk mayini", "sumuk"], ["Yara bandi", "yara"], ["Hapsirik (Byte)", "hapsirik"], ["LOCK IN KATLIAM", "kiyim"]]
@@ -13,9 +14,6 @@ var visit: Node2D
 func _ready() -> void:
 	layer = 101
 	hide()
-	if not OS.is_debug_build():
-		set_process_input(false)
-		return
 	var shade := ColorRect.new()
 	shade.color = Color(RetroUI.BG_CRT, 0.8)
 	_place(shade, Rect2(0, 0, 640, 360))
@@ -54,7 +52,7 @@ func _item(caption: String, x: int, y: int, action: Callable, accent := PLAIN) -
 
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if not AdminLock.unlocked or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_F2:
 		get_viewport().set_input_as_handled()

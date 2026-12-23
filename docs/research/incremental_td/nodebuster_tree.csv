@@ -1,0 +1,98 @@
+﻿branch,node,effect,max_level
+Main Attack and Damage,Power,Grants +1 damage,15
+Main Attack and Damage,Proficiency,Grants +3 damage,10
+Main Attack and Damage,Potency,Grants +6 damage,10
+Main Attack and Damage,Nodeblade,A significant boost of +25 damage,3
+Main Attack and Damage,Netblade,A massive boost of +100 damage,5
+Main Attack and Damage,Learning,You gain +1% damage every second during the session,3
+Main Attack and Damage,Bloodblade,You get damage equal to +0.1% of your max health,1
+Main Attack and Damage,Repeating,Increases attack speed by +20%,1
+Main Attack and Damage,Repeat-Repeating,Increases attack speed by another +20%,1
+Conditional Damage Nodes,Connection Buster,Your attack deals 5% damage per enemy in the area,5
+Conditional Damage Nodes,First Strike,Deal +25% damage to undamaged enemies,6
+Conditional Damage Nodes,Ambush,Deal +100% damage to undamaged enemies,4
+Conditional Damage Nodes,Last Strike,Deal +25% damage to enemies below 50% HP,6
+Conditional Damage Nodes,Finishing Blow,Deal +100% damage to enemies below 50% HP,4
+Attack Size,Influence,+10% attack size,10
+Attack Size,Domain Expansion,+50% attack size,1
+Attack Size,B.I.G.,+100 attack size,3
+Criticals and Boss Slaying,Crit Chance,+10% critical hit chance,10
+Criticals and Boss Slaying,Crit Damage,+50% crit damage,10
+Criticals and Boss Slaying,Big Crit,+200% crit damage,8
+Criticals and Boss Slaying,Giant Slayer,+50 damage against bosses,10
+Criticals and Boss Slaying,Colossus Slayer,+100% damage against bosses,10
+Pulse Bolts,Pulse Bolts,You shoot projectiles outwards on each attack,1
+Pulse Bolts,Bolt Damage,+25% damage to pulse bolts,10
+Pulse Bolts,Bolt Burst,Pulse bolts explode when they expire,1
+Pulse Bolts,Bolt Count,+1 pulse bolt per attack,5
+Pulse Bolts,Bolt Barrage,+2 pulse bolts per attack,1
+Pulse Bolts,Bolt Lethality,+100% damage to pulse bolts,3
+Pulse Bolts,Bit Explosion,All destroyed enemies have a +1% chance to explode into pulse bolts,6
+Auto-Pulsers,Auto Pulser,You get a drone that occasionally attacks nearby enemies,5
+Auto-Pulsers,Pulser Pursuit,+20% auto-pulser movement speed,5
+Auto-Pulsers,Pulse Thumper,+25% auto-pulser attack size,6
+Auto-Pulsers,Fast Pulsing,+20% auto-pulser attack speed,5
+Auto-Pulsers,It’s Pulsing Time,+50% auto-pulser attack speed,1
+Lightning,Lightning Rod,+5% chance to create chaining lightning when hitting an enemy,5
+Lightning,Thundering,+50% lightning damage,8
+Lightning,Chaining,Lightning chains +1 times,8
+Maximum Health Pool,Endurance,+4 max health,10
+Maximum Health Pool,Better Endurance,+8 max health,8
+Maximum Health Pool,Big Heart,+80 max health,10
+Maximum Health Pool,Transplant,+300 max health,10
+Maximum Health Pool,Blood Injection,+4000 max health,3
+Maximum Health Pool,Indomitable,"+50,000 max health",5
+Maximum Health Pool,Beyond,"+100,000 max health",5
+Maximum Health Pool,Unending Parasite,Gain +1 max health permanently when defeating an enemy,1
+Maximum Health Pool,Parasite Evolution,Increases permanent max health gained to +3 per enemy killed,1
+Maximum Health Pool,Insatiable,Increases permanent max health gained to +8 per enemy killed,1
+Health Regeneration,Repair Tool,Regenerate +0.1 health/sec,5
+Health Regeneration,Self-Repair,Regenerate +4 health/sec,1
+Health Regeneration,Scaling Regeneration,Restore +1% max health/sec,10
+Health Regeneration,Instant Repair,Restore +2% max health/sec,5
+Conditional Regeneration,Salvaging,Restore +1 health on enemy kill,5
+Conditional Regeneration,Skilled Salvager,Restore +8 health on enemy kill,1
+Conditional Regeneration,Sapper,Restore +0.5 health when hitting an enemy,5
+Conditional Regeneration,Drainer,Restore +10 health when hitting an enemy,3
+Conditional Regeneration,Extraction,Restore 1% health when hitting an enemy,2
+Conditional Regeneration,Patcher,Restore 0.5 health when picking up resources,1
+Armor and Defense,Firewall,+0.2 armor,10
+Armor and Defense,Antivirus,+0.6 armor,5
+Armor and Defense,Bolster,+2 armor,10
+Armor and Defense,Super Armor,+5 armor,10
+Armor and Defense,Bit Armor,+2 armor,20
+Armor and Defense,Byte Armor,+5 armor,30
+Armor and Defense,Net Armor,+200 armor,5
+Armor and Defense,Blood Armor,Get armor equal to 1% max health,5
+Armor and Defense,Blood Visage,Get armor equal to 5% max health,1
+Armor and Defense,Growing,Gain +1% armor every second during the session,5
+Armor and Defense,Swarm Defense System,+2% armor per enemy in the area,10
+Armor and Defense,Focus Armor,+50% armor when attacking 8 enemies or less,5
+Armor and Defense,Boss Guard,+1 armor against bosses,10
+Armor and Defense,Anti-Purple,+25% armor against bosses,8
+Loot and Spawns,Crowding,+50% spawn rate,15
+Loot and Spawns,Swarming,+200% spawn rate,1
+Loot and Spawns,Infesting,+100% spawn rate,5
+Loot and Spawns,Overloading,+400% spawn rate,5
+Loot and Spawns,Spawn Exploders,+5% chance to spawn enemies that explode on death,1
+Loot and Spawns,Exploder Area,+15% exploder explosion size,5
+Loot and Spawns,Bit Boost,Red enemies drop +1 Bits,1
+Loot and Spawns,Node Finder,+1% chance for blue enemies to spawn,5
+Loot and Spawns,Node Boost,Blue enemies drop +1 Nodes,1
+Loot and Spawns,Processor Acquisition,Chance for yellow enemies to spawn,1
+Loot and Spawns,Endless,Increased yellow enemy spawn rate,1
+Loot and Spawns,Plundering,+10% chance for double resource drops,5
+Loot and Spawns,Magnet,+50% pickup range,5
+Loot and Spawns,Auto-Collect,+10% chance to automatically collect enemy drops when dropped,8
+Tab Unlocks,Milestones,Unlock the milestones tab,1
+Tab Unlocks,Crypto Mine,Unlock the Crypto Mine tab,1
+Tab Unlocks,The Lab,Unlock the laboratory tab,1
+The Cryptic Path,To Infinity,???,1
+The Cryptic Path,Going Nowhere,???,1
+The Cryptic Path,Void,???,1
+The Cryptic Path,No Return,???,1
+The Cryptic Path,Where,???,1
+The Cryptic Path,In The Distance,???,1
+The Cryptic Path,Something Happens,???,1
+The Cryptic Path,Event Horizon,???,1
+The Cryptic Path,Singularity,???,1

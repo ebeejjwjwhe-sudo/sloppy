@@ -39,10 +39,13 @@ func open() -> void:
 	_status.text = HINT
 	_refresh()
 	show()
+	AudioManager.play_ui(&"open")
 
 
 func close() -> void:
 	_waiting = &""
+	if visible:
+		AudioManager.play_ui(&"close")
 	hide()
 	SettingsManager.save()
 
@@ -91,5 +94,6 @@ func _input(event: InputEvent) -> void:
 		_status.text = HINT
 	else:
 		var error := SettingsManager.bind(action, code)
+		AudioManager.play_ui(&"on" if error.is_empty() else &"locked")
 		_status.text = error if not error.is_empty() else "%s: %s" % [TITLES[action], SettingsManager.key_name(action)]
 	_refresh()

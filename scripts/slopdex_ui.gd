@@ -49,6 +49,8 @@ func _exit_tree() -> void:
 
 
 func _set_open(open: bool) -> void:
+	if visible != open:
+		AudioManager.play_ui(&"page" if open else &"close")
 	visible = open
 	if open:
 		_refresh()
@@ -110,6 +112,7 @@ func _add_card(entry: SlopdexEntryData, i: int) -> void:
 	if not hidden:
 		card.mouse_entered.connect(_peel.bind(card, icon, true))
 		card.mouse_exited.connect(_peel.bind(card, icon, false))
+	card.gui_input.connect(_tap.bind(card, icon, entry, hidden))
 
 
 # İmleç gelince çıkartma sayfadan hafifçe kalkar.
@@ -119,6 +122,21 @@ func _peel(card: Panel, icon: TextureRect, up: bool) -> void:
 	var tween := card.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(icon, "scale", Vector2.ONE * (1.25 if up else 1.0), 0.16)
 	tween.tween_property(icon, "rotation", 0.14 if up else 0.0, 0.16)
+
+
+# Kayda basinca cikartma ziplar, bulunmamis kayit basini sallar.
+func _tap(event: InputEvent, card: Panel, icon: TextureRect, entry: SlopdexEntryData, hidden: bool) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	AudioManager.play_ui(&"locked" if hidden else &"sticker")
+	icon.pivot_offset = icon.size * 0.5
+	var tween := card.create_tween()
+	if hidden:
+		for angle: float in [0.2, -0.2, 0.1, 0.0]:
+			tween.tween_property(icon, "rotation", angle, 0.05)
+		return
+	UiFeel.sparkle(card, Vector2(36.5, 18), entry.rarity_color)
+	tween.tween_property(icon, "scale", Vector2.ONE * 1.25, 0.35).from(Vector2.ONE * 1.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _inspect(entry: SlopdexEntryData, hidden: bool) -> void:

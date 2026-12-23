@@ -116,6 +116,8 @@ func _play() -> void:
 		await _bit_panel(guide, visit)
 	if _want("bit_ease"):
 		await _bit_ease(guide)
+	if _want("audio"):
+		await _audio()
 	if _want("dex"):
 		gm.is_slopdex_open = true
 		await _wait(0.2)
@@ -747,3 +749,143 @@ func _bit_ease(guide: Node) -> void:
 	print("KONTROL zafer sayaclari sifirlar, ayar kalir: ", gm.boss_losses == 0 and gm.ease_losses == 0 and gm.boss_ease == 2)
 	gm.reset_save()
 	print("KONTROL sifirlama kolayligi da siler: ", gm.boss_ease == 0 and gm.boss_ease_unlocked == 0 and gm.guide_seen.is_empty())
+
+# Gercek sol tik. Konum 640x360 arayuz pikselidir.
+func _click(spot: Vector2) -> void:
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = spot * 3.0
+		click.global_position = click.position
+		Input.parse_input_event(click)
+		await _wait(0.06)
+
+
+func _heard(cue: String) -> bool:
+	for player: AudioStreamPlayer in AudioManager._ui:
+		if player.stream != null and player.stream.resource_path.get_file().begins_with("ui_" + cue):
+			return true
+	return false
+
+
+func _quiet() -> void:
+	for player: AudioStreamPlayer in AudioManager._ui:
+		player.stop()
+		player.stream = null
+
+
+# Muzik gecisleri ve arayuz sesleri.
+func _audio() -> void:
+	var music: Node = AudioManager.music
+	var pause := _find("pause_menu_ui.gd")
+	var tree := _find("skill_tree_ui.gd")
+	await _wait(1.2)
+	print("KONTROL agac muzigi: ", music.track, " ", music._decks[music._live].playing)
+	pause.open()
+	await _wait(0.5)
+	var deck: AudioStreamPlayer = music._decks[music._live]
+	var at := deck.get_playback_position()
+	await _wait(0.4)
+	print("KONTROL ayarlarda calmaya devam eder: ", not deck.stream_paused and deck.get_playback_position() > at and music._gain[music._live] == 1.0)
+	await _snap("ses_ayar")
+	_quiet()
+	await _click(pause._toggles[&"shake"].get_global_rect().get_center())
+	print("KONTROL ayar dugmesi sesli (oyun duraklamisken): ", _heard("click") and (_heard("on") or _heard("off")), " ", get_tree().paused)
+	await _click(pause._toggles[&"shake"].get_global_rect().get_center())
+	pause._sliders[&"music"].value = 55
+	await _wait(0.5)
+	print("KONTROL muzik ayari bus: ", snappedf(db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))), 0.01))
+	pause._sliders[&"music"].value = 80
+	at = deck.get_playback_position()
+	pause.close()
+	await _wait(0.4)
+	print("KONTROL kapaninca ayni parca kesintisiz: ", deck == music._decks[music._live] and deck.playing and deck.get_playback_position() > at)
+	# Parasiz kart.
+	var card: UpgradeData = tree._by_id["click_damage"]
+	var purse: float = gm.current_bytes
+	gm.current_bytes = 0.0
+	gm.upgrades_changed.emit()
+	_quiet()
+	var spot: Vector2 = tree._window.global_position + tree._canvas.position + card.tree_position * tree._canvas.scale - Vector2(0, 12)
+	await _click(spot)
+	await _snap("ses_parasiz")
+	print("KONTROL parasiz ses ve titreme: ", _heard("broke"), " ", tree._refused.has(card.id))
+	gm.current_bytes = purse
+	gm.upgrades_changed.emit()
+	_quiet()
+	await _click(tree._dex.get_global_rect().get_center())
+	await _wait(0.2)
+	print("KONTROL slopdex dugmesi: ", _heard("click") and _heard("page") and gm.is_slopdex_open)
+	var dex := _find("slopdex_ui.gd")
+	for hidden: bool in [false, true]:
+		_quiet()
+		var known: Panel = dex._cards.back() if not hidden else dex._cards[0]
+		await _click(known.get_global_rect().get_center())
+		print("KONTROL slopdex kaydi ", "kapali: " if hidden else "acik: ", _heard("locked" if hidden else "sticker"))
+	await _snap("ses_dex")
+	gm.is_skill_tree_open = true
+	gm.debug_unlock_skins()
+	gm.case_requested.emit()
+	var window := _find("case_hack_ui.gd")
+	window._show_inventory(0)
+	await _wait(0.2)
+	for cue: String in ["equip", "unequip"]:
+		_quiet()
+		await _click(window._shelf.get_child(1).get_global_rect().get_center())
+		if cue == "equip":
+			await _snap("ses_kusan")
+		await _wait(0.2)
+		print("KONTROL skin ", cue, ": ", _heard(cue))
+	window.close()
+	gm.debug_clear_skins()
+	var menu := _find("main_menu_ui.gd")
+	menu.open()
+	await _wait(0.3)
+	print("KONTROL menu muzigi: ", music.track)
+	menu._play()
+	# Turlar ve Boss fazlari.
+	gm.debug_freeze_timer = true
+	var level: int = gm.prestige
+	var heard: Array = []
+	for i in 5:
+		gm.prestige = i
+		gm._recalculate_stats()
+		gm.start_run()
+		await _wait(0.4)
+		heard.append(music.track)
+		gm.current_hp = 1e6
+		gm.max_hp = 1e6
+		gm.start_boss_fight()
+		await _wait(0.3)
+		var hush: String = music.track
+		await _wait(3.0)
+		var row := [music.track]
+		for step in 2:
+			spawner.boss.take_damage(spawner.boss.max_hp, true, false, false, true)
+			await _wait(0.2)
+			hush += music.track
+			await _wait(2.6)
+			row.append(music.track)
+		print("KONTROL boss ", i, ": ", row, " gecisler sessiz: ", hush.is_empty(), " caliyor: ", music._decks[music._live].playing, " eski sustu: ", not music._decks[1 - music._live].playing)
+		if i == 0:
+			pause.open()
+			await _wait(0.4)
+			pause.close()
+			await _wait(0.3)
+			print("KONTROL boss'ta ayar sonrasi: ", music.track, " ", not music._decks[music._live].stream_paused)
+		gm.end_run("menu")
+		await _wait(0.2)
+	print("KONTROL turlar: ", heard, " donuste: ", music.track)
+	gm.start_run()
+	gm.start_boss_fight()
+	await _wait(3.0)
+	gm.defeat_boss()
+	await _wait(0.5)
+	print("KONTROL zaferde susar: '", music.track, "'")
+	_find("boss_victory_ui.gd")._close()
+	await _wait(0.2)
+	print("KONTROL zaferden sonra: ", music.track)
+	gm.prestige = level
+	gm.run_new_entries.clear()
+	gm._recalculate_stats()

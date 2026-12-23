@@ -32,6 +32,10 @@ func _ready() -> void:
 	panel.guide = guide
 	panel.visit = visit
 	add_child(panel)
+	# En sonda kalmalı: kod yazılırken tuşlar başka hiçbir pencereye gitmez.
+	var lock := preload("res://scripts/admin_lock_ui.gd").new()
+	lock.name = "AdminLockUI"
+	add_child(lock)
 
 
 func _change_desk(_world: WorldData, back: Node2D) -> void:

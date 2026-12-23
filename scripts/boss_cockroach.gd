@@ -170,6 +170,7 @@ func hp_ratio() -> float:
 
 func _exit_tree() -> void:
 	GameManager.boss_cinematic = false
+	AudioManager.music.boss_phase = -1
 	_release_all()
 	Engine.time_scale = 1.0
 
@@ -198,6 +199,7 @@ func _entrance(delta: float) -> void:
 		GameManager.boss_landed.emit()
 		GameManager.boss_named.emit(title())
 		_card(INTROS[version()] if GameManager.boss_ease == 0 else ["LOSER DOG MODU: SANA ACIDIM, YARIM GELDIM", "OYNAMASAN DAHA IYIYDI MODU: UYKULU GELDIM"][GameManager.boss_ease - 1], [title()], Color("ffd43b"))
+		AudioManager.music.boss_phase = 0
 		_wings(true)
 		_squash = 0.55
 		_laugh = 1.4
@@ -288,6 +290,8 @@ func _begin_show() -> void:
 	_show = SHOW[phase]
 	_bag.clear()
 	GameManager.boss_cinematic = true
+	# Donusum boyunca sessizlik, patlama aninda yeni muzik.
+	AudioManager.music.boss_phase = -1
 	(get_parent() as CockroachSpawner).hitstop(0.12)
 	AudioManager.play_boss_phase()
 	var tint: Color = RAGE_TINTS[version()]
@@ -310,6 +314,7 @@ func _tick_show(delta: float) -> void:
 		if int(before * 9.0) != int(_show * 9.0):
 			Art.burst(get_parent(), global_position + Vector2(randf_range(-50, 50), randf_range(-40, 40)), RAGE_TINTS[version()], true)
 	if before > beat and _show <= beat:
+		AudioManager.music.boss_phase = phase
 		if phase == 1:
 			CastArt.dress(_sprite, "boss_rage")
 			_wings(true)

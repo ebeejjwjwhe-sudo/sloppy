@@ -12,8 +12,9 @@ const KEYS: Array[StringName] = [
 	&"mythic", &"overtime", &"full", &"connect", &"disconnect",
 	&"case_hack", &"case_copy", &"case_beam", &"case_gulp", &"case_burp", &"case_birth", &"bit_lock", &"bit_slash", &"bit_shatter", &"bit_rewind",
 	&"bit_saga", &"bit_dread", &"bit_near", &"bit_threat", &"bit_lick", &"bit_splat", &"bit_gift",
+	&"ui_slide", &"ui_open", &"ui_close", &"ui_page", &"ui_sticker", &"ui_equip", &"ui_unequip", &"ui_on", &"ui_off", &"ui_locked", &"ui_broke",
 ]
-const VARIED: Array[StringName] = [&"hit", &"final", &"squish", &"bit_goof", &"bit_serious"]
+const VARIED: Array[StringName] = [&"hit", &"final", &"squish", &"bit_goof", &"bit_serious", &"ui_click"]
 
 const CUSTOM_DIR := "user://custom_sfx"
 var _custom: AudioStream
@@ -23,6 +24,11 @@ var _mood := AudioStreamPlayer.new()
 var _mood_fade: Tween
 var _last_custom := -60
 var _players: Array[AudioStreamPlayer] = []
+## Arayuz sesleri oyun duraklasa da calar.
+var _ui: Array[AudioStreamPlayer] = []
+var _last_slide := -80
+const UI_DB := {&"click": -15.0, &"slide": -22.0, &"broke": -9.0, &"locked": -13.0, &"equip": -9.0, &"page": -11.0}
+var music := preload("res://scripts/music_player.gd").new()
 var _sounds: Dictionary[StringName, Array] = {}
 var _random := RandomNumberGenerator.new()
 var _last_bolt := -90
@@ -39,6 +45,15 @@ func _ready() -> void:
 		player.bus = &"SFX"
 		add_child(player)
 		_players.append(player)
+	for i in 6:
+		var player := AudioStreamPlayer.new()
+		player.bus = &"SFX"
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(player)
+		_ui.append(player)
+	add_child(music)
+	add_child(preload("res://scripts/ui_feel.gd").new())
+	_mood.finished.connect(func() -> void: music.mood_playing = false)
 	_preview.bus = &"SFX"
 	_preview.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_preview)
@@ -52,6 +67,16 @@ func _ready() -> void:
 	for key: StringName in VARIED:
 		for i in 3:
 			_sounds.get_or_add(key, []).append(load(ROOT + "%s_%d.wav" % [key, i]))
+
+
+## Arayuz sesi: click, slide, open, close, page, sticker, equip, unequip, on, off, locked, broke.
+func play_ui(cue: StringName) -> void:
+	if cue == &"slide":
+		var now := Time.get_ticks_msec()
+		if now - _last_slide < 55:
+			return
+		_last_slide = now
+	_play_stream(_sounds[StringName("ui_" + cue)].pick_random(), UI_DB.get(cue, -12.0), _random.randf_range(0.96, 1.05), _ui)
 
 
 func play_stack_overflow() -> void:
@@ -177,8 +202,8 @@ func _play(key: StringName, db: float, pitch := 1.0) -> void:
 	_play_stream(_sounds[key].pick_random(), db, pitch)
 
 
-func _play_stream(stream: AudioStream, db: float, pitch: float) -> void:
-	for player in _players:
+func _play_stream(stream: AudioStream, db: float, pitch: float, pool := _players) -> void:
+	for player in pool:
 		if not player.playing:
 			player.stream = stream
 			player.volume_db = db
@@ -199,9 +224,11 @@ func play_mood(cue: String) -> void:
 	_mood.stream = _sounds[StringName("bit_" + cue)][0]
 	_mood.volume_db = -10.0 if cue == "saga" else -5.0
 	_mood.play()
+	music.mood_playing = true
 
 
 func stop_mood() -> void:
+	music.mood_playing = false
 	if not _mood.playing:
 		return
 	if _mood_fade != null:
