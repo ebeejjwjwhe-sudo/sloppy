@@ -21,6 +21,8 @@ var _dialog_open := false
 var _focused := true
 var _charm := Node2D.new()
 var _charm_skin: SkinData
+## Takılı imleç skini; her karede hareketinin o anki görüntüsü basılır.
+var _worn: SkinData
 ## Sarkan aksesuarin acisi ve acisal hizi, balonun imlece gore yeri, sinegin saati.
 var _swing := 0.0
 var _swing_speed := 0.0
@@ -102,9 +104,10 @@ func set_dialog_open(open: bool) -> void:
 func _sync() -> void:
 	var weapon := GameManager.get_equipped_glove()
 	_body.texture = _skin if _skin != null else Art.texture(weapon.sprite_path)
-	var skin := SkinCatalog.by_id(GameManager.equipped_skins.cursor)
+	var skin := SkinCatalog.worn("cursor")
+	_worn = skin
 	if skin != null:
-		_body.texture = Art.texture(skin.sprite_path)
+		_body.texture = SkinCatalog.icon(skin)
 	_shadow.texture = _body.texture
 	_charm_skin = SkinCatalog.worn("acc_cursor")
 	_charm.visible = _charm_skin != null
@@ -127,6 +130,9 @@ func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	_pivot.position = mouse
 	_pivot.visible = not GameManager.cursor_hijacked
+	if _worn != null:
+		_body.texture = SkinCatalog.icon(_worn)
+		_shadow.texture = _body.texture
 	_aura.visible = not get_tree().paused and GameManager.is_gameplay_active() and not GameManager.is_admin_open
 	_pulse = maxf(0, _pulse - delta * 6.0)
 	if _aura.visible:
@@ -158,7 +164,7 @@ func _tick_charm(delta: float, moved: Vector2) -> void:
 func _draw_charm() -> void:
 	if _charm_skin == null:
 		return
-	var texture := Art.texture(_charm_skin.sprite_path)
+	var texture := SkinCatalog.icon(_charm_skin)
 	var extent := texture.get_size()
 	var hook := Vector2(11, 17)
 	match _charm_skin.fit:

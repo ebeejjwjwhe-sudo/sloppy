@@ -82,7 +82,7 @@ func _ready() -> void:
 
 
 func _keys(count: int) -> void:
-	_case.text = "KASA HACK [C]       "
+	_case.text = "KUSTURMATIK [C]       "
 	_badge.text = str(count) if count <= 999 else "999+"
 	_badge.add_theme_stylebox_override("normal", RetroUI.fill_style(AMBER if count else RetroUI.BEVEL_LIGHT))
 	RetroUI.apply_button(_case, AMBER if count else Color.TRANSPARENT)
@@ -92,7 +92,7 @@ func _show_glove(glove: GloveData) -> void:
 	var skin := SkinCatalog.by_id(GameManager.equipped_skins.cursor)
 	_glove.text = "Imlec: " + (skin.display_name if skin else glove.glove_name)
 	_glove.modulate = (skin.accent_color if skin else glove.accent_color).lightened(0.25)
-	_icon.texture = Art.texture(skin.sprite_path if skin else glove.sprite_path)
+	_icon.texture = SkinCatalog.icon(skin) if skin else Art.texture(glove.sprite_path)
 	_icon.position = Vector2(roundf(211 - _glove.get_minimum_size().x * 0.5) - 30, 108)
 
 

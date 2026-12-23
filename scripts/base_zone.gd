@@ -5,13 +5,15 @@ const Art := preload("res://scripts/pixel_art.gd")
 const CONTACT := Rect2(280, 318, 80, 36)
 const CENTER := Vector2(320, 342)
 const RADIUS := 62.0
+## Skinsiz priz; o da göz kırpar ve ışıkları yanıp söner.
+const PLAIN := "res://assets/sprites/skins/base/anim_uclu_priz.png"
 var _danger := false
 var _cooldown := 0.0
 var _phase := 0.0
 var _flash := 0
 var _impact_delay := 0.0
 var _shock := 0.0
-var _texture: Texture2D
+var _beat := -1
 
 
 static func contact_point(origin: Vector2) -> Vector2:
@@ -32,9 +34,15 @@ func _ready() -> void:
 
 
 func _skin() -> void:
-	var skin := SkinCatalog.by_id(GameManager.equipped_skins.power_strip)
-	_texture = Art.texture(skin.sprite_path if skin else "res://assets/sprites/uclu_priz.png")
+	_beat = -1
 	queue_redraw()
+
+
+func _strip() -> Texture2D:
+	var skin := SkinCatalog.worn("power_strip")
+	if skin != null:
+		return SkinCatalog.icon(skin)
+	return Art.cut(PLAIN, Rect2i(96 * SkinCatalog.beat(), 0, 96, 48))
 
 
 func _reset() -> void:
@@ -58,6 +66,9 @@ func _impact(broken: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _beat != SkinCatalog.beat():
+		_beat = SkinCatalog.beat()
+		queue_redraw()
 	if not GameManager.is_gameplay_active():
 		return
 	var previous := _phase
@@ -101,8 +112,7 @@ func _draw() -> void:
 		if i % 4 == 0:
 			draw_rect(Rect2((Vector2.from_angle(a) * RADIUS).round() - Vector2(2, 2), Vector2(4, 4)), tint)
 	draw_set_transform(Vector2(0, -4), 0.0, Vector2.ONE * 0.88)
-	if _texture != null:
-		draw_texture(_texture, Vector2(-48, -24), Color(25, 25, 25) if _flash > 0 else Color.WHITE)
+	draw_texture(_strip(), Vector2(-48, -24), Color(25, 25, 25) if _flash > 0 else Color.WHITE)
 	if GameManager.equipped_skins.power_strip == "ups_prizi":
 		draw_rect(Rect2(29, 2, 5, 3), Color.GREEN if sin(_phase * 6) > 0 else Color.ORANGE)
 	if _flash > 0:

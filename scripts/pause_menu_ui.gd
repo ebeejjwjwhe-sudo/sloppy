@@ -17,6 +17,9 @@ var _resume: Button
 var _home: Button
 var _binds := preload("res://scripts/key_binds_ui.gd").new()
 var _wipe: Button
+var _ease: Button
+var _ease_info: Label
+var _keys: Button
 var _confirm := Timer.new()
 var _dialog := FileDialog.new()
 var _choosing := false
@@ -39,12 +42,14 @@ func _ready() -> void:
 		_panel(Rect2(x,38,296,254), RetroUI.make_group_style())
 	_panel(Rect2(332,72,280,142), RetroUI.make_inset_style())
 	_label("GENEL", Rect2(36,46,264,22), 13, INK, false)
-	_toggle(&"fullscreen", "Tam Ekran", 82)
-	_slider(&"master", "Ana Ses (Master)", 117)
-	_slider(&"sfx", "SFX Ses", 150)
-	_toggle(&"shake", "Ekran Sarsintisi", 184)
-	_toggle(&"flash", "Ekran Flaslari", 218)
-	_button("TUS ATAMALARI", Rect2(36,252,264,30), _binds.open, AMBER)
+	_toggle(&"fullscreen", "Tam Ekran", 70)
+	_slider(&"master", "Ana Ses (Master)", 99)
+	_slider(&"sfx", "SFX Ses", 128)
+	_toggle(&"shake", "Ekran Sarsintisi", 157)
+	_toggle(&"flash", "Ekran Flaslari", 186)
+	_keys = _button("TUS ATAMALARI", Rect2(36,217,264,26), _binds.open, AMBER)
+	_ease_info = _label("", Rect2(28,245,280,13), 9, INK)
+	_ease = _button("", Rect2(28,259,280,28), _cycle_ease)
 	add_child(_binds)
 	_label("VURUS SESI", Rect2(340,46,264,22), 13, INK, false)
 	_button("<", Rect2(340,82,36,32), _cycle.bind(-1))
@@ -136,6 +141,31 @@ func _sync_sound() -> void:
 		_status.text = "Ozel ses yok. Varsayilan ses kullaniliyor."
 
 
+# Boss'a yenildikce acilan, dalga gecen kolayliklar.
+func _sync_ease() -> void:
+	var g := GameManager
+	var level := g.boss_ease
+	# Hak edilene kadar varligi bile belli olmaz.
+	var earned := g.boss_ease_unlocked > 0
+	_ease.visible = earned
+	_ease_info.visible = earned
+	_keys.position.y = 217.0 if earned else 232.0
+	_keys.size.y = 26.0 if earned else 34.0
+	_ease.text = g.EASE_NAMES[level]
+	_ease.add_theme_font_size_override("font_size", 12 if level < 2 else 9)
+	_ease.disabled = g.run_state == g.RunState.ACTIVE
+	RetroUI.apply_button(_ease, [PLAIN, AMBER, RED][level])
+	if level == 0:
+		_ease_info.text = "BOSS ZORLUGU  (basinca kolaylasir, gururun kirilir)"
+	else:
+		_ease_info.text = "BOSS ZORLUGU  (Boss cani -%%%d, yedigin hasar -%%%d)" % [roundi(100 * (1 - g.EASE_HP[level])), roundi(100 * (1 - g.EASE_DAMAGE[level]))]
+
+
+func _cycle_ease() -> void:
+	GameManager.set_boss_ease((GameManager.boss_ease + 1) % (GameManager.boss_ease_unlocked + 1))
+	_sync_ease()
+
+
 # Tur ortasinda kayit silinmez.
 func _cancel_wipe() -> void:
 	_confirm.stop()
@@ -152,6 +182,7 @@ func _request_wipe() -> void:
 		return
 	_cancel_wipe()
 	GameManager.reset_save()
+	_sync_ease()
 	_wipe.text = "KAYIT SIFIRLANDI"
 
 
@@ -215,6 +246,7 @@ func open() -> void:
 		_percent[key].text = "%%%d" % volume
 	_sync_sound()
 	_cancel_wipe()
+	_sync_ease()
 	show()
 
 

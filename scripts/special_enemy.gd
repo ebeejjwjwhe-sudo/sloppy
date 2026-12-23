@@ -46,9 +46,10 @@ func body_radius() -> float:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active() or not can_take_damage():
 		return
+	delta *= Slime.drag(self)
 	queue_redraw()
 	_phase += delta
-	_sprite.frame = int(_phase * 9.0) % 4
+	CastArt.pose(_sprite, int(_phase * 9.0) % 4)
 	_sprite.rotation = 0.08 * sin(_phase * 14.0)
 	_action_time += delta
 	match species:

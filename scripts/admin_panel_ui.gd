@@ -44,7 +44,8 @@ func _ready() -> void:
 	_button("Giydir", 198, 7, 46, GameManager.debug_wear_random)
 	_button("Rastgele Slopdex", 10, 8, 112, GameManager.debug_discover)
 	_button("Turu Bitir (HUB)", 126, 8, 118, GameManager.end_run.bind("manual"))
-	_button("4 Bocek Cagir", 10, 10, 112, _roaches.bind(true))
+	_button("4 Bocek", 10, 10, 50, _roaches.bind(true))
+	_button("Yenil +1", 64, 10, 58, _lose)
 	_button("Bocek Temizle", 126, 10, 118, _roaches.bind(false))
 	_button("Boss Baslat", 10, 11, 76, _start_boss)
 	_button("-%1 HP", 90, 11, 46, _damage_boss.bind(0.01))
@@ -53,7 +54,8 @@ func _ready() -> void:
 	_button("+3 Anahtar", 10, 12, 70, _token)
 	_button("+100", 84, 12, 38, _token.bind(100))
 	_reset = _button("Save Sifirla", 126, 12, 118, _request_reset)
-	_button("Kaos Dalga", 10, 13, 112, _chaos)
+	_button("Kaos", 10, 13, 42, _chaos)
+	_button("Bittekin", 56, 13, 66, GameManager.debug_replay_guide)
 	_button("Tum Skinleri Sifirla", 126, 13, 118, GameManager.debug_clear_skins)
 	_button("0101 Seridi Cagir", 10, 14, 112, _block.bind(CodeBlock.Kind.BITS))
 	_button("Bozuk RAM Cagir", 126, 14, 118, _block.bind(CodeBlock.Kind.RAM))
@@ -151,6 +153,12 @@ func _damage_boss(ratio: float) -> void:
 func _token(count := 3) -> void:
 	GameManager.boss_tokens += count
 	GameManager.keys_changed.emit(GameManager.boss_tokens)
+	GameManager.save_game()
+
+
+# Boss'a yenilmis sayar: zorluk ayarlarini oynamadan acmak icin.
+func _lose() -> void:
+	GameManager.count_boss_loss()
 	GameManager.save_game()
 
 

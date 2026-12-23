@@ -57,6 +57,11 @@ func _play() -> void:
 		await _wait(2.0)
 		await _snap("menu")
 	_find("main_menu_ui.gd")._play()
+	# Bittekin öteki görüntülerin önüne çıkmasın.
+	var guide := _find("bittekin_ui.gd")
+	guide.muted = true
+	var visit := _find("bittekin_visit.gd")
+	visit.muted = true
 	spawner = get_tree().get_first_node_in_group(&"roach_spawners")
 	await _wait(0.3)
 	if _want("tree_new"):
@@ -96,6 +101,21 @@ func _play() -> void:
 		await _wait(0.2)
 		await _snap("tree_far")
 		tree._center()
+	if _want("bit_talk"):
+		await _bit_talk(guide)
+	if _want("bit_poke"):
+		await _bit_poke(guide)
+	for id: String in guide.Flashback.FILMS:
+		if _want("film_" + id):
+			await _bit_reel(guide, id)
+	if _want("bit_visit"):
+		await _bit_visit(guide, visit)
+	if _want("bit_rampage"):
+		await _bit_rampage(visit)
+	if _want("bit_panel"):
+		await _bit_panel(guide, visit)
+	if _want("bit_ease"):
+		await _bit_ease(guide)
 	if _want("dex"):
 		gm.is_slopdex_open = true
 		await _wait(0.2)
@@ -111,15 +131,34 @@ func _play() -> void:
 			window._show_inventory(slot)
 			await _wait(0.15)
 			await _snap("bag%d" % slot)
+			var first: Texture2D = window._live[0][0].texture
+			await _wait(0.3)
+			var moved: bool = window._live[0][0].texture != first
+			# Tekerlek kartin ustundeyken de kaydirmali; kusaninca yer kaybolmamali.
+			for i in 30:
+				var wheel := InputEventMouseButton.new()
+				wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+				wheel.pressed = true
+				wheel.position = Vector2(960, 640)
+				wheel.global_position = wheel.position
+				Input.parse_input_event(wheel)
+				await get_tree().process_frame
+			var at: int = window._scroll.scroll_vertical
+			var room: int = int(window._shelf.size.y - window._scroll.size.y)
+			var last: SkinData = SkinCatalog.by_slot(slot).back()
+			window._wear(last.key, last.id)
+			await _wait(0.15)
+			print("KONTROL envanter ", slot, " hareket: ", moved, " kaydi: ", at, "/", room, " kusaninca yerinde: ", window._scroll.scroll_vertical == at)
+			await _snap("bag%d_alt" % slot)
 		window.close()
 	if _want("show"):
 		# Kasa gosterisi: secilen saniyelerde kare alir, sonra kurallari denetler.
 		gm.debug_clear_skins()
-		gm.boss_tokens = 100
+		gm.boss_tokens = 200
 		gm.case_requested.emit()
 		var ui := _find("case_hack_ui.gd")
 		ui._open()
-		print("KONTROL 1 anahtar 1 kozmetik: ", gm.boss_tokens == 99 and gm.owned_skins.size() == 1)
+		print("KONTROL 1 anahtar 1 kozmetik: ", gm.boss_tokens == 199 and gm.owned_skins.size() == 1)
 		for at: float in [0.5, 1.0, 1.9, 2.3, 3.0, 3.8, 5.2, 5.6, 6.4, 6.85, 7.2, 7.9, 8.3, 8.6, 9.4]:
 			while ui._show._t < at:
 				await get_tree().process_frame
@@ -157,16 +196,12 @@ func _play() -> void:
 			_level(id, 3)
 		gm._recalculate_stats()
 		gm.debug_freeze_timer = true
-		var looks := [["", "acc_baret", "acc_huni", "charm_nazar"], ["skin", "acc_parti", "acc_kovboy", "charm_disko"], ["", "acc_piksel_gozluk", "acc_uc_d", "charm_balon"], ["skin", "acc_hale", "acc_hedef", "charm_silindir"], ["", "acc_bitki", "acc_burun", "charm_sinek"]]
 		gm.debug_wear_random()
-		for n in looks.size():
-			for key in SkinCatalog.TARGETS:
+		# 14 tur: her skin, aksesuar, priz ve imlec en az bir kez gorunur.
+		for n in 14:
+			for key in SkinCatalog.keys():
 				var fits := SkinCatalog.all.filter(func(skin: SkinData) -> bool: return skin.key == key)
-				gm.equipped_skins[key] = fits[n % fits.size()].id if looks[n][0] == "skin" else ""
-			gm.equipped_skins["power_strip"] = ["sardalya_priz", "ucube_priz", "timsah_priz", "tost_priz", "kaset_priz"][n]
-			gm.equipped_skins["cursor"] = ["lahmacun_ok", "ucube_ok", "hamsi_ok", "protez_parmak", "sineklik"][n]
-			for i in 3:
-				gm.equipped_skins[["acc_bot", "acc_enemy", "acc_cursor"][i]] = looks[n][i + 1]
+				gm.equipped_skins[key] = fits[n % fits.size()].id
 			gm.skin_equipped.emit("cursor", "")
 			get_viewport().warp_mouse(Vector2(960, 640))
 			gm.start_run()
@@ -185,10 +220,33 @@ func _play() -> void:
 			await _snap("skins%d" % n)
 			for bug in get_tree().get_nodes_in_group(Cockroach.GROUP):
 				bug.take_damage(1e9)
-			await _wait(0.25)
-			await _snap("skins%d_pop" % n)
+			if n < 2:
+				await _wait(0.25)
+				await _snap("skins%d_pop" % n)
 			gm.end_run("menu")
 			await _wait(0.2)
+	if _want("hand"):
+		# Butun imlecler ve aksesuarlari. Pencere odakta degilken de gorunsun, gercek fareye bagli kalmasin.
+		gm.debug_unlock_skins()
+		var hand := _find("glove_cursor.gd")
+		var charms := SkinCatalog.by_slot(SkinData.Slot.ACC_CURSOR)
+		var tips := SkinCatalog.by_slot(SkinData.Slot.CURSOR)
+		for n in tips.size():
+			gm.equipped_skins["cursor"] = tips[n].id
+			gm.equipped_skins["acc_cursor"] = charms[n % charms.size()].id
+			hand._focused = true
+			hand._sync()
+			var seen := {}
+			var until := Time.get_ticks_msec() + 900
+			while Time.get_ticks_msec() < until:
+				await get_tree().process_frame
+				seen[hand._body.texture] = true
+			print("KONTROL imlec ", tips[n].id, " hareket: ", seen.size() == SkinCatalog.PHASES, " kare: ", seen.size())
+			hand.set_process(false)
+			hand._pivot.position = Vector2(320, 180)
+			await get_tree().process_frame
+			await _snap("hand%d" % n)
+			hand.set_process(true)
 	if _want("pause"):
 		gm.pause_requested.emit()
 		await _wait(0.2)
@@ -337,3 +395,355 @@ func _play() -> void:
 		await _wait(3.4)
 		await _snap("win")
 	get_tree().quit()
+
+# Konular: sırası, her satırın kutuya sığması, düğmesi, tuşları.
+func _bit_talk(guide: Node) -> void:
+	gm.guide_seen.clear()
+	guide.muted = false
+	await _wait(0.9)
+	print("KONTROL once kendini tanitir: ", guide._topic == "intro" and gm.guide_open)
+	await _wait(0.6)
+	await _snap("bit_salak")
+	gm.request_run()
+	print("KONTROL konusurken tur baslamaz: ", gm.run_state == gm.RunState.HUB and not _find("run_transition_ui.gd")._starting)
+	guide._finish()
+	await _wait(0.7)
+	print("KONTROL sonra slopdex: ", guide._topic == "slopdex")
+	guide._finish()
+	await _wait(0.7)
+	print("KONTROL boss kesince kusturmatik: ", guide._topic == "case")
+	guide._finish()
+	await _wait(0.7)
+	print("KONTROL anlatilan tekrar etmez: ", not guide._stage.visible and guide._nest.visible)
+	guide.muted = true
+	var font: Font = guide._text.get_theme_font("font")
+	var broken: Array = []
+	for topic: String in guide.Lines.TOPICS:
+		for line: String in guide.Lines.TOPICS[topic].lines:
+			var words: String = guide.Lines.fill(line.substr(line.find("|") + 1))
+			if line.begins_with("f:"):
+				if not guide.Flashback.FILMS.has(line.substr(2, line.find("|") - 2)):
+					broken.append(line)
+				continue
+			guide._text.text = words
+			if guide._text.get_line_count() * guide._text.get_line_height() > 92 or words.contains("{"):
+				broken.append(words)
+			for letter in words:
+				if not font.has_char(letter.unicode_at(0)):
+					broken.append("harf yok: " + letter)
+	for pool: String in guide.Lines.POOLS:
+		for line: String in guide.Lines.POOLS[pool]:
+			for letter in line:
+				if not font.has_char(letter.unicode_at(0)):
+					broken.append("harf yok: " + letter)
+	print("KONTROL butun satirlar sigar, harfler tam: ", broken.is_empty(), " ", broken)
+	guide.present("case")
+	guide._queue = ["l|" + (guide.Lines.TOPICS.case.lines[2] as String).substr(2), "s|" + guide.Lines.fill((guide.Lines.TOPICS.case.lines[6] as String).substr(2))]
+	guide._step()
+	await _wait(0.2)
+	await _snap("bit_sumuk")
+	await _wait(0.45)
+	await _snap("bit_lockin")
+	await _wait(1.6)
+	await _snap("bit_ciddi")
+	guide.advance()
+	guide.advance()
+	await _wait(0.15)
+	await _snap("bit_gerizeka")
+	guide.advance()
+	await _wait(0.2)
+	await _snap("bit_dugme")
+	guide._run_action()
+	await _wait(0.3)
+	print("KONTROL dugme kusturmatigi acar: ", gm.is_case_open and not gm.guide_open)
+	await _snap("bit_kustur")
+	_find("case_hack_ui.gd").close()
+
+
+# Filmin her planından, ortasına yakın bir kare.
+func _bit_reel(guide: Node, id: String) -> void:
+	guide.watch([id])
+	var film: Node = guide._film
+	var wide: Array = []
+	for i in film._film.size():
+		var shot: Array = film._film[i]
+		if RetroUI.TITLE_FONT.get_string_size(shot[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 625.0:
+			wide.append(shot[2])
+		for letter: String in shot[2]:
+			if not RetroUI.TITLE_FONT.has_char(letter.unicode_at(0)):
+				wide.append("harf yok: " + letter)
+		for part: float in [0.42, 0.8]:
+			while film._shot == i and film._t < film._length * part:
+				await get_tree().process_frame
+			await _snap("film_%s_%d%s" % [id, i, "a" if part < 0.5 else "b"])
+		while film.playing and film._shot == i:
+			await get_tree().process_frame
+	await _wait(0.1)
+	print("KONTROL film biter: ", id, " ", not guide._stage.visible and not gm.guide_open and not gm.bit_show, " tasan: ", wide)
+
+
+func _bit_visit(guide: Node, visit: Node) -> void:
+	gm.guide_seen.assign(["intro", "slopdex", "case"])
+	gm.debug_freeze_timer = true
+	gm.start_run()
+	await _wait(0.4)
+	visit.muted = false
+	visit._due = 0.0
+	await _wait(1.5)
+	print("KONTROL kendiliginden gelir, bekler: ", visit.step == visit.Step.WAIT)
+	await _snap("ziyaret_bekler")
+	var speed: float = gm.hold_attack_interval
+	var power: float = gm.click_damage
+	visit._forced = "hiz"
+	visit._age = 0.0
+	# Gercek tiklama.
+	var spot: Vector2 = visit.position + Vector2(0, -40)
+	get_viewport().warp_mouse(spot * 3.0)
+	await _wait(0.1)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = spot * 3.0
+	click.global_position = click.position
+	Input.parse_input_event(click)
+	var up := click.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _wait(0.1)
+	print("KONTROL gercek tiklama hediye verir: ", visit.step == visit.Step.GIVE)
+	await _wait(0.9)
+	print("KONTROL hiz: ", snappedf(speed / gm.hold_attack_interval, 0.01))
+	await _snap("ziyaret_hiz")
+	await _wait(1.7)
+	await _snap("ziyaret_ragebait")
+	visit.summon("guc")
+	while visit.step != visit.Step.GIVE or visit._age < 1.0:
+		await get_tree().process_frame
+	print("KONTROL guc: ", snappedf(gm.click_damage / power, 0.01))
+	gm.debug_low_hp()
+	var hp: float = gm.current_hp
+	visit.summon("yara")
+	while visit.step != visit.Step.GIVE or visit._age < 1.0:
+		await get_tree().process_frame
+	print("KONTROL can: ", snappedf((gm.current_hp - hp) / gm.max_hp, 0.01))
+	visit.summon("hapsirik")
+	while visit.step != visit.Step.GIVE or visit._age < 0.68:
+		await get_tree().process_frame
+	print("KONTROL byte sacildi: ", get_tree().get_node_count_in_group(ByteDrop.GROUP) > 0)
+	await _snap("ziyaret_hapsirik")
+	visit.summon("sumuk")
+	while visit.step != visit.Step.GIVE or visit._age < 1.5:
+		await get_tree().process_frame
+	spawner.clear_roaches.call_deferred()
+	await _wait(0.1)
+	print("KONTROL temizlenince sumuk kalmaz: ", visit.Slime.pools.is_empty())
+	visit._given = false
+	visit._age = 0.5
+	await _wait(1.2)
+	var pool: Node2D = visit.Slime.pools[0]
+	var bugs: Array = []
+	for at: Vector2 in [pool.position + Vector2(0, -20), Vector2(40, 90)]:
+		spawner._spawn(Cockroach.Type.TANK, at)
+		bugs.append(spawner.get_child(-1))
+	var from: Array = bugs.map(func(bug: Node2D) -> Vector2: return bug.position)
+	await _wait(0.6)
+	print("KONTROL sumukte yavas: ", snappedf(bugs[0].position.distance_to(from[0]) / bugs[1].position.distance_to(from[1]), 0.01))
+	await _snap("ziyaret_sumuk")
+	gm.end_run("manual")
+	print("KONTROL tur bitince gider, buff kalmaz: ", visit.step == visit.Step.AWAY and not visit.visible)
+	guide.muted = false
+	for i in 12:
+		await _wait(0.3)
+		for button: Button in get_tree().root.find_children("*", "Button", true, false):
+			if button.text == "TUMUNU GEC" and button.is_visible_in_tree():
+				button.pressed.emit()
+	await _wait(0.8)
+	print("KONTROL her cikista laf: ", guide._note.visible, " ", guide._note.text)
+	await _snap("ziyaret_cikis")
+	gm.start_run()
+	print("KONTROL yeni turda buff yok: ", gm.bit_speed_left == 0.0 and gm.bit_power_left == 0.0)
+	gm.end_run("menu")
+	guide.muted = true
+	visit.muted = true
+
+
+func _bit_rampage(visit: Node) -> void:
+	gm.debug_freeze_timer = true
+	gm.start_run()
+	await _wait(0.5)
+	for i in 6:
+		spawner._spawn(i as Cockroach.Type, Vector2(80 + i * 96, 90 + 34 * (i % 3)))
+	for i in 4:
+		spawner.spawn_minion(i as SlopMinion.Species, Vector2(120 + i * 130, 200))
+	visit.summon("kiyim")
+	while visit._cut < 0.0:
+		await get_tree().process_frame
+	var count := func() -> int: return get_tree().get_node_count_in_group(Cockroach.GROUP) + get_tree().get_node_count_in_group(SlopObject.GROUP)
+	# Duraklatinca sahne bekler.
+	gm.is_admin_open = true
+	var held: float = visit._cut
+	await _wait(0.3)
+	print("KONTROL panel acikken sahne bekler: ", visit._cut == held)
+	gm.is_admin_open = false
+	var elapsed: float = gm.run_elapsed
+	var alive: int = count.call()
+	for at: float in [0.5, 1.6, 2.6, 3.9, 4.7, 5.8]:
+		while visit._cut >= 0.0 and visit._cut < at:
+			await get_tree().process_frame
+		await _snap("kiyim%d" % roundi(at * 10))
+	print("KONTROL sahnede tur donar: ", gm.run_elapsed == elapsed, " canli: ", alive, " -> ", count.call())
+	while visit._cut >= 0.0:
+		await get_tree().process_frame
+	var orbs := get_tree().get_nodes_in_group(SlopObject.GROUP)
+	await _wait(0.12)
+	print("KONTROL dusman kalmaz: ", get_tree().get_node_count_in_group(Cockroach.GROUP), " eski orb: ", orbs.filter(func(orb: Node) -> bool: return is_instance_valid(orb) and orb.can_take_damage()).size(), " tur surer: ", gm.is_gameplay_active())
+	await _wait(0.7)
+	await _snap("kiyim_yalar")
+	await _wait(1.6)
+	await _snap("kiyim_terlik")
+	await _wait(4.6)
+	print("KONTROL gider: ", visit.step == visit.Step.AWAY)
+	gm.end_run("menu")
+
+
+# F2 paneli: acilir, her dugmesi bir sey yapar, sonunda hicbir kilit kalmaz.
+func _bit_panel(guide: Node, visit: Node) -> void:
+	var panel := _find("bittekin_panel_ui.gd")
+	var key := InputEventKey.new()
+	key.keycode = KEY_F2
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _wait(0.2)
+	print("KONTROL F2 acar: ", panel.visible and gm.is_admin_open)
+	await _snap("sinema")
+	var buttons := panel.find_children("*", "Button", true, false)
+	print("KONTROL dugme sayisi: ", buttons.size())
+	panel._film(["byte"])
+	print("KONTROL film: ", guide._film.playing and gm.bit_show and not panel.visible)
+	guide.cancel()
+	panel._topic("boss_5")
+	print("KONTROL konu: ", guide._topic == "boss_5" and "boss_5" not in gm.guide_seen)
+	guide.cancel()
+	panel._visit("hiz")
+	print("KONTROL ziyaret: ", gm.is_gameplay_active() and visit.step == visit.Step.ENTER)
+	# Tur ortasinda film: tur donar, bitince surer.
+	await _wait(0.3)
+	guide.watch(["jars"])
+	var elapsed: float = gm.run_elapsed
+	await _wait(0.5)
+	print("KONTROL film sirasinda tur donar: ", gm.run_elapsed == elapsed)
+	guide.cancel()
+	await _wait(0.2)
+	print("KONTROL sonra surer: ", gm.run_elapsed > elapsed and not gm.bit_show and not gm.guide_open)
+	panel._ease()
+	print("KONTROL zorluk acildi: ", gm.boss_ease_unlocked == 2)
+	gm.end_run("menu")
+
+
+func _bit_poke(guide: Node) -> void:
+	gm.guide_seen.assign(["intro"])
+	await _wait(1.0)
+	await _snap("bit_yuva")
+	guide._say(guide.Lines.DEATH[0])
+	await _wait(0.5)
+	await _snap("bit_laf")
+	for i in 13:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = Vector2(58, 285) * 3.0
+		click.global_position = click.position
+		Input.parse_input_event(click)
+		var up := click.duplicate()
+		up.pressed = false
+		Input.parse_input_event(up)
+		await _wait(0.12)
+		if i in [4, 8]:
+			await _snap("bit_uyari%d" % i)
+	print("KONTROL 13 durtme sabri tasirir: ", guide._doom > 0.0)
+	await _wait(0.8)
+	await _snap("bit_sakin")
+	while not guide._shatter.visible:
+		await get_tree().process_frame
+	print("KONTROL parca sayisi: ", guide._shatter.shards.size())
+	for at: float in [0.3, 1.1, 2.0, 3.5, 4.7, 5.6, 6.6, 7.3, 9.0, 10.1, 11.1, 11.9]:
+		while guide._shatter._t < at:
+			await get_tree().process_frame
+		await _snap("bit_kir%03d" % roundi(at * 100))
+	while guide._shatter.active:
+		await get_tree().process_frame
+	await _wait(0.3)
+	print("KONTROL ekran geri geldi: ", not gm.guide_open and not guide._shatter.visible and not gm.cursor_hijacked and guide._grudge > 0.0)
+	guide.poke()
+	await _wait(0.4)
+	await _snap("bit_kus")
+
+
+func _bit_ease(guide: Node) -> void:
+	gm.prestige = 0
+	gm.debug_freeze_timer = true
+	var normal: float = gm.boss_max_hp
+	var lose := func() -> void:
+		gm.start_run()
+		gm.start_boss_fight()
+		# Dirilme bonusu varsa ikinci darbe gerekir.
+		while gm.run_state == gm.RunState.ACTIVE:
+			gm._lose_hp(1e9)
+	for i in 2:
+		lose.call()
+	gm.start_run()
+	gm.end_run("hp_zero")
+	print("KONTROL 2 yenilgi yetmez: ", gm.boss_ease_unlocked == 0 and gm.boss_losses == 2)
+	# Tur kapanışı ayarların üstünü örtmesin.
+	await _wait(2.6)
+	gm.pause_requested.emit()
+	await _wait(0.2)
+	await _snap("bit_ayar0")
+	_find("pause_menu_ui.gd").close()
+	lose.call()
+	print("KONTROL 3. yenilgi loser dog acar: ", gm.boss_ease_unlocked == 1 and gm.boss_ease == 0)
+	gm.is_skill_tree_open = true
+	gm.guide_seen.assign(["intro", "slopdex", "case"])
+	await _wait(1.6)
+	guide.muted = false
+	await _wait(1.0)
+	print("KONTROL Bittekin haber verir: ", guide._topic == "ease_1")
+	guide.muted = true
+	guide._run_action()
+	await _wait(0.2)
+	var menu := _find("pause_menu_ui.gd")
+	menu._cycle_ease()
+	await _wait(0.2)
+	await _snap("bit_ayar1")
+	menu.close()
+	print("KONTROL can %70: ", is_equal_approx(gm.boss_max_hp, normal * 0.7))
+	for i in 4:
+		lose.call()
+	print("KONTROL 4 kolay yenilgi yetmez: ", gm.boss_ease_unlocked == 1)
+	lose.call()
+	print("KONTROL 5. kolay yenilgi ikinciyi acar: ", gm.boss_ease_unlocked == 2)
+	gm.set_boss_ease(2)
+	print("KONTROL can %40: ", is_equal_approx(gm.boss_max_hp, normal * 0.4))
+	await _wait(2.6)
+	menu.open()
+	await _wait(0.2)
+	await _snap("bit_ayar2")
+	menu.close()
+	gm.load_game()
+	print("KONTROL kayittan geldi: ", gm.boss_ease == 2 and gm.boss_ease_unlocked == 2 and "ease_1" in gm.guide_seen)
+	gm.start_run()
+	var full: float = gm.current_hp + gm.current_shield
+	gm.take_player_damage(10.0, 0.0)
+	var plain: float = full - gm.current_hp - gm.current_shield
+	gm.start_boss_fight()
+	full = gm.current_hp + gm.current_shield
+	gm.take_player_damage(10.0, 0.0)
+	print("KONTROL Boss'ta hasar %35, disarida tam: ", snappedf((full - gm.current_hp - gm.current_shield) / plain, 0.01))
+	gm.set_boss_ease(0)
+	print("KONTROL tur ortasinda degismez: ", gm.boss_ease == 2)
+	await _wait(1.6)
+	await _snap("bit_kart")
+	gm.defeat_boss()
+	print("KONTROL zafer sayaclari sifirlar, ayar kalir: ", gm.boss_losses == 0 and gm.ease_losses == 0 and gm.boss_ease == 2)
+	gm.reset_save()
+	print("KONTROL sifirlama kolayligi da siler: ", gm.boss_ease == 0 and gm.boss_ease_unlocked == 0 and gm.guide_seen.is_empty())

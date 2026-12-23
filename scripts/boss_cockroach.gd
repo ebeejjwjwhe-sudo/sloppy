@@ -197,7 +197,7 @@ func _entrance(delta: float) -> void:
 		GameManager.request_screen_shake.emit(9, 0.32)
 		GameManager.boss_landed.emit()
 		GameManager.boss_named.emit(title())
-		_card(INTROS[version()], [title()], Color("ffd43b"))
+		_card(INTROS[version()] if GameManager.boss_ease == 0 else ["LOSER DOG MODU: SANA ACIDIM, YARIM GELDIM", "OYNAMASAN DAHA IYIYDI MODU: UYKULU GELDIM"][GameManager.boss_ease - 1], [title()], Color("ffd43b"))
 		_wings(true)
 		_squash = 0.55
 		_laugh = 1.4

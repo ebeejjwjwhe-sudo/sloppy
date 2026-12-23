@@ -7,6 +7,7 @@ signal brood(origin: Vector2)
 enum Type { NORMAL, FAST, TANK, CARRIER, BABY, SNIPER }
 const GROUP := &"cockroaches"
 const Art := preload("res://scripts/pixel_art.gd")
+const Slime := preload("res://scripts/bittekin_slime.gd")
 const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru", "Raid Sniper"]
 const HEALTH := [15.0, 9.0, 52.0, 28.0, 6.0, 30.0]
 const SHEETS := ["roach_normal", "roach_fast", "roach_tank", "roach_carrier", "roach_baby", "roach_sniper"]
@@ -79,7 +80,7 @@ func _cast_id() -> String:
 # _sprite'in kendi cizimine eklenir; olcek ve egim oradan gelir.
 func _draw_accessory() -> void:
 	if splat_age < 0.0:
-		CastArt.accessorize(_sprite, "acc_enemy", _cast_id(), _sprite.frame, 1.0, _sprite.flip_h)
+		CastArt.accessorize(_sprite, "acc_enemy", _cast_id(), _sprite.frame % _sprite.hframes, 1.0, _sprite.flip_h)
 
 
 func hp_ratio() -> float:
@@ -113,6 +114,8 @@ func can_take_damage() -> bool:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	if splat_age < 0.0:
+		delta *= Slime.drag(self)
 	var before := position
 	_act(delta)
 	if is_queued_for_deletion() or not is_inside_tree():
@@ -140,7 +143,7 @@ func _animate(delta: float, moved: Vector2) -> void:
 		pose = 5 if sin(_fuse * 36.0) > 0.0 else 4
 	elif _flight > 0.0 or _charging or (kind == Type.NORMAL and _pause > 0.0):
 		pose = 5
-	_sprite.frame = pose
+	CastArt.pose(_sprite, pose)
 	_sprite.rotation = 0.0
 	if _playing_dead:
 		# Ölü taklidi: ara sıra bir gözünü açıp bakar gibi titrer.

@@ -383,12 +383,41 @@ def case_copy(v): return mix((plop(300, 1500, .06), 0, 1), (plop(420, 1900, .05)
 def case_beam(v): return mix((reed([(0, 90), (1.1, 420)], 1.1, 6, ((700, 200), (2400, 400)), .06, 19), 0, .8), (whistle([(0, 300), (1.1, 1900)], 1.1, .2), 0, .4), (crackle(1.0, 30, 260, 2600), .1, .4))
 def case_gulp(v): return mix((whistle([(0, 1500), (.24, 200)], .25, .3), 0, .5), (plop(520, 90, .14), .24, 1), (voice([(0, 160), (.14, 70)], .16, "u", .2), .26, .8), (dum(60, .2), .34, .8))
 def case_burp(v): return mix((voice([(0, 130), (.1, 95), (.34, 118), (.55, 58)], .56, "o", .55), 0, 1), (voice([(0, 88), (.55, 49)], .56, "a", .7), .01, .7), (plop(200, 900, .07), .5, .7))
+# Bittekin: salak mirildanma, ciddi ses, sumuk cekip kilitlenme, tarak darbesi, ekranin kirilmasi ve geri sarilmasi.
+def bit_goof(v): return voice([[(0, 190), (.05, 290), (.1, 170)], [(0, 250), (.05, 150), (.11, 230)], [(0, 150), (.04, 320), (.1, 210)]][v], .11, "oeu"[v], .3, .006, .02)
+def bit_serious(v): return voice([(0, [84, 76, 92][v]), (.08, [78, 72, 82][v])], .085, "oae"[v], .1, .006, .02)
+def bit_lock(v): return mix((voice([(0, 90), (.3, 260)], .32, "u", 1.6), 0, .8), (whistle([(0, 300), (.3, 1500)], .3, .5), 0, .4), (dum(48, .7, 4), .36, 1.4), (clink(1319, .7, 1.4), .36, .4), (reed([(0, 73), (.6, 73)], .6, 4, ((300, 160), (700, 220)), 0), .36, .6))
+def bit_slash(v): return mix((whistle([(0, 700), (.12, 2600)], .14, .6), 0, .8), (clink(2349, .5, 1.6), .1, .7), (soften(noise(.1), .7), .08, .5))
+def bit_shatter(v): return mix((dum(50, .5, 4), 0, 1.3), (soften(noise(.18), .8), 0, .7), *[(clink(random.uniform(1500, 4200), random.uniform(.12, .5), 1.5), random.uniform(0, .75) ** 1.4, random.uniform(.2, .6)) for _ in range(34)])
+def bit_rewind(v): return mix((bit_shatter(0)[::-1], 0, .8), (whistle([(0, 300), (.9, 2200)], .95, .2), .2, .4), (plop(300, 1200, .06), 1.2, .9))
+def heart(at, gain=1.0): return [(dum(46, .22, 1.6), at, 1.5 * gain), (dum(40, .26, 1.4), at + .2, 1.1 * gain)]
+def growl(points, sec, vowel="o"): return mix((voice(points, sec, vowel, .9, .05, .2), 0, 1), (voice([(t, f * .5) for t, f in points], sec, "u", .7, .05, .2), .01, .9))
+# Ara sahnelerin agiti: dem sesi ustunde agir saz, arada zurna. 24 sn, film kisaysa kesilir.
+def bit_saga(v):
+    line = "A3 . E4 F4 E4 . D4 C4 | B3 . C4 D4 C4 B3 A3 . | E4 . A4 G#4 A4 . F4 E4 | D4 F4 E4 D4 C4 B3 A3 .".replace("|", "").split()
+    parts = [(saz(note(n), 1.7, .4), .5 + k * .7, .9) for k, n in enumerate(line) if n != "."]
+    parts += [(saz(note(n), 2.6, .3), .5 + k * 2.8, .8) for k, n in enumerate(("A2", "D3", "E3", "A2", "F3", "E3", "D3", "A2"))]
+    drone = [.16 * (math.sin(TAU * 55 * t) + .6 * math.sin(TAU * 82.5 * t + .4 * math.sin(t))) * min(1, t, (24 - t) / 2) for t in (i / RATE for i in frames(24))]
+    return mix((drone, 0, 1), (zurna(note("E4"), 1.6), 11.7, .1), (zurna(note("F4"), .8), 13.3, .1), (zurna(note("E4"), 2.0), 14.1, .1), *parts)
+# Bosluk: ugultu, hizlanan kalp, nefes. screen_shatter.gd'nin sahnesi kadar surer.
+def bit_dread(v):
+    hum = [.22 * (math.sin(TAU * 36 * t) + math.sin(TAU * 38.3 * t) + .4 * math.sin(TAU * 103 * t + 3 * math.sin(t * .7))) * min(1, t * .7, (11 - t) * 2) for t in (i / RATE for i in frames(11))]
+    beats, at = [], .8
+    while at < 10.4:
+        beats += heart(at, .7 + .04 * at); at += max(.46, 1.15 - at * .085)
+    air = [x * abs(math.sin(math.pi * i / RATE / 1.7)) ** 2 * .5 for i, x in enumerate(soften(noise(10), .09))]
+    return mix((hum, 0, 1), (air, .6, 1), (whistle([(0, 1900), (4, 2350)], 4.2, .3), 5.2, .035), *beats)
+def bit_near(v): return mix((dum(34, .9, 5), 0, 1.5), (reed([(0, 92), (.8, 61)], .85, 7, ((300, 200), (980, 260)), .05, 23), 0, .5), (soften(noise(.5), .2), 0, .3))
+def bit_threat(v): return growl([(0, 74), (.35, 92), (.75, 58), (1.1, 50)], 1.15)
+def bit_lick(v): return mix((plop(180, 620, .16), 0, .8), (soften(noise(.3), .35), .05, .4), (voice([(0, 160), (.3, 330)], .3, "e", .5), .08, .5), (plop(300, 1500, .07), .36, 1))
+def bit_splat(v): return mix((plop(700, 120, .12), 0, 1), (soften(noise(.16), .4), .04, .7), (plop(240, 620, .09), .12, .7))
+def bit_gift(v): return mix((boing(230, .3, 20, 2.2), 0, 1), (kazoo([(0, 523), (.12, 523), (.13, 784), (.4, 784)], .42), .16, .6), (jingle(.2), .3, .5))
 def case_birth(v): return mix((crackle(.22, 120, 520, 1500), 0, 1), (plop(240, 1200, .08), .2, 1), (soften(noise(.12), .3), .2, .8), (boing(210, .4, 13, 1.7), .24, .8), (dum(70, .25), .2, .9))
 
 
-SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish) else 1) for f in (hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
+SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish, bit_goof, bit_serious) else 1) for f in (hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
     overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, win_rifki, win_ceo, win_truva, win_agi, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
-    segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth)}
+    segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth, bit_goof, bit_serious, bit_lock, bit_slash, bit_shatter, bit_rewind, bit_saga, bit_dread, bit_near, bit_threat, bit_lick, bit_splat, bit_gift)}
 SOUNDS["break"] = (SOUNDS.pop("brk")[0], 1)
 SOUNDS["zip"] = (zipper, 1)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio", "sfx")

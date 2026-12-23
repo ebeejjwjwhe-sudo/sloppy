@@ -20,6 +20,18 @@ func _ready() -> void:
 	add_child(fan)
 	fan.draw.connect(_draw_fan.bind(fan))
 	GameManager.world_changed.connect(_change_desk.bind(back))
+	# En sona eklenir: tuşları diğer pencerelerden önce görür.
+	var guide := preload("res://scripts/bittekin_ui.gd").new()
+	guide.name = "BittekinUI"
+	add_child(guide)
+	var visit := preload("res://scripts/bittekin_visit.gd").new()
+	visit.name = "BittekinVisit"
+	add_child(visit)
+	var panel := preload("res://scripts/bittekin_panel_ui.gd").new()
+	panel.name = "BittekinPanelUI"
+	panel.guide = guide
+	panel.visit = visit
+	add_child(panel)
 
 
 func _change_desk(_world: WorldData, back: Node2D) -> void:

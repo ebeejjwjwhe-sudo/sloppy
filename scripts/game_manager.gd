@@ -36,6 +36,9 @@ signal keys_changed(keys: int)
 signal skin_unlocked(skin_id: String)
 signal skin_equipped(slot_key: String, skin_id: String)
 signal case_requested()
+signal boss_ease_changed(level: int)
+## Agacta parasi yetmeyen karta basildi.
+signal purchase_denied()
 
 const CASE_WEIGHTS := [60.0, 27.0, 10.0, 3.0]
 var owned_skins: Array[String] = []
@@ -100,6 +103,31 @@ var run_slopdex_found: int = 0
 var run_new_entries: Array[SlopdexEntryData] = []
 var reveal_open := false
 var is_case_open := false
+## Bittekin konusurken tur baslamaz.
+var guide_open := false
+## Bittekin'in sahnesi (katliam, film, ekran kirma) sirasinda tur donar.
+var bit_show := false
+## Bittekin'in haritada verdigi buff'larin kalan suresi.
+const BIT_TIME := 8.0
+const BIT_BOOST := 1.5
+var bit_speed_left := 0.0
+var bit_power_left := 0.0
+## Bittekin'in anlattigi konular (bittekin_lines.gd TOPICS anahtarlari).
+var guide_seen: Array[String] = []
+
+## Boss zorlugu: 0 normal. 1, ayni Boss'a EASE_LOSSES[0] kez yenilince; 2, kolay moddayken EASE_LOSSES[1] kez yenilince acilir.
+const EASE_LOSSES := [3, 5]
+const EASE_NAMES := ["NORMAL (INSAN GIBI)", "MAL MISIN LAN SEN LOSER DOG", "BUNU SECIYOSAN OYNAMASAN DAHA IYI LAN IT"]
+const EASE_HP := [1.0, 0.7, 0.4]
+const EASE_DAMAGE := [1.0, 0.65, 0.35]
+var boss_ease := 0
+var boss_ease_unlocked := 0
+var boss_losses := 0
+var ease_losses := 0
+## Boss dovusunde oyuncunun yedigi her hasarin carpani.
+var boss_mercy: float:
+	get:
+		return EASE_DAMAGE[boss_ease] if boss_active else 1.0
 var _strikes := 0
 var player_level: int = 1
 var current_xp: float = 0.0
@@ -143,10 +171,10 @@ var pressure: float:
 		return pow(1.5, prestige)
 var boss_max_hp: float:
 	get:
-		return 2600.0 * pow(7.6, prestige)
+		return 2600.0 * pow(7.6, prestige) * EASE_HP[boss_ease]
 var drain_per_second: float:
 	get:
-		var amount := BASE_DRAIN * pressure * (1.0 + run_elapsed / 60.0) * (1.0 - drain_resist)
+		var amount := BASE_DRAIN * pressure * (1.0 + run_elapsed / 60.0) * (1.0 - drain_resist) * boss_mercy
 		return amount * 0.5 if is_rage_active else amount
 var total_runs: int = 0
 
@@ -200,7 +228,7 @@ var max_storage := base_max_storage
 var _click_damage := BASE_CLICK_DAMAGE
 var click_damage: float:
 	get:
-		return _click_damage * (2.0 + 0.15 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0)
+		return _click_damage * (2.0 + 0.15 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0) * (BIT_BOOST if bit_power_left > 0.0 else 1.0)
 var _attack_interval := BASE_HOLD_ATTACK_INTERVAL
 var daemon_haste_time_left: float = 0.0
 var hold_attack_interval: float:
@@ -208,6 +236,8 @@ var hold_attack_interval: float:
 		var speed := 1.60 + 0.08 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
 		if daemon_haste_time_left > 0.0:
 			speed *= 1.30
+		if bit_speed_left > 0.0:
+			speed *= BIT_BOOST
 		return maxf(0.10, _attack_interval / speed) / (0.6 if barrier_slow else 1.0)
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
@@ -303,7 +333,7 @@ var magnet_speed: float = 420.0
 
 
 func is_gameplay_active() -> bool:
-	return run_state == RunState.ACTIVE and not is_any_panel_open()
+	return run_state == RunState.ACTIVE and not is_any_panel_open() and not bit_show
 
 
 func get_xp_required_for_level(lvl: int) -> int:
@@ -396,6 +426,8 @@ func _reset_run() -> void:
 	run_xp_gained = 0.0
 	run_roaches_squished = 0
 	run_elapsed = 0.0
+	bit_speed_left = 0.0
+	bit_power_left = 0.0
 	boss_progress = 0.0
 	_revive_used = false
 	_passive_clock = 0.0
@@ -414,7 +446,7 @@ func _reset_run() -> void:
 
 
 func request_run() -> void:
-	if run_state == RunState.HUB and not victory_open and not reveal_open and not is_case_open:
+	if run_state == RunState.HUB and not victory_open and not reveal_open and not is_case_open and not guide_open:
 		run_requested.emit()
 
 
@@ -454,6 +486,8 @@ func end_run(reason: String = "time_up") -> void:
 	var boss_was_active := boss_active
 	var show_parry_tip := no_parry_taunt_mode and reason == "hp_zero"
 	run_state = RunState.HUB
+	if boss_was_active and reason == "hp_zero":
+		count_boss_loss()
 	_clear_boss()
 	rage_current = 0.0
 	_stop_rage(false)
@@ -470,6 +504,27 @@ func end_run(reason: String = "time_up") -> void:
 		"xp": run_xp_gained, "bytes": run_bytes_collected, "objects": run_objects_broken,
 		"roaches": run_roaches_squished, "slopdex": run_slopdex_found, "reason": reason,
 	})
+
+
+func count_boss_loss() -> void:
+	if boss_ease == 0:
+		boss_losses += 1
+		if boss_losses >= EASE_LOSSES[0]:
+			boss_ease_unlocked = maxi(boss_ease_unlocked, 1)
+	elif boss_ease == 1:
+		ease_losses += 1
+		if ease_losses >= EASE_LOSSES[1]:
+			boss_ease_unlocked = maxi(boss_ease_unlocked, 2)
+
+
+## Tur ortasinda degismez.
+func set_boss_ease(level: int) -> void:
+	level = clampi(level, 0, boss_ease_unlocked)
+	if run_state != RunState.HUB or level == boss_ease:
+		return
+	boss_ease = level
+	save_game()
+	boss_ease_changed.emit(level)
 
 
 func can_player_attack() -> bool:
@@ -493,6 +548,8 @@ func _process(delta: float) -> void:
 		return
 	daemon_haste_time_left = maxf(0.0, daemon_haste_time_left - delta)
 	zip_byte_buff_time = maxf(0.0, zip_byte_buff_time - delta)
+	bit_speed_left = maxf(0.0, bit_speed_left - delta)
+	bit_power_left = maxf(0.0, bit_power_left - delta)
 	if is_rage_active:
 		rage_time_left -= delta
 		if rage_time_left <= 0.0:
@@ -560,7 +617,7 @@ func _lose_hp(amount: float) -> void:
 func boss_recoil() -> void:
 	if debug_god_mode or not is_gameplay_active():
 		return
-	var amount := 1.3 * pressure * (1.0 - minf(0.6, stat("recoil")))
+	var amount := 1.3 * pressure * (1.0 - minf(0.6, stat("recoil"))) * boss_mercy
 	var absorbed := minf(current_shield, amount)
 	current_shield -= absorbed
 	_lose_hp(amount - absorbed)
@@ -571,7 +628,7 @@ func take_player_damage(amount: float, armor_weight := 1.0) -> void:
 		return
 	var enemies := get_tree().get_node_count_in_group(&"cockroaches")
 	var bonus_dr := minf(enemies * upgrade_bonus("swarm_armor_per_enemy"), 0.35)
-	amount *= 1.0 - minf(damage_reduction * armor_weight + bonus_dr, 0.75)
+	amount *= (1.0 - minf(damage_reduction * armor_weight + bonus_dr, 0.75)) * boss_mercy
 	var absorbed := minf(current_shield, amount)
 	current_shield -= absorbed
 	base_damaged.emit(absorbed > 0.0 and current_shield == 0.0)
@@ -651,6 +708,8 @@ func defeat_boss() -> void:
 	boss_cores += prestige + 2
 	total_cores += prestige + 2
 	prestige += 1
+	boss_losses = 0
+	ease_losses = 0
 	chapter2_unlocked = chapter2_unlocked or prestige >= current_world.boss_goal
 	victory_open = true
 	end_run("boss")
@@ -839,6 +898,8 @@ func save_game() -> bool:
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
 		"total_runs": total_runs,
 		"boss_tokens": boss_tokens,
+		"boss_ease": boss_ease, "boss_ease_unlocked": boss_ease_unlocked,
+		"boss_losses": boss_losses, "ease_losses": ease_losses, "guide_seen": guide_seen,
 		"owned_skins": owned_skins, "equipped_skins": equipped_skins,
 		"since_epic": since_epic, "since_legendary": since_legendary,
 		"first_boss_reward_claimed": first_boss_reward_claimed,
@@ -936,6 +997,15 @@ func _restore(state: Dictionary) -> void:
 	run_state = RunState.HUB
 	total_runs = _count(state, "total_runs")
 	boss_tokens = _count(state, "boss_tokens")
+	boss_ease_unlocked = mini(2, _count(state, "boss_ease_unlocked"))
+	boss_ease = mini(boss_ease_unlocked, _count(state, "boss_ease"))
+	boss_losses = _count(state, "boss_losses")
+	ease_losses = _count(state, "ease_losses")
+	guide_seen.clear()
+	var told: Variant = state.get("guide_seen", [])
+	if told is Array:
+		for topic: Variant in told:
+			guide_seen.append(str(topic))
 	chapter1_boss_defeated = state.get("chapter1_boss_defeated", false) == true
 	prestige = _count(state, "prestige")
 	total_cores = _count(state, "total_cores")
@@ -1052,6 +1122,12 @@ func debug_wear_random() -> void:
 	save_game()
 	for key in SkinCatalog.keys():
 		skin_equipped.emit(key, equipped_skins[key])
+
+
+## Admin: Bittekin her seyi bastan anlatir.
+func debug_replay_guide() -> void:
+	guide_seen.clear()
+	save_game()
 
 
 func debug_low_hp() -> void:

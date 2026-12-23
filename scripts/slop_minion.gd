@@ -57,6 +57,7 @@ func body_radius() -> float:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active() or not can_take_damage():
 		return
+	delta *= Slime.drag(self)
 	_phase += delta
 	_clock += delta
 	_hit = maxf(0.0, _hit - delta)

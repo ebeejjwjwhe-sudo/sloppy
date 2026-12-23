@@ -300,6 +300,17 @@ static func apply_slider(slider: Slider) -> void:
 		slider.add_theme_icon_override(state, _thumb(state == "grabber_highlight"))
 
 
+## Kara tahta üstündeki kaydırma çubuğu.
+static func apply_scroll(bar: ScrollBar) -> void:
+	bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bar.custom_minimum_size.x = 11
+	bar.add_theme_stylebox_override("scroll", fill_style(PANEL_BIOS.darkened(0.35)))
+	bar.add_theme_stylebox_override("scroll_focus", fill_style(PANEL_BIOS.darkened(0.35)))
+	bar.add_theme_stylebox_override("grabber", _box(CARDBOARD, BEVEL_LIGHT, CARDBOARD.darkened(0.32), 2, 0))
+	for state in ["grabber_highlight", "grabber_pressed"]:
+		bar.add_theme_stylebox_override(state, _box(ACCENT_AMBER, BEVEL_LIGHT, ACCENT_AMBER.darkened(0.32), 2, 0))
+
+
 static func _thumb(lit: bool) -> ImageTexture:
 	var image := Image.create_empty(9, 17, false, Image.FORMAT_RGBA8)
 	image.fill(INK_BLACK)

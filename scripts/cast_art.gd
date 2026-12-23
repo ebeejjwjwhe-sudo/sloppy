@@ -33,6 +33,9 @@ const LIFTS: Dictionary[String, float] = {
 	"roach_normal_zombi": 4.0, "roach_tank_kaplica": 7.0, "roach_baby_ordek": 5.0, "roach_sniper_korsan": 5.0,
 	"captcha_ressam": 9.0, "popup_piyango": 14.0, "capacitor_mum": 14.0, "null_pointer_hayalet": 10.0,
 	"intern_astronot": 6.0, "guard_plaj": 4.0, "guard_noel": 4.0,
+	"intern_ahtapot": 11.0, "intern_tekgoz": 9.0, "intern_solucan": 6.0, "reply_bot_medusa": 8.0, "reply_bot_beyin": 5.0,
+	"guard_mantar": 6.0, "roach_tank_sumuk": 3.0, "roach_carrier_salyangoz": 14.0, "roach_baby_kavanoz": 9.0,
+	"roach_sniper_tekgoz": 6.0, "captcha_disli": 9.0,
 }
 
 
@@ -50,6 +53,11 @@ static func grid(id: String) -> Vector2i:
 	return GRID.get(id, Vector2i(4, 1) if id.begins_with("orb_") else Vector2i.ONE)
 
 
+## Skin sayfasında asıl satırlar her hareket karesi için alt alta tekrarlanır.
+static func _phases(id: String) -> int:
+	return SkinCatalog.PHASES if SkinCatalog.worn(id) != null else 1
+
+
 ## Yerleşim (gölge, can çubuğu) asıl sayfaya göredir; skin sayfaları şapka payı yüzünden daha büyüktür.
 static func cell(id: String) -> Vector2:
 	return Art.texture(_plain(id)).get_size() / Vector2(grid(id))
@@ -59,7 +67,7 @@ static func cell(id: String) -> Vector2:
 static func portrait(id: String) -> AtlasTexture:
 	var face := AtlasTexture.new()
 	face.atlas = sheet(id)
-	face.region = Rect2(Vector2.ZERO, face.atlas.get_size() / Vector2(grid(id)))
+	face.region = Rect2(Vector2.ZERO, face.atlas.get_size() / Vector2(grid(id) * Vector2i(1, _phases(id))))
 	return face
 
 
@@ -68,14 +76,24 @@ static func dress(sprite: Sprite2D, id: String) -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.texture = sheet(id)
 	sprite.hframes = grid(id).x
-	sprite.vframes = grid(id).y
+	sprite.vframes = grid(id).y * _phases(id)
 	sprite.scale = Vector2.ONE * PX
+
+
+## Tek satırlı sayfada pozu seçer; skin takılıysa o anki hareket karesini de.
+static func pose(sprite: Sprite2D, frame: int) -> void:
+	sprite.frame = frame + (sprite.hframes * SkinCatalog.beat() if sprite.vframes == SkinCatalog.PHASES else 0)
+	if SkinCatalog.worn("acc_enemy") != null:
+		sprite.queue_redraw()
 
 
 ## Kareyi, çizim yapan düğümün o anki dönüşümüyle basar.
 static func stamp(canvas: CanvasItem, id: String, frame := 0, row := 0, zoom := PX, tint := Color.WHITE, at := Vector2.ZERO) -> void:
 	var page := sheet(id)
-	var extent := page.get_size() / Vector2(grid(id))
+	var phases := _phases(id)
+	var extent := page.get_size() / Vector2(grid(id) * Vector2i(1, phases))
+	if phases > 1:
+		row += grid(id).y * SkinCatalog.beat()
 	canvas.draw_texture_rect_region(page, Rect2(at - extent * zoom * 0.5, extent * zoom), Rect2(Vector2(frame, row) * extent, extent), tint)
 
 
@@ -87,7 +105,7 @@ static func accessorize(canvas: CanvasItem, group: String, id: String, frame := 
 	# Ölü taklidinde kafa yerde, gizli Deepfake de kendini ele vermemeli.
 	if (id == "roach_tank" and frame == 5) or (id == "deepfake" and frame == 0):
 		return
-	var texture := Art.texture(skin.sprite_path)
+	var texture := SkinCatalog.icon(skin)
 	var spot: Array = HEADS[id]
 	var size := clampf(spot[2] / 26.0, 0.65, 1.3)
 	var extent := texture.get_size() * size
@@ -123,7 +141,7 @@ static func toss_accessory(parent: Node, group: String, at: Vector2) -> void:
 	if skin == null:
 		return
 	var loose := Sprite2D.new()
-	loose.texture = Art.texture(skin.sprite_path)
+	loose.texture = SkinCatalog.icon(skin)
 	loose.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	loose.scale = Vector2.ONE * PX
 	loose.z_index = 6

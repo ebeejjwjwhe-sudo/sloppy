@@ -95,8 +95,8 @@ func _ready() -> void:
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel)
-	_nav(_top, _dex, "", 452, 84, func() -> void: GameManager.is_slopdex_open = true)
-	_nav(_top, _case, "", 540, 84, GameManager.case_requested.emit)
+	_nav(_top, _dex, "", 452, 72, func() -> void: GameManager.is_slopdex_open = true)
+	_nav(_top, _case, "", 528, 96, GameManager.case_requested.emit)
 	_window.position = Vector2(10, 48)
 	_window.size = Vector2(620, 254)
 	_window.clip_contents = true
@@ -615,7 +615,7 @@ func _refresh() -> void:
 	_dex.visible = GameManager.is_slopdex_unlocked()
 	_case.visible = GameManager.is_case_unlocked()
 	var keys := GameManager.boss_tokens
-	_case.text = "KASA HACK x%d" % keys if keys > 0 else "KASA HACK [%s]" % SettingsManager.key_name(&"case")
+	_case.text = "KUSTURMATIK x%d" % keys if keys > 0 else "KUSTURMATIK [%s]" % SettingsManager.key_name(&"case")
 	RetroUI.apply_button(_case, GOLD if keys > 0 else Color.TRANSPARENT)
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]
@@ -778,3 +778,5 @@ func _buy(data: UpgradeData) -> void:
 		return
 	if GameManager.buy_upgrade(data):
 		_celebrate(data)
+	elif GameManager.get_upgrade_level(data.id) < data.max_level and GameManager.is_upgrade_unlocked(data):
+		GameManager.purchase_denied.emit()

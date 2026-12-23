@@ -10,13 +10,17 @@ const KEYS: Array[StringName] = [
 	&"charge", &"parry", &"ready", &"rage", &"nova", &"level", &"danger", &"zap",
 	&"zap_chain", &"crit", &"bite", &"break", &"collect", &"upgrade", &"discovery", &"epic",
 	&"mythic", &"overtime", &"full", &"connect", &"disconnect",
-	&"case_hack", &"case_copy", &"case_beam", &"case_gulp", &"case_burp", &"case_birth",
+	&"case_hack", &"case_copy", &"case_beam", &"case_gulp", &"case_burp", &"case_birth", &"bit_lock", &"bit_slash", &"bit_shatter", &"bit_rewind",
+	&"bit_saga", &"bit_dread", &"bit_near", &"bit_threat", &"bit_lick", &"bit_splat", &"bit_gift",
 ]
-const VARIED: Array[StringName] = [&"hit", &"final", &"squish"]
+const VARIED: Array[StringName] = [&"hit", &"final", &"squish", &"bit_goof", &"bit_serious"]
 
 const CUSTOM_DIR := "user://custom_sfx"
 var _custom: AudioStream
 var _preview := AudioStreamPlayer.new()
+## Bittekin'in uzun sahne muzigi; yarida kesilebilir.
+var _mood := AudioStreamPlayer.new()
+var _mood_fade: Tween
 var _last_custom := -60
 var _players: Array[AudioStreamPlayer] = []
 var _sounds: Dictionary[StringName, Array] = {}
@@ -38,6 +42,8 @@ func _ready() -> void:
 	_preview.bus = &"SFX"
 	_preview.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_preview)
+	_mood.bus = &"SFX"
+	add_child(_mood)
 	_custom = _read_audio(SettingsManager.get_value(&"custom_hit_sfx_path"))
 	if _custom != null and not _valid_length(_custom.get_length()):
 		_custom = null
@@ -184,6 +190,31 @@ func _play_stream(stream: AudioStream, db: float, pitch: float) -> void:
 ## Kasa gösterisinin sesleri: hack, copy, beam, gulp, burp, birth.
 func play_case(cue: String, pitch := 1.0) -> void:
 	_play(StringName("case_" + cue), -9.0, pitch)
+
+
+## Sahne müziği: saga (eski hayatı), dread (karanlık).
+func play_mood(cue: String) -> void:
+	if _mood_fade != null:
+		_mood_fade.kill()
+	_mood.stream = _sounds[StringName("bit_" + cue)][0]
+	_mood.volume_db = -10.0 if cue == "saga" else -5.0
+	_mood.play()
+
+
+func stop_mood() -> void:
+	if not _mood.playing:
+		return
+	if _mood_fade != null:
+		_mood_fade.kill()
+	_mood_fade = create_tween()
+	_mood_fade.tween_property(_mood, "volume_db", -50.0, 0.5)
+	_mood_fade.tween_callback(_mood.stop)
+
+
+## Bittekin'in sesleri: goof, serious, lock, slash, shatter, rewind, near, threat, lick, splat, gift.
+func play_guide(cue: String) -> void:
+	var chatter := cue in ["goof", "serious"]
+	_play(StringName("bit_" + cue), -17.0 if chatter else -8.0, _random.randf_range(0.9, 1.15) if chatter else 1.0)
 
 
 func play_case_knock(step: int) -> void:

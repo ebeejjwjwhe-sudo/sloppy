@@ -1,6 +1,8 @@
 extends RefCounted
 
+## Kesilen kareler de burada saklanır.
 static var _textures: Dictionary[String, Texture2D] = {}
+static var _images: Dictionary[String, Image] = {}
 
 
 static func texture(path: String) -> Texture2D:
@@ -18,6 +20,21 @@ static func texture(path: String) -> Texture2D:
 	else:
 		push_error("Piksel görseli yüklenemedi: " + path)
 	return result
+
+
+## Sayfanın bellekteki kopyası; ekran kartından her seferinde geri okunmaz.
+static func image(path: String) -> Image:
+	if not _images.has(path):
+		_images[path] = texture(path).get_image()
+	return _images[path]
+
+
+## Sayfadan kesilmiş kendi başına doku. Imleç shader'ı UV'yi 0-1 beklediği için AtlasTexture yetmez.
+static func cut(path: String, region: Rect2i) -> Texture2D:
+	var key := "%s@%s" % [path, region]
+	if not _textures.has(key):
+		_textures[key] = ImageTexture.create_from_image(image(path).get_region(region))
+	return _textures[key]
 
 
 static func burst(parent: Node, origin: Vector2, tint: Color, broken := false, count := 5) -> void:

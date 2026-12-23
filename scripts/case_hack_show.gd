@@ -79,7 +79,7 @@ func play(won: SkinData, from: Vector2) -> void:
 	_plea = PLEAS.pick_random()
 	_shake = 0.0
 	var skin := SkinCatalog.worn("cursor")
-	_old = Art.texture(skin.sprite_path if skin != null else GameManager.get_equipped_glove().sprite_path)
+	_old = SkinCatalog.icon(skin) if skin != null else Art.texture(GameManager.get_equipped_glove().sprite_path)
 	_cues.clear()
 	_cue(0.12, AudioManager.play_case.bind("hack"))
 	_cue(0.75, AudioManager.play_case.bind("hack", 1.3))
@@ -491,7 +491,7 @@ func _draw_party() -> void:
 
 func _draw_prize(ago: float) -> void:
 	var pop := 1.0 - exp(-ago * 9.0) * cos(ago * 26.0) if playing else 1.0
-	var icon := SkinCatalog.icon(_won, int(_t * 7.0) % 4)
+	var icon := SkinCatalog.portrait(_won)
 	var room := Vector2(150, 118)
 	var extent := icon.get_size()
 	# Ekran 3 kat büyütülür: üçte birlik adımlarda pikseller keskin kalır.

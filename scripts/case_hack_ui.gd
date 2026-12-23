@@ -6,7 +6,9 @@ const Show := preload("res://scripts/case_hack_show.gd")
 const GREEN := RetroUI.ACCENT_GREEN
 const AMBER := RetroUI.ACCENT_AMBER
 const PLAIN := Color.TRANSPARENT
-const PER_PAGE := 12
+## Envanter kartı ve aralığı; kartlar aşağı doğru uzar, tekerlekle ya da çubukla kayar.
+const CARD := Vector2(135, 92)
+const GAP := Vector2(6, 6)
 const NAGS := ["ac beni", "tozumu al", "anahtar?", "dokunma", "hapsuu", "icim disim imlec"]
 
 var _shell := Panel.new()
@@ -33,7 +35,12 @@ var _story: Label
 var _equip: Button
 var _again: Button
 var _slot := 0
-var _page := 0
+var _scroll := ScrollContainer.new()
+var _shelf := Control.new()
+var _filters: Array[Button] = []
+## Ekrandaki açık kozmetiklerin simgeleri: [TextureRect, SkinData].
+var _live: Array[Array] = []
+var _beat := -1
 var _clock := 0.0
 var _poke := 0.0
 var _nag := ""
@@ -77,9 +84,9 @@ func _ready() -> void:
 	veil.color = Color(RetroUI.BG_CRT, 0.98)
 	add_child(veil)
 	_place(veil, _shell, Rect2(20,12,600,336))
-	_close_button = RetroUI.close_button(RetroUI.dress_window(_shell, "TOZLU KASA", true))
+	_close_button = RetroUI.close_button(RetroUI.dress_window(_shell, "KUSTURMATIK", true))
 	_close_button.pressed.connect(close)
-	_tab = _button(_shell, Rect2(8,20,110,23), "TOZLU KASA", _show_case)
+	_tab = _button(_shell, Rect2(8,20,110,23), "KUSTURMATIK", _show_case)
 	_bag = _button(_shell, Rect2(124,20,150,23), "", _show_inventory)
 	_keys = _label(_shell, Rect2(282,20,180,23), "", 11, Color.WHITE)
 	_keys.add_theme_color_override("font_color", AMBER)
@@ -90,7 +97,8 @@ func _ready() -> void:
 	_place(_shell, screen, Rect2(8,47,584,284))
 	_place(_shell, _case, Rect2(0,42,600,294))
 	_place(_shell, _inventory, Rect2(0,42,600,294))
-	_status = _label(_case, Rect2(0,9,600,23), "> hack tozlu_kasa.exe", 14, GREEN)
+	_build_inventory()
+	_status = _label(_case, Rect2(0,9,600,23), "> kustur tozlu_kasa.exe /zorla", 14, GREEN)
 	_kasa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_place(_case, _kasa, Rect2(222,40,156,144))
 	_kasa.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -116,6 +124,19 @@ func _ready() -> void:
 	GameManager.case_requested.connect(_toggle)
 	visibility_changed.connect(func() -> void: GameManager.is_case_open = visible)
 	GameManager.progress_restored.connect(close)
+
+
+func _build_inventory() -> void:
+	for i in SkinCatalog.TABS.size():
+		var filter := _button(_inventory, Rect2(14 + i * 82, 9, 80, 24), SkinCatalog.TABS[i], _show_inventory.bind(i))
+		filter.add_theme_font_size_override("font_size", 8)
+		_filters.append(filter)
+	_place(_inventory, _scroll, Rect2(13, 37, 574, 247))
+	_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	RetroUI.apply_scroll(_scroll.get_v_scroll_bar())
+	_shelf.mouse_filter = Control.MOUSE_FILTER_PASS
+	_scroll.add_child(_shelf)
 
 
 func _toggle() -> void:
@@ -155,6 +176,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if visible and _inventory.visible:
+		_animate_cards()
 	if not visible or not _case.visible or _show.visible:
 		return
 	_clock += delta
@@ -213,7 +236,7 @@ func _refresh() -> void:
 		_pity.text = "Garanti: Beta %d/6   •   0-Day tamamlandi" % GameManager.since_epic
 	if odds[2] + odds[3] == 0:
 		_pity.text = "Beta ve 0-Day havuzu tamamlandi."
-	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count >= total else "HACK CASE.EXE (1 ANAHTAR)"
+	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count >= total else "KUSTUR.EXE (1 ANAHTAR)"
 	_hack.disabled = count >= total or GameManager.boss_tokens < 1 or _show.playing
 	_again.text = "BIR DAHA (%d)" % GameManager.boss_tokens
 	_again.disabled = _hack.disabled
@@ -231,17 +254,17 @@ func _clear(parent: Control) -> void:
 func _icon(parent: Control, skin: SkinData, center: Vector2, locked := false) -> void:
 	var icon := TextureRect.new()
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.texture = SkinCatalog.icon(skin)
+	icon.texture = SkinCatalog.portrait(skin)
+	if not locked:
+		_live.append([icon, skin])
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var extent := Vector2(44, 38)
+	var extent := Vector2(76, 50)
 	match skin.slot:
 		SkinData.Slot.CURSOR:
-			extent = Vector2(36, 36)
+			extent = Vector2(48, 48)
 		SkinData.Slot.POWER_STRIP:
-			extent = Vector2(64, 32)
-		SkinData.Slot.BOT, SkinData.Slot.ENEMY:
-			extent = Vector2(60, 40)
+			extent = Vector2(96, 48)
 	if locked:
 		icon.modulate = RetroUI.BEVEL_COOL
 	_place(parent, icon, Rect2(center - extent / 2, extent))
@@ -254,7 +277,7 @@ func _show_case() -> void:
 	_inventory.hide()
 	_case.show()
 	_won = null
-	_status.text = "> hack tozlu_kasa.exe"
+	_status.text = "> kustur tozlu_kasa.exe /zorla"
 	_status.modulate = GREEN
 	_description.text = "Ilk Boss zaferi +3, sonraki her zafer +1 Root Anahtari."
 	_refresh()
@@ -290,30 +313,32 @@ func _wear_winner() -> void:
 	_refresh()
 
 
-func _show_inventory(slot := -1, page := 0) -> void:
+func _show_inventory(slot := -1) -> void:
 	if slot >= 0:
 		_slot = slot
-		_page = page
+		_scroll.scroll_vertical = 0
 	_case.hide()
 	_inventory.show()
-	_clear(_inventory)
+	_clear(_shelf)
+	_live.clear()
 	_refresh()
-	for i in SkinCatalog.TABS.size():
-		var filter := _button(_inventory, Rect2(14 + i * 73, 9, 71, 24), SkinCatalog.TABS[i], _show_inventory.bind(i))
-		RetroUI.apply_button(filter, AMBER if i == _slot else PLAIN)
-		filter.add_theme_font_size_override("font_size", 8)
+	for i in _filters.size():
+		RetroUI.apply_button(_filters[i], AMBER if i == _slot else PLAIN)
 	var skins := SkinCatalog.by_slot(_slot)
 	# Karakter skinlerinde varsayılan kart yok: takılı karta basınca çıkar.
 	if _slot not in [SkinData.Slot.BOT, SkinData.Slot.ENEMY]:
 		skins.push_front(null)
-	var pages := ceili(skins.size() / float(PER_PAGE))
-	_page = clampi(_page, 0, pages - 1)
-	var turn := _button(_inventory, Rect2(14 + 7 * 73, 9, 59, 24), "%d/%d  >" % [_page + 1, pages], _show_inventory.bind(_slot, (_page + 1) % pages))
-	turn.disabled = pages < 2
-	turn.add_theme_font_size_override("font_size", 9)
-	var shown := skins.slice(_page * PER_PAGE, (_page + 1) * PER_PAGE)
-	for i in shown.size():
-		_card(shown[i], Rect2(14 + 144 * (i % 4), 38 + 82 * floori(i / 4.0), 138, 78))
+	for i in skins.size():
+		_card(skins[i], Rect2(Vector2(1, 1) + (CARD + GAP) * Vector2(i % 4, floori(i / 4.0)), CARD))
+	_shelf.custom_minimum_size = Vector2(0, ceili(skins.size() / 4.0) * (CARD.y + GAP.y))
+
+
+func _animate_cards() -> void:
+	if _beat == SkinCatalog.beat():
+		return
+	_beat = SkinCatalog.beat()
+	for item in _live:
+		(item[0] as TextureRect).texture = SkinCatalog.portrait(item[1], _beat)
 
 
 func _card(skin: SkinData, rect: Rect2) -> void:
@@ -322,7 +347,7 @@ func _card(skin: SkinData, rect: Rect2) -> void:
 	var locked := id != "" and id not in GameManager.owned_skins
 	var worn: bool = GameManager.equipped_skins[key] == id
 	var removable := worn and skin != null
-	var card := _button(_inventory, rect, "", _wear.bind(key, "" if removable else id))
+	var card := _button(_shelf, rect, "", _wear.bind(key, "" if removable else id))
 	var edge := skin.accent_color if skin else GREEN
 	RetroUI.apply_button(card, edge, true)
 	card.add_theme_stylebox_override("normal", RetroUI.make_card_style(edge, 0.4 if worn else 0.14))
@@ -330,17 +355,17 @@ func _card(skin: SkinData, rect: Rect2) -> void:
 	card.disabled = locked
 	if skin:
 		card.tooltip_text = "" if locked else skin.desc
-		_icon(card, skin, Vector2(69, 22), locked)
+		_icon(card, skin, Vector2(CARD.x * 0.5, 29), locked)
 	else:
-		_label(card, Rect2(0,0,138,40), "[ - ]", 20, GREEN)
+		_label(card, Rect2(0,0,CARD.x,54), "[ - ]", 20, GREEN)
 	var title := skin.display_name if skin else ({"cursor": "Epilepsi RGB", "power_strip": "Varsayilan"}.get(key, "Aksesuarsiz") as String)
-	_label(card, Rect2(0,42,138,16), title, 9, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
+	_label(card, Rect2(0,56,CARD.x,16), title, 9, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
 	var state := "KILITLI" if locked else (("TAKILI: CIKAR" if removable else "TAKILI") if worn else "KUSAN")
 	if skin and SkinCatalog.TARGETS.has(key):
 		state = "%s • %s" % [SkinCatalog.TARGETS[key], "kilitli" if locked else ("CIKAR" if worn else "KUSAN")]
-	_label(card, Rect2(0,57,138,16), state, 9, RetroUI.TEXT_DIM if locked else (GREEN if worn else edge.lightened(0.3)))
+	_label(card, Rect2(0,71,CARD.x,16), state, 9, RetroUI.TEXT_DIM if locked else (GREEN if worn else edge.lightened(0.3)))
 
 
 func _wear(key: String, id: String) -> void:
 	if GameManager.equip_skin(key, id):
-		_show_inventory(_slot, _page)
+		_show_inventory()

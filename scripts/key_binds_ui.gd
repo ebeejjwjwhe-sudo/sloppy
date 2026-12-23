@@ -4,7 +4,7 @@ extends "res://scripts/menu_ui.gd"
 const TITLES := {
 	&"attack": "Vur / Parry (basili tut)", &"rage": "CAPS LOCK ofkesi", &"finish": "Turu bitir",
 	&"start": "Yeni tur baslat", &"tree": "Yetenek agaci", &"slopdex": "Slopdex",
-	&"case": "Kasa Hack", &"pause": "Duraklat / Ayarlar (+ESC)",
+	&"case": "Kusturmatik", &"pause": "Duraklat / Ayarlar (+ESC)",
 }
 const HINT := "Degistirmek istedigin tusa tikla."
 
