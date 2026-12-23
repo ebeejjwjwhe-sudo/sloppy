@@ -34,6 +34,8 @@
 [ext_resource type="Script" path="res://scripts/main_menu_ui.gd" id="29_main"]
 [ext_resource type="Script" path="res://scripts/pause_menu_ui.gd" id="30_pause"]
 
+[ext_resource type="Script" path="res://scripts/crt_overlay.gd" id="31_crt"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -87,6 +89,10 @@ script = ExtResource("21_helpers")
 process_mode = 3
 layer = 120
 script = ExtResource("20_cursor")
+
+[node name="CrtOverlay" type="CanvasLayer" parent="."]
+layer = 115
+script = ExtResource("31_crt")
 
 [node name="AdminPanelUI" type="CanvasLayer" parent="."]
 layer = 100

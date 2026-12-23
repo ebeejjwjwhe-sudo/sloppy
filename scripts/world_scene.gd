@@ -31,7 +31,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var trace := Color(GameManager.current_world.accent_color, 0.1)
+	var trace := RetroUI.TRACE
+	var chip := RetroUI.CHIP
 	var shift := int(_drift)
 	for x in range(shift % 32 - 32, 681, 32):
 		draw_rect(Rect2(x, -10, 1, 380), trace)
@@ -44,12 +45,12 @@ func _draw() -> void:
 				var end := start + Vector2(130, 64)
 				draw_polyline(PackedVector2Array([start, start + Vector2(44, 0),
 					end - Vector2(22, 0), end]), trace, 1.0)
-				draw_rect(Rect2(start - Vector2(2, 2), Vector2(5, 5)), trace)
-				draw_rect(Rect2(end - Vector2(2, 2), Vector2(5, 5)), trace)
-			draw_rect(Rect2(x + 118, y + 112, 38, 38), trace, false, 2)
+				draw_rect(Rect2(start - Vector2(2, 2), Vector2(5, 5)), chip)
+				draw_rect(Rect2(end - Vector2(2, 2), Vector2(5, 5)), chip)
+			draw_rect(Rect2(x + 118, y + 112, 38, 38), chip, false, 2)
 			for pin in range(122, 154, 6):
-				draw_rect(Rect2(x + pin, y + 106, 2, 6), trace)
-				draw_rect(Rect2(x + pin, y + 150, 2, 6), trace)
+				draw_rect(Rect2(x + pin, y + 106, 2, 6), chip)
+				draw_rect(Rect2(x + pin, y + 150, 2, 6), chip)
 	for i in range(-8, 56, 4):
-		var shade := Color(0.01, 0.01, 0.04, (56 - i) * 0.004)
+		var shade := Color(RetroUI.INK_BLACK, (56 - i) * 0.004)
 		draw_rect(Rect2(i, i, 640 - i * 2, 360 - i * 2), shade, false, 4)

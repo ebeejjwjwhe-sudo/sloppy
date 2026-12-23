@@ -1,6 +1,5 @@
 extends CanvasLayer
 
-const PixelUI := preload("res://scripts/pixel_ui.gd")
 const STORY := "Kral'i haritadan sildin ama olmeden once son nefesiyle prizdeki tum akrabalarini mahalle grubundan yardima cagirdi. Monitoru kemirmekten vazgecen bocek surusu simdi dogrudan kasanin icine daliyor; hurda fanlari ve elektrik botlarini anakart yollarina kule diye dizme vakti! (Bolum 2: Anakart Savunmasi Acildi)"
 var _veil := ColorRect.new()
 var _reward: Label
@@ -11,15 +10,14 @@ var _animation: Tween
 func _ready() -> void:
 	hide()
 	_veil.size = Vector2(640,360)
-	_veil.color = Color("070916f7")
+	_veil.color = Color(RetroUI.BG_CRT, 0.97)
 	add_child(_veil)
-	_label("PROCESS ENDED", 29, 40, 27, Color("ffce69"))
-	_label("Anakart Savunmasi yukleniyor...", 70, 22, 13, Color("70ebdd"))
-	var box := Panel.new()
-	box.position = Vector2(58, 108)
-	box.size = Vector2(524, 108)
-	box.add_theme_stylebox_override("panel", PixelUI.frame(Color("14192c"), Color("7b5060")))
-	_veil.add_child(box)
+	var window := _panel(Rect2(46, 22, 548, 312), RetroUI.make_window_style())
+	RetroUI.dress_window(window, "PROCESS_ENDED.LOG")
+	_panel(Rect2(58, 46, 524, 58), RetroUI.make_inset_style())
+	_label("PROCESS ENDED", 48, 34, 25, RetroUI.ACCENT_GREEN)
+	_label("Anakart Savunmasi yukleniyor...", 81, 18, 11, RetroUI.TEXT_LIGHT)
+	var box := _panel(Rect2(58, 111, 524, 110), RetroUI.make_inset_style())
 	var margin := MarginContainer.new()
 	box.add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -29,17 +27,20 @@ func _ready() -> void:
 	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_story.add_theme_font_size_override("font_size", 10)
-	_story.modulate = Color("e1e9ff")
+	_story.add_theme_font_size_override("font_size", 11)
+	_story.modulate = RetroUI.TEXT_LIGHT
 	_story.text = STORY
 	margin.add_child(_story)
-	_reward = _label("", 225, 32, 16, Color.GOLD)
+	_reward = _label("", 229, 32, 16, RetroUI.TEXT_DARK)
+	_reward.position.x = 58
+	_reward.size.x = 524
+	RetroUI.apply_panel(_reward, RetroUI.make_band_style(RetroUI.ACCENT_AMBER))
 	for preview in [false,true]:
 		var button := Button.new()
-		PixelUI.button(button, Color("56d4ba"))
+		RetroUI.apply_button(button, Color.TRANSPARENT if preview else RetroUI.ACCENT_GREEN)
 		button.add_theme_font_size_override("font_size",11)
-		button.position = Vector2(273 if preview else 64,277)
-		button.size = Vector2(303 if preview else 197,37)
+		button.position = Vector2(267 if preview else 58,274)
+		button.size = Vector2(315 if preview else 201,44)
 		button.disabled = preview
 		button.text = "BOLUM 2: ANAKART SAVUNMASI (Yakinda)" if preview else "1. BOLUMDE DEVAM ET"
 		if not preview:
@@ -47,6 +48,15 @@ func _ready() -> void:
 		_veil.add_child(button)
 	GameManager.boss_victory.connect(_present)
 	GameManager.progress_restored.connect(_close)
+
+
+func _panel(bounds: Rect2, style: StyleBox) -> Panel:
+	var panel := Panel.new()
+	RetroUI.apply_panel(panel, style)
+	panel.position = bounds.position
+	panel.size = bounds.size
+	_veil.add_child(panel)
+	return panel
 
 
 func _label(caption: String, y: int, height: int, font: int, tint: Color) -> Label:

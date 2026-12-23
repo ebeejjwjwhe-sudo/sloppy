@@ -1,10 +1,8 @@
 extends CanvasLayer
 
-const PixelUI := preload("res://scripts/pixel_ui.gd")
-
 const Art := preload("res://scripts/pixel_art.gd")
-const GREEN := Color("66f5ac")
-const CYAN := Color("86e5ff")
+const GREEN := RetroUI.ACCENT_GREEN
+const AMBER := RetroUI.ACCENT_AMBER
 
 var _panel := Panel.new()
 var _heading := Label.new()
@@ -23,26 +21,30 @@ var _notice := ColorRect.new()
 func _ready() -> void:
 	_panel.position = Vector2(109, 54)
 	_panel.size = Vector2(422, 252)
-	var frame := PixelUI.frame(Color("10192a"), Color("3e6074"))
-	frame.shadow_size = 12
-	frame.shadow_color = Color("00000070")
-	_panel.add_theme_stylebox_override("panel", frame)
+	RetroUI.dress_window(_panel, "BAGLANTI_DURUMU.EXE")
 	add_child(_panel)
-	_label(_heading, 13, 21, GREEN)
-	_label(_details, 49, 16, Color.WHITE)
-	_label(_stats, 79, 11, CYAN)
-	_label(_tip, 224, 10, Color.GOLD)
+	var screen := Panel.new()
+	RetroUI.apply_panel(screen, RetroUI.make_inset_style())
+	screen.position = Vector2(10, 22)
+	screen.size = Vector2(402, 116)
+	_panel.add_child(screen)
+	_label(_heading, 25, 21, GREEN)
+	_label(_details, 54, 14, RetroUI.TEXT_LIGHT)
+	_label(_stats, 78, 11, AMBER)
+	_label(_tip, 225, 10, RetroUI.TEXT_DARK)
+	_tip.size.y = 22
 	_tip.text = "Ipucu: Deflect.exe (Parry) acmadan Kral'in mermileri acimaz!"
-	_label(_glove, 109, 14, Color.WHITE)
+	_label(_glove, 105, 13, RetroUI.TEXT_LIGHT)
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_icon)
 	GameManager.glove_changed.connect(_show_glove)
 	GameManager.skin_equipped.connect(func(_key: String, _id: String) -> void: _show_glove(GameManager.get_equipped_glove()))
 	_show_glove(GameManager.get_equipped_glove())
-	_button(_connect, Rect2(14, 146, 194, 46), GameManager.start_run, true)
+	_button(_connect, Rect2(10, 145, 197, 44), GameManager.start_run, true)
 	var upgrades := Button.new()
-	_button(upgrades, Rect2(214, 146, 194, 46), _open_tree, true)
+	_button(upgrades, Rect2(215, 145, 197, 44), _open_tree)
+	upgrades.add_theme_font_size_override("font_size", 16)
 	upgrades.text = "UPGRADES [TAB]"
 	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notice.position = Vector2(180, 6)
@@ -53,16 +55,16 @@ func _ready() -> void:
 	blink.tween_property(_notice, "modulate:a", 1.0, 0.5)
 	GameManager.xp_changed.connect(_update_notice)
 	GameManager.storage_changed.connect(_update_notice.unbind(2))
-	_button(_dex, Rect2(41, 197, 140, 28), _open_dex)
+	_button(_dex, Rect2(10, 196, 197, 28), _open_dex)
 	_dex.text = "SLOPDEX [I]"
-	_button(_case, Rect2(189, 197, 192, 28), GameManager.case_requested.emit)
+	_button(_case, Rect2(215, 196, 197, 28), GameManager.case_requested.emit)
 	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_badge.add_theme_font_size_override("font_size", 11)
-	_badge.add_theme_color_override("font_color", Color("10192a"))
+	_badge.add_theme_color_override("font_color", RetroUI.TEXT_DARK)
 	_case.add_child(_badge)
-	_badge.position = Vector2(149, 4)
+	_badge.position = Vector2(152, 4)
 	_badge.size = Vector2(38, 20)
 	GameManager.keys_changed.connect(_keys)
 	_keys(GameManager.boss_tokens)
@@ -81,18 +83,16 @@ func _ready() -> void:
 func _keys(count: int) -> void:
 	_case.text = "KASA HACK [C]       "
 	_badge.text = str(count) if count <= 999 else "999+"
-	var fill := Color.GOLD if count else CYAN
-	_badge.add_theme_stylebox_override("normal", PixelUI.frame(fill, fill))
-	PixelUI.button(_case, Color.GOLD if count else CYAN, Color("14533e") if count else Color("19283e"))
-	_case.add_theme_color_override("font_color", Color.GOLD if count else CYAN)
+	_badge.add_theme_stylebox_override("normal", RetroUI.fill_style(AMBER if count else RetroUI.BEVEL_LIGHT))
+	RetroUI.apply_button(_case, AMBER if count else Color.TRANSPARENT)
 
 
 func _show_glove(glove: GloveData) -> void:
 	var skin := SkinCatalog.by_id(GameManager.equipped_skins.cursor)
 	_glove.text = "Imlec: " + (skin.display_name if skin else glove.glove_name)
-	_glove.modulate = skin.accent_color if skin else glove.accent_color
+	_glove.modulate = (skin.accent_color if skin else glove.accent_color).lightened(0.25)
 	_icon.texture = Art.texture(skin.sprite_path if skin else glove.sprite_path)
-	_icon.position = Vector2(roundf(211 - _glove.get_minimum_size().x * 0.5) - 30, 112)
+	_icon.position = Vector2(roundf(211 - _glove.get_minimum_size().x * 0.5) - 30, 108)
 
 
 func _label(label: Label, y: float, font_size: int, tint: Color) -> void:
@@ -110,8 +110,7 @@ func _button(button: Button, rect: Rect2, action: Callable, primary := false) ->
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", 16 if primary else 12)
-	PixelUI.button(button, GREEN if primary else Color("527294"), Color("10372f") if primary else Color("19283e"))
-	button.add_theme_color_override("font_color", GREEN if primary else Color("e0efff"))
+	RetroUI.apply_button(button, GREEN if primary else Color.TRANSPARENT)
 	button.size = rect.size
 	button.pressed.connect(action)
 	_panel.add_child(button)
@@ -133,7 +132,7 @@ func _show_result(summary: Dictionary) -> void:
 	_tip.visible = summary.get("parry_tip", false)
 	if summary.reason == "hp_zero":
 		_heading.text = "EKRAN COKTU! (Overtime / Can Bitti)"
-	_heading.modulate = Color("ffac83")
+	_heading.modulate = RetroUI.ACCENT_RED.lightened(0.25) if summary.reason == "hp_zero" else AMBER
 	_stats.text = "+%s  |  +%s XP  |  %d obje  |  %d bocek ezildi  |  %d Slopdex" % [
 		GameManager.format_bytes(summary.bytes), String.num(summary.xp, 2), summary.objects, summary.roaches, summary.slopdex
 	]
@@ -142,6 +141,8 @@ func _show_result(summary: Dictionary) -> void:
 
 
 func _sync() -> void:
+	# İpucu yokken pencerenin altında boşluk kalmasın.
+	_panel.size.y = 252 if _tip.visible else 234
 	visible = not GameManager.victory_open and GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open()
 	_details.text = "1. Bölüm   /   %s   /   %d sn" % [GameManager.current_world.world_name, GameManager.max_run_duration]
 	_update_notice()

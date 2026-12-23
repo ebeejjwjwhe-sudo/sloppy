@@ -25,41 +25,44 @@ func _ready() -> void:
 	main_menu.settings_requested.connect(open)
 	GameManager.pause_requested.connect(open)
 	var shade := ColorRect.new()
-	shade.color = Color("050913ed")
+	shade.color = Color(RetroUI.BG_CRT, 0.93)
 	_place(shade, Rect2(0,0,640,360))
-	_title = _label("DURAKLATILDI", Rect2(22,6,596,35), 19, MINT)
+	var window := _panel(Rect2(10,12,620,336), RetroUI.make_window_style())
+	var bar := RetroUI.dress_window(window, "SISTEM_AYARLARI.CPL", true)
+	RetroUI.close_button(bar).pressed.connect(close)
+	_title = _label("DURAKLATILDI", Rect2(320,15,288,14), 9, AMBER)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	for x in [20, 324]:
-		var card := Panel.new()
-		card.add_theme_stylebox_override("panel", UI.frame(Color("101c2f"), EDGE))
-		_place(card, Rect2(x,46,296,246))
-	_label("GENEL", Rect2(36,54,264,22), 13, BLUE, false)
+		_panel(Rect2(x,38,296,254), RetroUI.make_group_style())
+	_panel(Rect2(332,72,280,142), RetroUI.make_inset_style())
+	_label("GENEL", Rect2(36,46,264,22), 13, INK, false)
 	_toggle(&"fullscreen", "Tam Ekran", 82)
 	_slider(&"master", "Ana Ses (Master)", 117)
 	_slider(&"sfx", "SFX Ses", 150)
 	_toggle(&"shake", "Ekran Sarsintisi", 184)
 	_toggle(&"flash", "Ekran Flaslari", 218)
 	_toggle(&"quick_case", "Kasa Hizli Ac", 252)
-	_label("VURUS SESI", Rect2(340,54,264,22), 13, BLUE, false)
+	_label("VURUS SESI", Rect2(340,46,264,22), 13, INK, false)
 	_button("<", Rect2(340,82,36,32), _cycle.bind(-1))
-	_preset = _label("", Rect2(378,82,188,32), 15, MINT)
+	_preset = _label("", Rect2(378,82,188,32), 15, GREEN)
 	_button(">", Rect2(568,82,36,32), _cycle.bind(1))
-	_button("PC'DEN SES YUKLE (<=2sn)", Rect2(340,125,264,33), _choose, BLUE)
-	_status = _label("", Rect2(340,163,264,50), 11, DIM)
+	_button("PC'DEN SES YUKLE (<=2sn)", Rect2(340,122,264,33), _choose, AMBER)
+	_status = _label("", Rect2(340,160,264,48), 11, RetroUI.TEXT_DIM)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.clip_text = true
-	_button("TEST ET", Rect2(340,218,264,29), AudioManager.play_hit_preview, MINT)
-	_button("VARSAYILANA DON", Rect2(340,253,264,27), _default)
-	_resume = _button("DEVAM ET [ESC]", Rect2(20,305,194,36), close, MINT)
-	_home = _button("ANA MENUYE DON", Rect2(223,305,194,36), _return_home)
-	_button("OYUNDAN CIK", Rect2(426,305,194,36), _quit, RED)
+	_button("TEST ET", Rect2(332,221,280,29), AudioManager.play_hit_preview, GREEN)
+	_button("VARSAYILANA DON", Rect2(332,256,280,28), _default)
+	_resume = _button("DEVAM ET [ESC]", Rect2(20,302,194,36), close, GREEN)
+	_home = _button("ANA MENUYE DON", Rect2(223,302,194,36), _return_home)
+	_button("OYUNDAN CIK", Rect2(426,302,194,36), _quit)
 	_dialog.title = "Vurus sesi sec"
 	_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_dialog.filters = PackedStringArray(["*.wav,*.ogg,*.mp3 ; WAV, OGG, MP3"])
 	_dialog.exclusive = true
 	_dialog.display_mode = FileDialog.DISPLAY_LIST
-	_dialog.theme = Theme.new()
-	_dialog.theme.default_font_size = 12
+	_dialog.theme = RetroUI.make_dialog_theme()
+	_dialog.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	var music := OS.get_system_dir(OS.SYSTEM_DIR_MUSIC)
 	if DirAccess.dir_exists_absolute(music):
 		_dialog.current_dir = music
@@ -72,7 +75,7 @@ func _ready() -> void:
 
 
 func _toggle(key: StringName, caption: String, y: int) -> void:
-	_label(caption, Rect2(36,y,178,26), 12, Color.WHITE, false)
+	_label(caption, Rect2(36,y,178,26), 12, INK, false)
 	_toggles[key] = _button("", Rect2(230,y,70,26), func() -> void:
 		SettingsManager.set_value(key, not SettingsManager.get_value(key))
 		_sync_toggle(key)
@@ -82,17 +85,18 @@ func _toggle(key: StringName, caption: String, y: int) -> void:
 func _sync_toggle(key: StringName) -> void:
 	var enabled: bool = SettingsManager.get_value(key)
 	_toggles[key].text = "ON" if enabled else "OFF"
-	_toggles[key].add_theme_color_override("font_color", MINT if enabled else DIM)
+	RetroUI.apply_button(_toggles[key], GREEN if enabled else PLAIN)
 
 
 func _slider(key: StringName, caption: String, y: int) -> void:
-	_label(caption, Rect2(36,y,112,26), 12, Color.WHITE, false)
+	_label(caption, Rect2(36,y,112,26), 12, INK, false)
 	var slider := HSlider.new()
 	slider.max_value = 100
 	slider.step = 1
+	RetroUI.apply_slider(slider)
 	_place(slider, Rect2(150,y,107,26))
 	_sliders[key] = slider
-	_percent[key] = _label("", Rect2(259,y,43,26), 11, MINT)
+	_percent[key] = _label("", Rect2(259,y,43,26), 11, INK)
 	slider.value_changed.connect(func(value: float) -> void:
 		SettingsManager.set_value(key, value / 100.0)
 		_percent[key].text = "%%%d" % value
@@ -113,7 +117,7 @@ func _default() -> void:
 func _sync_sound() -> void:
 	var sound: String = SettingsManager.get_value(&"hit_sfx_preset")
 	_preset.text = TITLES[SettingsManager.PRESETS.find(sound)]
-	_status.modulate = DIM
+	_status.modulate = RetroUI.TEXT_DIM
 	_status.text = "WAV  /  OGG  /  MP3"
 	if AudioManager.custom_duration() > 0.0:
 		var file := SettingsManager.custom_file_name
@@ -140,7 +144,7 @@ func _selected(path: String) -> void:
 	if result.ok:
 		_sync_sound()
 	else:
-		_status.modulate = RED
+		_status.modulate = RED.lightened(0.25)
 		_status.text = result.error
 
 

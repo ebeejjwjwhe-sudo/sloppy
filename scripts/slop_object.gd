@@ -3,7 +3,6 @@ extends Area2D
 
 signal object_destroyed(obj: SlopObject)
 
-const PixelUI := preload("res://scripts/pixel_ui.gd")
 const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"slop_objects"
 
@@ -46,7 +45,7 @@ func _ready() -> void:
 	create_tween().tween_property(self, "growth", 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_health.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_health.show_percentage = false
-	PixelUI.meter(_health, Color("66f5ac"))
+	RetroUI.apply_meter(_health, RetroUI.ACCENT_GREEN)
 	_health.step = 0.0
 	add_child(_health)
 	add_to_group(GROUP)

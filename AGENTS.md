@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Görev 26.5: game_manager.gd 20 sn başlangıç, 8 seviyeli run_duration (60 sn), Slop Çiftliği 4->16 ve 75 sn aktif oynanışlık Boss ilerlemesini yönetir. Boss sırasında süre ve Overtime akar. Kayıt v5 eski ilerlemeyi korur.
-- hud.gd boss_timer_changed ile `BOSS %XX` barını doldurur. boss_ready 1.8 sn SYSTEM_INTERRUPT girişini, boss_landed Boss can barını açar. Admin butonu barı %96 yapar, 3 sn sonra Boss gelir.
-- Beş Orb 32x32 çizimdir (1.0x, Altın 1.12x). Sınırlar 26 Orb / 24 Böcek, Orb ayrılması 36 px. Düşman, kod bloğu, bot ve priz ölçekleri 0.88-0.95x.
+- Görev 27: retro_ui_style.gd (`RetroUI`) tüm UI stilinin tek kaynağıdır: palet, 9-slice Win98 bevel/inset/buton, dither başlık, pop_label, slider/FileDialog teması. Yeni UI burada olmayan renk veya StyleBox kurmasın. Dönen stiller önbellektedir, değiştirme. pixel_ui.gd artık kullanılmıyor. crt_overlay.gd (layer 115) statik scanline çizer.
+- Görev 26.5 (korunuyor): game_manager.gd 20 sn başlangıç, 8 seviyeli run_duration (60 sn), Slop Çiftliği 4->16 ve 75 sn aktif oynanışlık Boss ilerlemesini yönetir. Boss sırasında süre ve Overtime akar. Kayıt v5 eski ilerlemeyi korur.
+- hud.gd boss_timer_changed ile `BOSS %XX` barını doldurur. boss_ready 1.8 sn SYSTEM_INTERRUPT girişini, boss_landed Boss can barını açar. Boss sırasında sayaç/Overtime sağ üstte küçülür. Admin butonu barı %96 yapar, 3 sn sonra Boss gelir. Beş Orb 32x32 çizimdir (1.0x, Altın 1.12x). Sınırlar 26 Orb / 24 Böcek, Orb ayrılması 36 px. Düşman, kod bloğu, bot ve priz ölçekleri 0.88-0.95x.
 - skill_tree_ui.gd 38 kartı ve üç Kaos Paketini gösterir. Üst/alt şeritler 8 px margin ve clip_contents ile her zoomda ekranda kalır. skin_catalog.gd 17 kozmetik içerir.

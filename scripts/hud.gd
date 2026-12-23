@@ -1,7 +1,14 @@
 extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
-const PixelUI := preload("res://scripts/pixel_ui.gd")
+const GREEN := RetroUI.ACCENT_GREEN
+const RED := RetroUI.ACCENT_RED
+const AMBER := RetroUI.ACCENT_AMBER
+
+var _strip := Panel.new()
+var _clock := Panel.new()
+var _finish_full := false
+var _shown_second := -1
 
 var _rage := ProgressBar.new()
 var _vignette := Node2D.new()
@@ -18,7 +25,9 @@ var _flash := ColorRect.new()
 var _flash_tween: Tween
 var _hp := ProgressBar.new()
 var _hp_text := Label.new()
-var _hp_fill := StyleBoxFlat.new()
+var _hp_fill := RetroUI.fill_style(GREEN)
+var _rage_fill: StyleBoxFlat
+var _boss_fill: StyleBoxFlat
 var _boss_progress := ProgressBar.new()
 var _boss_text := Label.new()
 var _warning := Panel.new()
@@ -30,10 +39,10 @@ var _amount := Label.new()
 var _finish := Button.new()
 var _bar := ProgressBar.new()
 var _time := Label.new()
-var _fill := StyleBoxFlat.new()
+var _fill := RetroUI.fill_style(GREEN, false)
 var _toast := Panel.new()
 var _icon := TextureRect.new()
-var _title := ColorRect.new()
+var _title: Control
 var _item := Label.new()
 var _detail := Label.new()
 var _esc := Button.new()
@@ -59,23 +68,26 @@ func _label(parent: Node, label: Label, bounds: Rect2, pixels: int) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", pixels)
-	label.add_theme_constant_override("outline_size", 1)
+	label.add_theme_color_override("font_outline_color", RetroUI.INK_BLACK)
+	label.add_theme_constant_override("outline_size", 3)
 	parent.add_child(label)
 	label.position = bounds.position
 	label.size = bounds.size
 
 
-func _meter(bar: ProgressBar, bounds: Rect2, tint: Color) -> void:
+# Metin yalnızca gerçekten değiştiğinde zıplar.
+func _write(label: Label, caption: String, peak := 1.15) -> void:
+	if label.text == caption:
+		return
+	label.text = caption
+	RetroUI.pop_label(label, peak)
+
+
+func _meter(bar: ProgressBar, bounds: Rect2, tint: Color, shadow := false, outlined := true) -> void:
 	bar.show_percentage = false
 	bar.step = 0
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var track := PixelUI.frame(Color("101827"), Color("354764"))
-	track.set_border_width_all(1)
-	track.set_corner_radius_all(0)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = tint
-	bar.add_theme_stylebox_override("background", track)
-	bar.add_theme_stylebox_override("fill", fill)
+	RetroUI.apply_meter(bar, tint, shadow, outlined)
 	add_child(bar)
 	bar.position = bounds.position
 	bar.size = bounds.size
@@ -84,25 +96,26 @@ func _meter(bar: ProgressBar, bounds: Rect2, tint: Color) -> void:
 func _ready() -> void:
 	_zip.position = Vector2(454, 45)
 	_zip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_zip.modulate = Color("ffdf48")
+	_zip.modulate = AMBER
 	_zip.add_theme_font_size_override("font_size", 11)
 	_zip.add_theme_constant_override("outline_size", 3)
 	_zip.hide()
 	add_child(_zip)
 	_haste.position = Vector2(454, 61)
 	_haste.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_haste.modulate = Color("d494ff")
+	_haste.modulate = GREEN
 	_haste.add_theme_font_size_override("font_size", 11)
 	_haste.add_theme_constant_override("outline_size", 3)
 	_haste.text = "HASTE +%30"
 	_haste.hide()
 	add_child(_haste)
-	for control: Button in [_upgrades, _finish, _reset]:
-		PixelUI.button(control)
-	_upgrades.position = Vector2(504, 12)
+	for control: Button in [_upgrades, _finish]:
+		RetroUI.apply_button(control)
+	RetroUI.apply_button(_reset, Color.TRANSPARENT, true)
+	_upgrades.position = Vector2(505, 23)
 	_upgrades.focus_mode = Control.FOCUS_NONE
-	_upgrades.add_theme_font_size_override("font_size", 13)
-	_upgrades.size = Vector2(126, 32)
+	_upgrades.add_theme_font_size_override("font_size", 11)
+	_upgrades.size = Vector2(118, 24)
 	_upgrades.pressed.connect(_toggle_tree)
 	add_child(_upgrades)
 	_upgrades.text = "UPGRADES [TAB]"
@@ -112,11 +125,16 @@ func _ready() -> void:
 	GameManager.slopdex_panel_changed.connect(_on_panel_changed)
 
 	_build_toast()
-	_meter(_storage, Rect2(5,4,146,13), Color("147765"))
-	_label(_storage, _amount, Rect2(10,0,132,13), 9)
+	RetroUI.apply_panel(_strip, RetroUI.make_strip_style())
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.position = Vector2(4, 3)
+	_strip.size = Vector2(150, 36)
+	add_child(_strip)
+	_meter(_storage, Rect2(7,6,144,13), GREEN.darkened(0.62))
+	_label(_storage, _amount, Rect2(10,0,130,13), 9)
 	_led.position = Vector2(4,4)
 	_led.size = Vector2(4,4)
-	_led.color = Color("78ff90")
+	_led.color = GREEN
 	_led.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_storage.add_child(_led)
 	_build_timer()
@@ -134,10 +152,11 @@ func _ready() -> void:
 
 
 func _build_rage() -> void:
-	_meter(_rage, Rect2(5,36,146,5), Color("ff7823"))
+	_meter(_rage, Rect2(7,39,144,4), AMBER, false, false)
+	_rage_fill = _rage.get_theme_stylebox("fill")
 	add_child(_vignette)
 	_vignette.draw.connect(_draw_heat)
-	_label(self, _rage_banner, Rect2(5,41,146,12), 9)
+	_label(self, _rage_banner, Rect2(5,49,146,12), 9)
 	_rage_banner.hide()
 	GameManager.rage_changed.connect(_update_rage)
 	GameManager.rage_triggered.connect(_announce_rage)
@@ -160,7 +179,7 @@ func _announce_rage() -> void:
 	_rage_banner.show()
 	_rage_banner.modulate = Color(2, 1.6, 1.2)
 	_rage_flash = create_tween()
-	_rage_flash.tween_property(_rage_banner, "modulate", Color("ff9833"), 0.35)
+	_rage_flash.tween_property(_rage_banner, "modulate", AMBER, 0.35)
 	_rage_flash.tween_property(_rage_banner, "modulate:a", 0.0, 0.45).set_delay(0.55)
 	_rage_flash.tween_callback(_rage_banner.hide)
 
@@ -170,6 +189,8 @@ func _update_rage(current: float, limit: float, active: bool, left: float) -> vo
 	_vignette.visible = active
 	_rage.max_value = GameManager.rage_duration if active else limit
 	_rage.value = left if active else current
+	_rage_fill.bg_color = RED if active else AMBER
+	_fit_strip()
 	var ready_now := current >= limit and not active and _rage.visible
 	if ready_now and not _caps_ready:
 		_rage_banner.text = "CAPS HAZIR"
@@ -178,10 +199,10 @@ func _update_rage(current: float, limit: float, active: bool, left: float) -> vo
 
 
 func _build_xp() -> void:
-	_meter(_xp, Rect2(5,29,78,4), Color("ffba42"))
-	_label(_xp, _jp, Rect2(79,-3,67,10), 8)
-	_jp.modulate = Color("ffe28e")
-	_label(self, _level, Rect2(210,38,220,14), 10)
+	_meter(_xp, Rect2(7,31,74,4), AMBER, false, false)
+	_label(_xp, _jp, Rect2(76,-4,68,12), 8)
+	_jp.modulate = AMBER
+	_label(self, _level, Rect2(210,41,220,14), 10)
 	_level.hide()
 	GameManager.xp_changed.connect(_sync_xp)
 	GameManager.level_up.connect(_celebrate)
@@ -192,7 +213,7 @@ func _build_xp() -> void:
 func _sync_xp() -> void:
 	_xp.max_value = GameManager.xp_to_next_level
 	_xp.value = GameManager.current_xp
-	_jp.text = "LV %d • JP:%d" % [GameManager.player_level, GameManager.available_jp]
+	_write(_jp, "LV %d • JP:%d" % [GameManager.player_level, GameManager.available_jp])
 
 
 func _celebrate(_new_level: int) -> void:
@@ -208,15 +229,15 @@ func _celebrate(_new_level: int) -> void:
 
 
 func _build_meters() -> void:
-	_meter(_hp, Rect2(5,18,146,8), Color("2eaa68"))
-	_meter(_shield, Rect2(79,18,72,8), Color("1189ad"))
+	_meter(_hp, Rect2(7,20,144,9), GREEN)
+	_meter(_shield, Rect2(80,20,71,9), RetroUI.SHIELD_BLUE)
 	_hp.add_theme_stylebox_override("fill", _hp_fill)
 	for bar: ProgressBar in [_hp, _shield]:
 		var label := _hp_text if bar == _hp else _shield_text
-		_label(bar, label, Rect2(0,-1,bar.size.x,10), 7)
+		_label(bar, label, Rect2(0,-1,bar.size.x,11), 7)
 		label.anchor_right = 1.0
 		label.offset_right = 0
-	_flash.color = Color("ff2335")
+	_flash.color = RED
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.size = Vector2(640, 360)
 	_flash.modulate.a = 0.0
@@ -228,10 +249,10 @@ func _build_meters() -> void:
 			_flash.modulate.a = 0.0
 	)
 	GameManager.screen_bitten.connect(_flash_damage)
-	var frame := PixelUI.frame(Color.TRANSPARENT, Color("ff303e"))
-	frame.set_border_width_all(5)
-	frame.border_blend = true
-	_warning.add_theme_stylebox_override("panel", frame)
+	var frame := RetroUI.fill_style(Color.TRANSPARENT)
+	frame.set_border_width_all(3)
+	frame.border_color = RED
+	RetroUI.apply_panel(_warning, frame)
 	_warning.size = Vector2(640, 360)
 	_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_warning)
@@ -239,8 +260,8 @@ func _build_meters() -> void:
 	GameManager.boss_banner.connect(_announce)
 	GameManager.boss_vitals.connect(_vitals)
 	_banner.add_theme_font_size_override("font_size", 10)
-	_banner.add_theme_stylebox_override("normal", PixelUI.frame(Color("341428"), Color("ff785a")))
-	_banner.modulate = Color("ffe577")
+	RetroUI.apply_panel(_banner, RetroUI.make_window_style(true))
+	_banner.add_theme_color_override("font_color", AMBER)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -274,17 +295,18 @@ func _flash_damage() -> void:
 func _update_hp(hp: float, maximum: float, shield: float, limit: float) -> void:
 	_hp.max_value = maximum
 	_hp.value = hp
-	_hp_fill.bg_color = Color("2eaa68") if hp > maximum * 0.3 else Color("eb454c")
-	_hp_text.text = "HP %d/%d" % [ceili(hp), roundi(maximum)]
-	_hp.size.x = 72 if limit > 0 else 146
+	_hp_fill.bg_color = GREEN if hp > maximum * 0.3 else RED
+	_write(_hp_text, "HP %d/%d" % [ceili(hp), roundi(maximum)])
+	_hp.size.x = 71 if limit > 0 else 144
 	_shield.max_value = limit
 	_shield.value = shield
-	_shield_text.text = "SHD %d/%d" % [ceili(shield), roundi(limit)]
+	_write(_shield_text, "SHD %d/%d" % [ceili(shield), roundi(limit)])
 
 
 func _update_boss(remaining: float, total: float) -> void:
 	var percent := clampf(100.0 * (1.0 - remaining / total), 0.0, 100.0)
 	_boss_progress.value = percent
+	_boss_fill.bg_color = RED if percent >= 80.0 else AMBER
 	var caption := "BOSS %%%d" % floori(percent + 0.000001)
 	if _boss_text.text != caption:
 		_boss_text.text = caption
@@ -296,10 +318,10 @@ func _layout_boss(admin_open: bool) -> void:
 
 
 func _build_king_bar() -> void:
-	_meter(_king, Rect2(200,4,240,15), Color("bd233e"))
+	_meter(_king, Rect2(200,4,240,15), RED, true)
 	for i in range(1, 20):
 		var tick := ColorRect.new()
-		tick.color = Color("38081f99")
+		tick.color = Color(RetroUI.INK_BLACK, 0.7)
 		tick.size = Vector2(1,13)
 		tick.position = Vector2(i * 12,1)
 		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -307,7 +329,7 @@ func _build_king_bar() -> void:
 	var title := Label.new()
 	_label(_king, title, Rect2(0,0,240,15), 9)
 	title.text = BossCockroach.TITLE
-	_label(_king, _phase, Rect2(0,16,240,12), 8)
+	_label(_king, _phase, Rect2(0,18,240,12), 8)
 	_king.pivot_offset = Vector2(120,0)
 	_king.hide()
 	_tear.size = Vector2(640,360)
@@ -332,7 +354,7 @@ func _interrupt() -> void:
 	_intro = 0
 	_frames = 2 if SettingsManager.get_value(&"flash") else 0
 	_boss_text.text = "SYSTEM_INTERRUPT"
-	_boss_text.modulate = Color("fff29c")
+	_boss_text.modulate = AMBER
 	_sync_run()
 
 
@@ -358,13 +380,14 @@ func _overtime(active: bool) -> void:
 	_warning.visible = active
 	_sync_run()
 	if active:
-		_time.text = "OVERTIME!"
-		_time.scale = Vector2.ONE
-		_time.self_modulate = Color("ff454f")
+		_write(_time, "OVERTIME!")
+		_time.self_modulate = RED.lightened(0.2)
 
 
 func _process(delta: float) -> void:
-	_led.modulate.a = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.005)
+	_led.visible = Time.get_ticks_msec() % 1000 < 600
+	_finish.modulate = Color.WHITE * (1.15 + 0.15 * sin(Time.get_ticks_msec() * 0.008)) if _finish_full else Color.WHITE
+	_finish.modulate.a = 1.0
 	_tear.visible = _frames > 0
 	_frames = maxi(0, _frames - 1)
 	if _intro >= 0 and GameManager.is_gameplay_active():
@@ -382,14 +405,19 @@ func _process(delta: float) -> void:
 
 
 func _build_timer() -> void:
-	_label(self, _time, Rect2(246,2,148,13), 10)
-	_time.pivot_offset = _time.size * 0.5
-	_meter(_boss_progress, Rect2(246,23,148,12), Color("b3294c"))
+	RetroUI.apply_panel(_clock, RetroUI.make_strip_style())
+	_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_clock)
+	_label(_clock, _time, Rect2(0,1,148,13), 10)
+	_meter(_boss_progress, Rect2(246,25,148,12), AMBER, true)
+	_boss_fill = _boss_progress.get_theme_stylebox("fill")
 	_label(_boss_progress, _boss_text, Rect2(0,0,148,12), 8)
 	_update_boss(GameManager.boss_timer_remaining, GameManager.BOSS_TIMER_DURATION)
-	_meter(_bar, Rect2(259,16,122,4), Color.WHITE)
+	_meter(_bar, Rect2(0,0,122,3), GREEN, false, false)
+	_bar.reparent(_clock, false)
 	_bar.add_theme_stylebox_override("fill", _fill)
-	PixelUI.button(_esc)
+	_layout_clock(false)
+	RetroUI.apply_button(_esc)
 	_esc.text = "[ESC]"
 	_esc.pressed.connect(GameManager.pause_requested.emit)
 	for button: Button in [_finish, _esc]:
@@ -401,15 +429,33 @@ func _build_timer() -> void:
 	_finish.pressed.connect(_end_manual)
 
 
+# Boss savaşında sayaç sağ üstte küçülür, süre ve Overtime görünür kalır.
+func _layout_clock(fighting: bool) -> void:
+	_clock.position = Vector2(446, 4) if fighting else Vector2(246, 3)
+	_clock.size = Vector2(80 if fighting else 148, 19)
+	_time.add_theme_font_size_override("font_size", 8 if fighting else 10)
+	_time.size = Vector2(_clock.size.x, 13)
+	_time.position = Vector2(0, 1)
+	_bar.position = Vector2(6, 14)
+	_bar.size = Vector2(_clock.size.x - 12, 3)
+
+
+func _fit_strip() -> void:
+	var last := _rage if _rage.visible else _xp
+	_strip.size.y = last.position.y + last.size.y + 3 - _strip.position.y
+
+
 func _update_timer(left: float, maximum: float) -> void:
 	var urgent := left <= 3.0
-	var tint := Color("ff585f") if urgent else Color("70ffe1")
+	var tint := RED.lightened(0.2) if urgent else GREEN
 	_fill.bg_color = tint
 	_time.self_modulate = tint
-	_time.text = "BAGLANTI   %.1fs" % maxf(0.1, left)
+	_time.text = "BAGLANTI  %.1fs" % maxf(0.1, left)
+	if ceili(left) != _shown_second:
+		_shown_second = ceili(left)
+		RetroUI.pop_label(_time, 1.15)
 	_bar.max_value = maximum
 	_bar.value = left
-	_time.scale = Vector2.ONE * (1.0 + 0.065 * absf(cos(left * PI)) if urgent else 1.0)
 
 
 func _sync_run() -> void:
@@ -424,17 +470,18 @@ func _sync_run() -> void:
 	var fighting := GameManager.boss_active and _intro < 0
 	_boss_progress.visible = active and not fighting
 	_king.visible = active and fighting
-	_time.visible = active
+	_clock.visible = active
 	_bar.visible = active and not GameManager.is_overtime
-	_time.position.y = 31 if fighting else 2
-	_bar.position.y = 46 if fighting else 16
-	_level.position.y = 71 if fighting else 38
+	_layout_clock(fighting)
+	_level.position.y = 74 if fighting else 41
 	_esc.visible = active
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_hp.visible = active
-	_xp.position.y = 29 if active else 21
+	_xp.position.y = 32 if active else 23
 	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
 	_rage.position.y = _xp.position.y + 7
+	_strip.visible = not GameManager.is_any_panel_open()
+	_fit_strip()
 	_shield.visible = active and GameManager.max_shield > 0.0
 	if not active:
 		_banner.hide()
@@ -461,7 +508,6 @@ func _build_settings() -> void:
 	_reset.focus_mode = Control.FOCUS_NONE
 	_reset.custom_minimum_size = Vector2(90, 22)
 	_reset.add_theme_font_size_override("font_size", 11)
-	_reset.modulate.a = 0.72
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.ignore_time_scale = true
@@ -476,14 +522,14 @@ func _request_reset() -> void:
 		GameManager.reset_save()
 		return
 	_reset.text = "EMIN MISIN?"
-	_reset.self_modulate = Color("ff5757")
+	RetroUI.apply_button(_reset, RED)
 	_confirm.start(3.0)
 
 
 func _cancel_reset() -> void:
 	_confirm.stop()
 	_reset.text = "SIFIRLA"
-	_reset.self_modulate = Color.WHITE
+	RetroUI.apply_button(_reset, Color.TRANSPARENT, true)
 
 
 func _clear_feedback() -> void:
@@ -500,14 +546,13 @@ func _update_storage(current: float, max_cap: float) -> void:
 	var capacity := GameManager.storage_limit_text()
 	if amount.get_slice(" ", 1) == capacity.get_slice(" ", 1):
 		amount = amount.get_slice(" ", 0)
-	_amount.text = "%s / %s" % [amount, capacity]
+	_write(_amount, "%s / %s" % [amount, capacity])
 	var full := not GameManager.can_collect_bytes()
 	_finish.text = "BITIR [E]"
 	_finish.visible = GameManager.is_gameplay_active() and (full or GameManager.boss_active or GameManager.is_overtime)
-	var tint := Color("ffba42") if full else Color("70ffe1")
-	_finish.add_theme_color_override("font_color", tint)
-	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
-		_upgrades.add_theme_color_override(state, tint)
+	if full != _finish_full:
+		_finish_full = full
+		RetroUI.apply_button(_finish, AMBER if full else Color.TRANSPARENT)
 
 
 func _input(event: InputEvent) -> void:
@@ -559,41 +604,46 @@ func _sync_toast() -> void:
 
 
 func _build_toast() -> void:
-	_toast.size = Vector2(154,42)
+	_toast.size = Vector2(154,46)
 	_toast.position = Vector2(480,360)
 	_toast.mouse_filter = Control.MOUSE_FILTER_STOP
 	_toast.gui_input.connect(_dismiss)
 	_toast.hide()
 	add_child(_toast)
-	_title.size = Vector2(154,10)
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.add_child(_title)
-	var caption := Label.new()
-	_label(_title, caption, Rect2(4,0,145,10), 8)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	caption.text = "[!] SLOPDEX.EXE"
-	var close := Label.new()
-	_label(_title, close, Rect2(139,0,12,10), 8)
-	close.text = "x"
+	_title = RetroUI.dress_window(_toast, "[!] SLOPDEX.EXE", true, RED)
+	_title.offset_bottom = 14
+	RetroUI.close_button(_title).pressed.connect(_drop_toast)
+	var screen := Panel.new()
+	RetroUI.apply_panel(screen, RetroUI.make_inset_style())
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.position = Vector2(5,16)
+	screen.size = Vector2(28,26)
+	_toast.add_child(screen)
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_icon.position = Vector2(5,15)
-	_icon.size = Vector2(22,22)
+	_icon.position = Vector2(9,19)
+	_icon.size = Vector2(20,20)
 	_toast.add_child(_icon)
-	_label(_toast, _item, Rect2(32,12,118,13), 9)
-	_label(_toast, _detail, Rect2(32,25,118,12), 8)
+	_label(_toast, _item, Rect2(37,16,113,13), 9)
+	_label(_toast, _detail, Rect2(37,29,113,12), 8)
 	for label: Label in [_item, _detail]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.clip_text = true
+		label.add_theme_constant_override("outline_size", 0)
+		label.add_theme_color_override("font_color", RetroUI.TEXT_DARK)
 
 
 func _dismiss(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_toast.accept_event()
-		_animation.kill()
-		_toast.hide()
+		_drop_toast()
+
+
+func _drop_toast() -> void:
+	_animation.kill()
+	_toast.hide()
 
 
 func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
@@ -601,23 +651,19 @@ func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
 		_animation.kill()
 	if not _toast.visible:
 		_toast.position.y = 360
-	var tint := Color("357adb")
+	var tint := GREEN
 	match entry.rarity_tier:
 		"Epic", "Legendary":
-			tint = Color("d58a19")
+			tint = AMBER
 		"Mythic":
-			tint = Color("ce304d")
-	_title.color = tint
-	var border := PixelUI.frame(Color("0c182c"), tint)
-	border.set_border_width_all(1)
-	_toast.add_theme_stylebox_override("panel", border)
+			tint = RED
+	RetroUI.tint_title_bar(_title, tint)
 	_icon.texture = Art.texture(entry.icon_path)
 	_item.text = entry.entry_name
-	_detail.modulate = tint.lightened(0.48)
 	_detail.text = "+1 YENI KAYIT" if is_new else "[%s] x%d" % [entry.rarity_tier.to_upper(), GameManager.discovered_slopdex[entry.id]]
 	_toast.show()
 	_animation = create_tween()
-	_animation.tween_property(_toast, "position:y", 286.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_animation.tween_property(_toast, "position:y", 282.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_animation.tween_interval(2.8)
 	_animation.tween_property(_toast, "position:y", 360.0, 0.2)
 	_animation.tween_callback(_toast.hide)

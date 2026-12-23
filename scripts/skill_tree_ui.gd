@@ -1,7 +1,5 @@
 extends CanvasLayer
 
-const PixelUI := preload("res://scripts/pixel_ui.gd")
-
 const Art := preload("res://scripts/pixel_art.gd")
 const ZOOMS := [0.3, 0.5, 1.0, 2.0]
 var _zoom := 2
@@ -16,11 +14,11 @@ var _regions: Array[Label] = []
 var _pulse: Array[Button] = []
 const Icons := preload("res://scripts/upgrade_icons.gd")
 const NEW := Color("339af0")
-const LOCKED := Color("485165")
-const READY := Color("51cf66")
-const MAXED := Color("ffd43b")
-const WAITING := Color("c0c9db")
-const GOLD := Color("ffd374")
+const LOCKED := RetroUI.BEVEL_COOL
+const READY := RetroUI.ACCENT_GREEN
+const MAXED := RetroUI.ACCENT_AMBER
+const WAITING := RetroUI.TEXT_LIGHT
+const GOLD := RetroUI.ACCENT_AMBER
 
 var _window := Control.new()
 var _canvas := Control.new()
@@ -47,28 +45,38 @@ var _selected: UpgradeData
 
 
 func _ready() -> void:
-	_panel.add_theme_stylebox_override("panel", PixelUI.frame(Color("090f1bf5")))
+	RetroUI.apply_panel(_panel, RetroUI.fill_style(RetroUI.BG_CRT))
 	add_child(_panel)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.clip_contents = true
-	_build_strip(_top, false, 28, Color("171f31"))
-	_build_strip(_bottom, true, 54, Color("1b2439"))
-	_label(_top, _balance, Vector2(2, 2), Vector2(80, 24), 10)
-	_balance.modulate = READY
-	_label(_top, _count, Vector2(86, 2), Vector2(64, 24), 10)
-	_count.modulate = GOLD
-	_nav(_top, Button.new(), "-", 154, 24, _zoom_center.bind(-1))
-	_label(_top, _zoom_label, Vector2(183, 2), Vector2(62, 24), 9)
-	_nav(_top, Button.new(), "+", 248, 24, _zoom_center.bind(1))
-	_nav(_top, Button.new(), "MERKEZ", 282, 84, _center)
-	_nav(_top, _reset, "JP SIFIRLA", 374, 115, _respec)
+	var toolbar := _build_strip(_top, false, 44)
+	var bar := RetroUI.dress_window(toolbar, "YETENEK_AGACI.EXE", true)
+	RetroUI.close_button(bar).pressed.connect(_close)
+	# Bej çerçevenin içi BIOS siyahı, durum renkleri burada okunaklı kalır.
+	var screen := Panel.new()
+	RetroUI.apply_panel(screen, RetroUI.make_inset_style())
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_strip(_bottom, true, 56).add_child(screen)
+	screen.get_parent().move_child(screen, 0)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	for label: Label in [_balance, _count, _zoom_label]:
+		RetroUI.apply_panel(label, RetroUI.make_inset_style())
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(_top, _balance, Vector2(0, 0), Vector2(88, 22), 10)
+	_balance.add_theme_color_override("font_color", READY)
+	_label(_top, _count, Vector2(94, 0), Vector2(62, 22), 10)
+	_count.add_theme_color_override("font_color", GOLD)
+	_nav(_top, Button.new(), "-", 166, 24, _zoom_center.bind(-1))
+	_label(_top, _zoom_label, Vector2(194, 0), Vector2(70, 22), 9)
+	_nav(_top, Button.new(), "+", 268, 24, _zoom_center.bind(1))
+	_nav(_top, Button.new(), "MERKEZ", 306, 88, _center)
+	_nav(_top, _reset, "JP SIFIRLA", 402, 110, _respec)
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel)
-	_nav(_top, Button.new(), "SLOPDEX", 498, 88, func() -> void: GameManager.is_slopdex_open = true)
-	_nav(_top, Button.new(), "X", 594, 26, _close)
-	_window.position = Vector2(10, 32)
-	_window.size = Vector2(620, 272)
+	_nav(_top, Button.new(), "SLOPDEX", 520, 102, func() -> void: GameManager.is_slopdex_open = true)
+	_window.position = Vector2(10, 48)
+	_window.size = Vector2(620, 254)
 	_window.clip_contents = true
 	_panel.add_child(_window)
 	_canvas.name = "TreeCanvas"
@@ -80,21 +88,21 @@ func _ready() -> void:
 	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	GameManager.xp_changed.connect(_refresh)
 	_center()
-	_region("KUZEY  /  EKONOMI", Vector2(-60, -364), Color("78f6c3"))
-	_region("BATI  /  SALDIRI", Vector2(-412, -105), Color("ffa28a"))
-	_region("DOGU  /  BOTLAR", Vector2(180, -156), Color("67d8ff"))
-	_region("GUNEY  /  SAVUNMA", Vector2(130, 192), Color("b7aeff"))
+	_region("KUZEY  /  EKONOMI", Vector2(-60, -364), RetroUI.ACCENT_GREEN)
+	_region("BATI  /  SALDIRI", Vector2(-412, -105), RetroUI.ACCENT_RED.lightened(0.25))
+	_region("DOGU  /  BOTLAR", Vector2(180, -156), RetroUI.ACCENT_AMBER)
+	_region("GUNEY  /  SAVUNMA", Vector2(130, 192), RetroUI.TEXT_LIGHT)
 
-	_label(_bottom, _title, Vector2(4, 2), Vector2(278, 16), 10)
-	_label(_bottom, _status, Vector2(286, 2), Vector2(334, 16), 10)
+	_label(_bottom, _title, Vector2(4, 4), Vector2(278, 16), 10)
+	_label(_bottom, _status, Vector2(286, 4), Vector2(334, 16), 10)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label(_bottom, _description, Vector2(4, 18), Vector2(612, 16), 9)
-	_description.modulate = Color("d0daef")
-	_label(_bottom, _hint, Vector2(4, 34), Vector2(612, 16), 9)
+	_label(_bottom, _description, Vector2(4, 20), Vector2(612, 16), 9)
+	_description.modulate = RetroUI.TEXT_LIGHT
+	_label(_bottom, _hint, Vector2(4, 35), Vector2(612, 16), 9)
 	_nav(_bottom, _toggle, "", 542, 78, func() -> void: GameManager.toggle_feature(_selected.id))
-	_toggle.position.y = 22
+	_toggle.position.y = 25
 	_toggle.hide()
-	_hint.modulate = Color("86b6cf")
+	_hint.modulate = RetroUI.TEXT_DIM
 	for data in GameManager.get_upgrades():
 		_by_id[data.id] = data
 		if data.parent_id.is_empty():
@@ -107,10 +115,10 @@ func _ready() -> void:
 	_set_open(GameManager.is_skill_tree_open)
 
 
-func _build_strip(content: Control, bottom: bool, height: int, tint: Color) -> void:
-	var background := ColorRect.new()
+func _build_strip(content: Control, bottom: bool, height: int) -> Panel:
+	var background := Panel.new()
 	_panel.add_child(background)
-	background.color = tint
+	RetroUI.apply_panel(background, RetroUI.make_window_style())
 	background.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if bottom else Control.PRESET_TOP_WIDE)
 	if bottom:
 		background.offset_top = -height
@@ -119,18 +127,21 @@ func _build_strip(content: Control, bottom: bool, height: int, tint: Color) -> v
 	var margins := MarginContainer.new()
 	background.add_child(margins)
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not bottom:
+		margins.offset_top = 18
 	margins.add_theme_constant_override("margin_left", 8)
 	margins.add_theme_constant_override("margin_right", 8)
 	margins.clip_contents = true
 	content.clip_contents = true
 	margins.add_child(content)
+	return background
 
 
 func _nav(parent: Control, button: Button, caption: String, x: int, width: int, action: Callable) -> void:
-	PixelUI.button(button)
+	RetroUI.apply_button(button)
 	button.add_theme_font_size_override("font_size", 10)
 	button.clip_text = true
-	button.position = Vector2(x, 3)
+	button.position = Vector2(x, 0)
 	button.text = caption
 	button.size = Vector2(width, 22)
 	button.focus_mode = Control.FOCUS_NONE
@@ -150,8 +161,8 @@ func _label(parent: Control, label: Label, pos: Vector2, extent: Vector2, font_s
 
 func _draw_grid() -> void:
 	for x in range(6, 620, 16):
-		for y in range(8, 272, 16):
-			_window.draw_rect(Rect2(x, y, 2, 2), Color("182437"))
+		for y in range(8, int(_window.size.y), 16):
+			_window.draw_rect(Rect2(x, y, 2, 2), RetroUI.CHIP)
 
 
 func _region(caption: String, pos: Vector2, tint: Color) -> void:
@@ -251,7 +262,7 @@ func _respec() -> void:
 func _hex(button: Button) -> void:
 	var points := PackedVector2Array([Vector2(9, 0), Vector2(27, 0), Vector2(36, 18),
 		Vector2(27, 36), Vector2(9, 36), Vector2(0, 18), Vector2(9, 0)])
-	button.draw_colored_polygon(points, Color("35174e"))
+	button.draw_colored_polygon(points, RetroUI.HEADER_DARK)
 	button.draw_polyline(points, GOLD, 3)
 
 
@@ -272,11 +283,12 @@ func _add_card(data: UpgradeData) -> void:
 			var border := Line2D.new()
 			border.points = line.points
 			border.width = 7
-			border.default_color = Color("672994")
+			border.default_color = RetroUI.BEVEL_COOL
 			border.show_behind_parent = true
 			line.add_child(border)
 
 	var button := Button.new()
+	RetroUI.apply_button(button, Color.TRANSPARENT, true)
 	button.z_index = 1
 	button.size = Vector2.ONE * (36 if jp else 28)
 	button.position = data.tree_position - button.size / 2
@@ -317,9 +329,8 @@ func _add_card(data: UpgradeData) -> void:
 		tag.add_child(badge)
 		badge.position = Vector2(0, -1)
 		badge.add_theme_font_size_override("font_size", 7)
-		var frame := PixelUI.frame(Color("21142f"), GOLD)
-		frame.set_border_width_all(1)
-		frame.set_corner_radius_all(0)
+		var frame := RetroUI.fill_style(RetroUI.PANEL_BIOS)
+		frame.border_color = GOLD
 		frame.set_content_margin_all(0)
 		tag.add_theme_stylebox_override("panel", frame)
 		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -382,10 +393,10 @@ func _refresh() -> void:
 		var locked := not GameManager.is_upgrade_unlocked(data)
 		var shown := GameManager.debug_reveal_all_upgrades or level > 0 or not locked
 		var button := _cards[data.id]
-		button.modulate.a = 1.0 if shown else 0.38
+		button.modulate.a = 1.0 if shown else 0.5
 		var maxed := level >= data.max_level
 		var available := GameManager.can_buy_upgrade(data)
-		var color := LOCKED if locked else Color("586580")
+		var color := LOCKED if locked else RetroUI.BEVEL_DARK
 		var state := str(level)
 		if maxed:
 			color = MAXED
@@ -394,7 +405,7 @@ func _refresh() -> void:
 			color = NEW if level == 0 else READY
 		if data.currency_type == "jp":
 			button.modulate = Color.WHITE
-			button.self_modulate = Color.WHITE if shown else Color("827792")
+			button.self_modulate = Color.WHITE if shown else RetroUI.TEXT_DIM
 			_icons[data.id].modulate = button.self_modulate
 			if available:
 				_pulse.append(button)
@@ -408,18 +419,18 @@ func _refresh() -> void:
 		_arrows[data.id].modulate = color
 		if _links.has(data.id):
 			var line := _links[data.id]
-			line.modulate.a = 1.0 if shown else 0.35
+			line.modulate.a = 1.0 if shown else 0.5
 			line.default_color = color
 		if data.is_toggleable_feature and maxed:
 			var enabled := GameManager.is_feature_enabled(data.id)
 			state = "ON" if enabled else "OFF"
-			color = READY if enabled else Color("9aa5b5")
+			color = READY if enabled else RetroUI.TEXT_DIM
 			var badge := _levels[data.id]
 			badge.position = Vector2(9, 16)
 			badge.add_theme_font_size_override("font_size", 8)
 			badge.add_theme_constant_override("outline_size", 3)
 		_levels[data.id].text = state
-		PixelUI.button(button, color, Color("121a2b").lerp(color, 0.11))
+		button.add_theme_stylebox_override("normal", RetroUI.make_card_style(color))
 		_levels[data.id].modulate = color if available or maxed else WAITING
 	if _selected != null:
 		_inspect(_selected if _cards[_selected.id].visible else _root)

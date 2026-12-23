@@ -1,8 +1,7 @@
 extends CanvasLayer
 
-const PixelUI := preload("res://scripts/pixel_ui.gd")
-const RED := Color("ff6b6b")
-const GREEN := Color("70ffe1")
+const RED := RetroUI.ACCENT_RED
+const GREEN := RetroUI.ACCENT_GREEN
 
 var _panel := Panel.new()
 var _free: Button
@@ -20,11 +19,9 @@ func _ready() -> void:
 		return
 	_panel.position = Vector2(378, 1)
 	_panel.size = Vector2(254, 358)
-	var frame := PixelUI.frame(Color("0c1323"), RED)
-	frame.set_corner_radius_all(0)
-	_panel.add_theme_stylebox_override("panel", frame)
+	var bar := RetroUI.dress_window(_panel, "DEBUG_BIOS.SYS  [F1]", true, RetroUI.HEADER_DARK, true)
+	RetroUI.close_button(bar).pressed.connect(close)
 	add_child(_panel)
-	_label("ADMIN / TEST PANEL [F1]", 6, RED)
 	_button("+100 XP", 10, 0, 66, GameManager.add_xp.bind(100.0))
 	_button("+5 JP", 80, 0, 46, GameManager.debug_add_jp)
 	_button("Altin Orb Dogur", 130, 0, 114, GameManager.debug_golden_requested.emit)
@@ -59,7 +56,7 @@ func _ready() -> void:
 	_button("Null Pointer Cagir", 10, 16, 112, _special.bind(SpecialEnemy.Species.NULL_POINTER))
 	_button("Firewall Cagir", 126, 16, 118, _special.bind(SpecialEnemy.Species.FIREWALL))
 	GameManager.boss_victory.connect(close.unbind(1))
-	_reset.add_theme_color_override("font_color", RED)
+	_reset.add_theme_color_override("font_color", RED.lightened(0.25))
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel_reset)
@@ -67,26 +64,17 @@ func _ready() -> void:
 	_refresh()
 
 
-func _label(caption: String, y: int, tint: Color) -> void:
-	var label := Label.new()
-	label.text = caption
-	label.position = Vector2(10, y)
-	label.add_theme_font_size_override("font_size", 13 if y == 6 else 10)
-	label.modulate = tint
-	_panel.add_child(label)
-
-
 func _button(caption: String, x: int, row: int, width: int, action: Callable) -> Button:
 	var button := Button.new()
-	PixelUI.button(button)
+	RetroUI.apply_button(button, Color.TRANSPARENT, true)
 	button.add_theme_font_size_override("font_size", 10)
 	button.text = caption
-	button.position = Vector2(x, 24 + row * 19.25)
+	button.position = Vector2(x, roundf(22 + row * 19.5))
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(action)
 	_panel.add_child(button)
-	button.size = Vector2(width, 19)
+	button.size = Vector2(width, 18)
 	return button
 
 
@@ -219,7 +207,7 @@ func _refresh() -> void:
 
 func _state(button: Button, caption: String, enabled: bool) -> void:
 	button.text = caption + (": ON" if enabled else ": OFF")
-	button.add_theme_color_override("font_color", GREEN if enabled else Color("c0c9db"))
+	button.add_theme_color_override("font_color", GREEN if enabled else RetroUI.TEXT_LIGHT)
 
 
 func _request_reset() -> void:
