@@ -8,14 +8,8 @@ const BYTE_MULT := [4.0, 3.0, 12.0]
 const SPECIAL_GROUP := &"special_enemies"
 const Targets := preload("res://scripts/chain_targets.gd")
 const COLORS := [Color("48eaff"), Color("dba3ff"), Color("ff7933")]
-const PATTERNS := [
-	["...y...y...", "..#yyyyy#..", ".#wcccccb#.", "y#wcbbbbd#y", ".#wbyyybd#.", "c#bbybbbd#c", ".#byyybbd#.", "y#bbbybbd#y", ".#ccccccb#.", "..#yyyyy#..", "...dwwwd..."],
-	["..p.....p..", "...ppppp...", "..pwwpwwp..", ".pvvvvvvvp.", "...ppwwp...", "....vpwwp..", ".....vpwwp.", "..ppppwwp..", ".pwwpppv...", "..vpp......", "....pwwp..."],
-	["r.........r", "or..ooo..ro", "yorrrrrrroy", ".rrwwwwwrr.", "orrrrrrrrro", "yoorrrrrooy", ".ryoooooyr.", "or.ryyyr.ro", "r.oo...oo.r", "..r.....r..", ".y.......y."],
-]
-const PALETTE := {"y":"ffdf48", "c":"46eaff", "b":"2275eb", "d":"163778", "w":"ffffff",
-	"p":"cc87ff", "v":"7936d4", "o":"ff7426", "r":"c51e30", "#":"0e0e14"}
-static var _textures: Dictionary = {}
+const SHEETS_PC := ["capacitor", "null_pointer", "firewall"]
+const REACH := 16.4
 
 var species: Species
 var _reward: float
@@ -32,33 +26,16 @@ func configure(which: Species, origin: Vector2) -> void:
 	hp = GameManager.get_current_orb_base_hp() * HP_MULT[which]
 	max_hp = hp
 	_reward = GameManager.get_current_orb_base_byte() * BYTE_MULT[which]
-	scale = Vector2.ONE * 1.5
 	z_index = 5
-	_sprite.texture_filter = TEXTURE_FILTER_NEAREST
-	_sprite.texture = _texture_for(which)
+	CastArt.dress(_sprite, SHEETS_PC[which])
 	add_child(_sprite)
 	add_to_group(GROUP)
 	add_to_group(SPECIAL_GROUP)
 	died.connect(_synergy)
 
 
-static func _texture_for(which: Species) -> Texture2D:
-	if _textures.has(which):
-		return _textures[which]
-	var image := Image.create(26, 26, false, Image.FORMAT_RGBA8)
-	for border in [true, false]:
-		for y in 11:
-			for x in 11:
-				var key: String = PATTERNS[which][y][x]
-				if key == ".":
-					continue
-				var pixel := Rect2i(2 + x * 2, 2 + y * 2, 2, 2)
-				if border:
-					image.fill_rect(pixel.grow(2), Color("0e0e14"))
-				else:
-					image.fill_rect(pixel, Color(PALETTE[key]))
-	_textures[which] = ImageTexture.create_from_image(image)
-	return _textures[which]
+func body_radius() -> float:
+	return REACH
 
 
 func _process(delta: float) -> void:
@@ -66,11 +43,12 @@ func _process(delta: float) -> void:
 		return
 	queue_redraw()
 	_phase += delta
+	_sprite.frame = int(_phase * 9.0) % 4
+	_sprite.rotation = 0.08 * sin(_phase * 14.0)
 	_action_time += delta
 	match species:
 		Species.CAPACITOR:
 			position = position.move_toward(destination, 35.0 * delta)
-			_sprite.rotation = position.direction_to(destination).angle() - PI / 2 + sin(_phase * 28) * 0.09
 			if BaseZone.CONTACT.has_point(position):
 				hp = 0
 				remove_from_group(GROUP)
@@ -105,8 +83,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-13, -18, 26, 4), Color("0e0e14"))
-	draw_rect(Rect2(-12, -17, 24 * hp / max_hp, 2), COLORS[species])
+	var extent := CastArt.cell(SHEETS_PC[species]) * CastArt.PX
+	CastArt.shadow(self, extent.y * 0.5 - 2.0, extent.x * 0.7)
+	draw_rect(Rect2(-15, -extent.y * 0.5 - 6, 30, 5), RetroUI.INK_BLACK)
+	draw_rect(Rect2(-14, -extent.y * 0.5 - 5, 28 * hp / max_hp, 3), COLORS[species])
 
 
 func _squish(electric: bool, parried: bool) -> void:

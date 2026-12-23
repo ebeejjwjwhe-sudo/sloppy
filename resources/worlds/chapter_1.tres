@@ -11,8 +11,14 @@ id = "chapter_1"
 world_index = 1
 world_name = "Kaçak Piksel Madenciliği"
 subtitle = "1.44 MB hayaliyle baslayan yolculuk"
-background_color = Color(0.07843137, 0.07058824, 0.09411765, 1)
+background_color = Color(0.23137255, 0.1882353, 0.27450982, 1)
 accent_color = Color(0.31764706, 0.81176471, 0.40000000, 1)
+desk_color = Color(0.23137255, 0.1882353, 0.27450982, 1)
+desk_stripe = Color(0.2745098, 0.22352941, 0.32156864, 1)
+tape_color = Color(0.9411765, 0.77254903, 0.22745098, 1)
+desk_note = "WI-FI ŞİFRESİ:
+12345678
+(kimseye söyleme)"
 advanced_object = ExtResource("10")
 starter_object = ExtResource("3")
 break_goal = 10

@@ -39,7 +39,7 @@ signal case_requested()
 const CASE_WEIGHTS := [60.0, 27.0, 10.0, 3.0]
 const WIN_INDEX := 24
 var owned_skins: Array[String] = []
-var equipped_skins := {"cursor": "", "power_strip": "", "effect": ""}
+var equipped_skins := {"cursor": "", "power_strip": ""}
 var since_epic := 0
 var since_legendary := 0
 var first_boss_reward_claimed := false
@@ -59,6 +59,10 @@ signal slopdex_panel_changed(open: bool)
 signal slopdex_discovered(entry: SlopdexEntryData, is_new: bool)
 signal slopdex_changed()
 signal progress_restored()
+## Oyuncu yeni tur istedi. Gecis animasyonu bitince start_run cagrilir.
+signal run_requested()
+## Tur kapanisi bitti, yetenek agaci acik.
+signal hub_entered()
 signal run_started()
 signal run_ended(summary: Dictionary)
 signal run_clock_changed(elapsed: float)
@@ -73,6 +77,8 @@ const BOSS_FILL_TIME := 80.0
 const BOSS_FILL_KILL := 0.0045
 const BOSS_FILL_ORB := 0.0025
 var run_elapsed := 0.0
+## Giris animasyonu surerken sure ve can akmaz.
+var run_intro := false
 var boss_progress := 0.0
 var prestige := 0
 var boss_cores := 0
@@ -88,6 +94,7 @@ var run_slopdex_found: int = 0
 ## Bu turda ilk kez bulunanlar; tur bitince tek tek tanitilir.
 var run_new_entries: Array[SlopdexEntryData] = []
 var reveal_open := false
+var is_case_open := false
 var _strikes := 0
 var player_level: int = 1
 var current_xp: float = 0.0
@@ -386,6 +393,20 @@ func _reset_run() -> void:
 	_strikes = 0
 
 
+func request_run() -> void:
+	if run_state == RunState.HUB and not victory_open and not reveal_open and not is_case_open:
+		run_requested.emit()
+
+
+## Anahtar ve kozmetik yalnizca Boss kesince gelir.
+func is_case_unlocked() -> bool:
+	return prestige > 0 or boss_tokens > 0 or not owned_skins.is_empty()
+
+
+func is_slopdex_unlocked() -> bool:
+	return not discovered_slopdex.is_empty()
+
+
 func start_run() -> void:
 	if run_state != RunState.HUB or victory_open:
 		return
@@ -445,7 +466,7 @@ func consume_player_attack() -> bool:
 
 func _process(delta: float) -> void:
 	attack_cooldown_left = maxf(0.0, attack_cooldown_left - delta) if is_gameplay_active() else 0.0
-	if not is_gameplay_active():
+	if not is_gameplay_active() or run_intro:
 		return
 	if current_hp <= 0.0:
 		end_run("hp_zero")

@@ -245,10 +245,6 @@ func _draw_file(blink: float) -> void:
 
 
 func _draw_clone() -> void:
-	var texture := Art.texture("res://assets/sprites/roaches/boss_roach.png")
-	if texture == null:
-		return
-	var extent := texture.get_size() * BossCockroach.BODY * (1.0 + 0.04 * sin(_age * 6.0))
 	var slip := randf_range(-4, 4) if fmod(_age, 1.1) < 0.09 else 0.0
 	# Klonun rengi hafif morumsu ve ara sıra kayar: dikkatli bakan ayırt eder.
-	draw_texture_rect(texture, Rect2(-extent * 0.5 + Vector2(slip, 0), extent), false, Color(0.72, 0.85, 0.95, 0.88))
+	CastArt.stamp(self, "boss", BossCockroach.Face.GRIN, BossCockroach.version(), BossCockroach.BODY * (1.0 + 0.04 * sin(_age * 6.0)), Color(0.72, 0.85, 0.95, 0.88), Vector2(slip, 0))

@@ -12,6 +12,7 @@ const EXP := [14.0, 12.0, 6.0, 14.0]
 const SIZE := [Vector2(34, 38), Vector2(22, 38), Vector2(44, 30), Vector2(32, 32)]
 const ADS := ["KAZANDIN!", "1 YENI VIRUS", "BEDAVA RAM", "SENI ARIYOR"]
 const HELP := ["Bocek mi ezmeye\ncalisiyorsun?", "Yardim ister misin?", "Bunu Word'e\nkaydedeyim mi?"]
+const SHEETS_AI := ["captcha", "clippy", "popup", "deepfake"]
 ## Captcha tek vuruşta en fazla bir sıra kare kaybeder.
 const CAPTCHA_HITS := 5.0
 
@@ -24,6 +25,7 @@ var _revealed := false
 var _wander := Vector2.ZERO
 var _caption := ""
 var _orb: Texture2D
+var _facing := 1.0
 
 
 func configure(which: Species, origin: Vector2, goal: Vector2, is_small := false) -> void:
@@ -42,9 +44,9 @@ func configure(which: Species, origin: Vector2, goal: Vector2, is_small := false
 	scale = Vector2.ONE * (0.7 if small else 1.0)
 	z_index = 5
 	_wander = Vector2(randf_range(120, 520), randf_range(90, 200))
+	_facing = signf(goal.x - origin.x + 0.01)
 	if which == Species.DEEPFAKE:
 		_orb = Art.texture(GameManager.ORBS[GameManager.get_orb_tier() - 1].sprite_path)
-	add_child(_sprite)
 	add_to_group(GROUP)
 
 
@@ -114,7 +116,7 @@ func take_damage(amount: float, _bot := false, electric := false, parried := fal
 	if species == Species.CAPTCHA:
 		amount = minf(amount, max_hp / CAPTCHA_HITS + 0.01)
 	hp = maxf(0.0, hp - amount)
-	_hit = 0.09
+	_hit = 0.14
 	if species == Species.DEEPFAKE and not _revealed and hp > 0.0:
 		_reveal()
 	if hp <= 0.0:
@@ -147,74 +149,49 @@ func _squish(electric: bool, parried: bool) -> void:
 
 
 func _draw() -> void:
-	var extent: Vector2 = SIZE[species]
-	draw_set_transform(Vector2(0, extent.y * 0.5 + 3), 0.0, Vector2(1, 0.25))
-	draw_circle(Vector2.ZERO, extent.x * 0.5, Color("06081188"))
-	var squash := Vector2(1.18, 0.82) if _hit > 0.0 else Vector2(1.0 + 0.04 * sin(_phase * 7), 1.0 - 0.04 * sin(_phase * 7))
-	draw_set_transform(Vector2.ZERO, 0.05 * sin(_phase * 4), squash)
+	var sheet: String = SHEETS_AI[species]
+	var extent := CastArt.cell(sheet) * CastArt.PX
+	var hidden := species == Species.DEEPFAKE and not _revealed
+	CastArt.shadow(self, extent.y * 0.5 - 2.0, extent.x * 0.7)
+	var beat := _phase * (16.0 if _revealed else 8.0)
+	var squash := Vector2(1.22, 0.78) if _hit > 0.0 else Vector2.ONE * minf(1.0, 0.3 + _phase * 5.0)
+	draw_set_transform(Vector2(0, -absf(sin(beat * PI * 0.5)) * 1.5), 0.0 if hidden else 0.07 * sin(beat * PI * 0.5), squash)
+	var tint := Color(1.9, 1.9, 1.9) if _hit > 0.07 else Color.WHITE
+	var pose := 4 if _hit > 0.0 else int(beat) % 4
+	if species == Species.DEEPFAKE:
+		_draw_orb(tint)
+		pose = 0 if hidden else (4 if _hit > 0.0 else 1 + int(beat) % 2)
+	CastArt.stamp(self, sheet, pose, 0, CastArt.PX, tint)
 	match species:
 		Species.CAPTCHA:
-			_draw_captcha()
+			_draw_cells()
 		Species.CLIPPY:
-			_draw_clippy()
+			# Göz bebekleri imleci izler.
+			var look := get_local_mouse_position().limit_length(1.7)
+			for x: float in [-3.3, 4.0]:
+				draw_circle(Vector2(x, -4.6) + look, 1.7, RetroUI.INK_BLACK)
 		Species.POPUP:
-			_draw_popup()
-		Species.DEEPFAKE:
-			_draw_deepfake()
-	if _hit > 0.0:
-		draw_rect(Rect2(-extent * 0.5, extent), Color(1, 1, 1, 0.55))
+			var blink := Color("d8433b") if sin(_phase * 10) > 0 else Color("2f7d43")
+			draw_string(ThemeDB.fallback_font, Vector2(-15, 5.4), _caption, HORIZONTAL_ALIGNMENT_CENTER, 30, 5, blink)
 	draw_set_transform(Vector2.ZERO)
-	_draw_health(extent.y * 0.5 + 7, extent.x)
+	if not hidden:
+		_draw_health(extent.y * 0.5 + 1.0, extent.x * 0.7)
 
 
-func _draw_captcha() -> void:
-	for side: int in [-1, 1]:
-		draw_rect(Rect2(side * 8 - 3, 17 + maxf(0, sin(_phase * 9) * side * 3), 6, 5), Color("20222e"))
-	draw_rect(Rect2(-17, -19, 34, 38), Color("0e0e14"))
-	draw_rect(Rect2(-15, -17, 30, 34), Color("f3f5fb"))
-	draw_rect(Rect2(-15, -17, 30, 8), Color("3f7cf0"))
-	draw_string(ThemeDB.fallback_font, Vector2(-13, -11), "ROBOT?", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color.WHITE)
+# Her vuruşta kareler çözülür.
+func _draw_cells() -> void:
 	var left := ceili(9.0 * hp / max_hp)
 	for i in 9:
-		var cell := Rect2(-12 + (i % 3) * 8, -7 + floori(i / 3.0) * 8, 7, 7)
-		draw_rect(cell, ([Color("6d8a5a"), Color("8b8f9c"), Color("c8a24a")][i % 3] as Color) if i < left else Color("7dffa0"))
-		if i < left and i % 4 == 0:
-			draw_rect(Rect2(cell.position + Vector2(2, 1), Vector2(3, 5)), Color("d13b3b"))
+		var box := Rect2(-9.3 + (i % 3) * 6.6, -4.0 + floori(i / 3.0) * 6.2, 5.4, 5.2)
+		draw_rect(box, ([Color("7fa05c"), Color("a9adb8"), Color("e3a35c")][i % 3] as Color) if i < left else Color("5bb450"))
+		if i >= left:
+			draw_polyline(PackedVector2Array([box.position + Vector2(1.2, 2.6), box.position + Vector2(2.4, 4), box.position + Vector2(4.4, 1.2)]), Color.WHITE, 1.0)
+		elif i % 4 == 0:
+			draw_rect(Rect2(box.position + Vector2(1.6, 1), Vector2(2.2, 3.4)), Color("d8433b"))
 
 
-func _draw_clippy() -> void:
-	var wire := PackedVector2Array([Vector2(6, -8), Vector2(6, 11), Vector2(2, 16), Vector2(-3, 16), Vector2(-7, 11),
-		Vector2(-7, -11), Vector2(-3, -17), Vector2(5, -17), Vector2(10, -11), Vector2(10, 13)])
-	draw_polyline(wire, Color("0e0e14"), 7)
-	draw_polyline(wire, Color("c3c9d8"), 4)
-	draw_polyline(wire, Color.WHITE, 1)
-	var look := get_local_mouse_position().limit_length(2.0)
-	for x: int in [-5, 5]:
-		draw_circle(Vector2(x, -7), 5, Color("0e0e14"))
-		draw_circle(Vector2(x, -7), 4, Color.WHITE)
-		draw_circle(Vector2(x, -7) + look, 2, Color("0e0e14"))
-		draw_line(Vector2(x - 4, -15 + sin(_phase * 3) * 1.5), Vector2(x + 4, -15), Color("0e0e14"), 2)
-
-
-func _draw_popup() -> void:
-	draw_rect(Rect2(-22, -15, 44, 30), Color("0e0e14"))
-	draw_rect(Rect2(-20, -13, 40, 26), Color("c4bead"))
-	draw_rect(Rect2(-20, -13, 40, 8), Color("2456c8"))
-	draw_rect(Rect2(12, -12, 7, 6), Color("e63946"))
-	draw_line(Vector2(13, -11), Vector2(18, -7), Color.WHITE)
-	draw_line(Vector2(18, -11), Vector2(13, -7), Color.WHITE)
-	var blink := Color("e63946") if sin(_phase * 10) > 0 else Color("1c7a2c")
-	draw_string(ThemeDB.fallback_font, Vector2(-19, 3), _caption, HORIZONTAL_ALIGNMENT_CENTER, 38, 7, blink)
-	draw_rect(Rect2(-9, 6, 18, 5), Color("5ce65c"))
-
-
-func _draw_deepfake() -> void:
-	if _orb != null:
-		var shift := randf_range(-3, 3) if _revealed or fmod(_phase, 1.4) < 0.08 else 0.0
-		draw_texture(_orb, Vector2(-16 + shift, -16), Color(1, 0.55, 0.6) if _revealed else Color.WHITE)
-	if _revealed:
-		for x: int in [-6, 6]:
-			draw_circle(Vector2(x, -3), 4, Color.WHITE)
-			draw_circle(Vector2(x, -3), 2, Color("e63946"))
-		for i in 6:
-			draw_rect(Rect2(-9 + i * 3, 5 + (i % 2) * 2, 3, 4), Color.WHITE)
+func _draw_orb(tint: Color) -> void:
+	if _orb == null:
+		return
+	var shift := randf_range(-3, 3) if fmod(_phase, 1.4) < 0.08 else 0.0
+	draw_texture(_orb, Vector2(-16 + shift, -16), Color(1, 0.72, 0.75) * tint if _revealed else tint)

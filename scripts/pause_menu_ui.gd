@@ -15,6 +15,9 @@ var _preset: Label
 var _status: Label
 var _resume: Button
 var _home: Button
+var _binds := preload("res://scripts/key_binds_ui.gd").new()
+var _wipe: Button
+var _confirm := Timer.new()
 var _dialog := FileDialog.new()
 var _choosing := false
 var _from_main := false
@@ -28,9 +31,9 @@ func _ready() -> void:
 	shade.color = Color(RetroUI.BG_CRT, 0.93)
 	_place(shade, Rect2(0,0,640,360))
 	var window := _panel(Rect2(10,12,620,336), RetroUI.make_window_style())
-	var bar := RetroUI.dress_window(window, "SISTEM_AYARLARI.CPL", true)
+	var bar := RetroUI.dress_window(window, "AYARLAR", true)
 	RetroUI.close_button(bar).pressed.connect(close)
-	_title = _label("DURAKLATILDI", Rect2(320,15,288,14), 9, AMBER)
+	_title = _label("DURAKLATILDI", Rect2(320,15,288,14), 9, RetroUI.PEN_GOLD)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	for x in [20, 324]:
 		_panel(Rect2(x,38,296,254), RetroUI.make_group_style())
@@ -41,7 +44,8 @@ func _ready() -> void:
 	_slider(&"sfx", "SFX Ses", 150)
 	_toggle(&"shake", "Ekran Sarsintisi", 184)
 	_toggle(&"flash", "Ekran Flaslari", 218)
-	_toggle(&"quick_case", "Kasa Hizli Ac", 252)
+	_button("TUS ATAMALARI", Rect2(36,252,264,30), _binds.open, AMBER)
+	add_child(_binds)
 	_label("VURUS SESI", Rect2(340,46,264,22), 13, INK, false)
 	_button("<", Rect2(340,82,36,32), _cycle.bind(-1))
 	_preset = _label("", Rect2(378,82,188,32), 15, GREEN)
@@ -50,8 +54,13 @@ func _ready() -> void:
 	_status = _label("", Rect2(340,160,264,48), 11, RetroUI.TEXT_DIM)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.clip_text = true
-	_button("TEST ET", Rect2(332,221,280,29), AudioManager.play_hit_preview, GREEN)
-	_button("VARSAYILANA DON", Rect2(332,256,280,28), _default)
+	_button("TEST ET", Rect2(332,221,136,29), AudioManager.play_hit_preview, GREEN)
+	_button("VARSAYILANA DON", Rect2(476,221,136,29), _default)
+	_wipe = _button("", Rect2(332,256,280,28), _request_wipe)
+	add_child(_confirm)
+	_confirm.one_shot = true
+	_confirm.ignore_time_scale = true
+	_confirm.timeout.connect(_cancel_wipe)
 	_resume = _button("DEVAM ET [ESC]", Rect2(20,302,194,36), close, GREEN)
 	_home = _button("ANA MENUYE DON", Rect2(223,302,194,36), _return_home)
 	_button("OYUNDAN CIK", Rect2(426,302,194,36), _quit)
@@ -127,6 +136,25 @@ func _sync_sound() -> void:
 		_status.text = "Ozel ses yok. Varsayilan ses kullaniliyor."
 
 
+# Tur ortasinda kayit silinmez.
+func _cancel_wipe() -> void:
+	_confirm.stop()
+	_wipe.text = "KAYDI SIFIRLA"
+	_wipe.disabled = GameManager.run_state == GameManager.RunState.ACTIVE
+	RetroUI.apply_button(_wipe)
+
+
+func _request_wipe() -> void:
+	if _confirm.is_stopped():
+		_wipe.text = "EMIN MISIN? HER SEY SILINIR"
+		RetroUI.apply_button(_wipe, RED)
+		_confirm.start(3.0)
+		return
+	_cancel_wipe()
+	GameManager.reset_save()
+	_wipe.text = "KAYIT SIFIRLANDI"
+
+
 func _choose() -> void:
 	_choosing = true
 	cursor.set_dialog_open(true)
@@ -149,7 +177,7 @@ func _selected(path: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"ui_cancel") or _choosing:
+	if not (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")) or _choosing:
 		return
 	get_viewport().set_input_as_handled()
 	if visible:
@@ -160,10 +188,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		admin.close()
 	elif case_menu.visible:
 		case_menu.close()
-	elif GameManager.is_skill_tree_open:
-		GameManager.is_skill_tree_open = false
 	elif GameManager.is_slopdex_open:
-		GameManager.is_slopdex_open = false
+		GameManager.is_skill_tree_open = true
 	else:
 		open()
 
@@ -188,11 +214,13 @@ func open() -> void:
 		_sliders[key].set_value_no_signal(volume)
 		_percent[key].text = "%%%d" % volume
 	_sync_sound()
+	_cancel_wipe()
 	show()
 
 
 func close() -> void:
 	hide()
+	_binds.close()
 	if _from_main:
 		main_menu.show()
 	AudioManager.stop_hit_preview()

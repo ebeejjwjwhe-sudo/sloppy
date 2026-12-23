@@ -7,7 +7,6 @@ const SPEED := 165.0
 const WINDUP := 0.16
 const RECOVER := 0.14
 const SHOUTS := ["maas yatti mi?", "Ctrl+Orb!", "CV'me yazarim", "staj defteri!", "hallederiz abi", "bu benim isim mi?", "mesai kac?", "deploy ettim"]
-const SHIRTS := [Color("5cc8ff"), Color("ff9d5c"), Color("9dff7a"), Color("ff7ad1"), Color("ffe45c")]
 enum State { RUN, WINDUP, RECOVER }
 
 var approach := Vector2.RIGHT
@@ -89,52 +88,21 @@ func _nearest_target() -> Node2D:
 func _draw() -> void:
 	var run := _state == State.RUN and not _idle
 	var hop := absf(sin(_phase)) * 3.0 if run else 0.0
-	var arm := -0.5 + 0.25 * sin(_phase)
 	var squash := Vector2.ONE
+	var pose := int(_phase * 0.7) % 4 if run else 6
 	if _state == State.WINDUP:
 		var t := 1.0 - clampf(_timer / WINDUP, 0, 1)
 		hop = 13.0 * sin(t * PI * 0.5)
-		arm = -2.4 * t
+		pose = 4
 		squash = Vector2(0.88, 1.15)
 	elif _state == State.RECOVER:
-		arm = 0.9
+		pose = 5
 		squash = Vector2(1.25, 0.75)
-	draw_set_transform(Vector2(0, 11), 0, Vector2(1, 0.3))
-	draw_circle(Vector2.ZERO, 8, Color("06081199"))
-	var ink := Color("0e0e14")
-	draw_set_transform(Vector2(0, -hop), 0.10 * sin(_phase) if run else 0.0, Vector2(_facing, 1) * squash)
-	for side: int in [-1, 1]:
-		var step := sin(_phase + (PI if side > 0 else 0.0)) * 3.0 if run else 0.0
-		draw_line(Vector2(side * 3, 6), Vector2(side * 3 + step, 11), ink, 3)
-	# Gömlek ve kravat.
-	draw_rect(Rect2(-6, -1, 12, 9), ink)
-	draw_rect(Rect2(-5, 0, 10, 7), SHIRTS[get_index() % SHIRTS.size()])
-	draw_rect(Rect2(-1, 0, 2, 6), Color("e63946"))
-	# Tüplü monitör kafa.
-	draw_rect(Rect2(-9, -16, 18, 15), ink)
-	draw_rect(Rect2(-8, -15, 16, 13), Color("c4bead"))
-	draw_rect(Rect2(-6, -13, 12, 9), Color("10261a"))
-	var face := Color("5ce65c")
-	if _idle:
-		draw_line(Vector2(-4, -9), Vector2(-1, -9), face)
-		draw_line(Vector2(2, -9), Vector2(5, -9), face)
-	elif _state == State.WINDUP:
-		draw_line(Vector2(-4, -11), Vector2(-1, -9), face)
-		draw_line(Vector2(5, -11), Vector2(2, -9), face)
-		draw_rect(Rect2(-2, -7, 5, 2), face)
-	else:
-		draw_rect(Rect2(-4, -11, 2, 3), face)
-		draw_rect(Rect2(2, -11, 2, 3), face)
-		draw_line(Vector2(-2, -6), Vector2(2, -6), face)
-	# Klavye.
-	var hand := Vector2(5, 2)
-	var tip := hand + Vector2.from_angle(arm) * 16.0
-	draw_line(hand, tip, ink, 8)
-	draw_line(hand, tip, Color("efece2"), 5)
-	for i in 4:
-		draw_rect(Rect2(hand.lerp(tip, 0.2 + i * 0.22) - Vector2.ONE, Vector2(2, 2)), Color("6e685b"))
+	elif _idle:
+		# Ayakta uyur, başı öne düşer.
+		squash = Vector2(1.0, 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.004))
+	CastArt.shadow(self, 13, 20)
+	draw_set_transform(Vector2(0, 1 - hop), 0.10 * sin(_phase) if run else 0.0, Vector2(_facing, 1) * squash)
+	CastArt.stamp(self, "intern", pose, get_index() % CastArt.GRID["intern"].y)
 	draw_set_transform(Vector2.ZERO)
-	var line := "zzz" if _idle else (_shout if _shout_left > 0.0 else "")
-	if line != "":
-		draw_string_outline(ThemeDB.fallback_font, Vector2(-40, -24 - hop), line, HORIZONTAL_ALIGNMENT_CENTER, 80, 8, 3, ink)
-		draw_string(ThemeDB.fallback_font, Vector2(-40, -24 - hop), line, HORIZONTAL_ALIGNMENT_CENTER, 80, 8, Color("ffe98a"))
+	RetroUI.draw_bubble(self, Vector2(0, -20 - hop), "zzz" if _idle else (_shout if _shout_left > 0.0 else ""))

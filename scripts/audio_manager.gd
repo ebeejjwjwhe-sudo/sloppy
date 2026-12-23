@@ -174,6 +174,11 @@ func play_rage_start() -> void:
 	_play(&"rage", -9)
 
 
+func play_rage_slam() -> void:
+	_play(&"slam", -3, 0.8)
+	_play(&"kernel_panic", -8)
+
+
 func play_rage_nova() -> void:
 	_play(&"nova", -5)
 

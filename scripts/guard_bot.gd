@@ -35,9 +35,7 @@ class Slipper extends Node2D:
 		global_position += _heading * 430.0 * delta
 
 	func _draw() -> void:
-		draw_rect(Rect2(-4, -9, 8, 18), Color("0e0e14"))
-		draw_rect(Rect2(-3, -8, 6, 16), Color("a8693c"))
-		draw_rect(Rect2(-3, -5, 6, 5), Color("ffd23f"))
+		CastArt.stamp(self, "slipper")
 
 
 var _cooldown := 0.6
@@ -114,44 +112,19 @@ func _push() -> void:
 
 
 func _draw() -> void:
-	var ink := Color("0e0e14")
-	var breath := sin(_clock * 2.4)
-	draw_set_transform(Vector2(0, 13), 0, Vector2(1, 0.3))
-	draw_circle(Vector2.ZERO, 14, Color("06081199"))
-	draw_set_transform(Vector2.ZERO, 0, Vector2(_facing, 1))
-	# Beyaz plastik sandalye.
-	draw_rect(Rect2(-13, -14, 5, 27), ink)
-	draw_rect(Rect2(-12, -13, 3, 25), Color("f3f5fb"))
-	draw_rect(Rect2(-13, 1, 24, 5), ink)
-	draw_rect(Rect2(-12, 2, 22, 3), Color("f3f5fb"))
-	draw_rect(Rect2(7, 5, 4, 8), ink)
-	draw_rect(Rect2(8, 5, 2, 7), Color("d5d9e6"))
-	# Bacaklar, göbek, gömlek.
-	draw_line(Vector2(0, 0), Vector2(11, 1), ink, 7)
-	draw_line(Vector2(0, 0), Vector2(11, 1), Color("26358c"), 4)
-	draw_line(Vector2(11, 1), Vector2(12, 11), ink, 6)
-	draw_line(Vector2(11, 1), Vector2(12, 11), Color("26358c"), 3)
-	draw_rect(Rect2(-9, -14, 15, 16), ink)
-	draw_rect(Rect2(-8, -13, 13, 14), Color("8fb4e8"))
-	draw_circle(Vector2(3, -4), 5.0 + 0.5 * breath, Color("8fb4e8"))
-	draw_rect(Rect2(-2, -13, 2, 10), Color("26358c"))
-	draw_rect(Rect2(2, -11, 3, 3), Color("ffd23f"))
-	# Kafa, bıyık, şapka.
-	var head := Vector2(0, -21 + 0.7 * breath)
-	draw_rect(Rect2(head + Vector2(-7, -5), Vector2(14, 13)), ink)
-	draw_rect(Rect2(head + Vector2(-6, -4), Vector2(12, 11)), Color("ffc59a"))
-	draw_rect(Rect2(head + Vector2(0, -1), Vector2(2, 2)), ink)
-	draw_rect(Rect2(head + Vector2(4, -1), Vector2(2, 2)), ink)
-	draw_rect(Rect2(head + Vector2(-1, 3), Vector2(8, 3)), Color("3a2a22"))
-	draw_rect(Rect2(head + Vector2(-8, -9), Vector2(16, 5)), ink)
-	draw_rect(Rect2(head + Vector2(-7, -8), Vector2(14, 3)), Color("26358c"))
-	draw_rect(Rect2(head + Vector2(4, -5), Vector2(7, 2)), ink)
-	# Fırlatan kol.
-	var arm := Vector2.from_angle(lerpf(0.5, -2.2, _swing)) * 13.0
-	draw_line(Vector2(-3, -10), Vector2(-3, -10) + arm, ink, 6)
-	draw_line(Vector2(-3, -10), Vector2(-3, -10) + arm, Color("8fb4e8"), 3)
-	draw_circle(Vector2(-3, -10) + arm, 3, Color("ffc59a"))
+	var pose := int(_clock * 1.6) % 2
+	if _swing > 0.35:
+		pose = 5
+	elif _shout_left > 0.0:
+		pose = 6
+	elif _cooldown > 0.0 and _cooldown < 0.2:
+		pose = 4
+	elif fmod(_clock, 5.0) > 3.9:
+		# Boş kalınca çayından bir yudum alır.
+		pose = 2 + int(_clock * 3.0) % 2
+	CastArt.shadow(self, 16, 34)
+	# Fırlatırken sandalye arka ayaklarına kalkar.
+	draw_set_transform(Vector2(0, -7), -0.16 * _swing * _facing, Vector2(_facing, 1) * Vector2(1.0 + 0.08 * _swing, 1.0 - 0.06 * _swing))
+	CastArt.stamp(self, "guard", pose)
 	draw_set_transform(Vector2.ZERO)
-	if _shout_left > 0.0:
-		draw_string_outline(ThemeDB.fallback_font, Vector2(-70, -36), _shout, HORIZONTAL_ALIGNMENT_CENTER, 140, 10, 4, ink)
-		draw_string(ThemeDB.fallback_font, Vector2(-70, -36), _shout, HORIZONTAL_ALIGNMENT_CENTER, 140, 10, Color("ffe98a"))
+	RetroUI.draw_bubble(self, Vector2(0, -34), _shout if _shout_left > 0.0 else "")

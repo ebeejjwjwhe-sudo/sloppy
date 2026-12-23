@@ -1,19 +1,24 @@
 extends "res://scripts/menu_ui.gd"
+## Ana menü: masa örtüsünün üstünde bir defter sayfası, çevresinde canlanan çıkartmalar.
 
 signal settings_requested
 
 const SPLASHES := [
-	"Artik WinRAR degil, hamambocegi sikistiriyor!",
-	"Please wait... sonsuza kadar.",
-	"Bu build'te fazla parmak var."
+	"Artık WinRAR değil, hamamböceği sıkıştırıyor!",
+	"Lütfen bekleyin... sonsuza kadar.",
+	"Bu build'de fazla parmak var.",
+	"Dayı onayladı, gerisi önemli değil.",
+	"Kira bu ay da yok hocam.",
 ]
-# Her satır, beş piksel genişliğinde bir bit maskesi.
-const LOGO := [
-	[31,16,16,31,1,1,31], [16,16,16,16,16,16,31], [14,17,17,17,17,17,14],
-	[30,17,17,30,16,16,16], [30,17,17,30,16,16,16], [17,17,10,4,4,4,4]
+const WORD := "SLOPPY"
+const TINTS := [Color("e2483d"), Color("f7c331"), Color("4a9be0"), Color("8ed454"), Color("f08bb0"), Color("ef8432")]
+## Masadaki çıkartmalar: sayfa, konum, büyütme, kare hızı, kare sayısı.
+const CAST := [
+	["roach_normal", Vector2(352, 322), 1.0, 8.0, 4], ["roach_baby", Vector2(400, 334), 1.0, 11.0, 4],
+	["intern", Vector2(588, 60), 1.0, 9.0, 4], ["popup", Vector2(596, 194), 1.0, 7.0, 4],
+	["clippy", Vector2(366, 58), 1.0, 5.0, 4],
 ]
 var _board := ColorRect.new()
-var _screen: Panel
 var _splash: Label
 var _elapsed := 0.0
 var _was_paused := false
@@ -23,16 +28,14 @@ func _ready() -> void:
 	_board.color = RetroUI.BG_CRT
 	_place(_board, Rect2(0, 0, 640, 360))
 	_board.draw.connect(_draw_board)
-	var window := _panel(Rect2(140, 26, 360, 304), RetroUI.make_window_style())
-	RetroUI.dress_window(window, "SLOPPY_OS_v0.27.EXE")
-	_screen = _panel(Rect2(151, 50, 338, 114), RetroUI.make_inset_style())
-	_screen.draw.connect(_draw_logo)
-	_splash = _label("", Rect2(155, 131, 330, 26), 12, AMBER)
+	_splash = _label("", Rect2(40, 128, 260, 30), 10, RetroUI.PEN_BLUE)
+	_splash.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_splash.pivot_offset = _splash.size / 2
-	_button("OYNA / DEVAM ET", Rect2(200, 176, 240, 42), _play, GREEN, 16)
-	_button("AYARLAR", Rect2(200, 227, 240, 32), settings_requested.emit, PLAIN, 13)
-	_button("CIKIS", Rect2(200, 268, 240, 32), get_tree().quit, PLAIN, 13)
-	_label("v0.27 - Bolum 1: Kacak Piksel Madenciligi", Rect2(151, 305, 338, 20), 9, INK)
+	_splash.rotation = -0.03
+	_button("OYNA / DEVAM ET", Rect2(58, 168, 224, 44), _play, GREEN, 17)
+	_button("AYARLAR", Rect2(58, 222, 224, 32), settings_requested.emit, PLAIN, 13)
+	_button("ÇIKIŞ", Rect2(58, 264, 224, 32), get_tree().quit, PLAIN, 13)
+	_label("v0.27 - Bölüm 1: " + GameManager.current_world.world_name, Rect2(40, 306, 260, 16), 8, RetroUI.PENCIL)
 	open()
 
 
@@ -57,31 +60,55 @@ func _process(delta: float) -> void:
 
 
 func _draw_board() -> void:
-	for side in [1, -1]:
-		_board.draw_set_transform(Vector2(0 if side == 1 else 640, 0), 0, Vector2(side, 1))
-		for i in 12:
-			var start := Vector2(0, 18 + i * 27)
-			var turn := start + Vector2(32 + i * 37 % 79, 0)
-			var end := turn + Vector2(56 + i * 13 % 35, -24)
-			var trace := RetroUI.CHIP
-			_board.draw_polyline(PackedVector2Array([start, turn, turn + Vector2(24,-24), end]), trace, 1)
-			_board.draw_rect(Rect2(end - Vector2(3,3), Vector2(6,6)), trace, false)
-			var pixel := Vector2(12 + i * 71 % 168, fposmod(370 + i * 79 - _elapsed * (7 + i), 370))
-			_board.draw_rect(Rect2(pixel.floor(), Vector2(3,3)), Color(GREEN, 0.15 + i * 0.03))
+	RetroUI.draw_cloth(_board, Rect2(0, 0, 640, 360))
+	_draw_page()
+	_draw_logo()
+	for item: Array in CAST:
+		var beat: float = _elapsed * item[3]
+		_board.draw_set_transform(item[1] + Vector2(0, -absf(sin(beat * PI * 0.5)) * 2.0), 0.08 * sin(beat * PI * 0.25))
+		CastArt.stamp(_board, item[0], int(beat) % int(item[4]), 0, item[2])
+	# Sahnenin yıldızı: ara sıra kahkaha atan Boss, yanında çaycı Dayı.
+	var laugh := fmod(_elapsed, 6.0) > 4.8
+	var breath := 0.02 * sin(_elapsed * (30.0 if laugh else 3.0))
+	_board.draw_set_transform(Vector2(478, 164), 0.03 * sin(_elapsed * 1.3), Vector2(1.0 + breath, 1.0 - breath))
+	var face := BossCockroach.Face.LAUGH if laugh else (BossCockroach.Face.BLINK if fmod(_elapsed, 2.7) < 0.12 else BossCockroach.Face.GRIN)
+	CastArt.stamp(_board, "boss", face, int(_elapsed / 6.0) % CastArt.GRID["boss"].y, 1.8)
+	_board.draw_set_transform(Vector2(528, 300))
+	CastArt.stamp(_board, "guard", 2 + int(_elapsed * 3.0) % 2 if fmod(_elapsed, 5.0) > 3.9 else int(_elapsed * 1.6) % 2, 0, 1.0)
+	_board.draw_set_transform(Vector2.ZERO)
+	RetroUI.draw_bubble(_board, Vector2(478, 40), "hehehe" if laugh else "")
+	RetroUI.draw_bubble(_board, Vector2(536, 258), "Kimi aradın?" if fmod(_elapsed, 9.0) < 2.2 else "")
+
+
+# Spiralli, kareli defter sayfası.
+func _draw_page() -> void:
+	_board.draw_set_transform(Vector2(170, 180), -0.012)
+	_board.draw_rect(Rect2(-144, -158, 296, 326), Color(RetroUI.INK_BLACK, 0.45))
+	_board.draw_rect(Rect2(-149, -163, 298, 328), RetroUI.INK_BLACK)
+	_board.draw_rect(Rect2(-148, -162, 296, 326), RetroUI.PANEL_BEIGE)
+	for x in range(-140, 148, 12):
+		_board.draw_rect(Rect2(x, -162, 1, 326), RetroUI.GRID_BLUE)
+	for y in range(-152, 164, 12):
+		_board.draw_rect(Rect2(-148, y, 296, 1), RetroUI.GRID_BLUE)
+	_board.draw_rect(Rect2(-126, -162, 1, 326), Color(RetroUI.PEN_RED, 0.45))
+	for i in 13:
+		var y := -148 + i * 25
+		_board.draw_circle(Vector2(-138, y), 4, RetroUI.INK_BLACK)
+		_board.draw_arc(Vector2(-145, y), 7, 0.4, PI + 1.2, 12, Color("a9adb8"), 3)
 	_board.draw_set_transform(Vector2.ZERO)
 
 
+# Gazeteden kesilmiş harfler: her biri ayrı kâğıt, ayrı açı.
 func _draw_logo() -> void:
-	for letter in LOGO.size():
-		for y in 7:
-			for x in 5:
-				if LOGO[letter][y] & (16 >> x):
-					var pos := Vector2(29 + letter * 48 + x * 8, 14 + y * 8)
-					_screen.draw_rect(Rect2(pos + Vector2(3,3), Vector2(8,8)), RetroUI.INK_BLACK)
-	for letter in LOGO.size():
-		for y in 7:
-			for x in 5:
-				if LOGO[letter][y] & (16 >> x):
-					var pos := Vector2(29 + letter * 48 + x * 8, 14 + y * 8)
-					_screen.draw_rect(Rect2(pos, Vector2(8,8)), GREEN)
-					_screen.draw_rect(Rect2(pos + Vector2(0,7), Vector2(8,1)), GREEN.darkened(0.35))
+	for i in WORD.length():
+		var drop := clampf(_elapsed * 3.0 - i * 0.25, 0.0, 1.0)
+		if drop <= 0.0:
+			continue
+		var sway := 0.05 * sin(_elapsed * 1.7 + i * 1.3)
+		_board.draw_set_transform(Vector2(62 + i * 43, 76 + (i % 2) * 9), [-0.12, 0.09, -0.05, 0.13, -0.1, 0.07][i] + sway, Vector2.ONE * (1.0 + 1.2 * (1.0 - drop)))
+		var card := Rect2(-21, -30, 42, 58)
+		_board.draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Color(RetroUI.INK_BLACK, 0.4 * drop))
+		_board.draw_rect(card.grow(1), Color(RetroUI.INK_BLACK, drop))
+		_board.draw_rect(card, Color(TINTS[i], drop))
+		_board.draw_string(RetroUI.TITLE_FONT, Vector2(-21, 18), WORD[i], HORIZONTAL_ALIGNMENT_CENTER, 45, 54, Color(RetroUI.STICKER if i % 2 == 0 else RetroUI.INK_BLACK, drop))
+	_board.draw_set_transform(Vector2.ZERO)

@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 			_spawn(warning.kind, warning.point)
 			_warnings.remove_at(i)
 		_arrows.queue_redraw()
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if not Input.is_action_pressed(&"attack"):
 		_holding = false
 	if _holding and GameManager.can_player_attack() and _try_hit(get_local_mouse_position()):
 		_window_left = 0
@@ -293,12 +293,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_aim = make_canvas_position_local(event.position)
 		return
-	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+	if not event.is_action(&"attack") or event.is_echo():
 		return
-	_holding = event.pressed and GameManager.is_gameplay_active() and not GameManager.is_admin_open
+	_holding = event.is_pressed() and GameManager.is_gameplay_active() and not GameManager.is_admin_open
 	if not _holding:
 		return
-	_aim = make_canvas_position_local(event.position)
+	_aim = make_canvas_position_local(event.position) if event is InputEventMouse else get_local_mouse_position()
 	_window_left = 0
 	if _catch_bullet() or _try_hit(_aim):
 		get_viewport().set_input_as_handled()

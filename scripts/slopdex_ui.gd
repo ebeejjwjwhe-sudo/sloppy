@@ -16,11 +16,12 @@ var _cards: Array[Panel] = []
 
 
 func _ready() -> void:
-	var back := ColorRect.new()
-	back.color = RetroUI.BG_CRT
+	var back := TextureRect.new()
+	back.texture = RetroUI.cloth_texture(GameManager.current_world)
+	back.stretch_mode = TextureRect.STRETCH_TILE
 	back.size = Vector2(640, 360)
 	add_child(back)
-	var bar := RetroUI.dress_window(_panel, "SLOPDEX_KARANTINA.EXE", true)
+	var bar := RetroUI.dress_window(_panel, "ÇIKARTMA ALBÜMÜ", true)
 	RetroUI.close_button(bar).pressed.connect(_close)
 	_panel.size = Vector2(640, 360) - Vector2(6, 6)
 	_panel.position = Vector2(2, 2)
@@ -38,12 +39,13 @@ func _ready() -> void:
 	_set_open(GameManager.is_slopdex_open)
 
 
+# Kapaninca yetenek agacina donulur.
 func _close() -> void:
-	GameManager.is_slopdex_open = false
+	GameManager.is_skill_tree_open = true
 
 
 func _exit_tree() -> void:
-	_close()
+	GameManager.is_slopdex_open = false
 
 
 func _set_open(open: bool) -> void:
@@ -73,37 +75,50 @@ func _add_card(entry: SlopdexEntryData, i: int) -> void:
 	var card := Panel.new()
 	card.position = Vector2(13, 50) + Vector2(i % COLUMNS, i / COLUMNS) * CELL
 	card.size = CELL - Vector2(3, 3)
-	RetroUI.apply_panel(card, RetroUI.make_inset_style() if hidden else RetroUI.make_card_style(entry.rarity_color, 0.3))
+	RetroUI.apply_panel(card, RetroUI.make_group_style() if hidden else RetroUI.make_sticker_style(entry.rarity_color))
 	card.mouse_entered.connect(_inspect.bind(entry, hidden))
 	card.mouse_exited.connect(_clear_hover)
 	_panel.add_child(card)
 	_cards.append(card)
 	var icon := TextureRect.new()
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.texture = Art.texture(entry.icon_path)
+	var plain := Art.texture(entry.icon_path)
+	icon.texture = plain if hidden else RetroUI.sticker_texture(plain)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	# Eski ikonlar 24, yeniler 16 piksel: ikisi de tam kat buyur.
-	icon.size = Vector2(24, 24) if icon.texture.get_width() == 24 else Vector2(32, 32)
+	icon.size = icon.texture.get_size() * (1.0 if plain.get_width() == 24 else 2.0)
 	icon.position = Vector2(36.5, 18) - icon.size * 0.5
 	card.add_child(icon)
 	var caption := entry.entry_name
 	if hidden:
-		icon.modulate = Color(0.02, 0.02, 0.04, 0.85)
+		icon.modulate = Color(0.1, 0.06, 0.03, 0.42)
 		caption = "???"
-		var mark := _label(card, Rect2(0, 4, 73, 28), 15, entry.rarity_color)
+		var mark := _label(card, Rect2(0, 4, 73, 28), 15, RetroUI.STICKER)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.text = "?"
 	else:
-		var badge := _label(card, Rect2(38, 1, 32, 10), 7, GOLD)
+		var badge := _label(card, Rect2(37, 3, 32, 10), 8, RetroUI.PEN_RED)
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		badge.text = "x%d" % count
-	var title := _label(card, Rect2(2, 34, 69, 11), 7, MUTED if hidden else Color.WHITE)
+	var title := _label(card, Rect2(3, 33, 67, 11), 7, RetroUI.PENCIL if hidden else INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.text = caption
-	title.size = Vector2(69, 11)
+	title.size = Vector2(67, 11)
+	if not hidden:
+		card.mouse_entered.connect(_peel.bind(card, icon, true))
+		card.mouse_exited.connect(_peel.bind(card, icon, false))
+
+
+# İmleç gelince çıkartma sayfadan hafifçe kalkar.
+func _peel(card: Panel, icon: TextureRect, up: bool) -> void:
+	icon.pivot_offset = icon.size * 0.5
+	card.z_index = 1 if up else 0
+	var tween := card.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(icon, "scale", Vector2.ONE * (1.25 if up else 1.0), 0.16)
+	tween.tween_property(icon, "rotation", 0.14 if up else 0.0, 0.16)
 
 
 func _inspect(entry: SlopdexEntryData, hidden: bool) -> void:

@@ -4,8 +4,11 @@ extends Node2D
 const Art := preload("res://scripts/pixel_art.gd")
 ## Her sürümde aynı böcek yeni bir unvanla döner.
 const TITLES := ["THE COCKROACH NOBODY INVITED", "BOCEK CEO: SINERJI SEZONU", "TROYA BOCEGI (IMZALI SURUCU)", "PROMPT KRALI IV. HAMAM", "AGI: ARTIK GERCEKTEN BOCEK"]
-const TINTS := [Color("ffffff"), Color("b8d4ff"), Color("9dffb0"), Color("ffb3f2"), Color("ffd77a")]
-const BODY := 1.75
+## Bacak ve anten rengi, gövdenin (build_cast.py) kabuğuyla aynıdır.
+const LEGS := [Color("7a3520"), Color("3f4a70"), Color("6d4e2c"), Color("5f3270"), Color("5f687c")]
+## Kare sırası: sırıtma, göz kırpma, darbe, sersem, öfke, kahkaha.
+enum Face { GRIN, BLINK, HURT, DIZZY, ANGRY, LAUGH }
+const BODY := 1.0
 const HIT_RADIUS := 42.0
 const NAMES := [
 	["Cop Toplayici", "Terlik Travmasi", "Mavi Ekran Panigi"],
@@ -48,7 +51,9 @@ class MaterialSlot:
 
 var max_hp := GameManager.boss_max_hp
 var hp := max_hp
-var _hat := Node2D.new()
+var _winged := false
+var _hurt := 0.0
+var _laugh := 0.0
 var _squash := 0.0
 var _lean := 0.0
 var _last_x := 320.0
@@ -85,10 +90,8 @@ func _ready() -> void:
 	add_to_group(&"boss")
 	position = Vector2(320, -48)
 	z_index = 6
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	CastArt.dress(_sprite, "boss")
 	add_child(_sprite)
-	_sprite.add_child(_hat)
-	_hat.draw.connect(_draw_hat)
 	GameManager.boss_banner.emit("", title())
 	_wings(false)
 	for group in [SlopObject.GROUP, CodeBlock.GROUP]:
@@ -101,8 +104,24 @@ static func title() -> String:
 	return TITLES[mini(GameManager.prestige, TITLES.size() - 1)]
 
 
-func _tint() -> Color:
-	return TINTS[mini(GameManager.prestige, TINTS.size() - 1)]
+static func version() -> int:
+	return mini(GameManager.prestige, LEGS.size() - 1)
+
+
+func _set_face(face: Face) -> void:
+	_sprite.frame = version() * _sprite.hframes + face
+
+
+func _face() -> Face:
+	if stun > 0.0 or _dying >= 0.0:
+		return Face.DIZZY
+	if _hurt > 0.0:
+		return Face.HURT
+	if _laugh > 0.0:
+		return Face.LAUGH
+	if phase == 2:
+		return Face.ANGRY
+	return Face.BLINK if fmod(_clock, 2.7) < 0.12 else Face.GRIN
 
 
 func hp_ratio() -> float:
@@ -115,8 +134,9 @@ func _exit_tree() -> void:
 
 
 func _wings(open: bool) -> void:
-	_sprite.texture = Art.texture("res://assets/sprites/roaches/boss_roach%s.png" % ("_wings" if open else ""))
+	_winged = open
 	_sprite.scale = Vector2.ONE * BODY
+	_set_face(Face.GRIN)
 
 
 func _entrance(delta: float) -> void:
@@ -137,6 +157,7 @@ func _entrance(delta: float) -> void:
 		GameManager.boss_landed.emit()
 		_wings(true)
 		_squash = 0.55
+		_laugh = 1.4
 		for i in 6:
 			Art.burst(get_parent(), global_position + Vector2((i - 2.5) * 22, 30), Color("cdbb9a"), true)
 		AudioManager.play_boss_cry()
@@ -199,6 +220,9 @@ func take_damage(amount: float, bot := false, electric := false, parry := false,
 	var dealt := amount * (1.0 if debug else factor)
 	hp = maxf(0, hp - dealt)
 	_squash = maxf(_squash, 0.17 if by_hand else 0.05)
+	if by_hand or parry:
+		_hurt = 0.16
+		_laugh = 0.0
 	_number(dealt, by_hand, parry, factor > 1.0)
 	if SettingsManager.get_value(&"flash"):
 		_flash = 0.075
@@ -499,20 +523,22 @@ func _animate(delta: float) -> void:
 	_lean = lerpf(_lean, clampf(speed / 420.0, -0.3, 0.3), minf(1.0, delta * 7.0))
 	_stride += delta * (4.0 + minf(absf(speed), 300.0) * 0.07)
 	_squash = move_toward(_squash, 0.0, delta * 1.5)
+	_hurt = maxf(0.0, _hurt - delta)
+	_laugh = maxf(0.0, _laugh - delta)
+	_set_face(_face())
 	var bounce := _squash * cos(_squash * 26.0)
 	# Saldiridan hemen once geriler: ne geldigini goremesen de geldigini gorursun.
 	var gather := clampf(1.0 - _next / WINDUP, 0.0, 1.0) if stun <= 0 and _move.is_empty() else 0.0
 	_kick = _kick.lerp(Vector2.ZERO, minf(1.0, delta * 14.0))
-	var breath := 0.035 * sin(_clock * 4.2) + 0.2 * gather
+	var breath := 0.035 * sin(_clock * 4.2) + 0.2 * gather + (0.05 * sin(_clock * 34.0) if _laugh > 0.0 else 0.0)
 	_sprite.scale = Vector2(1.0 + bounce + breath, 1.0 - bounce - breath) * BODY
 	_sprite.position = _kick + Vector2(randf_range(-2, 2) if _flash > 0 or gather > 0.0 else 0.0, -absf(sin(_stride)) * 3.0)
 	if stun > 0:
-		_sprite.rotation = lerp_angle(_sprite.rotation, PI + 0.12 * sin(_clock * 22), minf(1.0, delta * 12))
+		_sprite.rotation = lerp_angle(_sprite.rotation, 0.34 * sin(_clock * 5.0), minf(1.0, delta * 12))
 	else:
 		_sprite.rotation = lerp_angle(_sprite.rotation, _lean + 0.04 * sin(_clock * 5), minf(1.0, delta * 14))
 	var rage := 1.0 + (0.35 * (0.5 + 0.5 * sin(_clock * 11)) if phase == 2 else 0.0)
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0 else (Color("ffba63") if _crack > 0 else _tint() * Color(rage + 0.8 * gather, 1.0 + 0.3 * gather, 1))
-	_hat.queue_redraw()
+	_sprite.modulate = Color(4, 4, 4) if _flash > 0 else (Color("ffba63") if _crack > 0 else Color(rage + 0.8 * gather, 1.0 + 0.3 * gather, 1))
 	if _has(Role.CHARGE) and stun <= 0:
 		_trail.append(global_position)
 	if _trail.size() > 6 or (not _has(Role.CHARGE) and not _trail.is_empty()):
@@ -539,7 +565,8 @@ func _die(delta: float) -> void:
 	_sprite.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (2.0 + 9.0 * t)
 	_sprite.rotation += delta * (1.0 + 14.0 * t * t)
 	_sprite.scale = Vector2.ONE * BODY * (1.0 + 0.5 * t * absf(sin(_dying * 18)))
-	_sprite.modulate = _tint().lerp(Color(5, 5, 5), t)
+	_sprite.modulate = Color.WHITE.lerp(Color(5, 5, 5), t)
+	_set_face(Face.DIZZY)
 	if _boom <= 0.0:
 		_boom = 0.2 - 0.12 * t
 		Art.burst(get_parent(), global_position + Vector2(randf_range(-52, 52), randf_range(-40, 40)), [Color.GOLD, RED, CYAN].pick_random(), true)
@@ -553,53 +580,43 @@ func _die(delta: float) -> void:
 	GameManager.defeat_boss()
 
 
+func _draw_wings() -> void:
+	var flap := sin(_clock * 26.0) * (0.5 if stun <= 0 else 0.1)
+	for side: int in [-1, 1]:
+		draw_set_transform(_sprite.position + Vector2(side * 26, -8), _sprite.rotation + side * (flap - 0.35), Vector2(side, 1))
+		CastArt.stamp(self, "wing", 0, 0, 1.0, Color(1, 1, 1, 0.92), Vector2(30, -6))
+	draw_set_transform(Vector2.ZERO)
+
+
+# AGI: arkasında dönen kutsal ışık.
+func _draw_rays() -> void:
+	for i in 12:
+		var a := _clock * 0.8 + i * TAU / 12
+		draw_colored_polygon(PackedVector2Array([Vector2(0, -20), Vector2(0, -20) + Vector2.from_angle(a) * 92, Vector2(0, -20) + Vector2.from_angle(a + 0.24) * 92]), Color(1, 0.85, 0.4, 0.22))
+
+
+# Altı bacak, ucunda terlik. Gövdenin altından çıkar, adımı _stride belirler.
 func _draw_legs() -> void:
-	var ink := Color("0e0e14")
-	var shell := Color("8a4a2a") * _tint()
+	var ink := RetroUI.INK_BLACK
+	var shell: Color = LEGS[version()]
 	for side: int in [-1, 1]:
 		for i in 3:
 			var swing := sin(_stride * 2.0 + i * 2.1 + (PI if side > 0 else 0.0))
-			var hip := Vector2(side * 20, -12 + i * 14).rotated(_sprite.rotation) + _sprite.position
-			var foot := Vector2(side * (52 + 5 * swing), -20 + i * 26 + 7 * swing)
+			var hip := Vector2(side * 32, -4 + i * 14).rotated(_sprite.rotation) + _sprite.position
+			var foot := Vector2(side * (60 - i * 7 + 5 * swing), 6 + i * 21 + 6 * swing)
 			if stun > 0 or _dying >= 0.0:
 				foot = hip + Vector2(side * 28, -20 + 14 * swing)
-			var knee := hip.lerp(foot, 0.5) + Vector2(side * 4, -13 - 4 * swing)
+			var knee := hip.lerp(foot, 0.5) + Vector2(side * 5, -11 - 4 * swing)
 			var leg := PackedVector2Array([hip, knee, foot])
-			draw_polyline(leg, ink, 8)
+			draw_polyline(leg, RetroUI.STICKER, 11)
+			draw_circle(knee, 5.5, RetroUI.STICKER)
+			draw_rect(Rect2(foot + Vector2(-9 if side < 0 else -5, -4), Vector2(14, 9)), RetroUI.STICKER)
+			draw_polyline(leg, ink, 7)
+			draw_circle(knee, 3.5, ink)
 			draw_polyline(leg, shell, 4)
-		var tip := Vector2(side * (24 + 6 * sin(_clock * 3 + side)), -66 + 4 * cos(_clock * 4)).rotated(_sprite.rotation * 0.5)
-		var feeler := PackedVector2Array([Vector2(side * 7, -32), Vector2(side * 14, -54), tip])
-		draw_polyline(feeler, ink, 5)
-		draw_polyline(feeler, shell, 2)
-
-
-# Unvana göre aksesuar. Sprite'ın çocuğu olduğu için onunla birlikte döner.
-func _draw_hat() -> void:
-	var ink := Color("0e0e14")
-	match mini(GameManager.prestige, 4):
-		0:
-			_hat.draw_rect(Rect2(-10, -27, 20, 7), ink)
-			for i in 3:
-				_hat.draw_colored_polygon(PackedVector2Array([Vector2(-9 + i * 6, -22), Vector2(-6 + i * 6, -30), Vector2(-3 + i * 6, -22)]), Color("f4b41b"))
-		1:
-			_hat.draw_rect(Rect2(-11, -15, 9, 5), ink)
-			_hat.draw_rect(Rect2(2, -15, 9, 5), ink)
-			_hat.draw_line(Vector2(-2, -13), Vector2(2, -13), ink, 2)
-			_hat.draw_colored_polygon(PackedVector2Array([Vector2(-3, -5), Vector2(3, -5), Vector2(5, 12), Vector2(0, 17), Vector2(-5, 12)]), Color("e63946"))
-		2:
-			_hat.draw_rect(Rect2(-9, -4, 18, 14), ink)
-			_hat.draw_rect(Rect2(-8, -3, 16, 12), Color("efece2"))
-			_hat.draw_string(ThemeDB.fallback_font, Vector2(-8, 3), "GUVENLI", HORIZONTAL_ALIGNMENT_CENTER, 16, 4, Color("1c7a2c"))
-			_hat.draw_polyline(PackedVector2Array([Vector2(-3, 5), Vector2(0, 8), Vector2(5, 3)]), Color("1c7a2c"), 1.5)
-		3:
-			_hat.draw_colored_polygon(PackedVector2Array([Vector2(-15, -19), Vector2(15, -19), Vector2(3, -42), Vector2(-4, -36)]), Color("5b2fb8"))
-			for i in 4:
-				_hat.draw_circle(Vector2(-7 + i * 5, -22 - (i % 2) * 7), 1.5, Color.GOLD)
-		_:
-			_hat.draw_arc(Vector2(0, -30), 11, 0, TAU, 24, Color.GOLD, 3)
-			for i in 8:
-				var ray := Vector2.from_angle(_clock * 1.5 + i * TAU / 8)
-				_hat.draw_line(ray * 34, ray * (40 + 3 * sin(_clock * 8 + i)), Color("ffd77a"), 2)
+			draw_circle(knee, 2, shell)
+			draw_rect(Rect2(foot + Vector2(-7 if side < 0 else -3, -2), Vector2(10, 5)), ink)
+			draw_rect(Rect2(foot + Vector2(-6 if side < 0 else -2, -1), Vector2(8, 3)), RetroUI.SHIELD_BLUE)
 
 
 func _tick_attacks(delta: float) -> void:
@@ -629,6 +646,7 @@ func _tick_attacks(delta: float) -> void:
 		if _bag.back() == _last_attack:
 			_bag.reverse()
 	_last_attack = _bag.pop_back()
+	_laugh = 0.6
 	if CAPTIONS.has(_last_attack):
 		_popup(CAPTIONS[_last_attack])
 	_attack(_last_attack)
@@ -756,12 +774,14 @@ func _draw() -> void:
 		return
 	var shadow := Vector2(0, 48 + maxf(0, 180 - position.y) * (1.0 if _intro < 1.2 else 0.0))
 	draw_set_transform(shadow, 0, Vector2(1, 0.22))
-	draw_circle(Vector2.ZERO, 62, Color("030314aa"))
+	draw_circle(Vector2.ZERO, 62, Color(0.08, 0.05, 0.11, 0.5))
 	draw_set_transform(Vector2.ZERO)
 	for i in _trail.size():
-		var texture := _sprite.texture
-		var ghost := to_local(_trail[i])
-		draw_texture_rect(texture, Rect2(ghost - texture.get_size() * BODY * 0.5, texture.get_size() * BODY), false, Color(1, 0.3, 0.3, 0.08 + 0.06 * i))
+		CastArt.stamp(self, "boss", Face.LAUGH, version(), BODY, Color(1, 0.3, 0.3, 0.08 + 0.06 * i), to_local(_trail[i]))
+	if _winged:
+		_draw_wings()
+	if version() == 4:
+		_draw_rays()
 	_draw_legs()
 	if _wave >= 0:
 		draw_arc(to_local(_origin), _wave, 0, TAU, 120, RED, 4)

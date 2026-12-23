@@ -25,7 +25,7 @@ big_crit|Bir Dil Modeli Olarak...|Kritikler %6 sansla 4 kat vurup ozur diler.|b|
 first_strike|Ilk Izlenim|Tam canli hedefe +%35 hasar. LinkedIn onayli.|b|420|1.65|4|crit_chance|first_strike|0.35|1
 execute|Gorevi Sonlandir|Cani %35 alti hedefe +%40 hasar. Yanit vermiyordu zaten.|b|480|1.65|4|first_strike|execute|0.40|1
 boss_dmg|@Boss Bi Bakar misin|Boss'a +%25 hasar. Toplantiya cagrildi.|b|360|1.7|6|crit_damage|boss_dmg|0.25|1
-jp_rage_unlock|CAPS LOCK|BAGIRINCA HASAR X2, HIZ +%60, CAN AKISI YARIM. [Space]|j|1||1|click_damage|flag|1|0
+jp_rage_unlock|CAPS LOCK|BAGIRINCA HASAR X2, HIZ +%60, CAN AKISI YARIM. [Caps Lock]|j|1||1|click_damage|flag|1|0
 jp_rage_duration|Yapiskan Caps|Tusa kola dokuldu. (+2 sn)|j|1,2,3||3|jp_rage_unlock|flag|1|0
 jp_rage_power|Shift+Caps Patlamasi|Daha da BUYUK harf. (+%15 hasar, +%8 hiz)|j|2,3,4||3|jp_rage_unlock|flag|1|0
 jp_rage_nova|Enter'a Yumruk|CAPS bitince butun ekrana 5 vurusluk patlama.|j|4||1|jp_rage_power|flag|1|1

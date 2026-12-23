@@ -4,7 +4,7 @@ const Art := preload("res://scripts/pixel_art.gd")
 const GREEN := RetroUI.ACCENT_GREEN
 const AMBER := RetroUI.ACCENT_AMBER
 const PLAIN := Color.TRANSPARENT
-const SLOTS := ["IMLEC", "UCLU PRIZ", "VURUS EFEKTI"]
+const SLOTS := ["IMLEC", "UCLU PRIZ"]
 const STEP := 62
 const CENTER := 279
 
@@ -74,7 +74,7 @@ func _ready() -> void:
 	veil.color = Color(RetroUI.BG_CRT, 0.98)
 	add_child(veil)
 	_place(veil, _shell, Rect2(20,12,600,336))
-	_close_button = RetroUI.close_button(RetroUI.dress_window(_shell, "HACKING_THE_CASE.EXE", true))
+	_close_button = RetroUI.close_button(RetroUI.dress_window(_shell, "TOZLU KASA", true))
 	_close_button.pressed.connect(close)
 	_tab = _button(_shell, Rect2(8,20,110,23), "TOZLU KASA", _show_case)
 	_bag = _button(_shell, Rect2(124,20,150,23), "", _show_inventory)
@@ -112,13 +112,14 @@ func _ready() -> void:
 		_place(_glitch, band, Rect2(20 + i*41, 25+i*34, 180, 2+i%4))
 	_flash.hide()
 	GameManager.case_requested.connect(_toggle)
+	visibility_changed.connect(func() -> void: GameManager.is_case_open = visible)
 	GameManager.progress_restored.connect(close)
 
 
 func _toggle() -> void:
 	if visible:
 		close()
-	elif GameManager.run_state == GameManager.RunState.HUB and not GameManager.is_any_panel_open() and not GameManager.victory_open and not GameManager.is_admin_open:
+	elif GameManager.is_case_unlocked() and GameManager.is_skill_tree_open and not GameManager.reveal_open and not GameManager.victory_open and not GameManager.is_admin_open:
 		show()
 		_show_case()
 
@@ -133,15 +134,15 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		if event.keycode == KEY_C and event.pressed and not event.echo:
-			_toggle()
-			if visible or GameManager.run_state == GameManager.RunState.HUB:
-				get_viewport().set_input_as_handled()
-			return
-		if visible and not event.is_action(&"ui_cancel"):
+	if event.is_action_pressed(&"case"):
+		_toggle()
+		if visible or GameManager.run_state == GameManager.RunState.HUB:
 			get_viewport().set_input_as_handled()
-			if event.pressed and not event.echo and event.keycode == KEY_SPACE:
+		return
+	if event is InputEventKey:
+		if visible and not event.is_action(&"ui_cancel") and not event.is_action(&"pause"):
+			get_viewport().set_input_as_handled()
+			if event.pressed and not event.echo and (event.keycode == KEY_SPACE or event.is_action(&"start")):
 				_skip()
 	elif visible and _spin != null and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _close_button.get_global_rect().has_point(event.position) and not (_revealed and _equip.get_global_rect().has_point(event.position)):
@@ -319,8 +320,8 @@ func _show_inventory(slot := -1) -> void:
 	_inventory.show()
 	_clear(_inventory)
 	_refresh()
-	for i in 3:
-		var filter := _button(_inventory, Rect2(14+i*192,9,186,26), SLOTS[i], _show_inventory.bind(i))
+	for i in SLOTS.size():
+		var filter := _button(_inventory, Rect2(14+i*288,9,282,26), SLOTS[i], _show_inventory.bind(i))
 		RetroUI.apply_button(filter, AMBER if i == _slot else PLAIN)
 	var skins := SkinCatalog.by_slot(_slot)
 	skins.push_front(null)

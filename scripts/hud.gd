@@ -10,9 +10,6 @@ var _clock := Panel.new()
 var _finish_full := false
 
 var _rage := ProgressBar.new()
-var _vignette := Node2D.new()
-var _rage_banner := Label.new()
-var _rage_flash: Tween
 var _xp := ProgressBar.new()
 var _jp := Label.new()
 var _level := Label.new()
@@ -49,15 +46,14 @@ var _phase := Label.new()
 var _intro := -1.0
 var _tear := ColorRect.new()
 var _frames := 0
-var _caps_ready := false
 var _animation: Tween
-var _settings := Control.new()
-var _reset := Button.new()
-var _confirm := Timer.new()
 
 
 var _haste := Label.new()
 var _zip := Label.new()
+## Barların üstündeki çıkartmalar: kalp ve prize yürüyen Boss kafası.
+var _stickers := Control.new()
+var _beat := 0.0
 
 
 func _label(parent: Node, label: Label, bounds: Rect2, pixels: int) -> void:
@@ -108,14 +104,14 @@ func _ready() -> void:
 	add_child(_haste)
 	for control: Button in [_upgrades, _finish]:
 		RetroUI.apply_button(control)
-	RetroUI.apply_button(_reset, Color.TRANSPARENT, true)
 	_upgrades.position = Vector2(505, 23)
 	_upgrades.focus_mode = Control.FOCUS_NONE
 	_upgrades.add_theme_font_size_override("font_size", 11)
 	_upgrades.size = Vector2(118, 24)
-	_upgrades.pressed.connect(_toggle_tree)
+	_upgrades.pressed.connect(_open_tree)
 	add_child(_upgrades)
-	_upgrades.text = "UPGRADES [TAB]"
+	SettingsManager.binds_changed.connect(_label_keys)
+	_label_keys()
 	GameManager.upgrades_changed.connect(_sync_run)
 	GameManager.slopdex_discovered.connect(_notify_drop)
 	GameManager.skill_tree_changed.connect(_on_panel_changed)
@@ -138,61 +134,33 @@ func _ready() -> void:
 	_build_meters()
 	_build_xp()
 	_build_rage()
+	_stickers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stickers.size = Vector2(640, 360)
+	_stickers.draw.connect(_draw_stickers)
+	add_child(_stickers)
 	GameManager.storage_changed.connect(_update_storage)
 	GameManager.run_started.connect(_sync_run)
 	GameManager.run_ended.connect(_on_end)
 	GameManager.progress_restored.connect(_sync_run)
 	GameManager.run_clock_changed.connect(_update_clock)
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
-	_build_settings()
+	GameManager.progress_restored.connect(_clear_feedback)
 	_on_panel_changed(GameManager.is_any_panel_open())
 
 
 func _build_rage() -> void:
 	_meter(_rage, Rect2(7,39,144,4), AMBER, false, false)
 	_rage_fill = _rage.get_theme_stylebox("fill")
-	add_child(_vignette)
-	_vignette.draw.connect(_draw_heat)
-	_label(self, _rage_banner, Rect2(5,49,146,12), 9)
-	_rage_banner.hide()
 	GameManager.rage_changed.connect(_update_rage)
-	GameManager.rage_triggered.connect(_announce_rage)
 	_update_rage(GameManager.rage_current, GameManager.rage_max, GameManager.is_rage_active, GameManager.rage_time_left)
-
-
-func _draw_heat() -> void:
-	for i in 22:
-		_vignette.draw_rect(Rect2(i, i, 640 - i * 2, 360 - i * 2), Color(1, 0.21, 0.04, 0.65 * pow(1 - i / 22.0, 2)), false, 1)
-	for y in range(0, 360, 3):
-		for x in [0, 608]:
-			_vignette.draw_line(Vector2(x, y), Vector2(x + 32, y), Color("ff441022"))
-
-
-func _announce_rage() -> void:
-	if GameManager.is_rage_active:
-		_rage_banner.text = "CAPS LOCK ACIK!"
-	if _rage_flash != null:
-		_rage_flash.kill()
-	_rage_banner.show()
-	_rage_banner.modulate = Color(2, 1.6, 1.2)
-	_rage_flash = create_tween()
-	_rage_flash.tween_property(_rage_banner, "modulate", AMBER, 0.35)
-	_rage_flash.tween_property(_rage_banner, "modulate:a", 0.0, 0.45).set_delay(0.55)
-	_rage_flash.tween_callback(_rage_banner.hide)
 
 
 func _update_rage(current: float, limit: float, active: bool, left: float) -> void:
 	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
-	_vignette.visible = active
 	_rage.max_value = GameManager.rage_duration if active else limit
 	_rage.value = left if active else current
 	_rage_fill.bg_color = RED if active else AMBER
 	_fit_strip()
-	var ready_now := current >= limit and not active and _rage.visible
-	if ready_now and not _caps_ready:
-		_rage_banner.text = "CAPS HAZIR"
-		_announce_rage()
-	_caps_ready = ready_now
 
 
 func _build_xp() -> void:
@@ -310,7 +278,8 @@ func _update_boss(ratio: float) -> void:
 
 
 func _layout_boss(admin_open: bool) -> void:
-	_banner.position = Vector2(65 if admin_open else 195, 50)
+	# Boss üst yarıda dolaşır, uyarı kafasını kapatmasın diye alttadır.
+	_banner.position = Vector2(65 if admin_open else 195, 268)
 	_banner.size = Vector2(250, 18)
 
 
@@ -382,6 +351,10 @@ func _critical(active: bool) -> void:
 
 func _process(delta: float) -> void:
 	_led.visible = Time.get_ticks_msec() % 1000 < 600
+	# Can azaldıkça kalp hızlanır.
+	_beat += delta * lerpf(13.0, 4.0, clampf(_hp.value / maxf(1.0, _hp.max_value), 0.0, 1.0))
+	_stickers.visible = GameManager.is_gameplay_active()
+	_stickers.queue_redraw()
 	_finish.modulate = Color.WHITE * (1.15 + 0.15 * sin(Time.get_ticks_msec() * 0.008)) if _finish_full else Color.WHITE
 	_finish.modulate.a = 1.0
 	_tear.visible = _frames > 0
@@ -399,6 +372,18 @@ func _process(delta: float) -> void:
 	_warning.modulate.a = 0.25 + wave * 0.72
 
 
+func _draw_stickers() -> void:
+	var thump := pow(maxf(0.0, sin(_beat)), 6.0)
+	_stickers.draw_set_transform(Vector2(203, 14), 0.12 * sin(_beat * 0.5))
+	CastArt.stamp(_stickers, "heart", 1 if thump > 0.4 else 0, 0, CastArt.PX * (1.0 + 0.16 * thump))
+	if _boss_progress.visible:
+		var step := Time.get_ticks_msec() * 0.008
+		var at := _boss_progress.position + Vector2(_boss_progress.size.x * _boss_progress.value / 100.0, 2.0 - absf(sin(step)) * 2.0)
+		_stickers.draw_set_transform(at, 0.14 * sin(step))
+		CastArt.stamp(_stickers, "boss_icon", 0, BossCockroach.version())
+	_stickers.draw_set_transform(Vector2.ZERO)
+
+
 func _build_timer() -> void:
 	RetroUI.apply_panel(_clock, RetroUI.make_strip_style())
 	_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -407,7 +392,7 @@ func _build_timer() -> void:
 	_label(_clock, _time, Rect2(0,0,240,10), 8)
 	_meter(_boss_progress, Rect2(110,347,420,9), AMBER, true)
 	_boss_fill = _boss_progress.get_theme_stylebox("fill")
-	_label(_boss_progress, _boss_text, Rect2(0,-1,420,11), 8)
+	_label(_boss_progress, _boss_text, Rect2(0,-2,420,12), 8)
 	_update_boss(GameManager.boss_progress)
 	RetroUI.apply_button(_esc)
 	_esc.text = "[ESC]"
@@ -446,7 +431,6 @@ func _sync_run() -> void:
 	_clock.size = Vector2(240, 39 if armored else 30)
 	_time.position.y = 27 if armored else 18
 	_level.position.y = 70
-	_settings.visible = not active and not GameManager.is_any_panel_open()
 	_esc.visible = active
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
 	_hp.visible = active
@@ -472,41 +456,7 @@ func _end_manual() -> void:
 	GameManager.end_run("manual" if GameManager.can_collect_bytes() else "storage_full")
 
 
-func _build_settings() -> void:
-	add_child(_settings)
-	_settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_settings.position = Vector2(544,332)
-	_settings.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_settings.add_child(_reset)
-	_reset.focus_mode = Control.FOCUS_NONE
-	_reset.custom_minimum_size = Vector2(90, 22)
-	_reset.add_theme_font_size_override("font_size", 11)
-	add_child(_confirm)
-	_confirm.one_shot = true
-	_confirm.ignore_time_scale = true
-	_confirm.timeout.connect(_cancel_reset)
-	_reset.pressed.connect(_request_reset)
-	_cancel_reset()
-	GameManager.progress_restored.connect(_clear_feedback)
-
-
-func _request_reset() -> void:
-	if not _confirm.is_stopped():
-		GameManager.reset_save()
-		return
-	_reset.text = "EMIN MISIN?"
-	RetroUI.apply_button(_reset, RED)
-	_confirm.start(3.0)
-
-
-func _cancel_reset() -> void:
-	_confirm.stop()
-	_reset.text = "SIFIRLA"
-	RetroUI.apply_button(_reset, Color.TRANSPARENT, true)
-
-
 func _clear_feedback() -> void:
-	_cancel_reset()
 	if _animation != null:
 		_animation.kill()
 	_toast.hide()
@@ -521,42 +471,45 @@ func _update_storage(current: float, max_cap: float) -> void:
 		amount = amount.get_slice(" ", 0)
 	_write(_amount, "%s / %s" % [amount, capacity])
 	var full := not GameManager.can_collect_bytes()
-	_finish.text = "BITIR [E]"
 	_finish.visible = GameManager.is_gameplay_active() and (full or GameManager.boss_active or GameManager.run_elapsed > 3.0)
 	if full != _finish_full:
 		_finish_full = full
 		RetroUI.apply_button(_finish, AMBER if full else Color.TRANSPARENT)
 
 
+func _label_keys() -> void:
+	_upgrades.text = "UPGRADES [%s]" % SettingsManager.key_name(&"tree")
+	_finish.text = "BITIR [%s]" % SettingsManager.key_name(&"finish")
+	_finish.clip_text = true
+
+
 func _input(event: InputEvent) -> void:
-	if GameManager.is_gameplay_active() and not GameManager.is_admin_open:
-		var space: bool = event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo
-		var right: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed
-		if (space or right) and GameManager.activate_rage():
-			get_viewport().set_input_as_handled()
-			return
-	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
-		if GameManager.is_gameplay_active():
+	if GameManager.is_gameplay_active():
+		if event.is_action_pressed(&"rage"):
+			if not GameManager.is_admin_open and GameManager.activate_rage():
+				get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(&"finish"):
 			get_viewport().set_input_as_handled()
 			_end_manual()
 		return
-	if event is InputEventKey and event.keycode in [KEY_TAB, KEY_I]:
+	if GameManager.victory_open or GameManager.reveal_open or GameManager.is_case_open:
+		return
+	if event.is_action(&"tree") or event.is_action(&"slopdex"):
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo:
-			if event.keycode == KEY_TAB:
-				_toggle_tree()
-			else:
-				GameManager.is_slopdex_open = not GameManager.is_slopdex_open
+		if not event.is_pressed() or event.is_echo():
+			return
+		if event.is_action(&"tree") or GameManager.is_slopdex_open:
+			_open_tree()
+		elif GameManager.is_slopdex_unlocked():
+			GameManager.is_slopdex_open = true
 
 
-func _toggle_tree() -> void:
-	GameManager.is_skill_tree_open = not GameManager.is_skill_tree_open
+func _open_tree() -> void:
+	GameManager.is_skill_tree_open = true
 
 
 func _on_panel_changed(open: bool) -> void:
 	_sync_run()
-	if open:
-		_cancel_reset()
 	_storage.visible = not open
 	_xp.visible = not open
 	if open:
@@ -582,7 +535,7 @@ func _build_toast() -> void:
 	_toast.gui_input.connect(_dismiss)
 	_toast.hide()
 	add_child(_toast)
-	_title = RetroUI.dress_window(_toast, "[!] SLOPDEX.EXE", true, RED)
+	_title = RetroUI.dress_window(_toast, "YENİ ÇIKARTMA!", true, RED)
 	_title.offset_bottom = 14
 	RetroUI.close_button(_title).pressed.connect(_drop_toast)
 	var screen := Panel.new()

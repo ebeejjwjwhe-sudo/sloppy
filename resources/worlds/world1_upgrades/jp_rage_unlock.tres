@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "jp_rage_unlock"
 title = "CAPS LOCK"
-description = "BAGIRINCA HASAR X2, HIZ +%60, CAN AKISI YARIM. [Space]"
+description = "BAGIRINCA HASAR X2, HIZ +%60, CAN AKISI YARIM. [Caps Lock]"
 currency_type = "jp"
 base_cost = 1.0
 cost_multiplier = 1.0

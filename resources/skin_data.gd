@@ -2,7 +2,7 @@ class_name SkinData
 extends Resource
 
 enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
-enum Slot { CURSOR, POWER_STRIP, EFFECT }
+enum Slot { CURSOR, POWER_STRIP }
 
 @export var id: String
 @export var display_name: String

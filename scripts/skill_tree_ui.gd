@@ -2,9 +2,12 @@ extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
 const ZOOMS := [0.22, 0.5, 1.0, 1.5]
-const DESKTOP := Color("12565c")
+## Kareli defterin kare boyu (yakınlık 1 iken).
+const SQUARE := 16.0
 const CARD := Vector2(80, 58)
 const ICON := 32.0
+const NAME_SIZE := Vector2(78, 21)
+const LEVEL_SIZE := Vector2(30, 12)
 var _zoom := 2
 var _drag := false
 var _panning := false
@@ -15,12 +18,10 @@ var _reset := Button.new()
 var _confirm := Timer.new()
 var _regions: Array[Label] = []
 const Icons := preload("res://scripts/upgrade_icons.gd")
-const NEW := Color("339af0")
+## Alt ve üst kara tahtadaki tebeşir renkleri. Defterdeki yazılar RetroUI.PEN_* kullanır.
 const READY := RetroUI.ACCENT_GREEN
-const MAXED := RetroUI.ACCENT_AMBER
 const WAITING := RetroUI.TEXT_LIGHT
 const GOLD := RetroUI.ACCENT_AMBER
-const CORE := Color("66fff0")
 const UNKNOWN := "unknown"
 ## Kök kartın çocukları hangi bölgeye ait.
 const BRANCHES := {
@@ -35,6 +36,14 @@ var _canvas := Control.new()
 var _count := Label.new()
 var _names: Dictionary[String, Label] = {}
 var _hover := ""
+var _tag := Label.new()
+var _frame := Control.new()
+var _bar: Control
+var _bought := {}
+var _last_run := ""
+var _start_button := Button.new()
+var _dex := Button.new()
+var _case := Button.new()
 var _phase := 0.0
 var _root: UpgradeData
 
@@ -49,7 +58,7 @@ var _hint := Label.new()
 var _toggle := Button.new()
 var _levels: Dictionary[String, Label] = {}
 var _textures: Dictionary[String, Texture2D] = {}
-var _mystery: Texture2D = Icons.texture(UNKNOWN)
+var _mystery: Texture2D = RetroUI.sticker_texture(Icons.texture(UNKNOWN))
 var _icons: Dictionary[String, TextureRect] = {}
 var _cards: Dictionary[String, Button] = {}
 var _links: Dictionary[String, Line2D] = {}
@@ -63,9 +72,8 @@ func _ready() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.clip_contents = true
 	var toolbar := _build_strip(_top, false, 44)
-	var bar := RetroUI.dress_window(toolbar, "MASAUSTU - Yetenekler", true)
-	RetroUI.close_button(bar).pressed.connect(_close)
-	# Bej çerçevenin içi BIOS siyahı, durum renkleri burada okunaklı kalır.
+	_bar = RetroUI.dress_window(toolbar, "")
+	# Kâğıt çerçevenin içi kara tahta, durum renkleri burada okunaklı kalır.
 	var screen := Panel.new()
 	RetroUI.apply_panel(screen, RetroUI.make_inset_style())
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,12 +90,13 @@ func _ready() -> void:
 	_nav(_top, Button.new(), "-", 166, 24, _zoom_center.bind(-1))
 	_label(_top, _zoom_label, Vector2(194, 0), Vector2(70, 22), 9)
 	_nav(_top, Button.new(), "+", 268, 24, _zoom_center.bind(1))
-	_nav(_top, Button.new(), "MERKEZ", 306, 88, _center)
-	_nav(_top, _reset, "JP SIFIRLA", 402, 110, _respec)
+	_nav(_top, Button.new(), "MERKEZ", 296, 64, _center)
+	_nav(_top, _reset, "JP SIFIRLA", 364, 84, _respec)
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel)
-	_nav(_top, Button.new(), "SLOPDEX", 520, 102, func() -> void: GameManager.is_slopdex_open = true)
+	_nav(_top, _dex, "", 452, 84, func() -> void: GameManager.is_slopdex_open = true)
+	_nav(_top, _case, "", 540, 84, GameManager.case_requested.emit)
 	_window.position = Vector2(10, 48)
 	_window.size = Vector2(620, 254)
 	_window.clip_contents = true
@@ -96,8 +105,11 @@ func _ready() -> void:
 	_canvas.size = _window.size
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_window.add_child(_canvas)
+	_build_tag()
+	_build_start()
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
+	_window.mouse_exited.connect(_set_hover.bind(""))
 	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	GameManager.xp_changed.connect(_refresh)
 	_center()
@@ -122,6 +134,11 @@ func _ready() -> void:
 	GameManager.skill_tree_changed.connect(_set_open)
 	GameManager.storage_changed.connect(_on_storage_changed)
 	GameManager.upgrades_changed.connect(_refresh)
+	GameManager.slopdex_changed.connect(_refresh)
+	GameManager.keys_changed.connect(_refresh.unbind(1))
+	GameManager.run_ended.connect(_remember_run)
+	GameManager.progress_restored.connect(func() -> void: _last_run = "")
+	_zoom_at(0, _window.size / 2)
 	_set_open(GameManager.is_skill_tree_open)
 
 
@@ -147,6 +164,55 @@ func _build_strip(content: Control, bottom: bool, height: int) -> Panel:
 	return background
 
 
+# Yakinlik ne olursa olsun imlecin altindaki kartin tam adi okunur.
+func _build_tag() -> void:
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.z_index = 2
+	_frame.draw.connect(_draw_frame)
+	_window.add_child(_frame)
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag.z_index = 2
+	_tag.add_theme_font_size_override("font_size", 10)
+	_tag.add_theme_font_override("font", RetroUI.TITLE_FONT)
+	_tag.add_theme_color_override("font_color", RetroUI.TEXT_DARK)
+	RetroUI.apply_panel(_tag, RetroUI.make_note_style())
+	_window.add_child(_tag)
+	_frame.hide()
+	_tag.hide()
+
+
+func _build_start() -> void:
+	RetroUI.apply_button(_start_button, RetroUI.ACCENT_GREEN)
+	SettingsManager.binds_changed.connect(_label_keys)
+	_label_keys()
+	_start_button.focus_mode = Control.FOCUS_NONE
+	_start_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_start_button.z_index = 3
+	_start_button.position = Vector2(474, 260)
+	_start_button.size = Vector2(150, 34)
+	_start_button.pressed.connect(GameManager.request_run)
+	_panel.add_child(_start_button)
+
+
+func _label_keys() -> void:
+	var key := SettingsManager.key_name(&"start")
+	_start_button.text = "YENI TUR [%s]" % key
+	_start_button.add_theme_font_size_override("font_size", 14 if key.length() <= 5 else 11)
+	_dex.text = "SLOPDEX [%s]" % SettingsManager.key_name(&"slopdex")
+	_refresh()
+
+
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"start"):
+		get_viewport().set_input_as_handled()
+		GameManager.request_run()
+
+
+func _remember_run(summary: Dictionary) -> void:
+	_last_run = "   /   Son tur: %d sn, +%s, +%d XP, Boss %%%d" % [
+		summary.time, GameManager.format_bytes(summary.bytes), summary.xp, floori(100.0 * summary.boss_progress)]
+
+
 func _nav(parent: Control, button: Button, caption: String, x: int, width: int, action: Callable) -> void:
 	RetroUI.apply_button(button)
 	button.add_theme_font_size_override("font_size", 10)
@@ -169,14 +235,54 @@ func _label(parent: Control, label: Label, pos: Vector2, extent: Vector2, font_s
 	label.size = extent
 
 
+# Kareli defter sayfası. Kareler tuvalle birlikte kayar, delikler ve kenar çizgisi yerinde durur.
 func _draw_grid() -> void:
-	_window.draw_rect(Rect2(Vector2.ZERO, _window.size), DESKTOP)
-	for y in range(0, int(_window.size.y), 4):
-		_window.draw_rect(Rect2(0, y, _window.size.x, 1), Color(0, 0, 0, 0.07))
+	var page := Rect2(Vector2.ZERO, _window.size)
+	_window.draw_rect(page, RetroUI.PANEL_BEIGE)
+	var step := SQUARE * _canvas.scale.x
+	while step < 10.0:
+		step *= 2.0
+	var shift := _canvas.position.posmod(step)
+	var x := shift.x
+	while x < page.size.x:
+		_window.draw_rect(Rect2(roundf(x), 0, 1, page.size.y), RetroUI.GRID_BLUE)
+		x += step
+	var y := shift.y
+	while y < page.size.y:
+		_window.draw_rect(Rect2(0, roundf(y), page.size.x, 1), RetroUI.GRID_BLUE)
+		y += step
+	_window.draw_rect(Rect2(20, 0, 1, page.size.y), Color(RetroUI.PEN_RED, 0.45))
+	for i in 10:
+		_window.draw_circle(Vector2(10, 16 + i * 25), 4, RetroUI.BEVEL_DARK)
+		_window.draw_circle(Vector2(10, 17 + i * 25), 3, RetroUI.BG_CRT)
+
+
+# Cetvelsiz çekilmiş kalem çizgisi.
+func _scribble(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	# Kilitli simgeler yarı saydamdır, çizgi simgenin altına girmez.
+	var gap := from.direction_to(to) * minf(23.0, from.distance_to(to) * 0.3)
+	from += gap
+	to -= gap
+	var side := gap.normalized().orthogonal()
+	var count := maxi(3, int(from.distance_to(to) / 16.0))
+	for i in count + 1:
+		var t := float(i) / count
+		points.append(from.lerp(to, t) + side * sin(t * PI) * (4.0 * sin(from.x + to.y) + 1.4 * sin(i * 2.3 + to.x)))
+	return points
+
+
+# Satın alma: çıkartma sayfaya şak diye yapışır.
+func _celebrate(data: UpgradeData) -> void:
+	_bought[data.id] = 0.0
+	var icon := _icons[data.id]
+	icon.scale = Vector2.ONE * 1.9
+	icon.create_tween().tween_property(icon, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	RetroUI.pop_label(_status, 1.12)
 
 
 func _place_regions() -> void:
-	var tints := {"SALDIRI": RetroUI.ACCENT_RED.lightened(0.25), "EKONOMI": READY, "BOTLAR": GOLD, "SAVUNMA": RetroUI.TEXT_LIGHT}
+	var tints := {"SALDIRI": RetroUI.PEN_RED, "EKONOMI": RetroUI.PEN_GREEN, "BOTLAR": RetroUI.PEN_GOLD, "SAVUNMA": RetroUI.PEN_BLUE}
 	for caption: String in BRANCHES:
 		var sum := Vector2.ZERO
 		var reach := 0.0
@@ -195,8 +301,14 @@ func _region(caption: String, pos: Vector2, tint: Color) -> void:
 	label.text = caption
 	label.z_index = 1
 	label.position = pos
+	label.size = Vector2(68, 16)
+	label.pivot_offset = label.size * 0.5
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.modulate = tint
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_override("font", RetroUI.TITLE_FONT)
+	label.add_theme_font_size_override("font_size", 14)
+	label.rotation = -0.06
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(label)
 	_regions.append(label)
@@ -219,11 +331,25 @@ func _zoom_at(step: int, focus: Vector2) -> void:
 	_canvas.scale = Vector2.ONE * ZOOMS[_zoom]
 	_canvas.position = _window.size / 2 if _zoom == 0 else focus - point * _canvas.scale
 	_zoom_label.text = "Zoom: %.1fx" % ZOOMS[_zoom]
+	# Yazi buyutulmus dokuyla degil, o boyutta yeniden cizilir: her yakinlikta net kalir.
+	var zoom: float = ZOOMS[_zoom]
 	for label in _regions:
-		label.add_theme_font_size_override("font_size", 40 if _zoom == 0 else (20 if _zoom == 1 else 13))
+		label.scale = Vector2.ONE / zoom
 	for id in _names:
-		_names[id].visible = _zoom > 1
+		_names[id].visible = _zoom > 1 and id != _hover
 		_levels[id].visible = _zoom > 1
+		if _zoom > 1:
+			_sharpen(_names[id], NAME_SIZE, zoom)
+			_sharpen(_levels[id], LEVEL_SIZE, zoom)
+	_window.queue_redraw()
+	_place_tag()
+
+
+func _sharpen(label: Label, extent: Vector2, zoom: float) -> void:
+	label.scale = Vector2.ONE / zoom
+	label.add_theme_font_size_override("font_size", roundi(8 * zoom))
+	label.add_theme_constant_override("outline_size", roundi(4 * zoom))
+	label.size = extent * zoom
 
 
 func _pick(point: Vector2) -> UpgradeData:
@@ -242,6 +368,7 @@ func _navigate(event: InputEvent) -> void:
 				_panning = true
 			if _panning:
 				_canvas.position = _start + event.position - _down
+				_window.queue_redraw()
 		else:
 			var hovered := _pick(event.position)
 			_window.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hovered else Control.CURSOR_DRAG
@@ -287,50 +414,91 @@ func _respec() -> void:
 func _set_hover(id: String) -> void:
 	if id == _hover:
 		return
-	for key: String in [_hover, id]:
-		if _cards.has(key):
-			_cards[key].queue_redraw()
+	if _names.has(_hover):
+		_names[_hover].visible = _zoom > 1
 	_hover = id
+	_dress_tag()
 
 
-# Kart = masaustu kisayolu. Secilince Windows'taki gibi mavi boyanir.
+func _dress_tag() -> void:
+	if _names.has(_hover):
+		_names[_hover].hide()
+		_tag.text = _names[_hover].text
+		_tag.reset_size()
+	_place_tag()
+
+
+func _place_tag() -> void:
+	var card: Button = _cards.get(_hover)
+	_tag.visible = card != null and card.visible
+	_frame.visible = _tag.visible
+	if not _tag.visible:
+		return
+	var zoom := _canvas.scale.x
+	var side := ICON * zoom
+	var spot := _canvas.position + (card.position + Vector2((CARD.x - ICON) * 0.5, 0)) * zoom
+	_frame.position = (spot - Vector2(5, 5)).round()
+	_frame.size = Vector2.ONE * roundf(side + 10)
+	_frame.queue_redraw()
+	var y := spot.y + side + 6
+	if y + _tag.size.y > _window.size.y - 4:
+		y = spot.y - _tag.size.y - 8
+	_tag.position = Vector2(clampf(spot.x + (side - _tag.size.x) * 0.5, 2, _window.size.x - _tag.size.x - 4), y).round()
+
+
+# İmlecin altındaki kart kırmızı kalemle daire içine alınır.
+func _draw_frame() -> void:
+	var center := _frame.size * 0.5
+	var reach := center * 1.12 + Vector2(3, 1)
+	var loop := PackedVector2Array()
+	for i in 34:
+		var a := -2.2 + i * TAU / 28
+		loop.append(center + Vector2.from_angle(a) * (reach + Vector2.ONE * (i * 0.13 + 1.2 * sin(i * 1.7 + floorf(_phase * 1.3)))))
+	_frame.draw_polyline(loop, RetroUI.PEN_RED, 2.0)
+
+
+# Kart = deftere yapıştırılmış çıkartma. Alınabilen fosforlu kalemle taranır, biten çift çerçevelenir.
 func _draw_card(data: UpgradeData) -> void:
 	var button := _cards[data.id]
 	var level := GameManager.get_upgrade_level(data.id)
-	var maxed := level >= data.max_level
 	var left := (CARD.x - ICON) * 0.5
-	var tint := _tint(data)
 	if GameManager.can_buy_upgrade(data):
-		var glow := 0.20 + 0.14 * sin(_phase)
-		button.draw_rect(Rect2(left - 5, -3, ICON + 10, ICON + 6), Color(tint, glow))
-		button.draw_rect(Rect2(left - 5, -3, ICON + 10, ICON + 6), tint, false, 1)
-	if data.id == _hover:
-		button.draw_rect(Rect2(left - 5, -3, ICON + 10, ICON + 6), Color("ffffff44"))
-		button.draw_rect(Rect2(1, ICON + 4, CARD.x - 2, 21), Color("0a2a9c"))
-		button.draw_dashed_line(Vector2(1, ICON + 4), Vector2(CARD.x - 1, ICON + 4), Color.WHITE, 1, 2)
-		button.draw_dashed_line(Vector2(1, ICON + 25), Vector2(CARD.x - 1, ICON + 25), Color.WHITE, 1, 2)
-	if maxed and not data.is_toggleable_feature:
-		button.draw_rect(Rect2(left - 3, -2, ICON + 6, ICON + 4), Color(MAXED, 0.8), false, 1)
+		var glow := 0.55 + 0.25 * sin(_phase)
+		var marker := Color("fff04d") if data.currency_type == "byte" else (Color("ffb84d") if data.currency_type == "jp" else Color("6fe6e0"))
+		for i in 4:
+			var y := -3.0 + i * 10.5
+			button.draw_line(Vector2(left - 9 + (i % 2) * 3, y + 3), Vector2(left + ICON + 8 - (i % 2) * 2, y), Color(marker, glow), 11.0)
+	elif level >= data.max_level:
+		for grow: float in [4.0, 7.0]:
+			button.draw_rect(Rect2(left, 0, ICON, ICON).grow(grow), Color(RetroUI.PEN_RED, 0.8), false, 1)
+	if _bought.has(data.id):
+		var t: float = _bought[data.id] / 0.6
+		for i in 12:
+			var ray := Vector2.from_angle(i * TAU / 12 + 0.2)
+			var at := Vector2(CARD.x * 0.5, ICON * 0.5)
+			button.draw_line(at + ray * (24 + 26 * t), at + ray * (30 + 34 * t), Color(_tint(data), 1.0 - t), 3.0)
 
 
-# Kisayol oku: yalnizca alinabilecek kartlarda gorunur.
+# Alınabilen kartın köşesindeki "+" etiketi.
 func _draw_mark(mark: Control, data: UpgradeData) -> void:
 	if not GameManager.can_buy_upgrade(data):
 		return
-	mark.draw_rect(Rect2(0, 0, 10, 10), RetroUI.INK_BLACK)
-	mark.draw_rect(Rect2(1, 1, 8, 8), Color.WHITE)
-	var tint := _tint(data).darkened(0.25)
-	mark.draw_line(Vector2(3, 7), Vector2(7, 3), tint, 1.6)
-	mark.draw_polyline(PackedVector2Array([Vector2(3.5, 2.7), Vector2(7.3, 2.7), Vector2(7.3, 6.5)]), tint, 1.6)
+	var lift := Vector2(0, -1.5 * absf(sin(_phase)))
+	mark.draw_circle(Vector2(6, 6) + lift, 7, RetroUI.STICKER)
+	mark.draw_circle(Vector2(6, 6) + lift, 6, RetroUI.INK_BLACK)
+	mark.draw_circle(Vector2(6, 6) + lift, 5, _tint(data))
+	mark.draw_rect(Rect2(Vector2(3, 5) + lift, Vector2(6, 2)), Color.WHITE)
+	mark.draw_rect(Rect2(Vector2(5, 3) + lift, Vector2(2, 6)), Color.WHITE)
 
 
+# Deftere yazılan kalemin rengi para birimini anlatır.
 func _tint(data: UpgradeData) -> Color:
 	match data.currency_type:
 		"jp":
-			return GOLD
+			return RetroUI.PEN_GOLD
 		"core":
-			return CORE
-	return NEW if GameManager.get_upgrade_level(data.id) == 0 else READY
+			return RetroUI.PEN_TEAL
+	return RetroUI.PEN_BLUE if GameManager.get_upgrade_level(data.id) == 0 else RetroUI.PEN_GREEN
 
 
 func _add_card(data: UpgradeData) -> void:
@@ -339,7 +507,8 @@ func _add_card(data: UpgradeData) -> void:
 	var lift := Vector2(0, ICON * 0.5 - CARD.y * 0.5)
 	if parent != null:
 		var line := Line2D.new()
-		line.points = PackedVector2Array([parent.tree_position + lift, data.tree_position + lift])
+		line.points = _scribble(parent.tree_position + lift, data.tree_position + lift)
+		line.joint_mode = Line2D.LINE_JOINT_ROUND
 		line.width = 3 if special else 2
 		line.show_behind_parent = true
 		_canvas.add_child(line)
@@ -356,18 +525,21 @@ func _add_card(data: UpgradeData) -> void:
 	_canvas.add_child(button)
 	_cards[data.id] = button
 	var icon := TextureRect.new()
-	_textures[data.id] = Art.texture(GameManager.ORBS[int(data.effect_value) - 1].sprite_path) if data.effect_type == "unlock_orb" else Icons.texture(data.id)
+	var plain: Texture2D = Art.texture(GameManager.ORBS[int(data.effect_value) - 1].sprite_path) if data.effect_type == "unlock_orb" else Icons.texture(data.id)
+	_textures[data.id] = RetroUI.sticker_texture(plain, maxi(1, plain.get_width() >> 4))
 	icon.texture = _textures[data.id]
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.size = Vector2(ICON, ICON)
-	icon.position = Vector2((CARD.x - ICON) * 0.5, 0)
+	# Kesme payı simgenin dışına taşar.
+	icon.size = Vector2(ICON + 4, ICON + 4)
+	icon.position = Vector2((CARD.x - ICON) * 0.5 - 2, -2)
+	icon.pivot_offset = icon.size * 0.5
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
 	_icons[data.id] = icon
 	var mark := Control.new()
-	mark.position = Vector2(icon.position.x - 2, ICON - 9)
+	mark.position = Vector2(icon.position.x - 3, -6)
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.draw.connect(_draw_mark.bind(mark, data))
 	button.add_child(mark)
@@ -379,20 +551,16 @@ func _add_card(data: UpgradeData) -> void:
 	caption.max_lines_visible = 2
 	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.add_theme_font_size_override("font_size", 8)
 	caption.add_theme_constant_override("line_spacing", -2)
-	caption.add_theme_constant_override("outline_size", 3)
-	caption.add_theme_color_override("font_outline_color", Color("06282b"))
+	caption.add_theme_color_override("font_color", RetroUI.TEXT_DARK)
+	caption.add_theme_color_override("font_outline_color", RetroUI.PANEL_BEIGE)
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(caption)
-	caption.size = Vector2(CARD.x - 2, 21)
 	_names[data.id] = caption
 	var badge := Label.new()
-	badge.position = Vector2(icon.position.x + ICON - 13, ICON - 11)
-	badge.size = Vector2(30, 12)
-	badge.add_theme_font_size_override("font_size", 8)
-	badge.add_theme_constant_override("outline_size", 4)
-	badge.add_theme_color_override("font_outline_color", RetroUI.INK_BLACK)
+	badge.position = Vector2(icon.position.x + ICON - 10, ICON - 11)
+	badge.add_theme_font_override("font", RetroUI.TITLE_FONT)
+	badge.add_theme_color_override("font_outline_color", RetroUI.STICKER)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(badge)
 	_levels[data.id] = badge
@@ -400,17 +568,23 @@ func _add_card(data: UpgradeData) -> void:
 
 func _process(delta: float) -> void:
 	_phase = fmod(_phase + delta * 4.0, TAU)
+	_place_tag()
+	_frame.queue_redraw()
+	for id: String in _bought.keys():
+		_bought[id] += delta
+		_cards[id].queue_redraw()
+		if _bought[id] > 0.6:
+			_bought.erase(id)
+	for id in _icons:
+		var icon := _icons[id]
+		icon.rotation = lerp_angle(icon.rotation, 0.13 * sin(_phase * 2.0) if id == _hover else 0.0, minf(1.0, delta * 12.0))
 	for data: UpgradeData in _by_id.values():
 		if _cards[data.id].visible and GameManager.can_buy_upgrade(data):
 			_cards[data.id].queue_redraw()
 
 
-func _close() -> void:
-	GameManager.is_skill_tree_open = false
-
-
 func _exit_tree() -> void:
-	_close()
+	GameManager.is_skill_tree_open = false
 
 
 func _set_open(open: bool) -> void:
@@ -431,6 +605,13 @@ func _on_storage_changed(_current: float, _capacity: float) -> void:
 func _refresh() -> void:
 	if not visible:
 		return
+	var goal := GameManager.current_world.boss_goal
+	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   SLOP v%d.0   /   Boss %d/%d%s" % [GameManager.prestige + 1, mini(GameManager.prestige, goal), goal, _last_run])
+	_dex.visible = GameManager.is_slopdex_unlocked()
+	_case.visible = GameManager.is_case_unlocked()
+	var keys := GameManager.boss_tokens
+	_case.text = "KASA HACK x%d" % keys if keys > 0 else "KASA HACK [%s]" % SettingsManager.key_name(&"case")
+	RetroUI.apply_button(_case, GOLD if keys > 0 else Color.TRANSPARENT)
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]
 	for data: UpgradeData in _by_id.values():
@@ -444,29 +625,30 @@ func _refresh() -> void:
 		button.queue_redraw()
 		if _links.has(data.id):
 			_links[data.id].visible = hinted
-			_links[data.id].default_color = Color(_tint(data) if level > 0 or GameManager.can_buy_upgrade(data) else Color.WHITE, 0.75 if level > 0 else 0.25)
+			_links[data.id].default_color = _tint(data) if level > 0 else Color(RetroUI.PENCIL, 0.45)
 		var secret := hinted and not shown and not _peek(data)
 		_icons[data.id].texture = _mystery if secret else _textures[data.id]
-		_icons[data.id].modulate = Color.WHITE if shown else Color(0.55, 0.65, 0.68, 0.75)
+		_icons[data.id].modulate = Color.WHITE if shown else Color(0.86, 0.82, 0.76, 0.55)
 		_names[data.id].text = "???" if secret else data.title
 		_names[data.id].modulate = Color.WHITE if shown else Color(1, 1, 1, 0.5)
 		var maxed := level >= data.max_level
 		var state := "%d/%d" % [level, data.max_level] if shown else ("v%d" % (data.min_prestige + 1) if GameManager.prestige < data.min_prestige else "")
-		var color := WAITING
+		var color := RetroUI.TEXT_DARK
 		if data.is_toggleable_feature and maxed:
 			var enabled := GameManager.is_feature_enabled(data.id)
 			state = "ON" if enabled else "OFF"
-			color = READY if enabled else RetroUI.TEXT_DIM
+			color = RetroUI.PEN_GREEN if enabled else RetroUI.PENCIL
 		elif maxed:
-			state = "MAX"
-			color = MAXED
+			state = "TAMAM"
+			color = RetroUI.PEN_RED
 		elif shown and data.currency_type != "byte":
 			state = ("%d CK" if data.currency_type == "core" else "%d JP") % GameManager.get_upgrade_cost(data)
 			color = _tint(data)
 		elif GameManager.can_buy_upgrade(data):
-			color = READY
+			color = RetroUI.PEN_GREEN
 		_levels[data.id].text = state
-		_levels[data.id].modulate = color
+		_levels[data.id].add_theme_color_override("font_color", color)
+	_dress_tag()
 	if _selected != null:
 		_inspect(_selected if _cards[_selected.id].visible else _root)
 
@@ -543,7 +725,7 @@ func _inspect(data: UpgradeData) -> void:
 	_description.size = Vector2(526, 32) if data.is_toggleable_feature else Vector2(612, 16)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if data.is_toggleable_feature else TextServer.AUTOWRAP_OFF
 	_hint.visible = not data.is_toggleable_feature
-	_description.text = data.description
+	_description.text = data.description.replace("[Caps Lock]", "[%s]" % SettingsManager.key_name(&"rage"))
 	_hint.text = _effect_text(data, level)
 	if data == _root:
 		_hint.text += "    /    Sürükle: Gez    •    Tekerlek: Yakınlaştır"
@@ -589,4 +771,5 @@ func _buy(data: UpgradeData) -> void:
 	if _toggle.visible:
 		GameManager.toggle_feature(data.id)
 		return
-	GameManager.buy_upgrade(data)
+	if GameManager.buy_upgrade(data):
+		_celebrate(data)

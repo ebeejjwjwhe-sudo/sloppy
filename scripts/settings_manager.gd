@@ -1,6 +1,7 @@
 extends Node
 
 signal changed(key: StringName, value: Variant)
+signal binds_changed()
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
@@ -9,6 +10,16 @@ const DEFAULTS := {
 	&"hit_sfx_preset": "default", &"custom_hit_sfx_path": ""
 }
 const PRESETS := ["default", "modem", "mech", "crt", "laser", "custom"]
+## Tus atamalari. Arti sayi klavye tusu, eksi sayi fare dugmesidir. InputMap'e bu adlarla yazilir.
+const BINDS := {
+	&"attack": -MOUSE_BUTTON_LEFT, &"rage": KEY_CAPSLOCK, &"finish": KEY_E, &"start": KEY_SPACE,
+	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"pause": KEY_ESCAPE,
+}
+const MOUSE_NAMES := {
+	MOUSE_BUTTON_LEFT: "SOL TIK", MOUSE_BUTTON_RIGHT: "SAG TIK", MOUSE_BUTTON_MIDDLE: "ORTA TIK",
+	MOUSE_BUTTON_XBUTTON1: "FARE 4", MOUSE_BUTTON_XBUTTON2: "FARE 5",
+}
+var _binds := BINDS.duplicate()
 var _values := DEFAULTS.duplicate()
 var _config := ConfigFile.new()
 var custom_file_name: String:
@@ -28,6 +39,7 @@ func _ready() -> void:
 	for key: StringName in DEFAULTS:
 		_values[key] = _validated(key, _config.get_value("settings", key, DEFAULTS[key]))
 		_apply(key)
+	_load_binds()
 
 
 func _validated(key: StringName, value: Variant) -> Variant:
@@ -65,7 +77,80 @@ func _apply(key: StringName) -> void:
 			AudioServer.set_bus_mute(index, _values[key] == 0.0)
 
 
+func _load_binds() -> void:
+	var seen := {}
+	for action: StringName in BINDS:
+		var code: Variant = _config.get_value("binds", action, BINDS[action])
+		if not code is int or not _refusal(action, code).is_empty() or seen.has(code):
+			_binds = BINDS.duplicate()
+			break
+		seen[code] = true
+		_binds[action] = code
+	_apply_binds()
+
+
+func _apply_binds() -> void:
+	for action: StringName in _binds:
+		if InputMap.has_action(action):
+			InputMap.action_erase_events(action)
+		else:
+			InputMap.add_action(action)
+		var code: int = _binds[action]
+		if code < 0:
+			var click := InputEventMouseButton.new()
+			click.button_index = -code as MouseButton
+			InputMap.action_add_event(action, click)
+		else:
+			var key := InputEventKey.new()
+			key.keycode = code as Key
+			InputMap.action_add_event(action, key)
+	binds_changed.emit()
+
+
+# ESC her zaman menudur, sol tik arayuzu kullanir, tekerlek agaci yakinlastirir.
+func _refusal(action: StringName, code: int) -> String:
+	if code == 0 or code == KEY_F1 or (code < 0 and not MOUSE_NAMES.has(-code)):
+		return "Bu tus kullanilamaz."
+	if code == KEY_ESCAPE and action != &"pause":
+		return "ESC menuye ayrildi."
+	if code == -MOUSE_BUTTON_LEFT and action != &"attack":
+		return "Sol tik yalnizca vurus icin kullanilabilir."
+	return ""
+
+
+## Tus baska bir isteyse ikisi yer degistirir. Hata yoksa bos metin doner.
+func bind(action: StringName, code: int) -> String:
+	var error := _refusal(action, code)
+	if not error.is_empty():
+		return error
+	for other: StringName in _binds:
+		if other != action and _binds[other] == code:
+			if not _refusal(other, _binds[action]).is_empty():
+				return "%s zaten baska bir iste kullaniliyor." % key_name(other)
+			_binds[other] = _binds[action]
+	_binds[action] = code
+	_apply_binds()
+	return ""
+
+
+func reset_binds() -> void:
+	_binds = BINDS.duplicate()
+	_apply_binds()
+
+
+func key_name(action: StringName) -> String:
+	var code: int = _binds[action]
+	if code < 0:
+		return MOUSE_NAMES[-code]
+	match code:
+		KEY_CAPSLOCK: return "CAPS LOCK"
+		KEY_ESCAPE: return "ESC"
+	return OS.get_keycode_string(code).to_upper()
+
+
 func save() -> void:
+	for action: StringName in _binds:
+		_config.set_value("binds", action, _binds[action])
 	for key: StringName in DEFAULTS:
 		_config.set_value("settings", key, _values[key])
 	if _config.save(PATH) != OK:

@@ -1,56 +1,73 @@
 extends Node2D
+## Oyun alanı bir mahalle internet kafesinin masasıdır: örtü, çay izi, kırıntı ve bantlanmış not.
+## Renkler ve notun yazısı WorldData'dan gelir.
 
-var _background := ColorRect.new()
-var _drift := 0.0
+const STAINS := [Vector2(118, 236), Vector2(512, 118), Vector2(470, 262)]
+var _phase := 0.0
+var _fade := 1.0
 var _transition: Tween
 
 
 func _ready() -> void:
-	_background.position = Vector2(-10, -10)
-	_background.size = Vector2(660, 380)
-	_background.z_index = -10
-	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_background.color = GameManager.current_world.background_color
-	add_child(_background)
-	GameManager.world_changed.connect(_change_background)
+	z_index = 0
+	var back := Node2D.new()
+	back.z_index = -10
+	add_child(back)
+	back.draw.connect(_draw_desk.bind(back))
+	var fan := Node2D.new()
+	fan.name = "Fan"
+	fan.z_index = -9
+	add_child(fan)
+	fan.draw.connect(_draw_fan.bind(fan))
+	GameManager.world_changed.connect(_change_desk.bind(back))
 
 
-func _change_background(world: WorldData) -> void:
-	queue_redraw()
+func _change_desk(_world: WorldData, back: Node2D) -> void:
+	back.queue_redraw()
 	if _transition != null:
 		_transition.kill()
+	back.modulate = Color(1.6, 1.6, 1.6)
 	_transition = create_tween()
-	_transition.tween_property(_background, "color", world.background_color, 0.4).set_trans(Tween.TRANS_SINE)
+	_transition.tween_property(back, "modulate", Color.WHITE, 0.4).set_trans(Tween.TRANS_SINE)
 
 
 func _process(delta: float) -> void:
-	var previous := int(_drift)
-	_drift = fmod(_drift + delta * 6.0, 192.0)
-	if previous != int(_drift):
-		queue_redraw()
+	_phase = fmod(_phase + delta * 0.55, TAU)
+	(get_node("Fan") as Node2D).queue_redraw()
 
 
-func _draw() -> void:
-	var trace := RetroUI.TRACE
-	var chip := RetroUI.CHIP
-	var shift := int(_drift)
-	for x in range(shift % 32 - 32, 681, 32):
-		draw_rect(Rect2(x, -10, 1, 380), trace)
-	for y in range(shift % 32 - 32, 401, 32):
-		draw_rect(Rect2(-10, y, 660, 1), trace)
-	for x in range(shift - 384, 672, 192):
-		for y in range(shift - 384, 384, 192):
-			for j in 2:
-				var start := Vector2(x + 12, y + 12 + j * 6)
-				var end := start + Vector2(130, 64)
-				draw_polyline(PackedVector2Array([start, start + Vector2(44, 0),
-					end - Vector2(22, 0), end]), trace, 1.0)
-				draw_rect(Rect2(start - Vector2(2, 2), Vector2(5, 5)), chip)
-				draw_rect(Rect2(end - Vector2(2, 2), Vector2(5, 5)), chip)
-			draw_rect(Rect2(x + 118, y + 112, 38, 38), chip, false, 2)
-			for pin in range(122, 154, 6):
-				draw_rect(Rect2(x + pin, y + 106, 2, 6), chip)
-				draw_rect(Rect2(x + pin, y + 150, 2, 6), chip)
-	for i in range(-8, 56, 4):
-		var shade := Color(RetroUI.INK_BLACK, (56 - i) * 0.004)
-		draw_rect(Rect2(i, i, 640 - i * 2, 360 - i * 2), shade, false, 4)
+# Tavandaki pervanenin örtüye düşen gölgesi.
+func _draw_fan(fan: Node2D) -> void:
+	var center := Vector2(320, 150)
+	for i in 4:
+		var a := _phase + i * TAU / 4
+		fan.draw_colored_polygon(PackedVector2Array([
+			center + Vector2.from_angle(a - 0.5) * 22, center + Vector2.from_angle(a - 0.13) * 330,
+			center + Vector2.from_angle(a + 0.16) * 330, center + Vector2.from_angle(a + 0.5) * 22]), Color(0.05, 0.02, 0.08, 0.10))
+	fan.draw_circle(center, 26, Color(0.05, 0.02, 0.08, 0.10))
+
+
+func _draw_desk(desk: Node2D) -> void:
+	var world := GameManager.current_world
+	RetroUI.draw_cloth(desk, Rect2(-48, -48, 768, 480))
+	var line := world.desk_stripe.lightened(0.10)
+	for i in STAINS.size():
+		var at: Vector2 = STAINS[i]
+		desk.draw_arc(at, 17, 0.4 * i, 0.4 * i + 5.4, 40, Color(line, 0.75), 3)
+		desk.draw_arc(at + Vector2(1, 1), 13, 2.0 + i, 5.6 + i, 30, Color(line, 0.4), 1)
+	# Simit kırıntıları.
+	for i in 46:
+		var crumb := Vector2(fmod(i * 137.5, 620.0) + 10, fmod(i * 83.3 + 40.0, 250.0) + 60)
+		desk.draw_rect(Rect2(crumb.round(), Vector2(1 + i % 2, 1)), Color(line, 0.9))
+	if world.desk_note.is_empty():
+		return
+	# Bantlanmış not, sol altta.
+	desk.draw_set_transform(Vector2(62, 300), -0.09)
+	var paper := world.desk_stripe.lerp(RetroUI.PANEL_BEIGE, 0.24)
+	desk.draw_rect(Rect2(-46, -20, 96, 44), Color(world.desk_color.darkened(0.35), 0.6))
+	desk.draw_rect(Rect2(-48, -22, 96, 44), paper)
+	desk.draw_rect(Rect2(-16, -28, 32, 10), Color(world.tape_color, 0.28))
+	var lines := world.desk_note.split("\n")
+	for i in lines.size():
+		desk.draw_string(ThemeDB.fallback_font, Vector2(-46, -8 + i * 11), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 92, 8, world.desk_color.darkened(0.2))
+	desk.draw_set_transform(Vector2.ZERO)

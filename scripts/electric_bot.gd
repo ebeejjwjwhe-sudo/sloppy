@@ -14,7 +14,6 @@ var _sent := 0.0
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * 1.25
 	z_index = 3
 	add_child(_sprite)
 	_sprite.draw.connect(_draw_body)
@@ -66,7 +65,7 @@ func _process(delta: float) -> void:
 
 
 func _fire(path: Array[Node2D], away: Vector2) -> void:
-	var coil := _sprite.global_position + Vector2.UP * 7.0
+	var coil := _sprite.global_position + Vector2.DOWN * 7.0
 	var points: Array[Vector2] = [coil]
 	var power := 1.0
 	var visited := {}
@@ -80,7 +79,7 @@ func _fire(path: Array[Node2D], away: Vector2) -> void:
 		points.append(target.global_position)
 		Targets.hit(target, GameManager.electric_damage * power, origin, depth, visited, true, true)
 		power = maxf(0.5, power * 0.8)
-	_sent = 0.4
+	_sent = 0.6
 	var bolt := MailChainVFX.new()
 	add_child(bolt)
 	bolt.setup(points)
@@ -94,28 +93,10 @@ func _fire(path: Array[Node2D], away: Vector2) -> void:
 
 
 func _draw_body() -> void:
-	var ink := Color("0e0e14")
-	# Pervane saç: ofis vantilatörüyle uçuyor.
-	var blade := 9.0 * cos(_phase * 5.0)
-	_sprite.draw_line(Vector2(-blade, -15), Vector2(blade, -15), Color("aeb4c4"), 2)
-	_sprite.draw_line(Vector2(0, -15), Vector2(0, -10), ink, 2)
-	# Kafa.
-	_sprite.draw_rect(Rect2(-7, -11, 14, 12), ink)
-	_sprite.draw_rect(Rect2(-6, -10, 12, 10), Color("ffcf9a"))
-	_sprite.draw_rect(Rect2(-6, -8, 5, 4), ink)
-	_sprite.draw_rect(Rect2(1, -8, 5, 4), ink)
-	_sprite.draw_rect(Rect2(-5, -7, 3, 2), Color("7de3ff"))
-	_sprite.draw_rect(Rect2(2, -7, 3, 2), Color("7de3ff"))
-	if _sent > 0.0:
-		_sprite.draw_rect(Rect2(-3, -3, 6, 3), Color("7a1220"))
-	else:
-		_sprite.draw_line(Vector2(-2, -2), Vector2(3, -2), ink)
-	# Takım elbise ve laptop.
-	_sprite.draw_rect(Rect2(-8, 1, 16, 9), ink)
-	_sprite.draw_rect(Rect2(-7, 1, 14, 8), Color("3a4a7a"))
-	_sprite.draw_rect(Rect2(-1, 1, 2, 5), Color("e63946"))
-	_sprite.draw_rect(Rect2(-9, 5, 18, 7), ink)
-	_sprite.draw_rect(Rect2(-8, 6, 16, 5), Color("d9dbe3") if _sent <= 0.0 else Color("ffe98a"))
-	if _sent > 0.0:
-		_sprite.draw_string_outline(ThemeDB.fallback_font, Vector2(-40, -20), "GONDER!", HORIZONTAL_ALIGNMENT_CENTER, 80, 8, 3, ink)
-		_sprite.draw_string(ThemeDB.fallback_font, Vector2(-40, -20), "GONDER!", HORIZONTAL_ALIGNMENT_CENTER, 80, 8, Color("ff7a7a"))
+	CastArt.shadow(_sprite, 24 - _sprite.position.y, 20)
+	# Göndere basar, bir an sonra pişman olur.
+	var pose := 2 if _sent > 0.16 else (3 if _sent > 0.0 else int(_phase * 3.0) % 2)
+	_sprite.draw_set_transform(Vector2.ZERO, 0.08 * sin(_phase * 0.7))
+	CastArt.stamp(_sprite, "reply_bot", pose)
+	_sprite.draw_set_transform(Vector2.ZERO)
+	RetroUI.draw_bubble(_sprite, Vector2(0, -22), "GONDER!" if _sent > 0.16 else ("eyvah" if _sent > 0.0 else ""))

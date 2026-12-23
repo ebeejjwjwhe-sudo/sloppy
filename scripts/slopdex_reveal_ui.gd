@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(_root)
 	_panel.position = Vector2(150, 38)
 	_panel.size = Vector2(340, 284)
-	_bar = RetroUI.dress_window(_panel, "YENI_SLOPDEX_KAYDI.EXE")
+	_bar = RetroUI.dress_window(_panel, "ALBÜME YENİ ÇIKARTMA")
 	_root.add_child(_panel)
 	RetroUI.apply_panel(_stage, RetroUI.make_inset_style())
 	_stage.position = Vector2(12, 22)
@@ -71,10 +71,8 @@ func _ready() -> void:
 	GameManager.slopdex_discovered.connect(_on_found)
 	GameManager.run_started.connect(_close)
 	GameManager.progress_restored.connect(_close)
-	GameManager.run_ended.connect(func(_summary: Dictionary) -> void:
-		if not GameManager.victory_open:
-			_open.call_deferred())
-	GameManager.victory_closed.connect(_open)
+	GameManager.run_ended.connect(_show.hide.unbind(1))
+	GameManager.hub_entered.connect(_open)
 
 
 func _label(label: Label, y: float, height: float, font_size: int, tint: Color) -> void:
@@ -136,7 +134,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE]:
+		if event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE] or event.is_action_pressed(&"start"):
 			_advance()
 
 
@@ -185,7 +183,9 @@ func _draw_stage() -> void:
 	var extent := Vector2.ONE * 72.0 * pop
 	var at := center + Vector2(0, 3.0 * sin(_clock * 3.0))
 	_stage.draw_circle(center + Vector2(0, 42), 26, Color(0, 0, 0, 0.35))
-	_stage.draw_texture_rect(Art.texture(_entry.icon_path), Rect2(at - extent * 0.5, extent), false)
+	_stage.draw_set_transform(at, 0.09 * sin(_clock * 2.2) + maxf(0.0, 0.5 - _clock * 2.0))
+	_stage.draw_texture_rect(RetroUI.sticker_texture(Art.texture(_entry.icon_path)), Rect2(-extent * 0.5, extent), false)
+	_stage.draw_set_transform(Vector2.ZERO)
 	if _clock < 0.18:
 		_stage.draw_rect(Rect2(Vector2.ZERO, _stage.size), Color(1, 1, 1, 1.0 - _clock / 0.18))
 	_stage.draw_string_outline(ThemeDB.fallback_font, Vector2(0, 115), _entry.rarity_tier.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 316, 12, 4, RetroUI.INK_BLACK)

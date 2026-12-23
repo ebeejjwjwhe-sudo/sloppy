@@ -22,7 +22,7 @@ func _ready() -> void:
 	_veil.color = Color(RetroUI.BG_CRT, 0.97)
 	add_child(_veil)
 	var window := _panel(Rect2(46, 22, 548, 312), RetroUI.make_window_style())
-	RetroUI.dress_window(window, "PROCESS_ENDED.LOG")
+	RetroUI.dress_window(window, "MAHALLE GAZETESİ")
 	_panel(Rect2(58, 46, 524, 58), RetroUI.make_inset_style())
 	_title = _label("PROCESS ENDED", 48, 34, 25, RetroUI.ACCENT_GREEN)
 	_subtitle = _label("Anakart Savunmasi yukleniyor...", 81, 18, 11, RetroUI.TEXT_LIGHT)

@@ -14,7 +14,8 @@
 
 [ext_resource type="Script" path="res://scripts/world_scene.gd" id="15_world"]
 
-[ext_resource type="Script" path="res://scripts/run_summary_ui.gd" id="18_summary"]
+[ext_resource type="Script" path="res://scripts/run_transition_ui.gd" id="18_transition"]
+[ext_resource type="Script" path="res://scripts/rage_vfx.gd" id="34_rage"]
 
 [ext_resource type="Script" path="res://scripts/camera_shake.gd" id="19_camera"]
 
@@ -71,6 +72,10 @@ script = ExtResource("28_blocks")
 [node name="CursorMagnet" type="Node2D" parent="."]
 script = ExtResource("4_magnet")
 
+[node name="RageVfx" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("34_rage")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 layer = 3
 script = ExtResource("3_hud")
@@ -83,10 +88,6 @@ script = ExtResource("5_tree")
 layer = 2
 script = ExtResource("14_dex")
 
-
-[node name="RunSummaryUI" type="CanvasLayer" parent="."]
-layer = 1
-script = ExtResource("18_summary")
 
 [node name="SlopdexRevealUI" type="CanvasLayer" parent="."]
 layer = 5
@@ -130,3 +131,7 @@ main_menu = NodePath("../MainMenuUI")
 cursor = NodePath("../GloveCursor")
 admin = NodePath("../AdminPanelUI")
 case_menu = NodePath("../CaseHackUI")
+
+[node name="RunTransitionUI" type="CanvasLayer" parent="."]
+layer = 110
+script = ExtResource("18_transition")

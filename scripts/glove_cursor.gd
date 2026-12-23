@@ -265,16 +265,6 @@ func _skin_sparks(point: Vector2) -> void:
 		"donmus_kum_saati": Art.burst(self, point, Color.GOLD, false, 3)
 		"raid_damlasi": Art.burst(self, point, Color.GREEN_YELLOW, false, 4)
 		"bsod_kursor": Art.burst(self, point, Color.DODGER_BLUE, false, 4)
-	match GameManager.equipped_skins.effect:
-		"pixel_toz_bulutu":
-			Art.burst(self, point, Color("dce0ea"), false, 5)
-			Art.burst(self, point, Color("261037"), false, 2)
-		"modem_handshake":
-			var star := Polygon2D.new()
-			star.position = point
-			star.color = Color("ffed56")
-			star.polygon = PackedVector2Array([Vector2(0,-14), Vector2(3,-3), Vector2(12,0), Vector2(3,3), Vector2(0,14), Vector2(-3,3), Vector2(-12,0), Vector2(-3,-3)])
-			_fade(star, 0.15)
 
 
 func _fade(item: Node2D, duration: float) -> void:

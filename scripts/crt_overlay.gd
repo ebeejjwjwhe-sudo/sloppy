@@ -1,17 +1,11 @@
 extends CanvasLayer
-## Tüm ekranın üstündeki statik CRT katmanı. Hiçbir girdiyi yakalamaz.
+## Ekranın köşelerini hafifçe karartır. Hiçbir girdiyi yakalamaz.
 
-const LINE_ALPHA := 0.045
 const CORNER_ALPHA := 0.12
 
 
 func _ready() -> void:
 	layer = 115
-	var lines := Image.create_empty(2, 4, false, Image.FORMAT_RGBA8)
-	for y in [0, 2]:
-		lines.fill_rect(Rect2i(0, y, 2, 1), Color(0, 0, 0, LINE_ALPHA))
-	_cover(lines, TextureRect.STRETCH_TILE)
-
 	var frame := Image.create_empty(160, 90, false, Image.FORMAT_RGBA8)
 	for y in 90:
 		for x in 160:

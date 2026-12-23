@@ -9,7 +9,12 @@ const GROUP := &"cockroaches"
 const Art := preload("res://scripts/pixel_art.gd")
 const NAMES := ["Kira Odemeyen Kiraci", "Kanat Acan Psikopat", "Raid Icen Dayi", "Bocek Dolmusu", "Yavru", "Raid Sniper"]
 const HEALTH := [15.0, 9.0, 52.0, 28.0, 6.0, 30.0]
-const BODY := [1.6, 1.5, 2.1, 1.8, 1.35, 1.6]
+const SHEETS := ["roach_normal", "roach_fast", "roach_tank", "roach_carrier", "roach_baby", "roach_sniper"]
+## Vuruş yarıçapı görselden bağımsızdır: çizim değişse de denge değişmez.
+const RADIUS := [13.4, 11.3, 21.2, 18.1, 6.8, 14.8]
+## Saniyedeki adım karesi ve yürürken sallanma açısı.
+const CADENCE := [9.0, 17.0, 6.0, 12.0, 14.0, 9.0]
+const SWAY := [0.09, 0.16, 0.12, 0.04, 0.2, 0.06]
 const REWARD := [2.0, 2.0, 9.0, 5.0, 0.6, 6.0]
 const SPEED := [38.0, 70.0, 20.0, 46.0, 42.0, 0.0]
 const XP := [3.0, 3.0, 11.0, 7.0, 1.0, 8.0]
@@ -37,13 +42,15 @@ var _flight_origin: Vector2
 var _bite_timer := 0.0
 var _rage := false
 var _pulse: Tween
+var _hurt := 0.0
+var _playing_dead := false
+var _birth := 0.0
 var _dodge := Vector2.ZERO
 var _scatter := Vector2.ZERO
 
 
 func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> void:
 	kind = type
-	scale = Vector2.ONE * BODY[kind]
 	bite_damage = BITE[kind]
 	reward = REWARD[kind]
 	xp = XP[kind]
@@ -56,10 +63,9 @@ func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> vo
 	if kind == Type.SNIPER:
 		_aim_point = goal
 		destination = BaseZone.CONTACT.get_center()
-		_sprite.rotation = position.direction_to(destination).angle() + PI * 0.5
 	_bite_timer = 0.75 if kind == Type.FAST else 1.0
-	_sprite.texture = Art.texture("res://assets/sprites/roaches/roach_%s.png" % Type.keys()[kind].to_lower())
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	CastArt.dress(_sprite, SHEETS[kind])
+	_sprite.flip_h = goal.x < position.x
 	add_child(_sprite)
 	z_index = 5
 	add_to_group(GROUP)
@@ -69,9 +75,8 @@ func hp_ratio() -> float:
 	return hp / max_hp
 
 
-## Vuruş alanı artık görselin boyunu izler.
 func body_radius() -> float:
-	return (_sprite.texture.get_width() * 0.42 if _sprite.texture != null else 10.0) * scale.x
+	return RADIUS[kind]
 
 
 func _draw_health(y: float, width: float) -> void:
@@ -97,6 +102,46 @@ func can_take_damage() -> bool:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	var before := position
+	_act(delta)
+	if is_queued_for_deletion() or not is_inside_tree():
+		return
+	if splat_age < 0.0:
+		_animate(delta, position - before)
+	elif splat_age < 1.4:
+		queue_redraw()
+
+
+## Karakterler dik yürür: kare, yön, paytaklık ve doğuş zıplaması burada seçilir.
+func _animate(delta: float, moved: Vector2) -> void:
+	_hurt = maxf(0.0, _hurt - delta)
+	_birth = minf(1.0, _birth + delta * 5.0)
+	var beat := _phase * float(CADENCE[kind])
+	var walking := moved.length_squared() > 0.0001
+	if absf(moved.x) > 0.05 and _scatter.is_zero_approx():
+		_sprite.flip_h = moved.x < 0.0
+	var pose := int(beat) % 4 if walking else 0
+	if _playing_dead:
+		pose = 5
+	elif _hurt > 0.0:
+		pose = 4
+	elif _fuse >= 0.0:
+		pose = 5 if sin(_fuse * 36.0) > 0.0 else 4
+	elif _flight > 0.0 or _charging or (kind == Type.NORMAL and _pause > 0.0):
+		pose = 5
+	_sprite.frame = pose
+	_sprite.rotation = 0.0
+	if _playing_dead:
+		# Ölü taklidi: ara sıra bir gözünü açıp bakar gibi titrer.
+		_sprite.rotation = 0.05 * sin(_phase * 40.0) if fmod(_phase, 0.8) < 0.16 else 0.0
+	elif walking:
+		_sprite.rotation = float(SWAY[kind]) * sin(beat * PI * 0.5)
+	if _hop <= 0.0:
+		var pop := 1.0 + 0.9 * sin(_birth * PI) if _birth < 1.0 else 1.0
+		_sprite.position.y = -absf(sin(beat * PI * 0.5)) * 2.0 - (18.0 * (pop - 1.0) if _birth < 1.0 else 0.0) if walking else 0.0
+
+
+func _act(delta: float) -> void:
 	_phase += delta
 	if splat_age >= 0.0:
 		splat_age += delta
@@ -130,8 +175,8 @@ func _process(delta: float) -> void:
 			_fuse = 0.8
 			_popup("PATLIYOR!", Color("ff754e"), 0.8)
 		_fuse -= delta
-		_sprite.scale = Vector2.ONE * (1.8 - _fuse)
-		_sprite.self_modulate = Color(8, 8, 8) if sin(_fuse * 36) > 0 else Color.WHITE
+		_sprite.scale = Vector2.ONE * (1.8 - _fuse) * CastArt.PX
+		_sprite.self_modulate = Color(2.2, 1.6, 1.6) if sin(_fuse * 36) > 0 else Color.WHITE
 		if _fuse <= 0:
 			hp = 0
 			remove_from_group(GROUP)
@@ -148,12 +193,9 @@ func _process(delta: float) -> void:
 		_popup("!", Color.GOLD, 0.45)
 	if _pause > 0.0:
 		_pause -= delta
-		if kind == Type.TANK:
-			_sprite.rotation += sin(_phase * 50.0) * delta * 7.0
-			queue_redraw()
 		if _pause <= 0.0:
 			if kind == Type.TANK:
-				_sprite.flip_v = false
+				_playing_dead = false
 				_rage = true
 				_flash(Color(3, 0.2, 0.2))
 			else:
@@ -171,11 +213,9 @@ func _process(delta: float) -> void:
 			_bite_timer += 0.75 if kind == Type.FAST else 1.0
 			_bite()
 		return
-	var previous := position
 	if kind == Type.FAST and _phase < 1.2:
 		var t := _phase / 1.2
 		position = _origin + Vector2(signf(320 - _origin.x) * 78 * t, 24 * t - minf(16, _origin.y) * sin(t * PI))
-		_sprite.rotation = (position - previous).angle() + PI * 0.5
 		return
 	if kind == Type.FAST and not _special_used and position.distance_to(destination) <= 160.0:
 		_special_used = true
@@ -199,7 +239,6 @@ func _process(delta: float) -> void:
 			var sway := _amplitude * sin(_phase * 3.5) * minf(1, path.distance_to(destination) / 28)
 			_wave = path.direction_to(destination).orthogonal() * sway
 		position = path + _wave
-	_sprite.rotation = (position - previous).angle() + PI * 0.5 + 0.09 * sin(_phase * 30.0)
 
 
 var evade_cooldown := 0.0
@@ -214,7 +253,7 @@ func _evade(delta: float) -> bool:
 		_hop = maxf(0, _hop - delta)
 		var t := clampf(1.0 - _hop / 0.35, 0, 1)
 		position = _origin.lerp(_aim_point, t) + Vector2.UP * sin(PI * t) * 24
-		_sprite.scale = Vector2(1.1, 0.65) if _hop > 0.35 else Vector2.ONE * (1 + 0.22 * sin(PI * t))
+		_sprite.scale = (Vector2(1.1, 0.65) if _hop > 0.35 else Vector2.ONE * (1 + 0.22 * sin(PI * t))) * CastArt.PX
 		if previous > 0.21 and _hop <= 0.21:
 			var shot := RaidProjectile.new()
 			get_parent().add_child(shot)
@@ -226,10 +265,9 @@ func _evade(delta: float) -> bool:
 			Art.burst(get_parent(), global_position, Color.TAN, false)
 		return true
 	if position != _aim_point:
-		_sprite.rotation = position.direction_to(_aim_point).angle() + PI / 2 + sin(Time.get_ticks_msec() * 0.04) * 0.12
 		position = position.move_toward(_aim_point, 108 * delta)
 		return true
-	_sprite.rotation = position.direction_to(destination).angle() + PI / 2
+	_sprite.flip_h = destination.x < position.x
 	evade_cooldown = maxf(0, evade_cooldown - delta)
 	var away := -get_local_mouse_position()
 	if evade_cooldown > 0 or away.length() > 68:
@@ -249,30 +287,25 @@ func _evade(delta: float) -> bool:
 
 
 func _draw() -> void:
-	if splat_age < 0.0 and _sprite.texture != null:
-		_draw_health(_sprite.texture.get_height() * 0.5 + 2, _sprite.texture.get_width() * 0.8)
-	if evade_cooldown > 0 and hp > 0:
-		draw_rect(Rect2(-10,-16,20,2), Color.DIM_GRAY)
-		draw_rect(Rect2(-10,-16,20 * evade_cooldown / 4.5,2), Color.GOLD)
-	if _charging and hp > 0:
-		var mouth := position.direction_to(destination) * 11.0
-		draw_dashed_line(mouth, (destination - position) / scale, Color("ffee84bb"), 1.0, 5.0)
+	if splat_age >= 0.0:
+		# Ruhu halesiyle göğe yükselir.
+		if splat_age < 1.4:
+			var rise := splat_age / 1.4
+			CastArt.stamp(self, "ghost", 0, 0, CastArt.PX, Color(1, 1, 1, 0.9 * (1.0 - rise)), Vector2(sin(splat_age * 7.0) * 5.0, -8.0 - 42.0 * rise))
+		return
+	if hp <= 0.0 or _sprite.texture == null:
+		return
+	var extent := CastArt.cell(SHEETS[kind]) * CastArt.PX
+	CastArt.shadow(self, extent.y * 0.5 - 2.0, extent.x * 0.7)
+	_draw_health(extent.y * 0.5 + 1.0, extent.x * 0.7)
+	if evade_cooldown > 0:
+		draw_rect(Rect2(-13,-25,26,3), RetroUI.INK_BLACK)
+		draw_rect(Rect2(-12,-24,24 * evade_cooldown / 4.5,1), Color.GOLD)
+	if _charging:
+		var mouth := Vector2(-15.0 if _sprite.flip_h else 15.0, 4.0)
+		draw_dashed_line(mouth, destination - position, Color("ffee84bb"), 1.0, 5.0)
 		draw_circle(mouth, 4 + sin(_phase * 46), Color("fff025"))
 		draw_circle(mouth, 2.5, Color.WHITE)
-	if _sprite.flip_v and hp > 0.0:
-		draw_set_transform(Vector2.ZERO, _sprite.rotation)
-		for i in 3:
-			for side: int in [-1, 1]:
-				var joint := Vector2(side * 7, i * 5 - 5)
-				var foot := joint + Vector2(side * 6, 3 * signf(sin(_phase * 36.0 + i * PI)))
-				draw_line(joint, foot, Color("0e0e14"), 3.0)
-				draw_line(joint, foot, Color("ce99a0"), 1.0)
-	if _flight > 0.0 or _hop > 0:
-		draw_set_transform(Vector2.ZERO, _sprite.rotation)
-		for side: int in [-1, 1]:
-			var spread := side * (13.0 + roundf(sin((_phase + _hop) * 44.0) * 3.0))
-			draw_colored_polygon(PackedVector2Array([Vector2(0, -4), Vector2(spread, 1),
-				Vector2(spread, 7), Vector2(0, 4)]), Color("ffdf8edd"))
 
 
 func _bite() -> void:
@@ -289,10 +322,10 @@ func _bite() -> void:
 func _flash(tint: Color) -> void:
 	if _pulse != null:
 		_pulse.kill()
-	_sprite.scale = Vector2(1.38, 0.64)
+	_sprite.scale = Vector2(1.38, 0.64) * CastArt.PX
 	_sprite.modulate = tint
 	_pulse = create_tween().set_parallel()
-	_pulse.tween_property(_sprite, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
+	_pulse.tween_property(_sprite, "scale", Vector2.ONE * CastArt.PX, 0.18).set_trans(Tween.TRANS_BACK)
 	_pulse.tween_property(_sprite, "modulate", Color.WHITE, 0.18)
 
 
@@ -300,6 +333,7 @@ func take_damage(amount: float, _bot := false, electric := false, parried := fal
 	if not can_take_damage() or not GameManager.is_gameplay_active() or amount <= 0.0:
 		return
 	hp = maxf(0.0, hp - amount)
+	_hurt = 0.18
 	_flash(Color(1, 3, 4) if electric else Color(3, 3, 3))
 	if hp <= 0.0:
 		remove_from_group(GROUP)
@@ -310,7 +344,7 @@ func take_damage(amount: float, _bot := false, electric := false, parried := fal
 		AudioManager.play_hit(false)
 	if kind == Type.TANK and not _special_used:
 		_special_used = true
-		_sprite.flip_v = true
+		_playing_dead = true
 		_pause = 2.0
 		_popup("OLU TAKLIDI?", Color.GOLD)
 	else:
@@ -325,8 +359,16 @@ func _squish(electric: bool, parried: bool) -> void:
 	queue_redraw()
 	splat_age = 0.0
 	z_index = 1
-	_sprite.texture = Art.texture("res://assets/sprites/roaches/roach_splat.png")
-	_sprite.scale = Vector2(1.75, 0.5)
+	if _pulse != null:
+		_pulse.kill()
+	CastArt.dress(_sprite, "roach_splat")
+	_sprite.modulate = Color.WHITE
+	_sprite.rotation = randf_range(-0.25, 0.25)
+	_sprite.position = Vector2.ZERO
+	# Gözleme gibi yayılır: önce ince uzun, sonra yerine oturur.
+	var flat := Vector2.ONE * CastArt.PX * clampf(body_radius() / 14.0, 0.6, 1.4)
+	_sprite.scale = flat * Vector2(1.7, 0.4)
+	create_tween().tween_property(_sprite, "scale", flat, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	AudioManager.play_roach_squish()
 	_sprite.self_modulate = Color.WHITE
 	GameManager.add_xp(xp * GameManager.xp_scale)
