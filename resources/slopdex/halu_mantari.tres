@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "halu_mantari"
+entry_name = "Halusinasyon Mantari"
+flavor_text = "Kaynak gosterdi. Kaynak da mantar."
+power_text = "RELIC: Kritikler +%6 sansla 4 kat vurur"
+rarity_tier = "Epic"
+rarity_color = Color(0.80, 0.365, 0.91, 1)
+drop_odds = 780
+bonus_type = "big_crit"
+bonus_value = 0.06
+icon_path = "res://assets/sprites/slopdex/halu_mantari.png"

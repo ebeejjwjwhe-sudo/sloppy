@@ -81,6 +81,15 @@ func _draw_health(y: float, width: float) -> void:
 	draw_rect(Rect2(-width * 0.5, y, width * hp / max_hp, 2), Color("ff5d5d"))
 
 
+## Vurulan dusman geri sekilir ve yurumeye oradan devam eder.
+func shove(from: Vector2, force: float) -> void:
+	if not can_take_damage() or kind == Type.SNIPER or _flight > 0.0 or _fuse >= 0.0 or (kind == Type.FAST and _phase < 1.2):
+		return
+	var away := from.direction_to(global_position)
+	_scatter += (Vector2.UP if away.is_zero_approx() else away) * force * (0.45 if kind == Type.TANK else 1.0)
+	_scatter = _scatter.limit_length(460.0)
+
+
 func can_take_damage() -> bool:
 	return hp > 0.0 and not is_queued_for_deletion() and is_visible_in_tree()
 

@@ -1,7 +1,10 @@
 extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
-const ZOOMS := [0.27, 0.5, 1.0, 2.0]
+const ZOOMS := [0.22, 0.5, 1.0, 1.5]
+const DESKTOP := Color("12565c")
+const CARD := Vector2(80, 58)
+const ICON := 32.0
 var _zoom := 2
 var _drag := false
 var _panning := false
@@ -11,10 +14,8 @@ var _zoom_label := Label.new()
 var _reset := Button.new()
 var _confirm := Timer.new()
 var _regions: Array[Label] = []
-var _pulse: Array[Button] = []
 const Icons := preload("res://scripts/upgrade_icons.gd")
 const NEW := Color("339af0")
-const LOCKED := RetroUI.BEVEL_COOL
 const READY := RetroUI.ACCENT_GREEN
 const MAXED := RetroUI.ACCENT_AMBER
 const WAITING := RetroUI.TEXT_LIGHT
@@ -25,14 +26,15 @@ const UNKNOWN := "unknown"
 const BRANCHES := {
 	"SALDIRI": ["attack_speed", "finger_7", "crit_chance", "jp_rage_unlock"],
 	"EKONOMI": ["storage_capacity", "slop_farm"],
-	"BOTLAR": ["swarm_bots"],
+	"BOTLAR": ["swarm_bots", "guard"],
 	"SAVUNMA": ["max_hp"],
 }
 
 var _window := Control.new()
 var _canvas := Control.new()
 var _count := Label.new()
-var _arrows: Dictionary[String, TextureRect] = {}
+var _names: Dictionary[String, Label] = {}
+var _hover := ""
 var _phase := 0.0
 var _root: UpgradeData
 
@@ -61,7 +63,7 @@ func _ready() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.clip_contents = true
 	var toolbar := _build_strip(_top, false, 44)
-	var bar := RetroUI.dress_window(toolbar, "YETENEK_AGACI.EXE", true)
+	var bar := RetroUI.dress_window(toolbar, "MASAUSTU - Yetenekler", true)
 	RetroUI.close_button(bar).pressed.connect(_close)
 	# Bej çerçevenin içi BIOS siyahı, durum renkleri burada okunaklı kalır.
 	var screen := Panel.new()
@@ -168,9 +170,9 @@ func _label(parent: Control, label: Label, pos: Vector2, extent: Vector2, font_s
 
 
 func _draw_grid() -> void:
-	for x in range(6, 620, 16):
-		for y in range(8, int(_window.size.y), 16):
-			_window.draw_rect(Rect2(x, y, 2, 2), RetroUI.CHIP)
+	_window.draw_rect(Rect2(Vector2.ZERO, _window.size), DESKTOP)
+	for y in range(0, int(_window.size.y), 4):
+		_window.draw_rect(Rect2(0, y, _window.size.x, 1), Color(0, 0, 0, 0.07))
 
 
 func _place_regions() -> void:
@@ -185,7 +187,7 @@ func _place_regions() -> void:
 			if head.id in BRANCHES[caption]:
 				sum += data.tree_position
 				reach = maxf(reach, data.tree_position.length())
-		_region(caption, sum.normalized() * (reach + 46.0) - Vector2(30, 8), tints[caption])
+		_region(caption, sum.normalized() * (reach + 72.0) - Vector2(34, 8), tints[caption])
 
 
 func _region(caption: String, pos: Vector2, tint: Color) -> void:
@@ -218,11 +220,10 @@ func _zoom_at(step: int, focus: Vector2) -> void:
 	_canvas.position = _window.size / 2 if _zoom == 0 else focus - point * _canvas.scale
 	_zoom_label.text = "Zoom: %.1fx" % ZOOMS[_zoom]
 	for label in _regions:
-		label.add_theme_font_size_override("font_size", 22 if _zoom == 0 else (17 if _zoom == 1 else 11))
-	for id in _levels:
-		var badge := _levels[id]
-		if _by_id[id].currency_type == "byte":
-			badge.visible = _zoom > 1 or _by_id[id].is_toggleable_feature
+		label.add_theme_font_size_override("font_size", 40 if _zoom == 0 else (20 if _zoom == 1 else 13))
+	for id in _names:
+		_names[id].visible = _zoom > 1
+		_levels[id].visible = _zoom > 1
 
 
 func _pick(point: Vector2) -> UpgradeData:
@@ -244,6 +245,7 @@ func _navigate(event: InputEvent) -> void:
 		else:
 			var hovered := _pick(event.position)
 			_window.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hovered else Control.CURSOR_DRAG
+			_set_hover(hovered.id if hovered != null else "")
 			if hovered != null:
 				_inspect(hovered)
 	elif event is InputEventMouseButton:
@@ -282,103 +284,125 @@ func _respec() -> void:
 		GameManager.respec_jp_upgrades()
 
 
-func _hex(button: Button, tint: Color) -> void:
-	var points := PackedVector2Array([Vector2(9, 0), Vector2(27, 0), Vector2(36, 18),
-		Vector2(27, 36), Vector2(9, 36), Vector2(0, 18), Vector2(9, 0)])
-	button.draw_colored_polygon(points, RetroUI.HEADER_DARK)
-	button.draw_polyline(points, tint, 3)
+func _set_hover(id: String) -> void:
+	if id == _hover:
+		return
+	for key: String in [_hover, id]:
+		if _cards.has(key):
+			_cards[key].queue_redraw()
+	_hover = id
+
+
+# Kart = masaustu kisayolu. Secilince Windows'taki gibi mavi boyanir.
+func _draw_card(data: UpgradeData) -> void:
+	var button := _cards[data.id]
+	var level := GameManager.get_upgrade_level(data.id)
+	var maxed := level >= data.max_level
+	var left := (CARD.x - ICON) * 0.5
+	var tint := _tint(data)
+	if GameManager.can_buy_upgrade(data):
+		var glow := 0.20 + 0.14 * sin(_phase)
+		button.draw_rect(Rect2(left - 5, -3, ICON + 10, ICON + 6), Color(tint, glow))
+		button.draw_rect(Rect2(left - 5, -3, ICON + 10, ICON + 6), tint, false, 1)
+	if data.id == _hover:
+		button.draw_rect(Rect2(left - 5, -3, ICON + 10, ICON + 6), Color("ffffff44"))
+		button.draw_rect(Rect2(1, ICON + 4, CARD.x - 2, 21), Color("0a2a9c"))
+		button.draw_dashed_line(Vector2(1, ICON + 4), Vector2(CARD.x - 1, ICON + 4), Color.WHITE, 1, 2)
+		button.draw_dashed_line(Vector2(1, ICON + 25), Vector2(CARD.x - 1, ICON + 25), Color.WHITE, 1, 2)
+	if maxed and not data.is_toggleable_feature:
+		button.draw_rect(Rect2(left - 3, -2, ICON + 6, ICON + 4), Color(MAXED, 0.8), false, 1)
+
+
+# Kisayol oku: yalnizca alinabilecek kartlarda gorunur.
+func _draw_mark(mark: Control, data: UpgradeData) -> void:
+	if not GameManager.can_buy_upgrade(data):
+		return
+	mark.draw_rect(Rect2(0, 0, 10, 10), RetroUI.INK_BLACK)
+	mark.draw_rect(Rect2(1, 1, 8, 8), Color.WHITE)
+	var tint := _tint(data).darkened(0.25)
+	mark.draw_line(Vector2(3, 7), Vector2(7, 3), tint, 1.6)
+	mark.draw_polyline(PackedVector2Array([Vector2(3.5, 2.7), Vector2(7.3, 2.7), Vector2(7.3, 6.5)]), tint, 1.6)
+
+
+func _tint(data: UpgradeData) -> Color:
+	match data.currency_type:
+		"jp":
+			return GOLD
+		"core":
+			return CORE
+	return NEW if GameManager.get_upgrade_level(data.id) == 0 else READY
 
 
 func _add_card(data: UpgradeData) -> void:
-	var jp := data.currency_type != "byte"
+	var special := data.currency_type != "byte"
 	var parent: UpgradeData = _by_id.get(data.parent_id)
+	var lift := Vector2(0, ICON * 0.5 - CARD.y * 0.5)
 	if parent != null:
 		var line := Line2D.new()
-		var a := parent.tree_position
-		var b := data.tree_position
-		line.points = PackedVector2Array([a, b])
-		line.width = 3 if jp else 2
-		line.z_index = 0
+		line.points = PackedVector2Array([parent.tree_position + lift, data.tree_position + lift])
+		line.width = 3 if special else 2
 		line.show_behind_parent = true
 		_canvas.add_child(line)
 		_links[data.id] = line
-		if jp:
-			var border := Line2D.new()
-			border.points = line.points
-			border.width = 7
-			border.default_color = RetroUI.BEVEL_COOL
-			border.show_behind_parent = true
-			line.add_child(border)
 
 	var button := Button.new()
-	RetroUI.apply_button(button, Color.TRANSPARENT, true)
+	button.flat = true
 	button.z_index = 1
-	button.size = Vector2.ONE * (36 if jp else 28)
-	button.position = data.tree_position - button.size / 2
+	button.size = CARD
+	button.position = data.tree_position - CARD / 2
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if jp:
-		button.flat = true
-		button.draw.connect(_hex.bind(button, CORE if data.currency_type == "core" else GOLD))
+	button.draw.connect(_draw_card.bind(data))
 	_canvas.add_child(button)
 	_cards[data.id] = button
-	var path := ""
-	if data.effect_type == "unlock_orb":
-		path = GameManager.ORBS[int(data.effect_value) - 1].sprite_path
 	var icon := TextureRect.new()
-	_textures[data.id] = Art.texture(path) if not path.is_empty() else Icons.texture(data.id if Icons.PATTERNS.has(data.id) or Icons.ALIAS.has(data.id) else data.effect_type)
+	_textures[data.id] = Art.texture(GameManager.ORBS[int(data.effect_value) - 1].sprite_path) if data.effect_type == "unlock_orb" else Icons.texture(data.id)
 	icon.texture = _textures[data.id]
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size = Vector2(16, 16)
-	icon.position = Vector2(10, 10) if jp else Vector2(3, 6)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size = Vector2(ICON, ICON)
+	icon.position = Vector2((CARD.x - ICON) * 0.5, 0)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
 	_icons[data.id] = icon
+	var mark := Control.new()
+	mark.position = Vector2(icon.position.x - 2, ICON - 9)
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.draw.connect(_draw_mark.bind(mark, data))
+	button.add_child(mark)
+	button.draw.connect(mark.queue_redraw)
+	var caption := Label.new()
+	caption.text = data.title
+	caption.position = Vector2(1, ICON + 4)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.max_lines_visible = 2
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size", 8)
+	caption.add_theme_constant_override("line_spacing", -2)
+	caption.add_theme_constant_override("outline_size", 3)
+	caption.add_theme_color_override("font_outline_color", Color("06282b"))
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(caption)
+	caption.size = Vector2(CARD.x - 2, 21)
+	_names[data.id] = caption
 	var badge := Label.new()
-	badge.name = "Level"
-	badge.position = Vector2(15, 14)
-	badge.size = Vector2(12, 13)
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", 9)
+	badge.position = Vector2(icon.position.x + ICON - 13, ICON - 11)
+	badge.size = Vector2(30, 12)
+	badge.add_theme_font_size_override("font_size", 8)
+	badge.add_theme_constant_override("outline_size", 4)
+	badge.add_theme_color_override("font_outline_color", RetroUI.INK_BLACK)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if jp:
-		var tag := Panel.new()
-		tag.position = Vector2(6, 37)
-		tag.size = Vector2(24, 10)
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(tag)
-		tag.add_child(badge)
-		badge.position = Vector2(0, -1)
-		badge.add_theme_font_size_override("font_size", 7)
-		var frame := RetroUI.fill_style(RetroUI.PANEL_BIOS)
-		frame.border_color = CORE if data.currency_type == "core" else GOLD
-		frame.set_content_margin_all(0)
-		tag.add_theme_stylebox_override("panel", frame)
-		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge.size = Vector2(24, 12)
-	else:
-		button.add_child(badge)
+	button.add_child(badge)
 	_levels[data.id] = badge
-	var arrow := TextureRect.new()
-	arrow.texture = Icons.texture("arrow")
-	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	arrow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	arrow.size = Vector2(8, 8)
-	arrow.position = Vector2(18, 3)
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(arrow)
-	_arrows[data.id] = arrow
 
 
 func _process(delta: float) -> void:
-	_phase = fmod(_phase + delta * 6.0, TAU)
-	for card in _pulse:
-		card.modulate = Color.WHITE.lerp(Color(1.6, 1.4, 1.8), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.003))
-	for arrow: TextureRect in _arrows.values():
-		if arrow.visible:
-			arrow.position.y = 3.0 + roundf(sin(_phase))
-			arrow.self_modulate = Color.WHITE.lerp(Color(1.8, 1.5, 1.0), 0.5 + 0.5 * sin(_phase)) if arrow.modulate == NEW else Color.WHITE
+	_phase = fmod(_phase + delta * 4.0, TAU)
+	for data: UpgradeData in _by_id.values():
+		if _cards[data.id].visible and GameManager.can_buy_upgrade(data):
+			_cards[data.id].queue_redraw()
 
 
 func _close() -> void:
@@ -409,58 +433,40 @@ func _refresh() -> void:
 		return
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]
-	_pulse.clear()
 	for data: UpgradeData in _by_id.values():
 		var level := GameManager.get_upgrade_level(data.id)
 		var locked := not GameManager.is_upgrade_unlocked(data)
 		var shown := GameManager.debug_reveal_all_upgrades or level > 0 or not locked
-		var button := _cards[data.id]
 		# Sis: açık kartların bir sonrası "?" görünür, daha ötesi gizlidir.
 		var hinted := shown or _is_near(data)
+		var button := _cards[data.id]
 		button.visible = hinted
+		button.queue_redraw()
 		if _links.has(data.id):
 			_links[data.id].visible = hinted
+			_links[data.id].default_color = Color(_tint(data) if level > 0 or GameManager.can_buy_upgrade(data) else Color.WHITE, 0.75 if level > 0 else 0.25)
 		var secret := hinted and not shown and not _peek(data)
 		_icons[data.id].texture = _mystery if secret else _textures[data.id]
-		button.modulate.a = 1.0 if shown else 0.5
+		_icons[data.id].modulate = Color.WHITE if shown else Color(0.55, 0.65, 0.68, 0.75)
+		_names[data.id].text = "???" if secret else data.title
+		_names[data.id].modulate = Color.WHITE if shown else Color(1, 1, 1, 0.5)
 		var maxed := level >= data.max_level
-		var available := GameManager.can_buy_upgrade(data)
-		var color := LOCKED if locked else RetroUI.BEVEL_DARK
-		var state := str(level) if shown else ("v%d" % (data.min_prestige + 1) if GameManager.prestige < data.min_prestige else "")
-		if maxed:
-			color = MAXED
-			state = "★"
-		elif available:
-			color = NEW if level == 0 else READY
-		if data.currency_type != "byte":
-			button.modulate = Color.WHITE
-			button.self_modulate = Color.WHITE if shown else RetroUI.TEXT_DIM
-			_icons[data.id].modulate = button.self_modulate
-			if available:
-				_pulse.append(button)
-			_arrows[data.id].hide()
-			_levels[data.id].text = "OK" if maxed else ("%d CK" if data.currency_type == "core" else "%d JP") % GameManager.get_upgrade_cost(data)
-			_levels[data.id].add_theme_color_override("font_color", READY if maxed else (CORE if data.currency_type == "core" else GOLD))
-			_links[data.id].modulate.a = 1.0 if shown else 0.25
-			_links[data.id].default_color = CORE if data.currency_type == "core" else GOLD
-			continue
-		_arrows[data.id].visible = available
-		_arrows[data.id].modulate = color
-		if _links.has(data.id):
-			var line := _links[data.id]
-			line.modulate.a = 1.0 if shown else 0.5
-			line.default_color = color
+		var state := "%d/%d" % [level, data.max_level] if shown else ("v%d" % (data.min_prestige + 1) if GameManager.prestige < data.min_prestige else "")
+		var color := WAITING
 		if data.is_toggleable_feature and maxed:
 			var enabled := GameManager.is_feature_enabled(data.id)
 			state = "ON" if enabled else "OFF"
 			color = READY if enabled else RetroUI.TEXT_DIM
-			var badge := _levels[data.id]
-			badge.position = Vector2(9, 16)
-			badge.add_theme_font_size_override("font_size", 8)
-			badge.add_theme_constant_override("outline_size", 3)
+		elif maxed:
+			state = "MAX"
+			color = MAXED
+		elif shown and data.currency_type != "byte":
+			state = ("%d CK" if data.currency_type == "core" else "%d JP") % GameManager.get_upgrade_cost(data)
+			color = _tint(data)
+		elif GameManager.can_buy_upgrade(data):
+			color = READY
 		_levels[data.id].text = state
-		button.add_theme_stylebox_override("normal", RetroUI.make_card_style(color))
-		_levels[data.id].modulate = color if available or maxed else WAITING
+		_levels[data.id].modulate = color
 	if _selected != null:
 		_inspect(_selected if _cards[_selected.id].visible else _root)
 
@@ -490,7 +496,7 @@ func _effect_text(data: UpgradeData, _level: int) -> String:
 		"orb_respawn":
 			return "Orb gelme suresi   %.2f sn" % g.orb_respawn_time
 		"storage":
-			return "Depo   %s   →   her seviye x2.2" % g.storage_limit_text()
+			return "Canta   %s   →   her seviye x2.2" % g.storage_limit_text()
 		"byte_pct", "byte_mult":
 			return "Toplam Byte carpani   x%.2f" % g.byte_multiplier
 		"crit_chance", "crit_damage":
@@ -509,6 +515,10 @@ func _effect_text(data: UpgradeData, _level: int) -> String:
 			return "Bot hasar carpani   x%.2f" % g.bot_power
 		"passive":
 			return "Turda saniyede   %s" % g.format_bytes(g.stat("passive") * g.get_current_orb_base_byte() * g.byte_multiplier)
+		"guard", "guard_dmg", "guard_speed", "guard_multi":
+			return "Dayi %d   /   Terlik %d   /   Hasar %d   /   Aralik %.2f sn" % [int(g.stat("guard")), 1 + int(g.stat("guard_multi")), g.guard_damage, g.guard_interval]
+		"slop_luck":
+			return "Nadir esya sansi   x%.2f   (her Boss +%%%d)" % [g.slop_luck, roundi(g.LUCK_PER_BOSS * 100)]
 		"hit_area":
 			return "Vurus yaricapi   %d px" % g.cursor_radius()
 		"heal_kill", "heal_orb", "shield_kill", "recoil", "revive", "flag", "unlock_chaos_pack":

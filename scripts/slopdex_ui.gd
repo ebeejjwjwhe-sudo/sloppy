@@ -2,8 +2,10 @@ extends CanvasLayer
 
 const INK := RetroUI.TEXT_DARK
 const MUTED := RetroUI.TEXT_DIM
-const BONUS_NAMES := {"byte_mult": "Byte", "damage_mult": "Hasar", "slop_luck": "Slop Sansi"}
-const HINT := "Açıklamayı görmek için keşfettiğin bir kartın üzerine gel."
+const GOLD := RetroUI.ACCENT_AMBER
+const HINT := "Ne ise yaradigini gormek icin bir kaydin uzerine gel. Her Boss nadir esya sansini artirir."
+const COLUMNS := 8
+const CELL := Vector2(76, 50)
 const Art := preload("res://scripts/pixel_art.gd")
 
 var _panel := Panel.new()
@@ -28,7 +30,7 @@ func _ready() -> void:
 	_summary = _label(_panel, Rect2(150, 21, 344, 24), 10, RetroUI.ACCENT_GREEN)
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_inset(Rect2(13, 304, 608, 42))
-	_flavor = _label(_panel, Rect2(19, 304, 596, 42), 12, MUTED)
+	_flavor = _label(_panel, Rect2(19, 304, 596, 42), 11, MUTED)
 	_flavor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	GameManager.slopdex_panel_changed.connect(_set_open)
 	GameManager.slopdex_changed.connect(_refresh)
@@ -55,7 +57,7 @@ func _refresh() -> void:
 		return
 	var total := GameManager.slopdex_entries.size()
 	_heading.text = "SLOPDEX    %d/%d" % [GameManager.discovered_slopdex.size(), total]
-	_summary.text = "Byte x%.2f     |     Hasar x%.2f     |     Sans x%.2f" % [
+	_summary.text = "Byte x%.2f     |     Hasar x%.2f     |     Nadir esya sansi x%.2f" % [
 		GameManager.byte_multiplier, GameManager.damage_multiplier, GameManager.slop_luck]
 	for card in _cards:
 		card.queue_free()
@@ -67,54 +69,49 @@ func _refresh() -> void:
 
 func _add_card(entry: SlopdexEntryData, i: int) -> void:
 	var count: int = GameManager.discovered_slopdex.get(entry.id, 0)
+	var hidden := count == 0
 	var card := Panel.new()
-	card.position = Vector2(13 + (i % 5) * 123, 53 + floori(i / 5.0) * 126)
-	card.size = Vector2(116, 118)
-	RetroUI.apply_panel(card, RetroUI.make_window_style() if count else RetroUI.make_inset_style())
+	card.position = Vector2(13, 50) + Vector2(i % COLUMNS, i / COLUMNS) * CELL
+	card.size = CELL - Vector2(3, 3)
+	RetroUI.apply_panel(card, RetroUI.make_inset_style() if hidden else RetroUI.make_card_style(entry.rarity_color, 0.3))
+	card.mouse_entered.connect(_inspect.bind(entry, hidden))
+	card.mouse_exited.connect(_clear_hover)
 	_panel.add_child(card)
 	_cards.append(card)
-	var odds := "1/%d" % entry.drop_odds
-	var screen := Panel.new()
-	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.position = Vector2(39, 20)
-	screen.size = Vector2(38, 34)
-	card.add_child(screen)
-	RetroUI.apply_panel(screen, RetroUI.make_inset_style() if count else RetroUI.fill_style(RetroUI.BEVEL_COOL))
-	if count:
-		var band := RetroUI.build_title_bar(entry.rarity_tier.to_upper() + "  x%d" % count, entry.rarity_color)
-		card.add_child(band)
-		band.position = Vector2(3, 3)
-		band.size = Vector2(110, 12)
 	var icon := TextureRect.new()
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.texture = Art.texture(entry.icon_path)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.position = Vector2(46, 25)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size = Vector2(24, 24)
+	# Eski ikonlar 24, yeniler 16 piksel: ikisi de tam kat buyur.
+	icon.size = Vector2(24, 24) if icon.texture.get_width() == 24 else Vector2(32, 32)
+	icon.position = Vector2(36.5, 18) - icon.size * 0.5
 	card.add_child(icon)
-	if count == 0:
-		icon.modulate = RetroUI.INK_BLACK
-		_center(card, 29, "?", Color.WHITE)
-		_center(card, 66, "KILITLI", RetroUI.TEXT_LIGHT)
-		_center(card, 82, odds, MUTED)
-		return
-	card.mouse_entered.connect(_inspect.bind(entry))
-	card.mouse_exited.connect(_clear_hover)
-	_center(card, 59, entry.entry_name, INK)
-	_center(card, 77, "+%%%d %s" % [roundi(entry.bonus_value * 100), BONUS_NAMES[entry.bonus_type]], INK)
-	_center(card, 95, odds, INK)
+	var caption := entry.entry_name
+	if hidden:
+		icon.modulate = Color(0.02, 0.02, 0.04, 0.85)
+		caption = "???"
+		var mark := _label(card, Rect2(0, 4, 73, 28), 15, entry.rarity_color)
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.text = "?"
+	else:
+		var badge := _label(card, Rect2(38, 1, 32, 10), 7, GOLD)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.text = "x%d" % count
+	var title := _label(card, Rect2(2, 34, 69, 11), 7, MUTED if hidden else Color.WHITE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.text = caption
+	title.size = Vector2(69, 11)
 
 
-func _center(card: Panel, y: int, caption: String, tint: Color) -> void:
-	var label := _label(card, Rect2(2, y, 112, 16), 10, tint)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.text = caption
-
-
-func _inspect(entry: SlopdexEntryData) -> void:
-	_flavor.text = entry.flavor_text
+func _inspect(entry: SlopdexEntryData, hidden: bool) -> void:
 	_flavor.modulate = entry.rarity_color.lightened(0.35)
+	if hidden:
+		_flavor.text = "SECRET  -  Boyle bir kayit yok. Bakma." if entry.rarity_tier == "Secret" else "%s  -  Henuz bulunmadi. Orb kirdikca 1/%d sansla duser." % [entry.rarity_tier.to_upper(), maxi(1, roundi(entry.drop_odds / GameManager.slop_luck))]
+		return
+	_flavor.text = "%s  -  %s\n%s" % [entry.entry_name, entry.power_text, entry.flavor_text]
 
 
 func _clear_hover() -> void:

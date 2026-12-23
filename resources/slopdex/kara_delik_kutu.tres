@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kara_delik_kutu"
+entry_name = "Kara Delik Cop Kutusu"
+flavor_text = "Geri donusum yok. Hicbir seyin."
+power_text = "RELIC: Cani azalan hedefe +%60 hasar"
+rarity_tier = "Mythic"
+rarity_color = Color(1, 0.83, 0.23, 1)
+drop_odds = 3300
+bonus_type = "execute"
+bonus_value = 0.6
+icon_path = "res://assets/sprites/slopdex/kara_delik_kutu.png"

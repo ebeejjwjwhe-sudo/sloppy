@@ -620,7 +620,7 @@ func _drop_toast() -> void:
 
 func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
 	# Ileride saniyede birkac orb kirilir: bilinen siradan kayitlar bildirim acmaz.
-	if not is_new and entry.rarity_tier not in ["Epic", "Mythic"]:
+	if not is_new and entry.rarity_tier not in ["Epic", "Mythic", "Secret"]:
 		return
 	if _animation != null:
 		_animation.kill()
@@ -630,7 +630,7 @@ func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
 	match entry.rarity_tier:
 		"Epic", "Legendary":
 			tint = AMBER
-		"Mythic":
+		"Mythic", "Secret":
 			tint = RED
 	RetroUI.tint_title_bar(_title, tint)
 	_icon.texture = Art.texture(entry.icon_path)

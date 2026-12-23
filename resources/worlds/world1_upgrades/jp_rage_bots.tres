@@ -15,5 +15,5 @@ required_upgrade_id = "bot_speed"
 effect_type = "flag"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(303, -35)
+tree_position = Vector2(515, -117)
 jp_costs = Array[int]([3])

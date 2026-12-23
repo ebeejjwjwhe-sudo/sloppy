@@ -33,6 +33,7 @@ func _ready() -> void:
 	_sounds[&"mech"] = _impact(0.088, 670.0, 0.56)
 	_sounds[&"crt"] = _zap(0.069, 0.02)
 	_sounds[&"laser"] = _laser()
+	_sounds[&"thump"] = _impact(0.11, 165.0, 0.22)
 	_sounds[&"overcharge"] = _notes([740.0, 1480.0, 2220.0], 0.046)
 	_sounds[&"segfault"] = _notes([1760.0, 330.0, 1320.0, 220.0], 0.034)
 	_sounds[&"kernel_panic"] = _impact(0.32, 96.0, 0.58)
@@ -323,6 +324,8 @@ func play_hit(is_bot: bool = false) -> void:
 		_last_custom = now
 		pitch = _random.randf_range(0.94, 1.06)
 	_play_stream(stream, -24.0 if is_bot else -15.0, pitch)
+	if not is_bot:
+		_play(&"thump", -11.0, _random.randf_range(0.9, 1.1))
 
 
 func stop_game_sounds() -> void:
@@ -377,7 +380,7 @@ func play_upgrade() -> void:
 func play_slopdex(rarity_tier: String) -> void:
 	match rarity_tier:
 		"Epic": _play(&"epic", -12.0)
-		"Mythic": _play(&"mythic", -11.0)
+		"Mythic", "Secret": _play(&"mythic", -11.0)
 		_: _play(&"discovery", -15.0)
 
 

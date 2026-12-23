@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sonsuz_merdiven"
+entry_name = "Sonsuz Merdiven"
+flavor_text = "Cikiyorsun ama iniyorsun ama cikiyorsun."
+power_text = "+15 can"
+rarity_tier = "Common"
+rarity_color = Color(0.69, 0.745, 0.772, 1)
+drop_odds = 75
+bonus_type = "max_hp"
+bonus_value = 15.0
+icon_path = "res://assets/sprites/slopdex/sonsuz_merdiven.png"

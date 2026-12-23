@@ -30,7 +30,7 @@ jp_rage_duration|Yapiskan Caps|Tusa kola dokuldu. (+2 sn)|j|1,2,3||3|jp_rage_unl
 jp_rage_power|Shift+Caps Patlamasi|Daha da BUYUK harf. (+%15 hasar, +%8 hiz)|j|2,3,4||3|jp_rage_unlock|flag|1|0
 jp_rage_nova|Enter'a Yumruk|CAPS bitince butun ekrana 5 vurusluk patlama.|j|4||1|jp_rage_power|flag|1|1
 
-storage_capacity|WinRAR|40 gunluk deneme, 27. yil. (Depo x2.2)|b|220|2.3|16|click_damage|storage|2.2|0
+storage_capacity|WinRAR|40 gunluk deneme, 27. yil. (Canta x2.2)|b|150|2.15|16|click_damage|storage|2.2|0
 byte_mult|Clickbait Baslik|'BU ORB'U KIRDI, INANAMAYACAKSINIZ' (+%12 Byte)|b|40|1.55|8|storage_capacity|byte_pct|0.12|0
 seo_spam|SEO Spam|En iyi orb kirma siteleri 2026 ucretsiz indir. (+%25 Byte)|b|3600|1.6|7|byte_mult|byte_pct|0.25|2
 jp_winrar_omurluk|WinRAR Omurluk|Satin alan ilk insan sensin. (Tum Byte x1.25)|j|3||1|storage_capacity|byte_mult|1.25|0
@@ -46,7 +46,7 @@ orb_tier_4|Kacak RAM|İndirilebilir RAM. Sonunda oldu.|b|6500|1|1|orb_tier_3|unl
 orb_tier_5|Mavi Ekran Cekirdegi|Kirarsan bilgisayar kapanabilir. Kir.|b|42000|1|1|orb_tier_4|unlock_orb|5|3
 jp_altin_damar|Altin Damar|Yeni orblar %5 sansla altin olur. (Byte x5)|j|2||1|orb_tier_2|golden|0.05|0
 nft_gold|NFT Yaldizi|Sag tiklayip kaydedilemez. (Altin orb +%3 sans)|b|2800|1.8|4|jp_altin_damar|golden|0.03|2
-slop_luck|Algoritma Sansi|Kesfet seni sevdi. Sebebi belirsiz. (+%50 Slopdex)|b|120|1.8|4|slop_farm|slop_luck|0.5|0
+slop_luck|Algoritma Sansi|Kesfet seni sevdi. Sebebi belirsiz. (Nadir esya sansi +%12)|b|120|1.8|4|slop_farm|slop_luck|0.12|0
 gpu_mine|Kripto Madeni|Elektrik faturasi annende. (Turda saniyede +Byte)|b|420|1.6|8|bug_bounty|passive|0.35|1
 pack_modem_selalesi|Modem Selalesi|Biiip-krrrr. 0101 seridi ve Bozuk RAM gelir. (Ac/Kapa)|b|650|1|1|orb_tier_2|unlock_chaos_pack|1|1
 pack_arka_plan_isyani|Arka Plan Isyani|Chrome 47 sekme acti. Kapasitor + Null Pointer. (Ac/Kapa)|b|5200|1|1|pack_modem_selalesi|unlock_chaos_pack|1|2
@@ -67,6 +67,13 @@ antivirus|Antivirus (Deneme)|Prizden otomatik imza atar. 30 gun kaldi, 9 yildir.
 antivirus_rate|Tam Tarama|%3'te takildi ama ates ediyor. (+%20 atis hizi)|b|760|1.6|6|antivirus|turret_rate|0.20|1
 antivirus_count|Lisans Crack'i|keygen muzigi calarken +1 mermi.|b|6200|2.2|3|antivirus|turret|1|2
 swarm_summit|SWARM IT! Zirvesi|Sahnede 3 saat 'agentic' dendi. (Tum botlar +%35 hasar)|b|22000|1.65|6|intern_more|bot_all|0.35|3
+
+guard|Site Guvenligi Dayi|Plastik sandalyede oturur, prize yaklasana terlik atar. 'Hop hemserim nereye?'|b|20|1|1|click_damage|guard|1|0
+guard_dmg|Ortopedik Terlik|Doktor tavsiyesi. Bocek icin degil. (+%25 terlik hasari)|b|60|1.6|7|guard|guard_dmg|0.25|0
+guard_multi|Ciftli Atis|Terligin digeri de geldi. (+1 terlik)|b|620|2.6|2|guard_dmg|guard_multi|1|1
+guard_speed|Cay Molasi Iptal|Sinirlendi, daha hizli atiyor. (+%15 atis hizi)|b|75|1.65|5|guard|guard_speed|0.15|0
+guard_night|Gece Vardiyasi|Kayinbiraderini ise aldirdi. (+1 Dayi)|b|2600|1|1|guard_speed|guard|1|2
+jp_guard_push|Megafon|Her 5. atista 'HOP!' diye bagirip herkesi geri iter.|j|2||1|guard|flag|1|0
 
 max_hp|Kacak Wi-Fi|Sifre: 12345678. (+20 can)|b|14|1.45|10|click_damage|max_hp|20|0
 max_hp_2|Komsunun Wi-Fi'si|'Baglanma_Virus_Var' agina baglandin. (+60 can)|b|420|1.45|8|max_hp|max_hp|60|1
@@ -118,13 +125,13 @@ for n in nodes.values():
 def weight(i):
     return max(1.0, sum(weight(k) for k in kids[i]))
 
-RING = 76
+RING = 104
 # Surume gore Byte fiyat carpani: denge ayari icin tek kol budur (tools/sim_world1.gd ile olculur).
-PRICE = [4.0, 30.0, 95.0, 220.0, 480.0]
+PRICE = [4.5, 44.0, 150.0, 430.0, 1050.0]
 def place(i, a0, a1, depth):
     mid = (a0 + a1) / 2
     r = RING * depth
-    nodes[i]["pos"] = (round(r * math.cos(mid)), round(r * math.sin(mid)))
+    nodes[i]["pos"] = (round(r * 1.35 * math.cos(mid)), round(r * 0.72 * math.sin(mid)))
     total = sum(weight(k) for k in kids[i])
     a = a0
     for k in kids[i]:
@@ -138,16 +145,17 @@ place(root, math.radians(118), math.radians(478), 0)
 
 # Komsu kartlar ust uste binmesin.
 ids = list(nodes)
-for _ in range(400):
+for _ in range(4000):
     moved = False
     for x in range(len(ids)):
         for y in range(x + 1, len(ids)):
             a, b = nodes[ids[x]], nodes[ids[y]]
             dx, dy = b["pos"][0] - a["pos"][0], b["pos"][1] - a["pos"][1]
-            d = math.hypot(dx, dy) or 1
-            if d < 50:
-                push = (51 - d) / 2
-                ux, uy = dx / d, dy / d
+            # Altindaki isimle birlikte bir masaustu ikonu 84x62 yer kaplar.
+            ox, oy = 84 - abs(dx), 62 - abs(dy)
+            if ox > 0 and oy > 0:
+                push = min(ox, oy) / 2 + 0.5
+                ux, uy = (math.copysign(1, dx), 0) if ox < oy else (0, math.copysign(1, dy))
                 if ids[x] != root:
                     a["pos"] = (a["pos"][0] - ux * push, a["pos"][1] - uy * push)
                 b["pos"] = (b["pos"][0] + ux * push, b["pos"][1] + uy * push)
@@ -180,6 +188,8 @@ for n in nodes.values():
     with open(os.path.join(OUT, n["id"] + ".tres"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
+xs, ys = [n["pos"][0] for n in nodes.values()], [n["pos"][1] for n in nodes.values()]
+print("alan", min(xs), max(xs), min(ys), max(ys), "kaldi" if moved else "cakisma yok")
 levels = sum(int(n["max"]) for n in nodes.values())
 rings = collections.Counter(n["ring"] for n in nodes.values())
 print(len(nodes), "yetenek,", levels, "seviye, surume gore:", dict(rings))

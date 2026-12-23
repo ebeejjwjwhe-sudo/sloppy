@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kaset_yilan"
+entry_name = "Kaset Yilan"
+flavor_text = "Kalemle geri sarinca tisliyor."
+power_text = "RELIC: Boss'a parry hasari +%50"
+rarity_tier = "Epic"
+rarity_color = Color(0.80, 0.365, 0.91, 1)
+drop_odds = 840
+bonus_type = "parry_power"
+bonus_value = 0.5
+icon_path = "res://assets/sprites/slopdex/kaset_yilan.png"

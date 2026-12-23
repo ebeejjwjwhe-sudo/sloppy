@@ -91,7 +91,7 @@ func _present(tokens: int) -> void:
 	_subtitle.text = "Anakart Savunmasi yukleniyor..." if cleared else "Dusmanlar x3 guclu   •   Oduller x2   •   Yeni yetenekler acildi"
 	_story.text = STORY if cleared else VERSIONS[clampi(level - 1, 0, VERSIONS.size() - 1)]
 	_next.text = "BOLUM 2: ANAKART SAVUNMASI (Yakinda)" if cleared else "World 1:  Boss %d / %d" % [level, GameManager.current_world.boss_goal]
-	_reward.text = "+%d CEKIRDEK     +%d ROOT ANAHTARI" % [level + 1, tokens]
+	_reward.text = "+%d CEKIRDEK    +%d ROOT ANAHTARI    NADIR ESYA SANSI +%%%d" % [level + 1, tokens, roundi(GameManager.LUCK_PER_BOSS * 100)]
 	_veil.modulate.a = 0
 	_story.visible_ratio = 0
 	_reward.modulate.a = 0

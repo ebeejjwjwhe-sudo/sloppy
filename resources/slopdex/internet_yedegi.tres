@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "internet_yedegi"
+entry_name = "Tum Internetin Yedegi"
+flavor_text = "1.44 MB. Cogu kedi."
+power_text = "RELIC: Canta 2 kat buyuk"
+rarity_tier = "Mythic"
+rarity_color = Color(1, 0.83, 0.23, 1)
+drop_odds = 2200
+bonus_type = "storage_pct"
+bonus_value = 1.0
+icon_path = "res://assets/sprites/slopdex/internet_yedegi.png"

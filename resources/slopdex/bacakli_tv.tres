@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bacakli_tv"
+entry_name = "Bacakli Televizyon"
+flavor_text = "Kumandadan kaciyor."
+power_text = "Turda saniyede biraz Byte uretir"
+rarity_tier = "Rare"
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 260
+bonus_type = "passive"
+bonus_value = 0.25
+icon_path = "res://assets/sprites/slopdex/bacakli_tv.png"

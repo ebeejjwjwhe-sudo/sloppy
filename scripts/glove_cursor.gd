@@ -181,6 +181,7 @@ func _slap(world_pos: Vector2, critical: bool) -> void:
 	var point := get_viewport().get_canvas_transform() * world_pos
 	var weapon := GameManager.get_equipped_glove()
 	_skin_sparks(point)
+	_impact_star(point, critical)
 	if GameManager.hit_area_bonus > 0.0:
 		var ring := Line2D.new()
 		ring.position = point
@@ -241,6 +242,22 @@ func _slap(world_pos: Vector2, critical: bool) -> void:
 			travel.y = -absf(travel.y) - 12
 		_fade(spark, 0.24)
 		spark.create_tween().tween_property(spark, "position", point + travel, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+# Cizgi roman tarzi darbe yildizi.
+func _impact_star(point: Vector2, critical: bool) -> void:
+	var reach := 34.0 if critical else 22.0
+	var spin := randf() * TAU
+	for layer in 2:
+		var star := Polygon2D.new()
+		star.position = point
+		star.color = (Color("ffd23f") if critical else Color("5ff2ff")) if layer == 0 else Color.WHITE
+		var points := PackedVector2Array()
+		for i in 16:
+			var length := reach * (1.0 if i % 2 == 0 else 0.42) * (1.0 if layer == 0 else 0.6)
+			points.append(Vector2.from_angle(spin + i * TAU / 16) * length)
+		star.polygon = points
+		_fade(star, 0.13 if critical else 0.09)
 
 
 func _skin_sparks(point: Vector2) -> void:

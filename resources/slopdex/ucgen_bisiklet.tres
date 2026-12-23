@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ucgen_bisiklet"
+entry_name = "Ucgen Tekerlekli Bisiklet"
+flavor_text = "Aerodinamik degil ama ozgun."
+power_text = "+%6 vurus hizi"
+rarity_tier = "Rare"
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 220
+bonus_type = "attack_speed"
+bonus_value = 0.06
+icon_path = "res://assets/sprites/slopdex/ucgen_bisiklet.png"

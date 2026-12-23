@@ -85,6 +85,10 @@ var _stats: Dictionary[String, float] = {}
 var run_bytes_collected: float = 0.0
 var run_objects_broken: int = 0
 var run_slopdex_found: int = 0
+## Bu turda ilk kez bulunanlar; tur bitince tek tek tanitilir.
+var run_new_entries: Array[SlopdexEntryData] = []
+var reveal_open := false
+var _strikes := 0
 var player_level: int = 1
 var current_xp: float = 0.0
 var xp_to_next_level: int = 50
@@ -127,7 +131,7 @@ var pressure: float:
 		return pow(1.5, prestige)
 var boss_max_hp: float:
 	get:
-		return 3600.0 * pow(7.6, prestige)
+		return 2600.0 * pow(7.6, prestige)
 var drain_per_second: float:
 	get:
 		var amount := BASE_DRAIN * pressure * (1.0 + run_elapsed / 60.0) * (1.0 - drain_resist)
@@ -139,9 +143,11 @@ const LEGACY_PATH := "user://slopdex.cfg"
 
 const BASE_CLICK_DAMAGE := 10.0
 const BASE_MAGNET_RADIUS := 40.0
-const BASE_HOLD_ATTACK_INTERVAL := 0.50
+const BASE_HOLD_ATTACK_INTERVAL := 0.45
+## Kesilen her Boss nadir esya sansini artirir.
+const LUCK_PER_BOSS := 0.20
 
-var base_max_storage: float = 600.0
+var base_max_storage: float = 900.0
 var base_max_hp: float = 100.0
 var max_hp: float = 100.0
 var current_hp: float = 100.0
@@ -227,6 +233,10 @@ var swarm_damage: float:
 	get:
 		return click_damage * 0.5 * (1.0 + stat("intern_dmg")) * bot_power
 var swarm_interval := 0.9
+var guard_damage: float:
+	get:
+		return click_damage * 0.6 * (1.0 + stat("guard_dmg")) * bot_power
+var guard_interval := 0.8
 var disabled_features: Dictionary = {}
 var zip_byte_buff_time: float = 0.0
 var zip_buff_time_left: float:
@@ -372,6 +382,8 @@ func _reset_run() -> void:
 	run_bytes_collected = 0.0
 	run_objects_broken = 0
 	run_slopdex_found = 0
+	run_new_entries.clear()
+	_strikes = 0
 
 
 func start_run() -> void:
@@ -385,6 +397,10 @@ func start_run() -> void:
 	run_state = RunState.ACTIVE
 	AudioManager.play_run_start()
 	run_started.emit()
+	if stat("start_rage") > 0.0:
+		add_rage(rage_max)
+	if stat("gold_start") > 0.0:
+		golden_orb_requested.emit()
 	run_clock_changed.emit(0.0)
 
 
@@ -519,6 +535,14 @@ func take_player_damage(amount: float, armor_weight := 1.0) -> void:
 	_lose_hp(amount - absorbed)
 
 
+## Boss'un alan saldirilari (sutun, isin, patlama). Zirh ucte bir isler.
+func hazard_hit(ratio: float) -> void:
+	request_screen_shake.emit(6.0, 0.22)
+	AudioManager.play_roach_bite()
+	screen_bitten.emit()
+	take_player_damage(max_hp * ratio, 0.33)
+
+
 func reward_perfect_parry() -> void:
 	if max_shield > 0:
 		current_shield = minf(max_shield, current_shield + maxf(2.0, max_shield * 0.08))
@@ -627,7 +651,11 @@ func _ready() -> void:
 	debounce_save_timer.timeout.connect(_save_pending_bytes)
 	add_child(debounce_save_timer)
 
-	slopdex_entries.assign(current_world.slopdex_entries)
+	for file in ResourceLoader.list_directory(current_world.slopdex_dir):
+		if file.ends_with(".tres"):
+			var found := load(current_world.slopdex_dir.path_join(file)) as SlopdexEntryData
+			if found != null:
+				slopdex_entries.append(found)
 	slopdex_entries.sort_custom(func(a: SlopdexEntryData, b: SlopdexEntryData) -> bool:
 		return a.drop_odds > b.drop_odds
 	)
@@ -946,10 +974,12 @@ func _register_slopdex(entry: SlopdexEntryData) -> void:
 	discovered_slopdex[entry.id] = count + 1
 	if is_gameplay_active():
 		run_slopdex_found += 1
+		if count == 0:
+			run_new_entries.append(entry)
 	if count == 0:
 		_recalculate_stats()
 	save_game()
-	if count == 0 or entry.rarity_tier in ["Rare", "Epic", "Mythic"]:
+	if count == 0 or entry.rarity_tier in ["Rare", "Epic", "Mythic", "Secret"]:
 		AudioManager.play_slopdex(entry.rarity_tier)
 	if entry.rarity_tier == "Mythic":
 		request_screen_shake.emit(6.5, 0.24)
@@ -1019,12 +1049,19 @@ func add_bytes(amount: float) -> void:
 
 
 func roll_player_hit_damage(base_dmg: float, target: Node2D = null) -> Dictionary:
+	_strikes += 1
 	var critical := randf() < crit_chance
 	var damage := base_dmg * crit_multiplier if critical else base_dmg
 	var caption := ""
 	if critical and randf() < stat("big_crit"):
 		damage *= 4.0
 		caption = "UZGUNUM, x4!"
+	if _strikes % 10 == 0 and stat("tenth_hit") > 0.0:
+		damage *= 1.0 + stat("tenth_hit")
+		caption = "TIMSAH UCAK!"
+		critical = true
+	if is_critical:
+		damage *= 1.0 + stat("last_stand")
 	if target != null and target.has_method("hp_ratio"):
 		var ratio: float = target.hp_ratio()
 		if ratio >= 1.0:
@@ -1187,7 +1224,8 @@ func _recalculate_stats() -> void:
 	_emit_rage()
 	byte_multiplier = 1.0
 	damage_multiplier = 1.0
-	slop_luck = 1.0
+	slop_luck = 1.0 + LUCK_PER_BOSS * prestige
+	_stats.clear()
 	for entry in slopdex_entries:
 		if discovered_slopdex.has(entry.id):
 			match entry.bonus_type:
@@ -1197,7 +1235,8 @@ func _recalculate_stats() -> void:
 					damage_multiplier += entry.bonus_value
 				"slop_luck":
 					slop_luck += entry.bonus_value
-	_stats.clear()
+				_:
+					_stats[entry.bonus_type] = stat(entry.bonus_type) + entry.bonus_value
 	var dmg_mult := 1.0
 	var gain_mult := 1.0
 	bot_power = 1.0
@@ -1220,7 +1259,7 @@ func _recalculate_stats() -> void:
 	crit_chance = 0.05 + stat("crit_chance")
 	crit_multiplier = 2.0 + stat("crit_damage")
 	hit_area_bonus = stat("hit_area")
-	max_storage = base_max_storage * pow(2.2, get_upgrade_level("storage_capacity"))
+	max_storage = base_max_storage * pow(2.2, get_upgrade_level("storage_capacity")) * (1.0 + stat("storage_pct"))
 	max_active_orbs = base_max_orbs + int(stat("orb_count"))
 	orb_respawn_time = 2.0 / (1.0 + stat("orb_respawn"))
 	golden_orb_chance = stat("golden")
@@ -1232,6 +1271,7 @@ func _recalculate_stats() -> void:
 	drain_resist = minf(0.6, stat("drain"))
 	swarm_count = int(stat("interns"))
 	swarm_interval = 0.9 / (1.0 + stat("intern_speed"))
+	guard_interval = 0.8 / (1.0 + stat("guard_speed"))
 	electric_bot_count = int(stat("reply_bots"))
 	electric_attack_interval = 1.3 / (1.0 + stat("bot_speed"))
 	chain_length = base_chain_length + int(stat("chain"))

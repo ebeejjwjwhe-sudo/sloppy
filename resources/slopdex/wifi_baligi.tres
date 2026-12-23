@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wifi_baligi"
+entry_name = "Wi-Fi Baligi"
+flavor_text = "Sifresi: baliketi123"
+power_text = "Orblar %8 hizli gelir"
+rarity_tier = "Common"
+rarity_color = Color(0.69, 0.745, 0.772, 1)
+drop_odds = 95
+bonus_type = "orb_respawn"
+bonus_value = 0.08
+icon_path = "res://assets/sprites/slopdex/wifi_baligi.png"

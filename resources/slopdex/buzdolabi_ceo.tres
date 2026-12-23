@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "buzdolabi_ceo"
+entry_name = "Buzdolabi CEO"
+flavor_text = "'Bugun bir buzdolabini terfi ettirdim.'"
+power_text = "+%8 XP"
+rarity_tier = "Common"
+rarity_color = Color(0.69, 0.745, 0.772, 1)
+drop_odds = 70
+bonus_type = "xp_pct"
+bonus_value = 0.08
+icon_path = "res://assets/sprites/slopdex/buzdolabi_ceo.png"

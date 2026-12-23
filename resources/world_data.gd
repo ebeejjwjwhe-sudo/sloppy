@@ -14,4 +14,5 @@ extends Resource
 @export_dir var upgrades_dir: String
 ## Sonraki dunyayi acmak icin kesilecek Boss sayisi.
 @export var boss_goal: int = 5
-@export var slopdex_entries: Array[SlopdexEntryData] = []
+## Koleksiyon kayitlari bu klasorden okunur.
+@export_dir var slopdex_dir: String

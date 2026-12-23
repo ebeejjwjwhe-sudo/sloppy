@@ -6,11 +6,11 @@
 script = ExtResource("1")
 id = "karides_heykeli"
 entry_name = "Karides Heykeli"
-flavor_text = "Facebook gruplarinda binlerce begni aldi."
+flavor_text = "Facebook gruplarinda binlerce begeni aldi."
+power_text = "+%12 Byte"
 rarity_tier = "Rare"
-rarity_color = Color(0.3019608, 0.6705882, 0.9686275, 1)
-drop_odds = 25
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 160
 bonus_type = "byte_mult"
-bonus_value = 0.2
-icon_color = Color(1.0000000, 0.4666667, 0.4156863, 1)
+bonus_value = 0.12
 icon_path = "res://assets/sprites/slopdex/karides_heykeli.png"

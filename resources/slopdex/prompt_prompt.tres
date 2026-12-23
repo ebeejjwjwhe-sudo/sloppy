@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "prompt_prompt"
+entry_name = "Prompt Yazan Prompt"
+flavor_text = "Prompt'a prompt yazdirdi, o da prompt yazdirdi."
+power_text = "RELIC: +%40 XP"
+rarity_tier = "Mythic"
+rarity_color = Color(1, 0.83, 0.23, 1)
+drop_odds = 2700
+bonus_type = "xp_pct"
+bonus_value = 0.4
+icon_path = "res://assets/sprites/slopdex/prompt_prompt.png"

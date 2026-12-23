@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dev_uykusu"
+entry_name = "Gelistiricinin Uykusu"
+flavor_text = "En son 2019'da gorulmus."
+power_text = "SECRET: Can akisi -%12"
+rarity_tier = "Secret"
+rarity_color = Color(1, 0.30, 0.42, 1)
+drop_odds = 8100
+bonus_type = "drain"
+bonus_value = 0.12
+icon_path = "res://assets/sprites/slopdex/dev_uykusu.png"

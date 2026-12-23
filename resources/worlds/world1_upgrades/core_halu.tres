@@ -15,5 +15,5 @@ required_upgrade_id = "jp_winrar_omurluk"
 effect_type = "byte_mult"
 effect_value = 1.5
 min_prestige = 1
-tree_position = Vector2(-90, -233)
+tree_position = Vector2(-250, -249)
 jp_costs = Array[int]([3])

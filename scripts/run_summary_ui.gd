@@ -161,7 +161,7 @@ func _update_notice() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo:
+	if visible and not GameManager.reveal_open and event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo:
 		get_viewport().set_input_as_handled()
 		GameManager.start_run()
 

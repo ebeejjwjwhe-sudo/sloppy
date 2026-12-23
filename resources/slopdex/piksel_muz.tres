@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "piksel_muz"
+entry_name = "Piksel Muz"
+flavor_text = "Duvara bantlandi, 6 milyon etti."
+power_text = "Altin orb +%2 sans"
+rarity_tier = "Rare"
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 340
+bonus_type = "golden"
+bonus_value = 0.02
+icon_path = "res://assets/sprites/slopdex/piksel_muz.png"

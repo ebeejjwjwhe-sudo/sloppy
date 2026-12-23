@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cift_kupa"
+entry_name = "Cift Sapli Kupa"
+flavor_text = "Iki kisi ayni anda icemez. Denediler."
+power_text = "+%5 cift vurus"
+rarity_tier = "Rare"
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 320
+bonus_type = "double_hit"
+bonus_value = 0.05
+icon_path = "res://assets/sprites/slopdex/cift_kupa.png"

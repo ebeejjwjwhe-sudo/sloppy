@@ -36,6 +36,9 @@
 
 [ext_resource type="Script" path="res://scripts/crt_overlay.gd" id="31_crt"]
 
+[ext_resource type="Script" path="res://scripts/guard_manager.gd" id="32_guard"]
+[ext_resource type="Script" path="res://scripts/slopdex_reveal_ui.gd" id="33_reveal"]
+
 [node name="WorldScene" type="Node2D"]
 script = ExtResource("15_world")
 
@@ -59,6 +62,9 @@ script = ExtResource("25_base")
 [node name="CockroachSpawner" type="Node2D" parent="."]
 script = ExtResource("24_roaches")
 
+[node name="GuardManager" type="Node2D" parent="."]
+script = ExtResource("32_guard")
+
 [node name="CodeBlockSpawner" type="Node2D" parent="."]
 script = ExtResource("28_blocks")
 
@@ -81,6 +87,10 @@ script = ExtResource("14_dex")
 [node name="RunSummaryUI" type="CanvasLayer" parent="."]
 layer = 1
 script = ExtResource("18_summary")
+
+[node name="SlopdexRevealUI" type="CanvasLayer" parent="."]
+layer = 5
+script = ExtResource("33_reveal")
 
 [node name="CompanionGloves" type="Node2D" parent="."]
 script = ExtResource("21_helpers")

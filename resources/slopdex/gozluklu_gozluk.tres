@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gozluklu_gozluk"
+entry_name = "Gozluklu Gozluk"
+flavor_text = "Gozlugu de goremiyormus."
+power_text = "+%3 kritik sansi"
+rarity_tier = "Rare"
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 240
+bonus_type = "crit_chance"
+bonus_value = 0.03
+icon_path = "res://assets/sprites/slopdex/gozluklu_gozluk.png"

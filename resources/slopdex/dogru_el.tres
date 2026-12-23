@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dogru_el"
+entry_name = "Dogru Cizilmis El"
+flavor_text = "Tam 5 parmak. Muzede sergileniyor."
+power_text = "RELIC: Can %25 altindayken +%60 hasar"
+rarity_tier = "Mythic"
+rarity_color = Color(1, 0.83, 0.23, 1)
+drop_odds = 3000
+bonus_type = "last_stand"
+bonus_value = 0.6
+icon_path = "res://assets/sprites/slopdex/dogru_el.png"

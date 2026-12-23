@@ -18,6 +18,7 @@ var _aim := Vector2.ZERO
 var _gold_delay := 0.0
 var _combo := 0
 var _hitstop_id := 0
+var _last_punch := 0
 var _special_elapsed: Array[float] = [0.0, 0.0, 0.0]
 var _warmup := 1.2
 var _elapsed := 0.0
@@ -29,6 +30,7 @@ func _ready() -> void:
 	GameManager.chaos_wave_requested.connect(_chaos)
 	GameManager.pulse_requested.connect(_fire_bolts)
 	GameManager.rage_ended.connect(_nova)
+	GameManager.player_slapped.connect(_punch)
 	var overlay := CanvasLayer.new()
 	overlay.layer = 4
 	add_child(overlay)
@@ -312,6 +314,9 @@ func _try_hit(point: Vector2) -> bool:
 		GameManager.barrier_slow = boss.near_barrier(world)
 		if boss.strike_material(world):
 			return true
+	for prop: BossHazard in get_tree().get_nodes_in_group(BossHazard.PROPS):
+		if prop.try_strike(world):
+			return true
 	for wall: FirewallWallPiece in get_tree().get_nodes_in_group(FirewallWallPiece.GROUP):
 		if wall.try_strike(world):
 			return true
@@ -344,6 +349,7 @@ func _try_hit(point: Vector2) -> bool:
 	if not GameManager.consume_player_attack():
 		return false
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage, target)
+	target.shove(world, 235.0 if hit.is_crit else 150.0)
 	target.take_damage(hit.damage)
 	GameManager.cursor_strike(target, to_global(point), hit)
 	return true
@@ -374,6 +380,15 @@ func _catch_bullet() -> bool:
 		hitstop()
 		return true
 	return false
+
+
+## Her vurusta cok kisa bir donma: darbe agir hissettirir. Hizli saldirida ust uste binmez.
+func _punch(_point: Vector2, critical: bool) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_punch < 220 or not GameManager.is_gameplay_active():
+		return
+	_last_punch = now
+	hitstop(0.05 if critical else 0.025)
 
 
 func hitstop(seconds := 0.05) -> void:

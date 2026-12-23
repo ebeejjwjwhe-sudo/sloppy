@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "domates_8k"
+entry_name = "8K Ultra Domates"
+flavor_text = "Trending on ArtStation. Tadi yok."
+power_text = "Kritik carpani +0.12"
+rarity_tier = "Common"
+rarity_color = Color(0.69, 0.745, 0.772, 1)
+drop_odds = 85
+bonus_type = "crit_damage"
+bonus_value = 0.12
+icon_path = "res://assets/sprites/slopdex/domates_8k.png"

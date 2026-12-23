@@ -75,18 +75,46 @@ func _act(delta: float) -> void:
 					spawner._aim = cursor
 					spawner._catch_bullet()
 				break
+	if _dodge(delta):
+		return
 	if not _alive(goal) or think <= 0.0:
 		goal = _pick()
 		think = 0.5
 	if goal == null:
 		return
-	cursor = cursor.move_toward(goal.global_position, (350.0 + 450.0 * skill) * delta)
+	_move(goal.global_position, delta)
+	if gm.can_player_attack() and randf() < 0.25 + 0.5 * skill:
+		spawner._try_hit(cursor)
+
+
+# Beceri oraninda tehlikeyi gorur ve guvenli noktaya kacar.
+func _dodge(delta: float) -> bool:
+	var threats := []
+	for hazard: BossHazard in get_tree().get_nodes_in_group(BossHazard.GROUP):
+		if not hazard.has_meta("seen"):
+			hazard.set_meta("seen", randf() < 0.35 + 0.6 * skill)
+		if hazard.get_meta("seen") and hazard._age > 0.35:
+			threats.append(hazard)
+	if threats.is_empty() or not threats.any(func(h: BossHazard) -> bool: return h.threatens(cursor)):
+		return false
+	var best := cursor
+	var score := INF
+	for ring in [50.0, 90.0, 140.0, 220.0, 320.0]:
+		for i in 16:
+			var point: Vector2 = cursor + Vector2.from_angle(i * TAU / 16) * ring
+			if Rect2(20, 66, 600, 270).has_point(point) and not threats.any(func(h: BossHazard) -> bool: return h.threatens(point)) and point.distance_to(cursor) < score:
+				score = point.distance_to(cursor)
+				best = point
+	_move(best, delta)
+	return true
+
+
+func _move(to: Vector2, delta: float) -> void:
+	cursor = cursor.move_toward(to, (350.0 + 450.0 * skill) * delta)
 	var motion := InputEventMouseMotion.new()
 	motion.position = cursor
 	motion.global_position = cursor
 	get_tree().root.push_input(motion, true)
-	if gm.can_player_attack() and randf() < 0.25 + 0.5 * skill:
-		spawner._try_hit(cursor)
 
 
 func _alive(node: Variant) -> bool:
@@ -97,6 +125,9 @@ func _pick() -> Node2D:
 	var best: Node2D
 	var score := INF
 	var boss: Node2D = spawner.boss
+	for hazard: BossHazard in get_tree().get_nodes_in_group(BossHazard.PROPS):
+		if hazard.kind == BossHazard.Kind.FILE and hazard.can_take_damage() and hazard.position.y > 150.0 and randf() < skill + 0.2:
+			return hazard
 	if _alive(boss):
 		for slot in boss._slots:
 			if slot.role == BossCockroach.Role.CHARGE and _alive(slot.item):
@@ -130,9 +161,9 @@ func _after(summary: Dictionary) -> void:
 	var cap: float = gm.max_storage
 	_shop()
 	stuck = 0 if bought.size() > before or won else stuck + 1
-	print("%5.1fdk #%d %s P%d sure %3.0f (depo %s) bar %3d%% byte +%s kasa %s/%s sv %d al %d hasar %d can %d kalkan %d | %s" % [
+	print("%5.1fdk #%d %s P%d sure %3.0f (depo %s) bar %3d%% byte +%s kasa %s/%s dex %d sv %d al %d hasar %d can %d kalkan %d | %s" % [
 		clock / 60.0, runs, "KAZANDI" if won else ("boss%2d%%" % roundi(100 * left) if summary.boss_reached else "       "), gm.prestige, summary.time,
-		"%2.0f" % full_at if full_at < INF else "--", roundi(100 * summary.boss_progress), gm.format_bytes(summary.bytes), gm.format_bytes(bank), gm.format_bytes(cap), gm.player_level,
+		"%2.0f" % full_at if full_at < INF else "--", roundi(100 * summary.boss_progress), gm.format_bytes(summary.bytes), gm.format_bytes(bank), gm.format_bytes(cap), gm.discovered_slopdex.size(), gm.player_level,
 		bought.size() - before, gm.click_damage, gm.max_hp, gm.max_shield, " ".join(bought.slice(before))])
 	if won:
 		print("### BOSS %d: %.1f dk (bu surum %.1f dk)" % [gm.prestige, clock / 60.0, (clock - boss_at) / 60.0])

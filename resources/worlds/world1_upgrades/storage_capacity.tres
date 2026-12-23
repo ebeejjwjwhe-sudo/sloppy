@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "storage_capacity"
 title = "WinRAR"
-description = "40 gunluk deneme, 27. yil. (Depo x2.2)"
+description = "40 gunluk deneme, 27. yil. (Canta x2.2)"
 currency_type = "byte"
-base_cost = 220.0
-cost_multiplier = 2.3
+base_cost = 150.0
+cost_multiplier = 2.15
 max_level = 16
 required_upgrade_id = "click_damage"
 effect_type = "storage"
 effect_value = 2.2
 min_prestige = 0
-tree_position = Vector2(-27, -78)
+tree_position = Vector2(-59, -84)

@@ -1,20 +1,9 @@
 [gd_resource type="Resource" script_class="WorldData" format=3]
 
 [ext_resource type="Script" path="res://resources/world_data.gd" id="1"]
-[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/bozuk_yumurta.tres" id="3"]
-[ext_resource type="Resource" path="res://resources/slopdex/spagetti_adam.tres" id="4"]
-[ext_resource type="Resource" path="res://resources/slopdex/alti_parmak_kedi.tres" id="5"]
-[ext_resource type="Resource" path="res://resources/slopdex/karides_heykeli.tres" id="6"]
-[ext_resource type="Resource" path="res://resources/slopdex/bozuk_captcha.tres" id="7"]
-[ext_resource type="Resource" path="res://resources/slopdex/plastik_sise_at.tres" id="8"]
-[ext_resource type="Resource" path="res://resources/slopdex/mavi_ekran_ejderi.tres" id="9"]
 
 [ext_resource type="Resource" path="res://resources/world2/cizik_sektor.tres" id="10"]
-[ext_resource type="Resource" path="res://resources/slopdex/donan_winamp.tres" id="11"]
-[ext_resource type="Resource" path="res://resources/slopdex/limewire_trojan.tres" id="12"]
-[ext_resource type="Resource" path="res://resources/slopdex/dis_macunlu_cd.tres" id="13"]
-[ext_resource type="Resource" path="res://resources/slopdex/koseye_carpan_dvd.tres" id="14"]
 
 [resource]
 script = ExtResource("1")
@@ -29,4 +18,4 @@ starter_object = ExtResource("3")
 break_goal = 10
 upgrades_dir = "res://resources/worlds/world1_upgrades"
 boss_goal = 5
-slopdex_entries = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14")])
+slopdex_dir = "res://resources/slopdex"

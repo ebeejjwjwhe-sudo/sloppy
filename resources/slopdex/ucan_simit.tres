@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ucan_simit"
+entry_name = "Ucan Simit"
+flavor_text = "Marti degil simit. Susam yagiyor."
+power_text = "Canta +%15"
+rarity_tier = "Rare"
+rarity_color = Color(0.30, 0.67, 0.97, 1)
+drop_odds = 300
+bonus_type = "storage_pct"
+bonus_value = 0.15
+icon_path = "res://assets/sprites/slopdex/ucan_simit.png"

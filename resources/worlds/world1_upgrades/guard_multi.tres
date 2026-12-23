@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "guard_multi"
+title = "Ciftli Atis"
+description = "Terligin digeri de geldi. (+1 terlik)"
+currency_type = "byte"
+base_cost = 27280.0
+cost_multiplier = 2.6
+max_level = 2
+required_upgrade_id = "guard_dmg"
+effect_type = "guard_multi"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(421, 7)

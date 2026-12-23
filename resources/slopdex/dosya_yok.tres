@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SlopdexEntryData" format=3]
+
+[ext_resource type="Script" path="res://resources/slopdex_entry_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dosya_yok"
+entry_name = "Olmayan Dosya"
+flavor_text = "Bu kaydi gormuyorsun."
+power_text = "SECRET: Turda bir kez %35 canla geri don"
+rarity_tier = "Secret"
+rarity_color = Color(1, 0.30, 0.42, 1)
+drop_odds = 7200
+bonus_type = "revive"
+bonus_value = 0.35
+icon_path = "res://assets/sprites/slopdex/dosya_yok.png"
