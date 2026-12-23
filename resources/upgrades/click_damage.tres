@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "click_damage"
+title = "6. Parmak"
+description = "Her seviyede el hasari x1.18."
+base_cost = 35
+cost_multiplier = 1.42
+max_level = 14
+required_upgrade_id = ""
+effect_type = "click_damage"
+effect_value = 1.18
+tree_position = Vector2(0, 0)

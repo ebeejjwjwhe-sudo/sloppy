@@ -28,7 +28,6 @@ var is_overcharged: bool:
 var is_golden := false
 var _tint := Color.WHITE
 var _hp: float
-var _stage_index := 0
 var _hit_tween: Tween
 var _shape := RectangleShape2D.new()
 var _sprite := Sprite2D.new()
@@ -51,25 +50,24 @@ func _ready() -> void:
 	_health.step = 0.0
 	add_child(_health)
 	add_to_group(GROUP)
-	_load_stage(data)
+	_load_orb()
 	if is_golden:
 		_tint = Color(1.9, 1.22, 0.36)
 		_sprite.modulate = _tint
 		_show_popup("ALTIN ORB x5!", Color.GOLD, -18, 12)
 
 
-func _load_stage(stage: SlopObjectData) -> void:
-	if stage == null or stage.max_hp <= 0.0 or stage.size.x <= 0 or stage.size.y <= 0:
+func _load_orb() -> void:
+	if data == null or data.max_hp <= 0.0 or data.size.x <= 0 or data.size.y <= 0:
 		push_error("SlopObject için Data seçin. Max HP ve Size değerleri pozitif olmalı.")
 		hide()
 		set_process(false)
 		return
 
-	data = stage
 	_hp = data.max_hp
 	_shape.size = data.size
 	_sprite.texture = Art.texture(data.sprite_path)
-	_sprite.scale = data.size / 32.0
+	_sprite.scale = Vector2.ONE
 	_sprite.position = Vector2.ZERO
 	queue_redraw()
 	_health.max_value = data.max_hp
@@ -80,11 +78,11 @@ func _load_stage(stage: SlopObjectData) -> void:
 
 
 func _contains_point(point: Vector2) -> bool:
-	return is_visible_in_tree() and Rect2(-_shape.size * GameManager.hit_scale / 2.0, _shape.size * GameManager.hit_scale).has_point(point)
+	return is_visible_in_tree() and Rect2(-_shape.size * GameManager.hit_scale / 2.0, _shape.size * GameManager.hit_scale).grow(GameManager.hit_area_bonus / scale.x).has_point(point)
 
 
 func apply_overcharge(duration: float) -> void:
-	if is_golden or not can_take_damage():
+	if not can_take_damage():
 		return
 	_charge_left = duration
 	queue_redraw()
@@ -114,7 +112,7 @@ func _draw() -> void:
 
 
 func _update_scale() -> void:
-	scale = Vector2.ONE * (0.74 if is_golden else 0.66) * growth * (1.0 + 0.025 * sin(_phase))
+	scale = Vector2.ONE * 0.66 * growth * (1.0 + 0.025 * sin(_phase))
 
 
 func _drift(delta: float) -> void:
@@ -207,7 +205,7 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 
 	if _hit_tween != null and _hit_tween.is_valid():
 		_hit_tween.kill()
-	var base := data.size / 32.0
+	var base := Vector2.ONE
 	_sprite.scale = base * Vector2(1.18, 0.8)
 	_sprite.modulate = Color(3.2, 3.2, 3.2)
 	_hit_tween = create_tween()
@@ -220,34 +218,18 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			GameManager.request_screen_shake.emit(1.2, 0.09)
 	else:
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
-		var final_stage := data.next_stage == null
-		GameManager.request_screen_shake.emit(6.5 if final_stage else 3.5, 0.22 if final_stage else 0.14)
-		var xp := 4.0 if final_stage else (1.0 if _stage_index == 0 else 2.0)
-		if is_crit:
-			xp *= 1.0 + GameManager.crit_xp_bonus
-		var charge_bonus := 2.0 if is_overcharged else 1.0
-		GameManager.add_xp(xp * charge_bonus * (2.0 if is_golden else 1.0))
-		GameManager.record_layer_break(final_stage, _stage_index > 0 or data == GameManager.current_world.advanced_object)
-		AudioManager.play_break(data.next_stage == null)
-		var stage_luck := 1.0
-		if _stage_index > 0:
-			stage_luck = 2.5 if data.next_stage == null else 1.5
-		GameManager.try_roll_slopdex(stage_luck)
-		var reward: float = data.byte_reward * GameManager.byte_multiplier * reward_scale * charge_bonus
-		if is_golden:
-			reward *= 5.0
-			_show_popup("ALTIN ORB x5!", Color.GOLD, -8, 12)
-		if randf() < GameManager.double_drop_chance:
-			GameManager.request_screen_shake.emit(6.5, 0.22)
-			reward *= 2.0
-			_show_popup("DEEPFAKE x2!", Color.GOLD, -20.0)
-		ByteDrop.scatter(get_parent(), global_position, reward)
-		if data.next_stage == null:
-			remove_from_group(GROUP)
-			object_destroyed.emit(self)
-			_hit_tween.tween_callback(queue_free)
-		else:
-			_hit_tween.tween_callback(_advance_stage)
+		GameManager.request_screen_shake.emit(6.5, 0.22)
+		var charge := 2.0 if is_overcharged else 1.0
+		var reward := data.byte_reward * GameManager.byte_multiplier * reward_scale * charge
+		GameManager.add_xp(data.xp_reward * charge * (2.0 if is_golden else 1.0))
+		reward *= 5.0 if is_golden else 1.0
+		GameManager.add_bytes(reward)
+		GameManager.record_orb_break()
+		AudioManager.play_break(true)
+		GameManager.try_roll_slopdex()
+		remove_from_group(GROUP)
+		object_destroyed.emit(self)
+		_hit_tween.tween_callback(queue_free)
 
 
 func consume_material() -> void:
@@ -276,8 +258,3 @@ func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_si
 	tween.tween_property(label, "position:y", maxf(10.0, label.position.y - 32.0), 0.5)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.3).set_delay(0.2)
 	tween.tween_callback(label.queue_free)
-
-
-func _advance_stage() -> void:
-	_stage_index += 1
-	_load_stage(data.next_stage)

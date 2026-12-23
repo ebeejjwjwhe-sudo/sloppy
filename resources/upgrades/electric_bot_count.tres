@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "electric_bot_count"
+title = "Kacak Elektrik Botu"
+description = "El hasarinin %30'u ile vuran elektrik botunu acar."
+base_cost = 560
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "click_damage"
+effect_type = "electric_bot_count"
+effect_value = 1
+tree_position = Vector2(150, -30)

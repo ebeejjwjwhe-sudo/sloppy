@@ -3,8 +3,8 @@ extends CanvasLayer
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
 const Art := preload("res://scripts/pixel_art.gd")
-const ZOOMS := [0.5, 1.0, 2.0]
-var _zoom := 1
+const ZOOMS := [0.3, 0.5, 1.0, 2.0]
+var _zoom := 2
 var _drag := false
 var _panning := false
 var _down: Vector2
@@ -36,7 +36,6 @@ var _status := Label.new()
 var _description := Label.new()
 var _hint := Label.new()
 var _toggle := Button.new()
-var _starter := Button.new()
 var _levels: Dictionary[String, Label] = {}
 var _icons: Dictionary[String, TextureRect] = {}
 var _cards: Dictionary[String, Button] = {}
@@ -72,18 +71,15 @@ func _ready() -> void:
 	_canvas.size = _window.size
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_window.add_child(_canvas)
-	_nav(_starter, "Eksik .cur", 14, 114, GameManager.equip_glove.bind("eksik_cur"))
-	_starter.position.y = 278
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
 	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	GameManager.xp_changed.connect(_refresh)
 	_center()
-	_region("KUZEY  /  EKONOMI", Vector2(-184, -232), Color("78f6c3"))
-	_region("BATI  /  IMLECLER", Vector2(-270, -130), Color("ffa28a"))
-	_region("DOGU  /  BOTLAR", Vector2(170, -130), Color("67d8ff"))
-	_region("GUNEY  /  SAVUNMA", Vector2(64, 112), Color("b7aeff"))
-	_region("MERKEZ", Vector2(-24, 22), WAITING)
+	_region("KUZEY  /  EKONOMI", Vector2(-60, -364), Color("78f6c3"))
+	_region("BATI  /  SALDIRI", Vector2(-412, -105), Color("ffa28a"))
+	_region("DOGU  /  BOTLAR", Vector2(180, -156), Color("67d8ff"))
+	_region("GUNEY  /  SAVUNMA", Vector2(130, 192), Color("b7aeff"))
 
 	_rect(Vector2(4, 306), Vector2(632, 52), Color("1b2439"))
 	_label(_title, Vector2(14, 308), Vector2(286, 16), 11)
@@ -105,7 +101,6 @@ func _ready() -> void:
 	GameManager.skill_tree_changed.connect(_set_open)
 	GameManager.storage_changed.connect(_on_storage_changed)
 	GameManager.upgrades_changed.connect(_refresh)
-	GameManager.glove_changed.connect(_refresh.unbind(1))
 	_set_open(GameManager.is_skill_tree_open)
 
 
@@ -161,7 +156,7 @@ func _region(caption: String, pos: Vector2, tint: Color) -> void:
 func _center() -> void:
 	_canvas.position = _window.size / 2
 	_canvas.scale = Vector2.ONE
-	_zoom = 1
+	_zoom = 2
 	_zoom_at(0, _window.size / 2)
 
 
@@ -171,16 +166,16 @@ func _zoom_center(step: int) -> void:
 
 func _zoom_at(step: int, focus: Vector2) -> void:
 	var point := (focus - _canvas.position) / _canvas.scale
-	_zoom = clampi(_zoom + step, 0, 2)
+	_zoom = clampi(_zoom + step, 0, ZOOMS.size() - 1)
 	_canvas.scale = Vector2.ONE * ZOOMS[_zoom]
-	_canvas.position = focus - point * _canvas.scale
+	_canvas.position = _window.size / 2 if _zoom == 0 else focus - point * _canvas.scale
 	_zoom_label.text = "Zoom: %.1fx" % ZOOMS[_zoom]
 	for label in _regions:
-		label.add_theme_font_size_override("font_size", 19 if _zoom == 0 else 11)
+		label.add_theme_font_size_override("font_size", 22 if _zoom == 0 else (17 if _zoom == 1 else 11))
 	for id in _levels:
 		var badge := _levels[id]
 		if _by_id[id].currency_type != "jp":
-			badge.visible = _zoom > 0 or _by_id[id].is_toggleable_feature
+			badge.visible = _zoom > 1 or _by_id[id].is_toggleable_feature
 
 
 func _pick(point: Vector2) -> UpgradeData:
@@ -255,30 +250,6 @@ func _add_card(data: UpgradeData) -> void:
 		var a := parent.tree_position
 		var b := data.tree_position
 		line.points = PackedVector2Array([a, b])
-		# Eski bölgeler arası önkoşulları kartların çevresinden geçir.
-		match data.id:
-			"block_kayan_0101":
-				line.points = PackedVector2Array([a, Vector2(-40, -114), b])
-			"roach_spawn_orb_chance":
-				line.points = PackedVector2Array([a, Vector2(-444, 114), Vector2(-444, -266), Vector2(284, -266), b])
-			"jp_pulse_bolts":
-				line.points = PackedVector2Array([a, Vector2(248, -30), Vector2(328, -30), b])
-			"swarm_armor_per_enemy":
-				line.points = PackedVector2Array([a, Vector2(132, 230), Vector2(132, 290), b])
-			"run_duration":
-				line.points = PackedVector2Array([a, Vector2(-26, -30), Vector2(-26, 80), b])
-			"swarm_it":
-				line.points = PackedVector2Array([a, Vector2(-182, -104), Vector2(182, -104), b])
-			"ps2_mouse_kiri":
-				line.points = PackedVector2Array([a, Vector2(-102, 94), Vector2(112, 94), b])
-			"glove_end_task":
-				line.points = PackedVector2Array([a, Vector2(-184, 80), Vector2(-184, 194), b])
-			"anne_terligi":
-				line.points = PackedVector2Array([a, Vector2(-178, 30), Vector2(-270, 30), b])
-			"jp_chain_overload":
-				line.points = PackedVector2Array([a, Vector2(249, 32), b])
-			"max_shield":
-				line.points = PackedVector2Array([a, Vector2(122, 174), b])
 		line.width = 3 if jp else 2
 		line.z_index = 0
 		line.show_behind_parent = true
@@ -306,12 +277,8 @@ func _add_card(data: UpgradeData) -> void:
 	var path := ""
 	if data.effect_type == "electric_bot_count":
 		path = "res://assets/sprites/electric_bot.png"
-	elif data.effect_type == "unlock_glove":
-		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
-		if glove != null:
-			path = glove.sprite_path
-	elif data.effect_type in ["companion_ps2", "companion_twitch_mod"]:
-		path = "res://assets/sprites/gloves/%s.png" % data.id
+	elif data.effect_type == "unlock_orb":
+		path = GameManager.ORBS[int(data.effect_value) - 1].sprite_path
 	var icon := TextureRect.new()
 	icon.texture = Art.texture(path) if not path.is_empty() else Icons.texture(data.id if Icons.PATTERNS.has(data.id) else data.effect_type)
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -394,7 +361,6 @@ func _on_storage_changed(_current: float, _capacity: float) -> void:
 func _refresh() -> void:
 	if not visible:
 		return
-	_starter.text = "Eksik .cur TAKILI" if GameManager.equipped_glove_id == "eksik_cur" else "Imlec: Eksik .cur"
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP: %d" % GameManager.available_jp
 	_pulse.clear()
@@ -427,10 +393,6 @@ func _refresh() -> void:
 			continue
 		_arrows[data.id].visible = available
 		_arrows[data.id].modulate = color
-		var wearable := data.effect_type == "unlock_glove" and level > 0
-		var equipped := wearable and data.id == "glove_" + GameManager.equipped_glove_id
-		if equipped:
-			state = "✓"
 		if _links.has(data.id):
 			var line := _links[data.id]
 			line.modulate.a = 1.0 if shown else 0.35
@@ -457,48 +419,32 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 			var extra := "  /  İki Orb şansı %35" if data.id == "orb_split_chance" and level >= 4 else ""
 			return "Tetiklenme şansı   %%%d%s" % [chance, extra]
 		"swarm_armor_per_enemy":
-			return "Canlı böcek başına   %%%d   /   Ek zırh en fazla %%45   /   Toplam sınır %%75" % (level * 2)
+			return "Canlı düşman başına %%%.1f   /   Üst sınır %%35" % (level * 1.5)
+		"unlock_orb":
+			var orb := GameManager.ORBS[int(data.effect_value) - 1]
+			return "%d HP   /   %d B   /   %d XP" % [orb.max_hp, orb.byte_reward, orb.xp_reward]
 		"orb_count":
 			var count := GameManager.max_active_orbs
 			var next := "  →  %d" % (count + int(data.effect_value)) if level < data.max_level else ""
 			return "Maksimum Orb   %d%s" % [count, next]
-		"orb_respawn":
-			var delay := GameManager.orb_respawn_time
-			var next := "  →  %.2f sn" % maxf(0.25, delay - data.effect_value) if level < data.max_level else ""
-			return "Yeniden doğma   %.2f sn%s" % [delay, next]
 		"max_storage":
 			return "Depo kapasitesi   " + GameManager.storage_limit_text()
-		"run_duration":
-			return "Tur süresi   %.1f sn" % GameManager.max_run_duration
-		"magnet_radius", "magnet_power":
+		"magnet_radius":
 			return "Mıknatıs yarıçapı   %d px" % GameManager.magnet_radius
-		"crit_chance", "crit_damage", "ai_font_crit":
-			return "Kritik şansı   %d%%     /     Kritik hasar   %.2fx     /     AI Font   %d" % [
-				roundi(GameManager.crit_chance * 100), GameManager.crit_multiplier, GameManager.ai_font_crit_level]
-		"slop_luck":
-			return "Slop şansı   %.2fx" % GameManager.slop_luck
-		"double_drop":
-			return "Çift Byte şansı   %d%%" % roundi(GameManager.double_drop_chance * 100)
-		"electric_bot_count", "chain_length", "chain_range_pct", "electric_damage_pct":
-			return "Elektrik botu   %d     /     Sekme   %d     /     Menzil   %.2f px     /     Hasar   %.2f" % [
-				GameManager.electric_bot_count, GameManager.chain_length, GameManager.chain_range, GameManager.electric_damage]
+		"crit_chance", "crit_damage":
+			return "Kritik şansı %d%%   /   Kritik hasar %.2fx" % [roundi(GameManager.crit_chance * 100), GameManager.crit_multiplier]
+		"electric_bot_count", "bot_damage", "bot_speed":
+			return "Bot %d   /   Sekme %d   /   Hasar %.2f   /   Aralık %.2f sn" % [GameManager.electric_bot_count, GameManager.chain_length, GameManager.electric_damage, GameManager.electric_attack_interval]
 		"swarm_count":
 			return "Bot sayısı   %d" % GameManager.swarm_count
-		"max_shield", "shield_regen":
-			return "Kalkan   %d SHD     /     Yenileme   +%d SHD / 9 sn" % [GameManager.max_shield, GameManager.shield_regen_amount]
-		"orb_lifesteal", "roach_lifesteal":
-			return "Orb başına +%.1f HP     /     Böcek başına +%.1f HP" % [GameManager.lifesteal_per_break, GameManager.roach_lifesteal]
+		"max_shield", "max_hp":
+			return "Can %d   /   Kalkan %d" % [GameManager.max_hp, GameManager.max_shield]
+		"lifesteal":
+			return "Can çalma %%%.1f/sn" % (100 * GameManager.lifesteal_rate)
 		"overtime_resist":
-			return "Overtime direnci   %%%d     /     Üst sınır %%75" % roundi(GameManager.overtime_resistance * 100)
-		"anne_terligi":
-			return "Temas +%d px     /     Alan hasarı %%%d" % [10 * level, 25 + 15 * level if level > 0 else 0]
-		"double_tap":
-			return "1,3 sn içinde lekeye tıkla     /     +%d B     /     2,5 sn boyunca +%%%d hız" % [2 * level, 20 * level]
-		"pecete_ganimet":
-			return "Böcek başına +%d B     /     Havada ezersen toplam ödül ikiye katlanır" % level
-		"max_hp_pct", "damage_reduction", "hp_regen":
-			return "Can   %d HP     /     Yenileme   %.1f HP/sn     /     Hasar azaltma   %%%d" % [
-				GameManager.max_hp, GameManager.hp_regen, roundi(GameManager.damage_reduction * 100)]
+			return "Overtime direnci %%%d" % roundi(GameManager.overtime_resistance * 100)
+		"hit_area":
+			return "Yarıçap %d px" % GameManager.cursor_radius()
 	return "Tokat hasarı   %.2f     /     Vuruş aralığı   %.2f sn" % [GameManager.click_damage, GameManager.hold_attack_interval]
 
 
@@ -506,8 +452,6 @@ func _inspect(data: UpgradeData) -> void:
 	_selected = data
 	var level: int = GameManager.get_upgrade_level(data.id)
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
-	if data.effect_type == "unlock_special_enemy":
-		_title.text += "   ·   %d sn" % SpecialEnemy.INTERVALS[int(data.effect_value) - 1]
 	_toggle.visible = data.is_toggleable_feature and level > 0
 	_description.size = Vector2(526, 32) if data.is_toggleable_feature else Vector2(612, 16)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if data.is_toggleable_feature else TextServer.AUTOWRAP_OFF
@@ -516,34 +460,16 @@ func _inspect(data: UpgradeData) -> void:
 	_hint.text = _effect_text(data, level)
 	if data == _root:
 		_hint.text += "    /    Sürükle: Gez    •    Tekerlek: Yakınlaştır"
-	if data.effect_type == "unlock_glove":
-		var item := GameManager.get_glove(data.id.trim_prefix("glove_"))
-		if item != null:
-			_hint.text = "Imlec  /  Hasar x%.2f   Aralik x%.2f   Alan x%.2f   Kritik +%d%%   Kritik hasar +%.2fx   Byte +%d%%" % [
-				item.damage_mult, item.interval_mult, item.aoe_radius_mult, roundi(item.crit_chance_bonus * 100),
-				item.crit_damage_bonus, roundi(item.byte_mult_bonus * 100)]
-	elif data.effect_type == "companion_ps2":
-		_hint.text = "Yardimcilar   /   En yakın hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
-	elif data.effect_type == "companion_twitch_mod":
-		_hint.text = "Yardimcilar   /   Canı en yüksek hedefe saldırır. Her seviyede daha hızlı ve güçlü vurur."
 	var cost: String = GameManager.format_bytes(GameManager.get_upgrade_cost(data))
 	if data.currency_type == "jp":
 		cost = "%d JP" % GameManager.get_upgrade_cost(data)
 		_hint.text = "JP sıfırlama ücretsizdir. Byte yükseltmeleri korunur."
-		if data.id == "jp_pulse_bolts":
-			_hint.text = "Her üçüncü vuruşta %d mermi   /   Mermi başına %%75 hasar" % (level + 1 if level else 0)
 		if GameManager.is_choice_locked(data):
 			_hint.text = "[Diger secim alindigi icin kilitli — JP Sifirla ile degistir]"
 		elif not data.secondary_required_id.is_empty():
 			_hint.text = "Gerekenler   /   %s + %s" % [_by_id[data.parent_id].title, _by_id[data.secondary_required_id].title]
 	_status.modulate = GOLD
-	if data.effect_type == "unlock_glove" and level > 0:
-		var glove := GameManager.get_glove(data.id.trim_prefix("glove_"))
-		if glove != null:
-			_description.text = glove.description
-			_status.text = "[TAKILI]" if glove.id == GameManager.equipped_glove_id else "[Tikla: Tak]"
-			_status.modulate = glove.accent_color
-	elif _toggle.visible:
+	if _toggle.visible:
 		var enabled := GameManager.is_feature_enabled(data.id)
 		_status.text = "AKTIF" if enabled else "KAPALI"
 		_status.modulate = READY if enabled else WAITING
@@ -570,8 +496,5 @@ func _buy(data: UpgradeData) -> void:
 	_inspect(data)
 	if _toggle.visible:
 		GameManager.toggle_feature(data.id)
-		return
-	if data.effect_type == "unlock_glove" and GameManager.get_upgrade_level(data.id) > 0:
-		GameManager.equip_glove(data.id.trim_prefix("glove_"))
 		return
 	GameManager.buy_upgrade(data)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Kacak RAM"
+max_hp = 280
+byte_reward = 88
+xp_reward = 12
+size = Vector2(24, 24)
+color = Color(1.000, 0.812, 0.271, 1)
+sprite_path = "res://assets/sprites/orb_kacak_ram.png"

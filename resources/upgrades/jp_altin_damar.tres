@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_altin_damar"
+title = "Altin Damar"
+description = "%4 sansla Altin Orb dogar. Byte x5, XP x2."
+base_cost = 2
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "magnet_range"
+effect_type = "jp_golden_orb"
+effect_value = 0.04
+tree_position = Vector2(84, -178)
+currency_type = "jp"
+jp_costs = Array[int]([2])

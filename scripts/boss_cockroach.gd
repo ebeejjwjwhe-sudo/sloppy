@@ -2,7 +2,7 @@ class_name BossCockroach
 extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
-const BOSS_HP := 4800.0
+const BOSS_HP := 5500.0
 const TITLE := "THE COCKROACH NOBODY INVITED"
 const NAMES := ["Cop Toplayici", "Overclock & Kisa Devre", "Mavi Ekran Panigi"]
 const PRIMARY := [4.2, 5.8, 5.2]

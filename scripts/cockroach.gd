@@ -67,10 +67,6 @@ func _process(delta: float) -> void:
 	_phase += delta
 	if splat_age >= 0.0:
 		splat_age += delta
-		if can_double_tap():
-			_sprite.self_modulate = Color.WHITE.lerp(Color(2.2, 2.2, 1.6), 0.6 + 0.4 * sin(_phase * 14.0))
-		else:
-			_sprite.self_modulate = Color.WHITE
 		modulate.a = clampf((2.5 - splat_age) / 1.5, 0.0, 1.0)
 		if splat_age >= 2.5:
 			queue_free()
@@ -298,7 +294,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	AudioManager.play_roach_squish()
 	_sprite.self_modulate = Color.WHITE
 	GameManager.add_xp(XP[kind])
-	GameManager.on_roach_killed(electric, airborne, parried)
+	GameManager.on_roach_killed(electric, airborne, parried, 0.0, self)
 	Art.burst(get_parent(), global_position, Color("76ebff") if electric else Color("badb45"), kind == Type.CARRIER)
 	if airborne:
 		_popup("HAVADA EZDIN!", Color.GOLD)
@@ -307,21 +303,6 @@ func _squish(electric: bool, parried: bool) -> void:
 			_popup("KIZARDI!", Color("73ffff"))
 		else:
 			brood.emit(position)
-
-
-func can_double_tap() -> bool:
-	return GameManager.double_tap_level > 0 and splat_age >= 0.0 and splat_age < 1.3 and not is_queued_for_deletion()
-
-
-func double_tap() -> void:
-	if not can_double_tap():
-		return
-	GameManager.activate_double_tap()
-	GameManager.player_slapped.emit(global_position, false)
-	AudioManager.play_roach_squish()
-	Art.burst(get_parent(), global_position, Color.GOLD, true)
-	_popup("DOUBLE TAP!", Color.GOLD)
-	queue_free()
 
 
 func _popup(message: String, tint: Color, duration := 0.75) -> void:

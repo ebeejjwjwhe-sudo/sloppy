@@ -5,8 +5,6 @@ const MIN_DISTANCE := 40.0
 var _feed := 0.0
 var _pending: Dictionary[Vector2, float] = {}
 
-var _world: WorldData
-
 var _active: Array[SlopObject] = []
 
 
@@ -42,8 +40,7 @@ func _finish(_summary: Dictionary) -> void:
 	queue_redraw()
 
 
-func _load_world(world: WorldData) -> void:
-	_world = world
+func _load_world(_world: WorldData) -> void:
 	_active.clear()
 	_pending.clear()
 	queue_redraw()
@@ -59,8 +56,14 @@ func _load_world(world: WorldData) -> void:
 		_spawn(Vector2(320, 180) if i == 0 else _find_point())
 
 
-func _pick_starter(progress: float, roll: float) -> SlopObjectData:
-	return GameManager.normal_orb_data(progress, roll)
+func _pick_starter(roll: float) -> SlopObjectData:
+	var tier := GameManager.get_orb_tier()
+	if tier == 1 or roll < 0.35:
+		return GameManager.ORBS[tier - 1]
+	if tier == 2 or roll < 0.80:
+		return GameManager.ORBS[tier - 2]
+	var index := floori((roll - 0.80) * 5.0 * (tier - 2))
+	return GameManager.ORBS[mini(index, tier - 3)]
 
 
 func _spawn_golden() -> void:
@@ -90,7 +93,7 @@ func _spawn(point: Vector2, force_gold := false, generation := 0) -> SlopObject:
 		return null
 	var obj := SlopObject.new()
 	obj.is_golden = force_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
-	obj.data = _pick_starter(GameManager.difficulty_percent, randf())
+	obj.data = _pick_starter(randf())
 	obj.position = point
 	obj.split_generation = generation
 	obj.object_destroyed.connect(_on_destroyed)

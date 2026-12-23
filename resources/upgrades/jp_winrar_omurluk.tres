@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_winrar_omurluk"
+title = "WinRAR Omurluk"
+description = "Tum Byte kazanclari kalici x1.25."
+base_cost = 3
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "storage_capacity"
+effect_type = "jp_byte_mult"
+effect_value = 1.25
+tree_position = Vector2(0, -178)
+currency_type = "jp"
+jp_costs = Array[int]([3])

@@ -159,7 +159,7 @@ func _toggle_quick() -> void:
 func _refresh() -> void:
 	var count := GameManager.owned_skins.size()
 	_keys.text = "Root Anahtari: %d" % GameManager.boss_tokens
-	_bag.text = "ENVANTER (%d/12)" % count
+	_bag.text = "ENVANTER (%d/%d)" % [count, SkinCatalog.all.size()]
 	_quick.text = "Hizli Ac: " + ("ON" if SettingsManager.get_value(&"quick_case") else "OFF")
 	UI.button(_tab, GREEN if _case.visible else EDGE)
 	UI.button(_bag, GREEN if _inventory.visible else EDGE)
@@ -173,8 +173,8 @@ func _refresh() -> void:
 		_pity.text = "Garanti: Beta %d/6   •   0-Day tamamlandi" % GameManager.since_epic
 	if odds[2] + odds[3] == 0:
 		_pity.text = "Beta ve 0-Day havuzu tamamlandi."
-	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count == 12 else "HACK CASE.EXE (1 ANAHTAR)"
-	_hack.disabled = count == 12 or GameManager.boss_tokens < 1 or _spin != null
+	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count >= SkinCatalog.all.size() else "HACK CASE.EXE (1 ANAHTAR)"
+	_hack.disabled = count >= SkinCatalog.all.size() or GameManager.boss_tokens < 1 or _spin != null
 	_equip.visible = _won != null and _revealed
 	_hack.position.x = 103 if _equip.visible else 165
 	if _equip.visible:
@@ -328,7 +328,7 @@ func _show_inventory(slot := -1) -> void:
 		var id := skin.id if skin else ""
 		var locked := id != "" and id not in GameManager.owned_skins
 		var worn: bool = GameManager.equipped_skins[key] == id
-		var rect := Rect2(14+144*(i%4),46+120*floori(i/4.0),138,112)
+		var rect := Rect2(14+144*(i%4),42+83*floori(i/4.0),138,78)
 		var card := _button(_inventory, rect, "", _wear.bind(key, id))
 		var edge := skin.accent_color if skin else GREEN
 		UI.button(card, edge)
@@ -336,12 +336,12 @@ func _show_inventory(slot := -1) -> void:
 		if locked:
 			card.add_theme_stylebox_override("disabled", UI.frame(Color("313c50"), EDGE))
 		if skin:
-			_icon(card, skin, Vector2(69,29), locked)
+			_icon(card, skin, Vector2(69,21), locked)
 		else:
-			_label(card, Rect2(0,6,138,42), "[ - ]", 20, GREEN)
-		var title := skin.display_name if skin else "Varsayilan"
-		_label(card, Rect2(0,51,138,18), title, 10, Color.GRAY if locked else Color.WHITE)
-		_label(card, Rect2(0,78,138,22), "KILITLI" if locked else ("TAKILI" if worn else "KUSAN"), 11, Color.GRAY if locked else (GREEN if worn else edge))
+			_label(card, Rect2(0,0,138,40), "[ - ]", 20, GREEN)
+		var title := skin.display_name if skin else ("Epilepsi RGB" if key == "cursor" else "Varsayilan")
+		_label(card, Rect2(0,39,138,18), title, 10, Color.GRAY if locked else Color.WHITE)
+		_label(card, Rect2(0,55,138,20), "KILITLI" if locked else ("TAKILI" if worn else "KUSAN"), 11, Color.GRAY if locked else (GREEN if worn else edge))
 
 
 func _wear(key: String, id: String) -> void:

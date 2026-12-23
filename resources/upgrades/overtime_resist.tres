@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "overtime_resist"
+title = "Strec Film"
+description = "Overtime direnci +%10. En fazla %40."
+base_cost = 252
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "max_hp"
+effect_type = "overtime_resist"
+effect_value = 0.1
+tree_position = Vector2(80, 174)

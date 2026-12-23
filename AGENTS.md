@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Görev 24 ile SettingsManager, ana menü, ESC duraklatma ve özel vuruş sesleri oyun kaydından bağımsız çalışır.
-- Görev 25 ile game_manager.gd ve cockroach_spawner.gd tek tık ve basılı tutmayı consume_player_attack() ile sınırlar. Parry önceliklidir, glove_cursor.gd dolum yayını çizer.
-- boss_timer_changed 180 saniyelik kayıtlı sayacı günceller. boss_ready mevcut materyalleri korur, boss_landed inişi bildirir. boss_cockroach.gd ve raid_projectile.gd üç fazlı savaşı yönetir.
-- hud.gd ince şeritleri ve 154×42 Slopdex bildirimini gösterir. F1 panelindeki Boss Suresi 3sn ve Boss Baslat aynı SYSTEM_INTERRUPT animasyonunu çalıştırır.
+- Görev 26 ile game_manager.gd 37 kartlık kataloğu, Byte/JP eğrisini ve v4 kayıt göçündeki tek seferlik iadeyi yönetir.
+- slop_spawner.gd beş Orb türünü kademeye göre seçer. slop_object.gd tek can barı, Altın ve Kapasitör ödülleri ile object_destroyed sinyalini işler.
+- skill_tree_ui.gd dört kolu ve üç Aç/Kapa Kaos Paketini gösterir. upgrades_changed botları günceller, boss_ready 180 saniyelik SYSTEM_INTERRUPT savaşını başlatır.
+- skin_catalog.gd 17 kozmetik içerir. skin_equipped imleci ve tur özetini günceller. Varsayılan Epilepsi RGB, Boss canı 5500 HP’dir.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lifesteal"
+title = "Monitor Saplak"
+description = "Vurus sonrasi 1 sn boyunca saniyede +%0.5 can. En fazla %2/sn."
+base_cost = 280
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "max_hp"
+effect_type = "lifesteal"
+effect_value = 0.005
+tree_position = Vector2(-80, 174)

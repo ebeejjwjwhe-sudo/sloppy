@@ -8,6 +8,11 @@ const COLORS := [Color("ADB5BD"), Color("339AF0"), Color("AE3EC9"), Color("FA525
 const S := SkinData.Slot
 const R := SkinData.Rarity
 static var all: Array[SkinData] = [
+	_make("eksik_cur", "Eksik .cur", "Texture bulunamadi, yine de vuruyor.", S.CURSOR, R.COMMON, "eksik_cur.png"),
+	_make("terminal_satiri", ">_ Satiri", "sudo apt-get ye", S.CURSOR, R.RARE, "terminal_cursor.png"),
+	_make("clr_cmos", "CLR_CMOS", "CMOS'u temizler. Hayati da.", S.CURSOR, R.RARE, "clr_cmos.png"),
+	_make("yedi_parmak", "Yedi Parmak", "Training data'dan fazla parmak cikti.", S.CURSOR, R.EPIC, "yedi_parmak.png"),
+	_make("end_task", "End Task", "Bu program yanit vermiyor. Sen de vermiyorsun.", S.CURSOR, R.LEGENDARY, "end_task.png"),
 	_make("donmus_kum_saati", "Donmus Kum Saati", "Yukleme %99'da emekli oldu.", S.CURSOR, R.COMMON, "kum_saati"),
 	_make("kacak_oem_ok", "Kacak OEM Ok", "Filigrani silmek icin Windows'u etkinlestir.", S.CURSOR, R.COMMON, "oem_ok"),
 	_make("tekli_priz", "Tekli Priz", "Iki yuva bantla garanti altinda.", S.POWER_STRIP, R.COMMON, "tekli_priz"),
@@ -31,6 +36,8 @@ static func _make(id: String, title: String, desc: String, slot: SkinData.Slot, 
 	skin.slot = slot
 	skin.rarity = rarity
 	skin.sprite_path = "res://assets/sprites/skins/%s/skin_%s.png" % [FOLDERS[slot], file]
+	if file.ends_with(".png"):
+		skin.sprite_path = "res://assets/sprites/cursors/" + file
 	skin.accent_color = COLORS[rarity]
 	return skin
 

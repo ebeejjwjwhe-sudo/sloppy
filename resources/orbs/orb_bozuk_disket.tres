@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Bozuk Disket"
+max_hp = 50
+byte_reward = 5
+xp_reward = 2
+size = Vector2(24, 24)
+color = Color(0.565, 0.710, 0.843, 1)
+sprite_path = "res://assets/sprites/orb_bozuk_disket.png"

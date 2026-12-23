@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MAX_DEPTH := 3
+const MAX_DEPTH := 4
 
 
 # Aynı saldırıdan doğan lazer, patlama ve yıldırım ortak hedef kaydını taşır.

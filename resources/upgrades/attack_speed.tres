@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "attack_speed"
+title = "TURBO Tusu"
+description = "Saldiri hizi +%6. En kisa aralik 0.15 sn."
+base_cost = 84
+cost_multiplier = 1.55
+max_level = 8
+required_upgrade_id = "click_damage"
+effect_type = "attack_speed"
+effect_value = 0.06
+tree_position = Vector2(-150, -46)

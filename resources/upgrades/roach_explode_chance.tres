@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "roach_explode_chance"
+title = "Mavi Ekran Patlamasi"
+description = "Olen boceklerin BSOD patlama sansi +%12."
+base_cost = 220
+cost_multiplier = 1.85
+max_level = 4
+required_upgrade_id = "hit_area"
+effect_type = "roach_explode_chance"
+effect_value = 0.12
+tree_position = Vector2(-432, -48)

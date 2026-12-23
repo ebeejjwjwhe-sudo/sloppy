@@ -2,7 +2,6 @@ class_name SpecialEnemy
 extends Cockroach
 
 enum Species { CAPACITOR, NULL_POINTER, FIREWALL }
-const IDS := ["enemy_kapasitor", "enemy_null_pointer", "enemy_firewall"]
 const INTERVALS := [16.0, 14.0, 30.0]
 const HP_MULT := [3.0, 2.0, 5.0]
 const BYTE_MULT := [4.0, 3.0, 12.0]

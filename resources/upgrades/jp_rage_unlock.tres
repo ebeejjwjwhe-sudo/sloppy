@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_rage_unlock"
+title = "CAPS LOCK"
+description = "6 sn boyunca hasar x2, hiz +%60 ve Overtime erimesi yari hizda."
+base_cost = 1
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "click_damage"
+effect_type = "jp_rage_unlock"
+effect_value = 1
+tree_position = Vector2(-104, 96)
+currency_type = "jp"
+jp_costs = Array[int]([1])

@@ -6,12 +6,7 @@
 script = ExtResource("1_data")
 id = "end_task"
 glove_name = "End Task"
-description = "Bu program yanit vermiyor. Sen de vermiyorsun. (Agir: x2.75 Hasar, x2.20 Aralik, x1.25 Alan, +%10 Crit)"
+description = "Bu program yanit vermiyor. Sen de vermiyorsun."
 sprite_path = "res://assets/sprites/cursors/end_task.png"
-damage_mult = 2.75
-interval_mult = 2.2
-aoe_radius_mult = 1.25
-crit_chance_bonus = 0.1
 hit_vfx_type = "end_task"
 accent_color = Color(1.0, 0.419608, 0.419608, 1)
-

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "swarm_armor_per_enemy"
+title = "Suru Zirhi"
+description = "Canli dusman basina +%1.5 zirh. En fazla %35."
+base_cost = 240
+cost_multiplier = 1.75
+max_level = 4
+required_upgrade_id = "max_shield"
+effect_type = "swarm_armor_per_enemy"
+effect_value = 0.015
+tree_position = Vector2(-84, 252)

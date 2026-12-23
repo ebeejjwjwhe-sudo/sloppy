@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SlopObjectData" format=3]
+
+[ext_resource type="Script" path="res://resources/slop_object_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+object_name = "Korsan MP3"
+max_hp = 160
+byte_reward = 34
+xp_reward = 7
+size = Vector2(24, 24)
+color = Color(0.345, 1.000, 0.463, 1)
+sprite_path = "res://assets/sprites/orb_korsan_mp3.png"

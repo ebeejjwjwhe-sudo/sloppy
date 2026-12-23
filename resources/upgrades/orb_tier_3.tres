@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orb_tier_3"
+title = "Korsan MP3"
+description = "Onceki Orb turlerine Korsan MP3 eklenir."
+base_cost = 300
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "orb_tier_2"
+effect_type = "unlock_orb"
+effect_value = 3
+tree_position = Vector2(-84, -310)

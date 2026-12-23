@@ -38,6 +38,7 @@ func _ready() -> void:
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_icon)
 	GameManager.glove_changed.connect(_show_glove)
+	GameManager.skin_equipped.connect(func(_key: String, _id: String) -> void: _show_glove(GameManager.get_equipped_glove()))
 	_show_glove(GameManager.get_equipped_glove())
 	_button(_connect, Rect2(14, 146, 194, 46), GameManager.start_run, true)
 	var upgrades := Button.new()
@@ -87,12 +88,11 @@ func _keys(count: int) -> void:
 
 
 func _show_glove(glove: GloveData) -> void:
-	_icon.visible = glove != null
-	_glove.text = "Imlec: " + (glove.glove_name if glove != null else "Yok")
-	_glove.modulate = glove.accent_color if glove != null else Color("95a9c2")
-	if glove != null:
-		_icon.texture = Art.texture(glove.sprite_path)
-		_icon.position = Vector2(roundf(211 - _glove.get_minimum_size().x * 0.5) - 30, 112)
+	var skin := SkinCatalog.by_id(GameManager.equipped_skins.cursor)
+	_glove.text = "Imlec: " + (skin.display_name if skin else glove.glove_name)
+	_glove.modulate = skin.accent_color if skin else glove.accent_color
+	_icon.texture = Art.texture(skin.sprite_path if skin else glove.sprite_path)
+	_icon.position = Vector2(roundf(211 - _glove.get_minimum_size().x * 0.5) - 30, 112)
 
 
 func _label(label: Label, y: float, font_size: int, tint: Color) -> void:

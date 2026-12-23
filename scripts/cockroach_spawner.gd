@@ -1,8 +1,9 @@
 class_name CockroachSpawner
 extends Node2D
 
-const INTERVALS := [2.6, 1.9, 1.4, 1.05]
-const MIN_WAVE := [1, 2, 2, 3]
+const SPECIAL_PACKS := ["pack_arka_plan_isyani", "pack_arka_plan_isyani", "pack_firewall_alti"]
+const INTERVALS := [3.8, 3.2, 2.9, 2.6]
+const MIN_WAVE := [1, 1, 1, 2]
 const MAX_ROACHES := 48
 const Targets := preload("res://scripts/chain_targets.gd")
 const GROUP := &"roach_spawners"
@@ -92,7 +93,7 @@ func _process(delta: float) -> void:
 		_arrows.queue_redraw()
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_holding = false
-	if _holding and GameManager.can_player_attack() and _try_hit(get_local_mouse_position(), false):
+	if _holding and GameManager.can_player_attack() and _try_hit(get_local_mouse_position()):
 		_window_left = 0
 	if GameManager.boss_active or not GameManager.is_gameplay_active():
 		return
@@ -107,7 +108,7 @@ func _process(delta: float) -> void:
 		if _elapsed < INTERVALS[tier]:
 			return
 	_elapsed = 0.0
-	for i in randi_range(MIN_WAVE[tier], tier + 2):
+	for i in randi_range(MIN_WAVE[tier], 2 + (tier >> 1)):
 		if tier > 0 and GameManager.parry_unlocked and randf() < 0.25:
 			request_sniper()
 		else:
@@ -117,8 +118,8 @@ func _process(delta: float) -> void:
 func _tick_specials(delta: float) -> void:
 	var due := -1
 	var overdue := 0.0
-	for i in SpecialEnemy.IDS.size():
-		if not GameManager.is_feature_enabled(SpecialEnemy.IDS[i]):
+	for i in SPECIAL_PACKS.size():
+		if not GameManager.is_feature_enabled(SPECIAL_PACKS[i]):
 			_special_elapsed[i] = 0.0
 			continue
 		_special_elapsed[i] += delta
@@ -258,13 +259,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	_aim = make_canvas_position_local(event.position)
 	_window_left = 0
-	if _catch_bullet() or _try_hit(_aim, true):
+	if _catch_bullet() or _try_hit(_aim):
 		get_viewport().set_input_as_handled()
 	elif GameManager.parry_unlocked and (GameManager.boss_active or _miss_delay <= 0):
 		_window_left = 0.18 + 0.04 * GameManager.get_upgrade_level("jp_parry_window")
 
 
-func _try_hit(point: Vector2, pressed: bool) -> bool:
+func _try_hit(point: Vector2) -> bool:
 	if GameManager.is_admin_open or not GameManager.is_gameplay_active() or not GameManager.can_player_attack():
 		return false
 	var world := to_global(point)
@@ -278,7 +279,7 @@ func _try_hit(point: Vector2, pressed: bool) -> bool:
 	for block: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
 		if block.try_strike(world):
 			return true
-	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= 24 * GameManager.hit_scale:
+	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= 24 * GameManager.hit_scale + GameManager.hit_area_bonus:
 		if not GameManager.consume_player_attack():
 			return false
 		var strike := GameManager.roll_player_hit_damage(GameManager.click_damage)
@@ -286,22 +287,15 @@ func _try_hit(point: Vector2, pressed: bool) -> bool:
 		primary.take_damage(strike.damage)
 		GameManager.cursor_strike(primary, to_global(point), strike)
 		return true
-	var level := GameManager.anne_terligi_level
-	var closest := (14.0 + 10.0 * level) * GameManager.hit_scale
+	var closest := GameManager.cursor_radius()
 	var target: Cockroach
-	var candidates: Array[Cockroach] = []
 	for child in get_children():
 		if child is Cockroach:
 			var distance := point.distance_to(child.position)
 			if child.can_take_damage():
-				candidates.append(child)
 				if distance <= closest:
 					target = child
 					closest = distance
-			elif pressed and child.can_double_tap() and distance <= 13.0:
-				if GameManager.consume_player_attack():
-					child.double_tap()
-				return true
 	if target == null:
 		for orb: SlopObject in get_tree().get_nodes_in_group(SlopObject.GROUP):
 			if orb.try_strike(world):
@@ -312,23 +306,13 @@ func _try_hit(point: Vector2, pressed: bool) -> bool:
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	target.take_damage(hit.damage)
 	GameManager.cursor_strike(target, to_global(point), hit)
-	if level > 0:
-		var radius := (44.0 + 10.0 * level) * GameManager.hit_scale
-		shockwave(target.position, radius)
-		var mult := GameManager.get_equipped_glove().aoe_radius_mult
-		var cursor_radius := GameManager.cursor_radius()
-		for bug in candidates:
-			if mult > 1.05 and bug.position.distance_to(point) <= cursor_radius:
-				continue
-			if bug != target and bug.position.distance_to(target.position) <= radius:
-				bug.take_damage(hit.damage * (0.4 + 0.15 * (level - 1)))
 	return true
 
 
 func _catch_bullet() -> bool:
 	if GameManager.is_admin_open or not GameManager.parry_unlocked:
 		return false
-	var radius := 16.0 + 5.0 * GameManager.get_upgrade_level("jp_parry_window")
+	var radius := 16.0 + 4.0 * GameManager.get_upgrade_level("jp_parry_window")
 	for child in get_children():
 		if child is RaidProjectile and child.can_parry() and child.position.distance_to(_aim) <= radius:
 			_holding = false

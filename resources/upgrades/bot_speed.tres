@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bot_speed"
+title = "Salteri Bantla"
+description = "Elektrik botunun saldiri hizi +%10."
+base_cost = 420
+cost_multiplier = 1.6
+max_level = 5
+required_upgrade_id = "electric_bot_count"
+effect_type = "bot_speed"
+effect_value = 0.1
+tree_position = Vector2(246, -22)

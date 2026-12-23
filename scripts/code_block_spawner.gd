@@ -2,7 +2,7 @@ extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
 const Targets := preload("res://scripts/chain_targets.gd")
-const IDS := ["block_kayan_0101", "block_bozuk_ram", "block_zip_bomb"]
+const IDS := ["pack_modem_selalesi", "pack_modem_selalesi", "pack_firewall_alti"]
 const INTERVALS := [18.0, 20.0, 25.0]
 const COUNTS := [6, 4, 1]
 const HP_FACTORS := [0.5, 1.0, 1.5]
@@ -84,9 +84,8 @@ func debug_spawn(kind: CodeBlock.Kind) -> void:
 func _spawn(kind: CodeBlock.Kind) -> void:
 	var group := Formation.new()
 	group.kind = kind
-	var roll := randf()
-	group.base_hp = GameManager.get_current_orb_base_hp(roll)
-	group.base_byte = GameManager.get_current_orb_base_byte(roll)
+	group.base_hp = GameManager.get_current_orb_base_hp()
+	group.base_byte = GameManager.get_current_orb_base_byte()
 	group.direction = -1.0 if randf() < 0.5 else 1.0
 	group.position = Vector2(randi_range(80, 560), randi_range(92, 228))
 	if kind == CodeBlock.Kind.BITS:

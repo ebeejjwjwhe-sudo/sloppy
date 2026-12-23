@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orb_tier_5"
+title = "Mavi Ekran Cekirdegi"
+description = "En degerli Orb dogmaya baslar."
+base_cost = 1900
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "orb_tier_4"
+effect_type = "unlock_orb"
+effect_value = 5
+tree_position = Vector2(-248, -310)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jp_parry_lightning"
+title = "Simsekli Sekme"
+description = "Seken mermi 3 yakindaki hedefe simsek atar."
+base_cost = 2
+cost_multiplier = 1
+max_level = 1
+required_upgrade_id = "jp_parry_window"
+effect_type = "jp_parry_lightning"
+effect_value = 3
+tree_position = Vector2(-92, 404)
+currency_type = "jp"
+jp_costs = Array[int]([2])
+exclusive_with_id = "jp_parry_explode"

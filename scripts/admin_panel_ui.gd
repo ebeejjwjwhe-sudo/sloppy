@@ -41,7 +41,7 @@ func _ready() -> void:
 	_button("Boss Suresi 3sn", 10, 7, 112, _short_timer)
 	_button("Overtime Baslat", 10, 9, 112, GameManager.debug_start_overtime)
 	_button("Can Fullle", 126, 9, 118, _heal)
-	_button("Tum Imlecleri Ac", 126, 7, 118, GameManager.debug_unlock_gloves)
+	_button("Tum Skinleri Ac", 126, 7, 118, GameManager.debug_unlock_skins)
 	_button("Rastgele Slopdex", 10, 8, 112, GameManager.debug_discover)
 	_button("Turu Bitir (HUB)", 126, 8, 118, GameManager.end_run.bind("manual"))
 	_button("4 Bocek Cagir", 10, 10, 112, _roaches.bind(true))

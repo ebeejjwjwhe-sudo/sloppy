@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "max_shield"
+title = "20 TL Kirilmaz Cam"
+description = "Kalkan +10."
+base_cost = 126
+cost_multiplier = 1.5
+max_level = 5
+required_upgrade_id = "max_hp"
+effect_type = "max_shield"
+effect_value = 10
+tree_position = Vector2(0, 170)

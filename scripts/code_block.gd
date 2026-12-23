@@ -61,7 +61,7 @@ func try_strike(point: Vector2) -> bool:
 	if GameManager.is_admin_open or not can_take_damage():
 		return false
 	var gap := (point - global_position).abs()
-	if maxf(gap.x, gap.y) > 9 * GameManager.hit_scale:
+	if maxf(gap.x, gap.y) > 9 * GameManager.hit_scale + GameManager.hit_area_bonus:
 		return false
 	if not GameManager.consume_player_attack():
 		return false

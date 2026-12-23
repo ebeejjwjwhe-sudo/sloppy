@@ -100,7 +100,7 @@ func _sync() -> void:
 	_shader.set_shader_parameter("glitch_amount", weapon.glitch_amount)
 	_shader.set_shader_parameter("rainbow_speed", weapon.rainbow_speed)
 	_tip = weapon.tip_offset
-	if skin != null:
+	if skin != null and skin.id != weapon.id:
 		_tip = Vector2(11, 11)
 		_shader.set_shader_parameter("glitch_amount", 0.48 if skin.id == "missingno_ok" else 0.0)
 		_shader.set_shader_parameter("rainbow_speed", 2.0 if skin.id == "missingno_ok" else 0.0)
@@ -181,7 +181,7 @@ func _slap(world_pos: Vector2, critical: bool) -> void:
 	var point := get_viewport().get_canvas_transform() * world_pos
 	var weapon := GameManager.get_equipped_glove()
 	_skin_sparks(point)
-	if weapon.aoe_radius_mult > 1.05:
+	if GameManager.hit_area_bonus > 0.0:
 		var ring := Line2D.new()
 		ring.position = point
 		ring.closed = true
