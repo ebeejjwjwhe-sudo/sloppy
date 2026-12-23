@@ -1,6 +1,7 @@
 class_name CodeBlock
 extends Node2D
 
+signal consumed(piece: CodeBlock)
 signal broken(piece: CodeBlock, depth: int, visited: Dictionary)
 
 enum Kind { BITS, RAM, ZIP }
@@ -16,8 +17,12 @@ var index: int
 var hp: float
 var max_hp: float
 var tail: CodeBlock
-var _cooldown := 0.0
 var _flash := 0.0
+var boss_held := false:
+	set(value):
+		boss_held = value
+		if kind == Kind.RAM and get_parent() is Node2D:
+			get_parent().queue_redraw()
 var glitch_time := 0.0
 
 
@@ -32,7 +37,7 @@ func can_take_damage() -> bool:
 	if hp <= 0 or not is_inside_tree() or is_queued_for_deletion() or get_parent().is_queued_for_deletion():
 		return false
 	return (
-		GameManager.is_gameplay_active() and not GameManager.boss_active
+		GameManager.is_gameplay_active()
 		and global_position.x >= 0 and global_position.x <= 640
 	)
 
@@ -41,39 +46,35 @@ func lightning_target() -> CodeBlock:
 	return tail if is_instance_valid(tail) and tail.can_take_damage() else self
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if _strike(get_canvas_transform().affine_inverse() * event.position):
-			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _cooldown <= 0:
-		_strike(get_canvas_transform().affine_inverse() * event.position)
-
-
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
-	_cooldown -= delta
 	if glitch_time > 0:
 		glitch_time -= delta
 		queue_redraw()
 	if _flash > 0:
 		_flash -= delta
 		queue_redraw()
-	if _cooldown <= 0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_strike(get_global_mouse_position())
 
 
-func _strike(point: Vector2) -> bool:
+func try_strike(point: Vector2) -> bool:
 	if GameManager.is_admin_open or not can_take_damage():
 		return false
 	var gap := (point - global_position).abs()
 	if maxf(gap.x, gap.y) > 9 * GameManager.hit_scale:
 		return false
-	_cooldown = GameManager.hold_attack_interval
+	if not GameManager.consume_player_attack():
+		return false
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	take_damage(hit.damage)
 	GameManager.cursor_strike(self, point, hit)
 	return true
+
+
+func consume_material() -> void:
+	remove_from_group(GROUP)
+	consumed.emit(self)
+	queue_free()
 
 
 func take_damage(amount: float, bot := false, electric := false, depth := 0, visited: Dictionary = {}) -> void:

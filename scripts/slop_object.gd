@@ -14,7 +14,7 @@ var velocity := Vector2.from_angle(randf() * TAU) * randf_range(14, 28)
 var impulse := Vector2.ZERO
 var separation := Vector2.ZERO
 var growth := 0.2
-var bridge := false
+var boss_held := false
 @export var data: SlopObjectData
 
 var current_hp: float:
@@ -29,7 +29,6 @@ var is_golden := false
 var _tint := Color.WHITE
 var _hp: float
 var _stage_index := 0
-var _cooldown := 0.0
 var _hit_tween: Tween
 var _shape := RectangleShape2D.new()
 var _sprite := Sprite2D.new()
@@ -51,7 +50,7 @@ func _ready() -> void:
 	PixelUI.meter(_health, Color("66f5ac"))
 	_health.step = 0.0
 	add_child(_health)
-	add_to_group(&"bridge_orbs" if bridge else GROUP)
+	add_to_group(GROUP)
 	_load_stage(data)
 	if is_golden:
 		_tint = Color(1.9, 1.22, 0.36)
@@ -80,23 +79,12 @@ func _load_stage(stage: SlopObjectData) -> void:
 	show()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if _contains_point(make_canvas_position_local(event.position)):
-			_player_hit(get_canvas_transform().affine_inverse() * event.position)
-			get_viewport().set_input_as_handled()
-
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		if _cooldown <= 0.0 and _contains_point(make_canvas_position_local(event.position)):
-			_player_hit(get_canvas_transform().affine_inverse() * event.position)
-
-
 func _contains_point(point: Vector2) -> bool:
 	return is_visible_in_tree() and Rect2(-_shape.size * GameManager.hit_scale / 2.0, _shape.size * GameManager.hit_scale).has_point(point)
 
 
 func apply_overcharge(duration: float) -> void:
-	if bridge or is_golden or not can_take_damage():
+	if is_golden or not can_take_damage():
 		return
 	_charge_left = duration
 	queue_redraw()
@@ -170,24 +158,22 @@ func _process(delta: float) -> void:
 	if is_overcharged:
 		_charge_left = maxf(0.0, _charge_left - delta)
 		queue_redraw()
-	_drift(delta)
+	if not boss_held:
+		_drift(delta)
 	_phase += delta * 3.0
 	if is_golden:
 		queue_redraw()
 	_sprite.position.y = roundf(sin(_phase) * 2.0)
 	_sprite.position.x = roundf(sin(_phase * 22.0)) if _hp < data.max_hp * 0.3 else 0.0
-	_cooldown = maxf(0.0, _cooldown - delta)
-	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _contains_point(get_local_mouse_position()):
-		_player_hit(get_global_mouse_position())
 
 
-func _player_hit(point: Vector2) -> void:
-	if GameManager.is_admin_open or not GameManager.is_gameplay_active() or not can_take_damage():
-		return
-	_cooldown = GameManager.hold_attack_interval
+func try_strike(point: Vector2) -> bool:
+	if not can_take_damage() or not _contains_point(to_local(point)) or not GameManager.consume_player_attack():
+		return false
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	take_damage(hit.damage, false, false, hit.is_crit, hit.glitch_text, 1.0, point)
 	GameManager.cursor_strike(self, point, hit)
+	return true
 
 
 func can_take_damage() -> bool:
@@ -234,10 +220,6 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			GameManager.request_screen_shake.emit(1.2, 0.09)
 	else:
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
-		if bridge:
-			object_destroyed.emit(self)
-			queue_free()
-			return
 		var final_stage := data.next_stage == null
 		GameManager.request_screen_shake.emit(6.5 if final_stage else 3.5, 0.22 if final_stage else 0.14)
 		var xp := 4.0 if final_stage else (1.0 if _stage_index == 0 else 2.0)
@@ -266,6 +248,12 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			_hit_tween.tween_callback(queue_free)
 		else:
 			_hit_tween.tween_callback(_advance_stage)
+
+
+func consume_material() -> void:
+	remove_from_group(GROUP)
+	object_destroyed.emit(self)
+	queue_free()
 
 
 func fork_feedback() -> void:

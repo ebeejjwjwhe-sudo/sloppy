@@ -6,6 +6,7 @@ const IDS := ["block_kayan_0101", "block_bozuk_ram", "block_zip_bomb"]
 const INTERVALS := [18.0, 20.0, 25.0]
 const COUNTS := [6, 4, 1]
 const HP_FACTORS := [0.5, 1.0, 1.5]
+var _feed := 0.0
 var _elapsed: Array[float] = [0.0, 0.0, 0.0]
 
 
@@ -24,6 +25,8 @@ class Formation extends Node2D:
 		if kind != CodeBlock.Kind.RAM:
 			return
 		for i in range(1, pieces.size()):
+			if pieces[i].boss_held or pieces[i - 1].boss_held:
+				continue
 			var a := pieces[i - 1].position
 			var b := pieces[i].position
 			draw_line(a, b, CodeBlock.INK, 6)
@@ -34,7 +37,7 @@ class Formation extends Node2D:
 func _ready() -> void:
 	add_to_group(&"code_block_spawners")
 	GameManager.run_ended.connect(_clear.unbind(1))
-	GameManager.boss_ready.connect(_clear)
+	GameManager.boss_ready.connect(func() -> void: _feed = 0.0)
 	GameManager.progress_restored.connect(_clear)
 
 
@@ -46,11 +49,24 @@ func _clear() -> void:
 
 
 func _process(delta: float) -> void:
-	if not GameManager.is_gameplay_active() or GameManager.boss_active:
+	if not GameManager.is_gameplay_active():
 		return
 	for child in get_children():
 		if child is Formation and not child.is_queued_for_deletion():
+			if child.pieces.any(func(p: CodeBlock) -> bool: return p.boss_held):
+				continue
 			_move(child, delta)
+	if GameManager.boss_active:
+		_feed += delta
+		if _feed >= 14.0:
+			_feed -= 14.0
+			var enabled: Array[int] = []
+			for i in IDS.size():
+				if GameManager.is_feature_enabled(IDS[i]):
+					enabled.append(i)
+			if not enabled.is_empty():
+				_spawn(enabled.pick_random() as CodeBlock.Kind)
+		return
 	for i in IDS.size():
 		if not GameManager.is_feature_enabled(IDS[i]):
 			continue
@@ -86,6 +102,7 @@ func _spawn(kind: CodeBlock.Kind) -> void:
 			piece.position.x = -group.direction * i * 20
 		elif kind == CodeBlock.Kind.RAM:
 			piece.position.x = (i - 1.5) * 30
+		piece.consumed.connect(_consumed.bind(group))
 		piece.broken.connect(_broken.bind(group))
 		group.pieces.append(piece)
 		group.add_child(piece)
@@ -142,6 +159,15 @@ func _mark_tail(group: Formation) -> void:
 		piece.tail = group.pieces[0] if group.ordered else null
 		piece.queue_redraw()
 	group.queue_redraw()
+
+
+func _consumed(piece: CodeBlock, group: Formation) -> void:
+	group.missed = true
+	group.pieces.erase(piece)
+	if group.pieces.is_empty():
+		group.queue_free()
+	elif group.kind == CodeBlock.Kind.RAM:
+		_mark_tail(group)
 
 
 func _broken(piece: CodeBlock, depth: int, visited: Dictionary, group: Formation) -> void:

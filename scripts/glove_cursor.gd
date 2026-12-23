@@ -4,6 +4,7 @@ const Art := preload("res://scripts/pixel_art.gd")
 const REST := Vector2(4, 6)
 var _aura := Node2D.new()
 var _pulse := 0.0
+var _lock := 0.0
 var _pivot := Node2D.new()
 var _shadow := Sprite2D.new()
 var _body := Sprite2D.new()
@@ -57,6 +58,7 @@ func _ready() -> void:
 	GameManager.glove_changed.connect(_sync.unbind(1))
 	GameManager.skin_equipped.connect(_sync.unbind(2))
 	GameManager.player_slapped.connect(_slap)
+	GameManager.boss_landed.connect(func() -> void: _lock = 0.24)
 	_sync()
 
 
@@ -115,6 +117,7 @@ func _process(delta: float) -> void:
 	_aura.visible = not get_tree().paused and GameManager.is_gameplay_active() and not GameManager.is_admin_open
 	_pulse = maxf(0, _pulse - delta * 6.0)
 	if _aura.visible:
+		_lock = maxf(0.0, _lock - delta) if GameManager.boss_active else 0.0
 		_aura.position = mouse
 		_aura.queue_redraw()
 	var target_tilt := ((mouse - _last) / maxf(delta, 0.001) / 900.0).limit_length(1.0)
@@ -134,6 +137,16 @@ func _draw_aura() -> void:
 		_aura.draw_arc(Vector2.ZERO, r, mid - 0.17, mid + 0.17, 8, Color(tint, 0.75), 1.6)
 	if _pulse > 0:
 		_aura.draw_arc(Vector2.ZERO, r + 8 * (1 - _pulse), 0, TAU, 64, Color(tint, _pulse * 0.7), 1)
+	if _lock > 0:
+		for i in 4:
+			var axis := Vector2.RIGHT.rotated(i * PI / 2)
+			var corner := (axis + axis.orthogonal()) * (9 + 36 * _lock)
+			var points := PackedVector2Array([corner - axis * 6, corner, corner - axis.orthogonal() * 6])
+			_aura.draw_polyline(points, Color("ffcd58"), 2)
+	if GameManager.attack_cooldown_left > 0.0:
+		var fill := 1.0 - GameManager.attack_cooldown_left / GameManager.attack_duration
+		_aura.draw_arc(Vector2.ZERO, r + 3, -PI / 2, TAU - PI / 2, 48, Color("10142dbb"), 2)
+		_aura.draw_arc(Vector2.ZERO, r + 3, -PI / 2, TAU * fill - PI / 2, 48, Color("92ffed"), 1.5)
 
 
 func _place_body() -> void:

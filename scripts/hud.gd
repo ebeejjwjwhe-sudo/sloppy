@@ -1,15 +1,13 @@
 extends CanvasLayer
 
+const Art := preload("res://scripts/pixel_art.gd")
 const PixelUI := preload("res://scripts/pixel_ui.gd")
 
 var _rage := ProgressBar.new()
-var _rage_text := Label.new()
 var _vignette := Node2D.new()
 var _rage_banner := Label.new()
-var _ready_pulse: Tween
 var _rage_flash: Tween
 var _xp := ProgressBar.new()
-var _xp_text := Label.new()
 var _jp := Label.new()
 var _level := Label.new()
 var _glow: Tween
@@ -21,7 +19,6 @@ var _flash_tween: Tween
 var _hp := ProgressBar.new()
 var _hp_text := Label.new()
 var _hp_fill := StyleBoxFlat.new()
-var _boss := ProgressBar.new()
 var _boss_text := Label.new()
 var _warning := Panel.new()
 var _banner := Label.new()
@@ -33,16 +30,54 @@ var _finish := Button.new()
 var _bar := ProgressBar.new()
 var _time := Label.new()
 var _fill := StyleBoxFlat.new()
-var _toast := Label.new()
+var _toast := Panel.new()
+var _icon := TextureRect.new()
+var _title := ColorRect.new()
+var _item := Label.new()
+var _detail := Label.new()
+var _esc := Button.new()
+var _led := ColorRect.new()
+var _king := ProgressBar.new()
+var _phase := Label.new()
+var _intro := -1.0
+var _tear := ColorRect.new()
+var _frames := 0
+var _caps_ready := false
 var _animation: Tween
-var _pending: Array[Callable] = []
-var _settings := HBoxContainer.new()
+var _settings := Control.new()
 var _reset := Button.new()
 var _confirm := Timer.new()
 
 
 var _haste := Label.new()
 var _zip := Label.new()
+
+
+func _label(parent: Node, label: Label, bounds: Rect2, pixels: int) -> void:
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", pixels)
+	label.add_theme_constant_override("outline_size", 1)
+	parent.add_child(label)
+	label.position = bounds.position
+	label.size = bounds.size
+
+
+func _meter(bar: ProgressBar, bounds: Rect2, tint: Color) -> void:
+	bar.show_percentage = false
+	bar.step = 0
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var track := PixelUI.frame(Color("101827"), Color("354764"))
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(0)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = tint
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
+	add_child(bar)
+	bar.position = bounds.position
+	bar.size = bounds.size
 
 
 func _ready() -> void:
@@ -63,7 +98,6 @@ func _ready() -> void:
 	add_child(_haste)
 	for control: Button in [_upgrades, _finish, _reset]:
 		PixelUI.button(control)
-	PixelUI.meter(_storage, Color("158778"))
 	_upgrades.position = Vector2(504, 12)
 	_upgrades.focus_mode = Control.FOCUS_NONE
 	_upgrades.add_theme_font_size_override("font_size", 13)
@@ -76,30 +110,14 @@ func _ready() -> void:
 	GameManager.skill_tree_changed.connect(_on_panel_changed)
 	GameManager.slopdex_panel_changed.connect(_on_panel_changed)
 
-	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_toast.add_theme_font_size_override("font_size", 15)
-	_toast.position = Vector2(94, 266)
-	_toast.size = Vector2(452, 36)
-	_toast.hide()
-	add_child(_toast)
-
-	_storage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_storage.show_percentage = false
-	_storage.step = 0.0
-	add_child(_storage)
-	_storage.size = Vector2(212, 21)
-	_storage.position = Vector2(12, 7)
-
-	_storage.add_child(_amount)
-	_amount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_amount.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_amount.add_theme_font_size_override("font_size", 14)
-	_amount.add_theme_constant_override("outline_size", 4)
-
+	_build_toast()
+	_meter(_storage, Rect2(5,4,146,13), Color("147765"))
+	_label(_storage, _amount, Rect2(10,0,132,13), 9)
+	_led.position = Vector2(4,4)
+	_led.size = Vector2(4,4)
+	_led.color = Color("78ff90")
+	_led.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_storage.add_child(_led)
 	_build_timer()
 	_build_meters()
 	_build_xp()
@@ -115,29 +133,11 @@ func _ready() -> void:
 
 
 func _build_rage() -> void:
-	add_child(_rage)
-	_rage.position = Vector2(12, 66)
-	_rage.size = Vector2(212, 15)
-	_rage.step = 0
-	_rage.show_percentage = false
-	_rage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	PixelUI.meter(_rage, Color("f56518"))
-	_rage.add_child(_rage_text)
-	_rage_text.size = _rage.size
+	_meter(_rage, Rect2(5,36,146,5), Color("ff7823"))
 	add_child(_vignette)
 	_vignette.draw.connect(_draw_heat)
-	add_child(_rage_banner)
-	_rage_banner.position = Vector2(228, 54)
-	_rage_banner.size = Vector2(184, 15)
-	_rage_banner.text = "CAPS LOCK ACIK!"
+	_label(self, _rage_banner, Rect2(5,41,146,12), 9)
 	_rage_banner.hide()
-	for label: Label in [_rage_text, _rage_banner]:
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 10 if label == _rage_text else 12)
-		label.add_theme_constant_override("outline_size", 3)
-		label.add_theme_color_override("font_color", Color("ffecad"))
 	GameManager.rage_changed.connect(_update_rage)
 	GameManager.rage_triggered.connect(_announce_rage)
 	_update_rage(GameManager.rage_current, GameManager.rage_max, GameManager.is_rage_active, GameManager.rage_time_left)
@@ -152,6 +152,8 @@ func _draw_heat() -> void:
 
 
 func _announce_rage() -> void:
+	if GameManager.is_rage_active:
+		_rage_banner.text = "CAPS LOCK ACIK!"
 	if _rage_flash != null:
 		_rage_flash.kill()
 	_rage_banner.show()
@@ -165,50 +167,21 @@ func _announce_rage() -> void:
 func _update_rage(current: float, limit: float, active: bool, left: float) -> void:
 	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
 	_vignette.visible = active
-	if not active:
-		_rage_banner.hide()
 	_rage.max_value = GameManager.rage_duration if active else limit
 	_rage.value = left if active else current
-	if current >= limit and not active:
-		_rage_text.text = "CAPS LOCK   HAZIR! [SAG TIK / SPACE]"
-		if _ready_pulse == null:
-			_ready_pulse = create_tween().set_loops()
-			_ready_pulse.tween_property(_rage, "modulate", Color(1.6, 1.8, 1.3), 0.32)
-			_ready_pulse.tween_property(_rage, "modulate", Color.WHITE, 0.32)
-		return
-	if _ready_pulse != null:
-		_ready_pulse.kill()
-		_ready_pulse = null
-		_rage.modulate = Color.WHITE
-	_rage_text.text = "CAPS LOCK   %.1f sn" % left if active else "CAPS LOCK   %d%%" % floori(current)
+	var ready_now := current >= limit and not active and _rage.visible
+	if ready_now and not _caps_ready:
+		_rage_banner.text = "CAPS HAZIR"
+		_announce_rage()
+	_caps_ready = ready_now
 
 
 func _build_xp() -> void:
-	_xp.position = Vector2(12, 48)
-	_xp.show_percentage = false
-	_xp.step = 0
-	_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	PixelUI.meter(_xp, Color("8544ca"))
-	add_child(_xp)
-	_xp.size = Vector2(164, 15)
-	_xp.add_child(_xp_text)
-	_xp.add_child(_jp)
-	_jp.position = Vector2(167, 0)
-	add_child(_level)
-	_level.position = Vector2(166, 78)
-	_level.size = Vector2(308, 21)
+	_meter(_xp, Rect2(5,29,78,4), Color("ffba42"))
+	_label(_xp, _jp, Rect2(79,-3,67,10), 8)
+	_jp.modulate = Color("ffe28e")
+	_label(self, _level, Rect2(210,38,220,14), 10)
 	_level.hide()
-	for label: Label in [_xp_text, _jp, _level]:
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 12 if label == _level else 10)
-		label.add_theme_constant_override("outline_size", 2)
-		label.add_theme_color_override("font_color", Color("ffe28e"))
-		if label != _xp_text:
-			label.add_theme_stylebox_override("normal", PixelUI.frame(Color("311a4e"), Color("ffc451")))
-	_xp_text.size = _xp.size
-	_jp.size = Vector2(45, 15)
 	GameManager.xp_changed.connect(_sync_xp)
 	GameManager.level_up.connect(_celebrate)
 	GameManager.progress_restored.connect(_level.hide)
@@ -218,8 +191,7 @@ func _build_xp() -> void:
 func _sync_xp() -> void:
 	_xp.max_value = GameManager.xp_to_next_level
 	_xp.value = GameManager.current_xp
-	_xp_text.text = "LV %d — Kacak Tecrube (XP)" % GameManager.player_level
-	_jp.text = "JP: %d" % GameManager.available_jp
+	_jp.text = "LV %d • JP:%d" % [GameManager.player_level, GameManager.available_jp]
 
 
 func _celebrate(_new_level: int) -> void:
@@ -235,14 +207,14 @@ func _celebrate(_new_level: int) -> void:
 
 
 func _build_meters() -> void:
-	for meter: ProgressBar in [_hp, _boss, _shield]:
-		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		meter.show_percentage = false
-		meter.step = 0.0
-		add_child(meter)
-	_shield.position = Vector2(121, 30)
-	_shield.size = Vector2(103, 15)
-	PixelUI.meter(_shield, Color("16ddea"))
+	_meter(_hp, Rect2(5,18,146,8), Color("2eaa68"))
+	_meter(_shield, Rect2(79,18,72,8), Color("1189ad"))
+	_hp.add_theme_stylebox_override("fill", _hp_fill)
+	for bar: ProgressBar in [_hp, _shield]:
+		var label := _hp_text if bar == _hp else _shield_text
+		_label(bar, label, Rect2(0,-1,bar.size.x,10), 7)
+		label.anchor_right = 1.0
+		label.offset_right = 0
 	_flash.color = Color("ff2335")
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.size = Vector2(640, 360)
@@ -255,22 +227,6 @@ func _build_meters() -> void:
 			_flash.modulate.a = 0.0
 	)
 	GameManager.screen_bitten.connect(_flash_damage)
-	_hp.position = Vector2(12, 30)
-	_hp.size = Vector2(212, 15)
-	_hp.add_theme_stylebox_override("background", PixelUI.frame(Color("632936"), Color("392534")))
-	_hp.add_theme_stylebox_override("fill", _hp_fill)
-	_boss.position = Vector2(246, 40)
-	_boss.size = Vector2(148, 13)
-	PixelUI.meter(_boss, Color("9146ac"))
-	for label: Label in [_hp_text, _boss_text, _shield_text]:
-		var meter := _hp if label == _hp_text else (_shield if label == _shield_text else _boss)
-		meter.add_child(label)
-		label.add_theme_font_size_override("font_size", 10)
-		label.add_theme_constant_override("outline_size", 3)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := PixelUI.frame(Color.TRANSPARENT, Color("ff303e"))
 	frame.set_border_width_all(5)
 	frame.border_blend = true
@@ -281,7 +237,7 @@ func _build_meters() -> void:
 	_build_king_bar()
 	GameManager.boss_banner.connect(_announce)
 	GameManager.boss_vitals.connect(_vitals)
-	_banner.add_theme_font_size_override("font_size", 13)
+	_banner.add_theme_font_size_override("font_size", 10)
 	_banner.add_theme_stylebox_override("normal", PixelUI.frame(Color("341428"), Color("ff785a")))
 	_banner.modulate = Color("ffe577")
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -297,8 +253,9 @@ func _build_meters() -> void:
 	_banner_timer.one_shot = true
 	_banner_timer.timeout.connect(_banner.hide)
 	GameManager.hp_changed.connect(_update_hp)
-	GameManager.boss_progress_changed.connect(_update_boss)
-	GameManager.boss_ready.connect(_sync_run)
+	GameManager.boss_timer_changed.connect(_update_boss)
+	GameManager.boss_ready.connect(_interrupt)
+	GameManager.boss_landed.connect(_landed)
 	GameManager.overtime_changed.connect(_overtime)
 	_overtime(false)
 
@@ -317,77 +274,100 @@ func _update_hp(hp: float, maximum: float, shield: float, limit: float) -> void:
 	_hp.max_value = maximum
 	_hp.value = hp
 	_hp_fill.bg_color = Color("2eaa68") if hp > maximum * 0.3 else Color("eb454c")
-	_hp_text.text = "HP: %d/%d" % [ceili(hp), roundi(maximum)]
-	_hp.size.x = 106 if limit > 0 else 212
+	_hp_text.text = "HP %d/%d" % [ceili(hp), roundi(maximum)]
+	_hp.size.x = 72 if limit > 0 else 146
 	_shield.max_value = limit
 	_shield.value = shield
-	_shield_text.text = "SHD: %d/%d" % [ceili(shield), roundi(limit)]
+	_shield_text.text = "SHD %d/%d" % [ceili(shield), roundi(limit)]
 
 
-func _update_boss(progress: float, goal: float) -> void:
-	_boss.max_value = goal
-	_boss.value = progress
-	_boss_text.text = "BOSS   %d%%" % floori(100.0 * progress / goal)
+func _update_boss(remaining: float, _total: float) -> void:
+	var sec := ceili(remaining)
+	_boss_text.text = "BOSS %02d:%02d" % [floori(sec / 60.0), sec % 60]
 
 
 func _layout_boss(admin_open: bool) -> void:
-	_banner.position = Vector2(12 if admin_open else 90, 151)
-	_banner.size = Vector2(354 if admin_open else 460, 46)
-	_boss.position.x = 228.0 if admin_open else 246.0
-
-
-var _king := ProgressBar.new()
-var _king_text := Label.new()
-var _balance := ProgressBar.new()
-var _balance_text := Label.new()
+	_banner.position = Vector2(65 if admin_open else 195, 42)
+	_banner.size = Vector2(250, 18)
 
 
 func _build_king_bar() -> void:
-	for bar: ProgressBar in [_king, _balance]:
-		var health := bar == _king
-		var label := _king_text if health else _balance_text
-		bar.position = Vector2(231, 7 if health else 36)
-		bar.size = Vector2(302, 27 if health else 14)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.show_percentage = false
-		bar.step = 0
-		PixelUI.meter(bar, Color("aa2134") if health else Color("d5942a"))
-		bar.add_theme_stylebox_override("background", PixelUI.frame(Color("310f1c"),Color("e8b55b")))
-		add_child(bar)
-		bar.add_child(label)
-		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 9)
-		label.add_theme_constant_override("outline_size", 3)
-		bar.hide()
+	_meter(_king, Rect2(200,4,240,15), Color("bd233e"))
+	for i in range(1, 20):
+		var tick := ColorRect.new()
+		tick.color = Color("38081f99")
+		tick.size = Vector2(1,13)
+		tick.position = Vector2(i * 12,1)
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_king.add_child(tick)
+	var title := Label.new()
+	_label(_king, title, Rect2(0,0,240,15), 9)
+	title.text = BossCockroach.TITLE
+	_label(_king, _phase, Rect2(0,16,240,12), 8)
+	_king.pivot_offset = Vector2(120,0)
+	_king.hide()
+	_tear.size = Vector2(640,360)
+	_tear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
+void fragment(){
+	float shift = step(abs(UV.y - 0.42), 0.008) - step(abs(UV.y - 0.61), 0.015);
+	COLOR = texture(screen_tex, SCREEN_UV + vec2(shift * 0.026, 0.0));
+	COLOR.rgb += abs(shift) * vec3(0.24,0.04,0.12);
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	_tear.material = mat
+	_tear.hide()
+	add_child(_tear)
 
 
-func _vitals(ratio: float, phase: String, balance: float) -> void:
+func _interrupt() -> void:
+	_intro = 0
+	_frames = 2 if SettingsManager.get_value(&"flash") else 0
+	_time.text = "SYSTEM_INTERRUPT"
+	_time.scale = Vector2.ONE
+	_time.self_modulate = Color("ff3749")
+	_boss_text.modulate = Color("ff3749")
+	_sync_run()
+
+
+func _landed() -> void:
+	_intro = -1
+	_sync_run()
+	_king.scale.x = 0.52
+	create_tween().tween_property(_king, "scale:x", 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _vitals(ratio: float, phase: String, _balance: float) -> void:
 	_king.value = ratio * 100
-	_king_text.text = "%s\n%s   %d%%" % [BossCockroach.TITLE, phase, ceili(ratio * 100)]
-	_balance.visible = balance >= 0
-	_balance.value = balance
-	_balance_text.text = "KANAT DENGESI   %d / 100" % balance
+	_phase.text = "%s  %d%%" % [phase, ceili(ratio * 100)]
 
 
-func _announce(title: String, quote: String) -> void:
-	_banner.text = title + "\n" + quote
+func _announce(_title: String, quote: String) -> void:
+	_banner.text = quote
 	_banner.show()
 	_banner_timer.start(2.0)
 
 
 func _overtime(active: bool) -> void:
 	_warning.visible = active
-	_bar.visible = not active
+	_sync_run()
 	if active:
 		_time.text = "OVERTIME!"
 		_time.scale = Vector2.ONE
 		_time.self_modulate = Color("ff454f")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_led.modulate.a = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.005)
+	_tear.visible = _frames > 0
+	_frames = maxi(0, _frames - 1)
+	if _intro >= 0 and GameManager.is_gameplay_active():
+		_intro += delta
+		_time.modulate.a = 0.15 if _intro < 0.5 and int(_intro * 8) % 2 and SettingsManager.get_value(&"flash") else 1.0
 	_haste.visible = GameManager.daemon_haste_time_left > 0.0
 	_zip.visible = GameManager.zip_buff_time_left > 0.0
 	if _zip.visible:
@@ -400,30 +380,20 @@ func _process(_delta: float) -> void:
 
 
 func _build_timer() -> void:
-	add_child(_time)
-	_time.position = Vector2(246, 10)
-	_time.size = Vector2(148, 20)
+	_label(self, _time, Rect2(246,2,148,13), 10)
 	_time.pivot_offset = _time.size * 0.5
-	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_time.add_theme_font_size_override("font_size", 13)
-	_time.add_theme_constant_override("outline_size", 3)
-	_time.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_time.add_child(_bar)
-	_bar.position.y = 21
-	_bar.step = 0.0
-	_bar.show_percentage = false
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("394659")
-	_bar.add_theme_stylebox_override("background", track)
+	_label(_time, _boss_text, Rect2(0,18,148,11), 8)
+	_meter(_bar, Rect2(259,16,122,4), Color.WHITE)
 	_bar.add_theme_stylebox_override("fill", _fill)
-	_bar.size = Vector2(148, 6)
-	add_child(_finish)
-	_finish.position = Vector2(438, 10)
-	_finish.size = Vector2(190, 26)
-	_finish.focus_mode = Control.FOCUS_NONE
-	_finish.clip_text = true
-	_finish.add_theme_font_size_override("font_size", 12)
+	PixelUI.button(_esc)
+	_esc.text = "[ESC]"
+	_esc.pressed.connect(GameManager.pause_requested.emit)
+	for button: Button in [_finish, _esc]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 9)
+		add_child(button)
+		button.position = Vector2(533 if button == _finish else 596, 4)
+		button.size = Vector2(60 if button == _finish else 39, 17)
 	_finish.pressed.connect(_end_manual)
 
 
@@ -439,23 +409,24 @@ func _update_timer(left: float, maximum: float) -> void:
 
 
 func _sync_run() -> void:
-	_finish.visible = GameManager.is_gameplay_active()
-	_time.visible = _finish.visible and not GameManager.boss_active
-	_king.visible = GameManager.boss_active
+	var active := GameManager.is_gameplay_active()
 	if not GameManager.boss_active:
-		_balance.hide()
-	_finish.position.x = 541 if GameManager.boss_active else 438
-	_finish.size.x = 87 if GameManager.boss_active else 190
+		_intro = -1
+		_frames = 0
+		_tear.hide()
+		_time.modulate = Color.WHITE
+		_boss_text.modulate = Color.WHITE
+	_time.visible = active and (not GameManager.boss_active or _intro >= 0)
+	_bar.visible = active and not GameManager.boss_active and not GameManager.is_overtime
+	_king.visible = active and GameManager.boss_active and _intro < 0
+	_esc.visible = active
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
-	_hp.visible = _finish.visible
-	_xp.position.y = 48 if _finish.visible else 30
+	_hp.visible = active
+	_xp.position.y = 29 if active else 21
 	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
-	_rage.position.y = _xp.position.y + 18
-	_rage.size.x = 212 if _finish.visible else 92
-	_rage_text.size.x = _rage.size.x
-	_shield.visible = _finish.visible and GameManager.max_shield > 0.0
-	_boss.visible = _time.visible
-	if not _finish.visible:
+	_rage.position.y = _xp.position.y + 7
+	_shield.visible = active and GameManager.max_shield > 0.0
+	if not active:
 		_banner.hide()
 		_banner_timer.stop()
 	var navigation := GameManager.run_state == GameManager.RunState.HUB and GameManager.is_any_panel_open() and not GameManager.is_skill_tree_open
@@ -474,15 +445,8 @@ func _end_manual() -> void:
 func _build_settings() -> void:
 	add_child(_settings)
 	_settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_settings.position = get_viewport().get_visible_rect().size - Vector2(172, 30)
-	_settings.add_theme_constant_override("separation", 4)
-	var hint := Label.new()
-	hint.text = "[ESC] AYAR"
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.modulate = Color("70ffe1")
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_settings.add_child(hint)
+	_settings.position = Vector2(544,332)
+	_settings.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_settings.add_child(_reset)
 	_reset.focus_mode = Control.FOCUS_NONE
 	_reset.custom_minimum_size = Vector2(90, 22)
@@ -516,16 +480,20 @@ func _clear_feedback() -> void:
 	_cancel_reset()
 	if _animation != null:
 		_animation.kill()
-	_pending.clear()
 	_toast.hide()
 
 
 func _update_storage(current: float, max_cap: float) -> void:
 	_storage.max_value = max_cap
 	_storage.value = 0.0 if GameManager.debug_infinite_storage else current
-	_amount.text = "%s / %s" % [GameManager.format_bytes(current), GameManager.storage_limit_text()]
+	var amount := GameManager.format_bytes(current)
+	var capacity := GameManager.storage_limit_text()
+	if amount.get_slice(" ", 1) == capacity.get_slice(" ", 1):
+		amount = amount.get_slice(" ", 0)
+	_amount.text = "%s / %s" % [amount, capacity]
 	var full := not GameManager.can_collect_bytes()
-	_finish.text = "BITIR [E]" if GameManager.boss_active else ("DEPO DOLU!   TURU BITIR [E]" if full else "TURU BITIR [E]")
+	_finish.text = "BITIR [E]"
+	_finish.visible = GameManager.is_gameplay_active() and (full or GameManager.boss_active or GameManager.is_overtime)
 	var tint := Color("ffba42") if full else Color("70ffe1")
 	_finish.add_theme_color_override("font_color", tint)
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
@@ -580,36 +548,67 @@ func _sync_toast() -> void:
 		_animation.play()
 
 
+func _build_toast() -> void:
+	_toast.size = Vector2(154,42)
+	_toast.position = Vector2(480,360)
+	_toast.mouse_filter = Control.MOUSE_FILTER_STOP
+	_toast.gui_input.connect(_dismiss)
+	_toast.hide()
+	add_child(_toast)
+	_title.size = Vector2(154,10)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.add_child(_title)
+	var caption := Label.new()
+	_label(_title, caption, Rect2(4,0,145,10), 8)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	caption.text = "[!] SLOPDEX.EXE"
+	var close := Label.new()
+	_label(_title, close, Rect2(139,0,12,10), 8)
+	close.text = "x"
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon.position = Vector2(5,15)
+	_icon.size = Vector2(22,22)
+	_toast.add_child(_icon)
+	_label(_toast, _item, Rect2(32,12,118,13), 9)
+	_label(_toast, _detail, Rect2(32,25,118,12), 8)
+	for label: Label in [_item, _detail]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.clip_text = true
+
+
+func _dismiss(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		_toast.accept_event()
+		_animation.kill()
+		_toast.hide()
+
+
 func _notify_drop(entry: SlopdexEntryData, is_new: bool) -> void:
-	if not is_new and entry.rarity_tier == "Common":
-		return
-	_pending.append(_show_toast.bind(entry, is_new, GameManager.discovered_slopdex[entry.id]))
-	if _pending.size() == 1:
-		_pending[0].call()
-
-
-func _show_toast(entry: SlopdexEntryData, is_new: bool, count: int) -> void:
-	var bg := Color("0d1322").lerp(entry.rarity_color, 0.14 if is_new else 0.04)
-	var style := PixelUI.frame(bg, entry.rarity_color)
-	if is_new:
-		style.shadow_color = Color(entry.rarity_color, 0.6)
-		style.shadow_size = 7
-		_toast.text = "YENI SLOP!  [%s]  %s  (1/%d)" % [entry.rarity_tier.to_upper(), entry.entry_name, entry.drop_odds]
-	else:
-		_toast.text = "[%s]  %s  x%d" % [entry.rarity_tier.to_upper(), entry.entry_name, count]
-	_toast.add_theme_stylebox_override("normal", style)
-	_toast.add_theme_color_override("font_color", entry.rarity_color)
-	_toast.modulate.a = 1.0
+	if _animation != null:
+		_animation.kill()
+	if not _toast.visible:
+		_toast.position.y = 360
+	var tint := Color("357adb")
+	match entry.rarity_tier:
+		"Epic", "Legendary":
+			tint = Color("d58a19")
+		"Mythic":
+			tint = Color("ce304d")
+	_title.color = tint
+	var border := PixelUI.frame(Color("0c182c"), tint)
+	border.set_border_width_all(1)
+	_toast.add_theme_stylebox_override("panel", border)
+	_icon.texture = Art.texture(entry.icon_path)
+	_item.text = entry.entry_name
+	_detail.modulate = tint.lightened(0.48)
+	_detail.text = "+1 YENI KAYIT" if is_new else "[%s] x%d" % [entry.rarity_tier.to_upper(), GameManager.discovered_slopdex[entry.id]]
 	_toast.show()
 	_animation = create_tween()
-	_animation.tween_interval(2.25 if is_new else 0.9)
-	_animation.tween_property(_toast, "modulate:a", 0.0, 0.25)
-	_animation.finished.connect(_finish_toast)
+	_animation.tween_property(_toast, "position:y", 286.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_animation.tween_interval(2.8)
+	_animation.tween_property(_toast, "position:y", 360.0, 0.2)
+	_animation.tween_callback(_toast.hide)
 	_sync_toast()
-
-
-func _finish_toast() -> void:
-	_toast.hide()
-	_pending.pop_front()
-	if not _pending.is_empty():
-		_pending[0].call()

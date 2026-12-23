@@ -18,7 +18,9 @@ signal world_changed(world: WorldData)
 signal screen_bitten()
 signal hp_changed(current_hp: float, max_hp: float, current_shield: float, max_shield: float)
 signal overtime_changed(active: bool)
-signal boss_progress_changed(progress: float, goal: float)
+signal boss_timer_changed(remaining: float, total: float)
+signal boss_landed()
+signal pause_requested()
 signal boss_ready()
 signal chaos_wave_requested()
 signal data_leaked(point: Vector2)
@@ -45,7 +47,7 @@ var chapter1_boss_defeated := false
 var chapter2_unlocked := false
 var boss_tokens := 0
 var boss_active := false
-var boss_slow := 0.0
+var barrier_slow := false
 var victory_open := false
 
 signal upgrades_changed()
@@ -124,9 +126,13 @@ var double_tap_speed_bonus := 0.0
 var run_roaches_squished: int = 0
 var is_overtime := false
 var overtime_elapsed := 0.0
-var boss_progress := 0.0
-var boss_goal := 100.0
-var boss_triggered_in_run := false
+const BOSS_TIMER_DURATION: float = 180.0
+var boss_timer_remaining: float = BOSS_TIMER_DURATION
+var attack_cooldown_left: float = 0.0
+var attack_duration := 0.0
+var difficulty_percent: float:
+	get:
+		return 100.0 * (1.0 - boss_timer_remaining / BOSS_TIMER_DURATION)
 
 var base_max_orbs: int = 3
 var max_active_orbs: int = 3
@@ -158,7 +164,7 @@ var hold_attack_interval: float:
 		var speed := 1.60 + 0.10 * get_upgrade_level("jp_rage_power") if is_rage_active else 1.0
 		if daemon_haste_time_left > 0.0:
 			speed *= 1.30
-		return maxf(0.045, _attack_interval / (1.0 + double_tap_speed_bonus) / speed * (1.6 if boss_slow > 0 else 1.0))
+		return maxf(0.12, _attack_interval / (1.0 + double_tap_speed_bonus) / speed) / (0.6 if barrier_slow else 1.0)
 var magnet_radius := BASE_MAGNET_RADIUS
 var magnet_speed_bonus: float = 0.0
 var crit_chance: float = 0.0:
@@ -329,11 +335,9 @@ func _reset_run() -> void:
 	current_shield = max_shield
 	is_overtime = false
 	overtime_elapsed = 0.0
-	boss_progress = 0.0
-	boss_triggered_in_run = false
 	hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 	overtime_changed.emit(false)
-	boss_progress_changed.emit(boss_progress, boss_goal)
+	boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	run_bytes_collected = 0.0
 	run_objects_broken = 0
 	run_slopdex_found = 0
@@ -381,7 +385,20 @@ func end_run(reason: String = "time_up") -> void:
 	})
 
 
+func can_player_attack() -> bool:
+	return attack_cooldown_left <= 0.0
+
+
+func consume_player_attack() -> bool:
+	if not can_player_attack():
+		return false
+	attack_duration = maxf(hold_attack_interval, 0.12)
+	attack_cooldown_left = attack_duration
+	return true
+
+
 func _process(delta: float) -> void:
+	attack_cooldown_left = maxf(0.0, attack_cooldown_left - delta) if is_gameplay_active() else 0.0
 	if not is_gameplay_active():
 		return
 	if current_hp <= 0.0:
@@ -396,7 +413,13 @@ func _process(delta: float) -> void:
 			_stop_rage(true)
 		else:
 			_emit_rage()
-	add_boss_progress(delta * 1.6)
+	if not boss_active:
+		var previous_second := ceili(boss_timer_remaining)
+		boss_timer_remaining = maxf(0.0, boss_timer_remaining - delta)
+		if boss_timer_remaining <= 0.0:
+			start_boss_fight()
+		elif ceili(boss_timer_remaining) != previous_second:
+			boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	heal_player(hp_regen * delta)
 	if double_tap_speed_timer > 0.0:
 		double_tap_speed_timer = maxf(0.0, double_tap_speed_timer - delta)
@@ -409,7 +432,6 @@ func _process(delta: float) -> void:
 			current_shield = minf(max_shield, current_shield + shield_regen_amount)
 			hp_changed.emit(current_hp, max_hp, current_shield, max_shield)
 	if boss_active:
-		boss_slow = maxf(0, boss_slow - delta)
 		return
 	if debug_freeze_timer:
 		return
@@ -482,23 +504,12 @@ func activate_double_tap() -> void:
 		add_bytes(2.0 * double_tap_level * byte_multiplier)
 
 
-func add_boss_progress(amount: float) -> void:
-	if not is_gameplay_active() or boss_triggered_in_run or amount <= 0.0:
-		return
-	boss_progress = minf(boss_goal, boss_progress + amount)
-	if boss_progress >= boss_goal:
-		start_boss_fight()
-	else:
-		boss_progress_changed.emit(boss_progress, boss_goal)
-
-
 func start_boss_fight() -> void:
-	if not is_gameplay_active() or boss_triggered_in_run:
+	if not is_gameplay_active() or boss_active:
 		return
-	boss_triggered_in_run = true
 	boss_active = true
-	boss_progress = boss_goal
-	boss_progress_changed.emit(boss_progress, boss_goal)
+	boss_timer_remaining = 0.0
+	boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	is_overtime = false
 	overtime_changed.emit(false)
 	current_hp = max_hp
@@ -508,14 +519,17 @@ func start_boss_fight() -> void:
 	if rage_unlocked:
 		_stop_rage(false)
 		add_rage(rage_max)
-	AudioManager.play_boss_intro()
 	boss_ready.emit()
 
 
 func _clear_boss() -> void:
+	attack_cooldown_left = 0.0
+	if boss_active:
+		boss_timer_remaining = BOSS_TIMER_DURATION
+		boss_timer_changed.emit(boss_timer_remaining, BOSS_TIMER_DURATION)
 	no_parry_taunt_mode = false
 	boss_active = false
-	boss_slow = 0
+	barrier_slow = false
 	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
 
 
@@ -537,7 +551,6 @@ func defeat_boss() -> void:
 func record_layer_break(final_stage: bool, advanced := false) -> void:
 	add_rage(6.0 if advanced or final_stage else 3.5)
 	run_objects_broken += 1
-	add_boss_progress(3.5 if final_stage else 1.5)
 	heal_player(lifesteal_per_break)
 	if final_stage:
 		chapter_breaks += 1
@@ -707,6 +720,7 @@ func save_game() -> bool:
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
 		"total_runs": total_runs,
 		"boss_tokens": boss_tokens,
+		"boss_timer_remaining": boss_timer_remaining,
 		"owned_skins": owned_skins, "equipped_skins": equipped_skins,
 		"since_epic": since_epic, "since_legendary": since_legendary,
 		"first_boss_reward_claimed": first_boss_reward_claimed,
@@ -792,6 +806,9 @@ func _restore(state: Dictionary) -> void:
 	total_runs = _count(state, "total_runs")
 	boss_tokens = _count(state, "boss_tokens")
 	chapter1_boss_defeated = state.get("chapter1_boss_defeated", false) == true
+	boss_timer_remaining = minf(BOSS_TIMER_DURATION, _number(state.get("boss_timer_remaining", BOSS_TIMER_DURATION)))
+	if boss_timer_remaining <= 0.0:
+		boss_timer_remaining = BOSS_TIMER_DURATION
 	_restore_skins(state)
 	first_boss_reward_claimed = is_same(state.get("first_boss_reward_claimed", chapter1_boss_defeated), true)
 	keys_changed.emit(boss_tokens)
@@ -975,11 +992,11 @@ func normal_orb_data(progress: float, roll: float) -> SlopObjectData:
 
 
 func get_current_orb_base_hp(roll := 0.5) -> float:
-	return normal_orb_data(boss_progress, roll).max_hp
+	return normal_orb_data(difficulty_percent, roll).max_hp
 
 
 func get_current_orb_base_byte(roll := 0.5) -> float:
-	return normal_orb_data(boss_progress, roll).byte_reward
+	return normal_orb_data(difficulty_percent, roll).byte_reward
 
 
 func get_upgrades() -> Array[UpgradeData]:
@@ -1037,7 +1054,7 @@ func cursor_strike(primary: Node2D, point: Vector2, hit: Dictionary) -> void:
 	if weapon.aoe_radius_mult <= 1.05:
 		return
 	var radius := cursor_radius()
-	for group in [&"slop_objects", &"bridge_orbs", &"cockroaches", &"cursor_boss", &"code_blocks"]:
+	for group in [&"slop_objects", &"cockroaches", &"cursor_boss", &"code_blocks"]:
 		for target: Node2D in get_tree().get_nodes_in_group(group):
 			if target != primary and target.global_position.distance_to(point) <= radius and target.can_take_damage():
 				if target is SlopObject:

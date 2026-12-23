@@ -3,359 +3,461 @@ extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
 const BOSS_HP := 4800.0
-const PHASE_2 := 0.65
-const FLIGHT_1 := 0.50
-const PHASE_3 := 0.30
 const TITLE := "THE COCKROACH NOBODY INVITED"
-const NAMES := ["Yerde Gezen", "Kanat Testi", "Takeoff.exe"]
-const QUOTES := ["Bu kasa benim. Siz kiracisiniz.", "RGB yaniyor. Ben de.", "Ucuyorum. Siz hala loading."]
-const PRIMARY := [4.0, 4.5, 5.0]
-const SECONDARY := [9.0, 6.0, 5.5]
-const BASE := Vector2(320, 336)
-enum Attack { NONE, SHOTS, EGGS, WHIP, DIVE }
+const NAMES := ["Cop Toplayici", "Overclock & Kisa Devre", "Mavi Ekran Panigi"]
+const PRIMARY := [4.2, 5.8, 5.2]
+const SECONDARY := [8.5, 7.5, 5.5]
+const CENTER := Vector2(320, 180)
+const CYAN := Color("5dfaff")
+const RED := Color("ff3749")
+enum Role { INTRO, THROW, SHELL, CHARGE, BARRIER, HEAT }
+
+class MaterialSlot:
+	var item: Node2D
+	var home: Vector2
+	var role: Role
+	var age := 0.0
+	var index: int
+	var count: int
+	var delay: float
+	var block := false
+	var temporary := false
 
 var hp := BOSS_HP
 var phase := 0
-var flight := 0.0
-var balance := 0
 var stun := 0.0
-var protection := 2.0
-var _first_flight := false
-var _fallen := false
-var _parries := 0
-var _player_cd := 0.0
-var _chain_cd := 0.0
-var _elapsed := 0.0
-var _direction := 1
-var _swap := 6.0
-var _primary := 4.0
-var _secondary := 9.0
-var _gap := 0.0
-var _attack := Attack.NONE
-var _windup := 0.0
-var _dive_from: Vector2
-var _mark: Vector2
-var _base_dive := false
-var _vulnerable := 0.0
-var _shots := 0
-var _burst_cd := 0.0
-var _sprite := Sprite2D.new()
-const TAUNTS := ["Deflect.exe yok mu bro?", "Saglam kalkan lazim :)", "ModCheck parry??"]
-var _barrage_left := 3.2
-var _taunt_index := 0
-var _taunt := Label.new()
+var _crack := 0.0
 var _flash := 0.0
-var _taunt_left := 0.0
+var _clock := 0.0
+var _intro := 0.0
+var _primary: float = PRIMARY[0]
+var _secondary: float = SECONDARY[0]
+var _penalty := 3.2
+var _sprite := Sprite2D.new()
+var _slots: Array[MaterialSlot] = []
+var _wave := -1.0
+var _origin := Vector2.ZERO
+var _wave_hit := false
+var _dash_from := Vector2.ZERO
+var _last_state := ""
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * 0.82
 	add_to_group(&"cursor_boss")
 	add_to_group(&"boss")
-	position = Vector2(320,82)
+	position = Vector2(320, -48)
 	z_index = 6
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
 	_wings(false)
-	_taunt.position = Vector2(-76,-42)
-	_taunt.size = Vector2(152,16)
-	_taunt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_taunt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_taunt.add_theme_font_size_override("font_size", 10)
-	_taunt.add_theme_constant_override("outline_size", 3)
-	_taunt.modulate = Color.GOLD
-	add_child(_taunt)
-	GameManager.boss_banner.emit(TITLE, "PARRY ALMADAN MI GELDIN?! CLUELESS!" if GameManager.no_parry_taunt_mode else "Kimse cagirmadi. O yine de tac takti.")
-	_report()
+	for group in [SlopObject.GROUP, CodeBlock.GROUP]:
+		for item: Node2D in get_tree().get_nodes_in_group(group):
+			if not item.is_queued_for_deletion():
+				_hold(item, Role.INTRO)
 
 
-func _report() -> void:
-	var state := "STUNNED" if stun > 0 else ("DALIS +30%" if _vulnerable > 0 else "")
-	GameManager.boss_vitals.emit(hp / BOSS_HP, "%s  %s" % [NAMES[phase], state], balance if flight > 0 else -1)
+func _exit_tree() -> void:
+	_release_all()
+	Engine.time_scale = 1.0
 
 
 func _wings(open: bool) -> void:
 	_sprite.texture = Art.texture("res://assets/sprites/roaches/boss_roach%s.png" % ("_wings" if open else ""))
-	_sprite.position.y = 0
-	_sprite.scale = Vector2.ONE
+	_sprite.scale = Vector2.ONE * 0.82
+
+
+func _entrance(delta: float) -> void:
+	var before := _intro
+	_intro = minf(1.8, _intro + delta / maxf(0.01, Engine.time_scale))
+	if _intro < 0.5:
+		for slot in _slots:
+			if is_instance_valid(slot.item):
+				slot.item.global_position = slot.home + Vector2(roundf(sin(_intro * 96 + slot.home.x)), -5 * minf(1, _intro * 8))
+		return
+	if before < 0.5:
+		_release_all()
+		AudioManager.play_boss_intro()
+	position.y = lerpf(-48, CENTER.y, pow(clampf((_intro - 0.66) / 0.54, 0, 1), 2))
+	if before < 1.2 and _intro >= 1.2:
+		(get_parent() as CockroachSpawner).hitstop(0.08)
+		GameManager.request_screen_shake.emit(9, 0.32)
+		GameManager.boss_landed.emit()
+		_wings(true)
+		_sprite.scale = Vector2(1.1, 0.55)
+		create_tween().tween_property(_sprite, "scale", Vector2.ONE * 0.82, 0.32).set_trans(Tween.TRANS_BACK)
+		AudioManager.play_boss_cry()
+		Art.burst(get_parent(), get_global_mouse_position(), CYAN, true)
+		_report()
+	if _intro >= 1.8 and GameManager.no_parry_taunt_mode:
+		GameManager.boss_banner.emit("", "PARRY ALMADAN MI GELDIN?! CLUELESS!")
 
 
 func can_take_damage() -> bool:
-	return GameManager.boss_active and hp > 0 and protection <= 0 and not is_queued_for_deletion()
+	return GameManager.boss_active and hp > 0 and _intro >= 1.8 and not is_queued_for_deletion()
+
+
+func _active(slot: MaterialSlot) -> bool:
+	return is_instance_valid(slot.item) and not slot.item.is_queued_for_deletion() and (slot.temporary or slot.item.can_take_damage())
+
+
+func _has(role: Role) -> bool:
+	for slot in _slots:
+		if slot.role == role and _active(slot):
+			return true
+	return false
+
+
+func _state() -> String:
+	if stun > 0:
+		return "STUNNED x1.5"
+	if _crack > 0:
+		return "ZIRH CATLAK x1.35"
+	if _has(Role.SHELL):
+		return "KALKAN"
+	if _has(Role.CHARGE):
+		return "HEDEFI KIR!"
+	return ""
+
+
+func _report() -> void:
+	_last_state = _state()
+	GameManager.boss_vitals.emit(hp / BOSS_HP, "Faz %d / %s   %s" % [phase + 1, NAMES[phase], _last_state], -1)
 
 
 func take_damage(amount: float, bot := false, electric := false, parry := false, debug := false) -> void:
 	if not can_take_damage():
 		return
-	var factor := 0.5 if flight > 0 else (1.5 if _fallen else (1.3 if _vulnerable > 0 else 1.0))
-	var floor_hp := BOSS_HP * (PHASE_2 if phase == 0 else (PHASE_3 if phase == 1 else 0.0))
-	if phase == 1 and not _first_flight and not debug:
-		amount = minf(amount, hp - BOSS_HP * FLIGHT_1)
-	hp = maxf(floor_hp, hp - amount * (1.0 if debug else factor))
+	var factor := 1.5 if stun > 0 else (1.35 if _crack > 0 else 1.0)
+	if not bot and not parry and not electric:
+		if _has(Role.SHELL):
+			factor *= 0.2
+			Art.burst(get_parent(), position, CYAN)
+			AudioManager.play_electric_zap()
+		else:
+			AudioManager.play_hit()
+	hp = maxf(0, hp - amount * (1.0 if debug else factor))
 	if SettingsManager.get_value(&"flash"):
 		_flash = 0.075
-	if not bot and not parry:
-		AudioManager.play_hit()
 	if hp <= 0:
-		var world := get_parent().get_parent()
 		for i in 9:
-			Art.burst(world, global_position + Vector2.from_angle(i * TAU / 9) * randf_range(4,38), Color.GOLD if i % 2 else Color.ORANGE_RED, true)
+			Art.burst(get_parent().get_parent(), global_position + Vector2.from_angle(i * TAU / 9) * 30, Color.GOLD, true)
 		GameManager.request_screen_shake.emit(14, 0.65)
 		GameManager.defeat_boss()
 		return
-	if hp <= floor_hp:
-		_change_phase()
-	elif phase == 1 and not _first_flight and hp <= BOSS_HP * FLIGHT_1:
-		_first_flight = true
-		_fly()
-	elif flight > 0:
-		if parry:
-			balance += 35
-		elif electric and _chain_cd <= 0:
-			_chain_cd = 0.5
-			balance += 20
-		elif not bot and _player_cd <= 0:
-			_player_cd = 0.25
-			balance += 10
-		if balance >= 100:
-			_land()
-			_fallen = true
-			_sprite.scale = Vector2(1.3,0.66)
-			create_tween().tween_property(_sprite, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK)
-			_stagger(4.0 if electric else 3.0)
+	var next := 2 if hp <= BOSS_HP * 0.30 else (1 if hp <= BOSS_HP * 0.65 else 0)
+	if next != phase:
+		_release_all()
+		phase = next
+		_primary = PRIMARY[phase]
+		_secondary = SECONDARY[phase]
+		_wings(phase == 2)
+		AudioManager.play_boss_phase()
 	_report()
 
 
-func reflected() -> void:
+func reflected(finisher: bool) -> void:
 	if not can_take_damage():
 		return
-	_taunt.text = ["ModCheck???", "CLUELESS", "Utandim bro"].pick_random()
-	_taunt_left = 0.95
-	_parries += 1
-	if _parries % 5 == 0:
-		_stagger(2.0)
-	take_damage(BOSS_HP * 0.025, false, false, true)
+	for slot in _slots.duplicate():
+		if slot.role == Role.SHELL:
+			_release(slot)
+	take_damage(BOSS_HP * 0.055, false, false, true)
+	if hp <= 0:
+		return
+	if finisher:
+		_stagger(3.0)
+	else:
+		_crack = 3.0
+	_report()
 
 
 func _stagger(seconds: float) -> void:
-	stun = maxf(stun, seconds)
-	_attack = Attack.NONE
-	_shots = 0
-	_gap = 1.2
+	stun = seconds
 	AudioManager.play_boss_stun()
-	GameManager.request_screen_shake.emit(5,0.22)
-
-
-func _fly() -> void:
-	flight = 8
-	balance = 0
-	_player_cd = 0
-	_chain_cd = 0
-	_wings(true)
-
-
-func _land() -> void:
-	flight = 0
-	_wings(false)
+	GameManager.request_screen_shake.emit(5, 0.22)
 	Art.burst(get_parent(), position, Color.GOLD, true)
 
 
-func _change_phase() -> void:
-	phase += 1
-	protection = 1.5
-	_attack = Attack.NONE
-	_shots = 0
-	stun = 0
-	_fallen = false
-	_gap = 1.2
-	_primary = PRIMARY[phase]
-	_secondary = SECONDARY[phase]
-	if flight > 0:
-		_land()
-	for bullet in get_tree().get_nodes_in_group(&"raid_bullets"):
-		bullet.queue_free()
-	GameManager.heal_player(GameManager.max_hp * 0.15)
-	GameManager.boss_banner.emit(NAMES[phase], QUOTES[phase])
-	AudioManager.play_boss_phase()
-	queue_redraw()
+func _hold(item: Node2D, role: Role, index := 0, count := 1) -> MaterialSlot:
+	var slot := MaterialSlot.new()
+	slot.item = item
+	slot.role = role
+	slot.index = index
+	slot.count = count
+	slot.home = item.global_position
+	slot.temporary = not (item is CodeBlock or item is SlopObject)
+	if item is SlopObject or item is CodeBlock:
+		item.boss_held = true
+	_slots.append(slot)
+	return slot
+
+
+func _release(slot: MaterialSlot, consume := false) -> void:
+	_slots.erase(slot)
+	var item := slot.item
+	if not is_instance_valid(item) or item.is_queued_for_deletion():
+		return
+	if slot.temporary:
+		item.queue_free()
+		return
+	item.boss_held = false
+	item.modulate = Color.WHITE
+	item.global_position = slot.home
+	if consume:
+		item.consume_material()
+
+
+func _release_all() -> void:
+	for slot in _slots.duplicate():
+		_release(slot)
+	GameManager.barrier_slow = false
+
+
+func _pool(group: StringName, fresh := false) -> Array[Node2D]:
+	var pool: Array[Node2D] = []
+	for item: Node2D in get_tree().get_nodes_in_group(group):
+		if item.boss_held or not item.can_take_damage():
+			continue
+		if fresh and ((item is CodeBlock and item.hp < item.max_hp) or (item is SlopObject and item.current_hp < item.data.max_hp)):
+			continue
+		pool.append(item)
+	pool.sort_custom(func(a: Node2D, b: Node2D) -> bool:
+		return global_position.distance_squared_to(a.global_position) < global_position.distance_squared_to(b.global_position))
+	return pool
+
+
+func _formation(role: Role) -> void:
+	var pool := _pool(CodeBlock.GROUP, role == Role.HEAT)
+	pool.append_array(_pool(SlopObject.GROUP, role == Role.HEAT))
+	var count := mini(pool.size(), 2 if role == Role.SHELL else (4 if role == Role.BARRIER else 3))
+	for i in count:
+		_hold(pool[i], role, i, count)
+
+
+func _volley(dual: bool) -> void:
+	var pool := _pool(SlopObject.GROUP)
+	var count := 3 if dual else clampi(pool.size(), 2, 3)
+	var block: Node2D
+	if dual:
+		var blocks := _pool(CodeBlock.GROUP)
+		if not blocks.is_empty():
+			block = blocks.pop_front()
+		pool.append_array(blocks)
+		pool.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+	for i in count:
+		var item: Node2D
+		if dual and i == 2 and block != null:
+			item = block
+		elif not pool.is_empty():
+			item = pool.pop_back() if dual and i == 1 else pool.pop_front()
+		else:
+			item = Node2D.new()
+			add_child(item)
+			item.global_position = global_position + Vector2.from_angle(PI * (i + 0.1)) * 76
+		var slot := _hold(item, Role.THROW, i, count)
+		slot.block = dual and i == 2
+		slot.delay = 0.62 + ([0.0, 0.35, 1.0][i] if dual else i * 0.28)
+
+
+func _charge() -> void:
+	var orbs := _pool(SlopObject.GROUP)
+	var best := -1
+	var target: Node2D
+	for candidate in orbs:
+		var density := 0
+		for other in orbs:
+			if candidate.global_position.distance_squared_to(other.global_position) < 90 * 90:
+				density += 1
+		if density > best:
+			best = density
+			target = candidate
+	if target != null:
+		_dash_from = global_position
+		_hold(target, Role.CHARGE)
+
+
+func near_barrier(point: Vector2) -> bool:
+	for slot in _slots:
+		if slot.role == Role.BARRIER and _active(slot):
+			var d := (point - slot.item.global_position).abs()
+			if d.x <= 24 and d.y <= 28:
+				return true
+	return false
+
+
+func strike_material(point: Vector2) -> bool:
+	for slot in _slots:
+		if slot.role != Role.INTRO and not slot.temporary and _active(slot) and slot.item.try_strike(point):
+			return true
+	return false
+
+
+func parry_wave(point: Vector2, radius: float) -> bool:
+	if _wave < 0 or _wave_hit or absf(point.distance_to(_origin) - _wave) > radius:
+		return false
+	_wave = -1
+	Art.burst(get_parent(), point, CYAN, true)
+	return true
+
+
+func _fire(start: Vector2, fast: bool, block: bool) -> void:
+	var shot := RaidProjectile.new()
+	get_parent().add_child(shot)
+	shot.launch_boss(self, start, fast, block)
+	AudioManager.play_electric_zap()
+
+
+func _tick_slot(slot: MaterialSlot, delta: float) -> void:
+	if not _active(slot):
+		if slot.role == Role.CHARGE:
+			_stagger(2.5)
+		_release(slot)
+		return
+	slot.age += delta
+	var item := slot.item
+	var t := slot.age
+	var offset := slot.index - (slot.count - 1) * 0.5
+	match slot.role:
+		Role.THROW:
+			var side: float = [-1.0, 1.0, 0.0][slot.index]
+			var muzzle := global_position + Vector2(side * (56 if phase == 2 else 34), 16)
+			item.global_position = slot.home.lerp(muzzle, smoothstep(0, 0.6, t))
+			item.modulate = Color("cd69ff") if slot.index % 2 == 0 else Color("afff46")
+			if t >= slot.delay:
+				_fire(muzzle, phase == 2, slot.block)
+				_release(slot, true)
+		Role.SHELL:
+			var orbit := Vector2.from_angle(_clock * 2.2 + PI * slot.index) * 48
+			item.global_position = slot.home.lerp(global_position + orbit, smoothstep(0, 0.35, t))
+			if t >= 6.5:
+				_release(slot)
+		Role.CHARGE:
+			global_position = _dash_from.lerp(slot.home + Vector2.UP * 22, smoothstep(0, 0.22, t))
+			if t >= 1.52:
+				_origin = slot.home
+				_wave = 0.0
+				_wave_hit = false
+				_release(slot)
+				AudioManager.play_boss_phase()
+		Role.BARRIER:
+			item.global_position = slot.home.lerp(CENTER + Vector2(offset * 48, 0), smoothstep(0, 0.35, t))
+			if t >= 6.5:
+				_release(slot)
+		Role.HEAT:
+			item.modulate = Color(2, 0.25, 0.25)
+			if t >= 3:
+				Art.burst(get_parent(), item.global_position, RED, true)
+				_release(slot, true)
+				GameManager.screen_bitten.emit()
+				GameManager.take_player_damage(GameManager.max_hp * 0.22)
 
 
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active() or not GameManager.boss_active:
 		return
-	_elapsed += delta
-	_flash -= delta
-	_taunt_left -= delta
-	_taunt.visible = _taunt_left > 0
-	if _taunt.visible:
-		_taunt.position.x = clampf(position.x, 80, 560) - position.x - 76
-	_sprite.modulate = Color(4,3,2) if _flash > 0 and SettingsManager.get_value(&"flash") else Color.WHITE
-	_sprite.rotation = sin(_elapsed * 24) * 0.18 if stun > 0 else sin(_elapsed * 8) * 0.045
 	queue_redraw()
-	if protection > 0:
-		protection -= delta
-		if protection <= 0:
-			if phase == 0:
-				GameManager.boss_banner.emit(NAMES[0], QUOTES[0])
-			elif phase == 2:
-				_fly()
-			_report()
+	if _intro < 1.8:
+		_entrance(delta)
 		return
+	_clock += delta
+	_flash = maxf(0, _flash - delta)
+	_crack = maxf(0, _crack - delta)
+	stun = maxf(0, stun - delta)
+	_sprite.modulate = Color(4,4,4) if _flash > 0 else (Color("ffba63") if _crack > 0 else Color.WHITE)
+	_sprite.rotation = 1.45 if stun > 0 else 0.06 * sin(_clock * 5)
+	for slot in _slots.duplicate():
+		_tick_slot(slot, delta)
+		if not GameManager.boss_active:
+			return
+	GameManager.barrier_slow = near_barrier(get_global_mouse_position())
+	if _wave >= 0:
+		_wave += 190 * delta
+		if not _wave_hit and _wave >= _origin.distance_to(BaseZone.CONTACT.get_center()):
+			_wave_hit = true
+			GameManager.screen_bitten.emit()
+			GameManager.take_player_damage(GameManager.max_hp * 0.18)
+			if not GameManager.boss_active:
+				return
+		if _wave > 740:
+			_wave = -1
+	if stun <= 0:
+		_tick_attacks(delta)
+	if _last_state != _state():
+		_report()
+
+
+func _tick_attacks(delta: float) -> void:
+	if not _has(Role.CHARGE):
+		var goal := Vector2(320 + sin(_clock * 0.85) * 116, 120 + cos(_clock * 1.6) * 24)
+		position = position.move_toward(goal, 104 * delta)
 	if GameManager.no_parry_taunt_mode:
-		_barrage_left -= delta
-		if _barrage_left <= 0:
-			_barrage_left += 3.2
-			_taunt.text = TAUNTS[_taunt_index]
-			_taunt_index = (_taunt_index + 1) % TAUNTS.size()
-			_taunt_left = 1.6
-			for i in range(-4, 5):
-				_shoot(position.direction_to(BASE).rotated(i * 0.018) * (195 + i * 10), minf(0.035, 5.0 / GameManager.max_hp))
-	_player_cd -= delta
-	_chain_cd -= delta
-	if flight > 0:
-		flight -= delta
-		_sprite.position.y = -9 + sin(_elapsed * 9) * 4
-		_sprite.scale.x = 1 + 0.09 * sin(_elapsed * 40)
-		if flight <= 0:
-			_land()
-			_report()
-	if stun > 0:
-		stun -= delta
-		if stun <= 0:
-			_fallen = false
-			_report()
-		return
+		_penalty -= delta
+		if _penalty <= 0:
+			_penalty = 7.5
+			for i in 3:
+				_fire(global_position + Vector2((i - 1) * 54, -i * 24), false, false)
 	_primary -= delta
+	if _primary <= 0:
+		_primary += PRIMARY[phase]
+		if phase == 1:
+			_charge()
+		else:
+			_volley(phase == 2)
+	if phase == 2 and hp >= BOSS_HP * 0.15:
+		return
 	_secondary -= delta
-	_gap -= delta
-	if _vulnerable > 0:
-		_vulnerable -= delta
-		if _vulnerable <= 0:
-			_report()
-		return
-	if _attack != Attack.DIVE:
-		_move(delta)
-	if _shots > 0:
-		_burst_cd -= delta
-		if _burst_cd <= 0:
-			_shoot(position.direction_to(BASE) * 115, 0.03)
-			_shots -= 1
-			_burst_cd = 0.25
-			_gap = 1.2
-		return
-	if _attack != Attack.NONE:
-		_windup -= delta
-		if _attack == Attack.DIVE and _windup < 0.14:
-			position = _dive_from.lerp(_mark.clamp(Vector2(26,76),Vector2(614,324)), clampf(1 - _windup / 0.14,0,1))
-		if _windup <= 0:
-			_execute()
-	elif _gap <= 0:
-		_schedule()
-
-
-func _move(delta: float) -> void:
-	match phase:
-		0:
-			position.x = clampf(position.x + _direction * 42 * delta,160,480)
-			if position.x == 160 or position.x == 480:
-				_direction *= -1
-		1:
-			_swap -= delta
-			if _swap <= 0:
-				_swap = 6
-				_direction *= -1
-			position = position.move_toward(Vector2(320 + 228 * _direction,132), 780 * delta)
-		2:
-			position = position.move_toward(get_global_mouse_position().clamp(Vector2(28,82),Vector2(612,300)),88 * delta)
-
-
-func _schedule() -> void:
-	var delay := maxf(0.7, pow(0.9, 1 + floorf((_elapsed - 75) / 10))) if _elapsed >= 75 else 1.0
-	if _primary <= 0 and _primary <= _secondary:
-		_primary = PRIMARY[phase] * delay
-		_attack = Attack.SHOTS
-		_windup = 0.6
-	elif _secondary <= 0:
-		_secondary = SECONDARY[phase] * delay
-		_mark = get_global_mouse_position()
-		match phase:
-			0:
-				_attack = Attack.EGGS
-				_windup = 0.6
-			1:
-				_attack = Attack.WHIP
-				_windup = 0.8
-			2:
-				_attack = Attack.DIVE
-				_dive_from = position
-				_windup = 0.7
-				if _base_dive:
-					_mark = BASE
-
-
-func _shoot(motion: Vector2, ratio: float) -> void:
-	var shot := RaidProjectile.new()
-	get_parent().add_child(shot)
-	shot.launch_boss(self, motion, ratio)
-
-
-func _execute() -> void:
-	var action := _attack
-	_attack = Attack.NONE
-	_gap = 1.2
-	match action:
-		Attack.SHOTS:
-			match phase:
-				0:
-					_shots = 3
-					_burst_cd = 0
-				1:
-					for i in range(-2,3):
-						_shoot(position.direction_to(BASE).rotated(deg_to_rad(8 * i)) * 130,0.02)
-				2:
-					for i in 8:
-						_shoot(Vector2.DOWN.rotated(i * TAU / 8) * 102,0.02)
-		Attack.EGGS:
-			var count := 0
-			for bug: Cockroach in get_tree().get_nodes_in_group(Cockroach.GROUP):
-				if bug.kind == Cockroach.Type.BABY and bug.can_take_damage():
-					count += 1
-			for i in mini(3,6-count):
-				get_parent()._spawn(Cockroach.Type.BABY, position, Vector2.from_angle(i * TAU / 3) * 260)
-		Attack.WHIP:
-			Art.burst(get_parent(), _mark, Color.RED,true)
-			if _mark.distance_to(get_global_mouse_position()) <= 40:
-				GameManager.boss_slow = 2
-				GameManager.take_player_damage(GameManager.max_hp * 0.06, 0.0)
-		Attack.DIVE:
-			position = _mark.clamp(Vector2(26,76),Vector2(614,324))
-			var hit := _base_dive or _mark.distance_to(get_global_mouse_position()) <= 44
-			_base_dive = not _base_dive
-			_vulnerable = 1
-			_report()
-			Art.burst(get_parent(), position, Color.ORANGE_RED,true)
-			GameManager.request_screen_shake.emit(4,0.18)
-			if hit:
-				GameManager.take_player_damage(GameManager.max_hp * 0.07, 0.0)
+	if _secondary <= 0:
+		_secondary += SECONDARY[phase]
+		_formation([Role.SHELL, Role.BARRIER, Role.HEAT][phase])
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / scale)
-	if _attack in [Attack.WHIP,Attack.DIVE]:
-		var dive := _attack == Attack.DIVE
-		var radius := 44 if dive else 40
-		var center := _mark - position
-		draw_circle(center,radius,Color("ff283433"))
-		draw_circle(center,radius * clampf(1 - _windup / (0.7 if dive else 0.8),0,1),Color("ff283475"))
-		draw_arc(center,radius,0,TAU,48,Color("ff5454"),2)
-	elif _attack == Attack.SHOTS:
-		draw_arc(Vector2.ZERO,28 + _windup * 10,0,TAU,36,Color.ORANGE_RED,2)
-		for i in [1,5,8][phase]:
-			var ray := position.direction_to(BASE)
-			if phase == 1:
-				ray = ray.rotated(deg_to_rad((i-2)*8))
-			elif phase == 2:
-				ray = Vector2.DOWN.rotated(i * TAU / 8)
-			draw_dashed_line(ray * 22,ray * 112,Color("ff855ebb"),1,5)
-	elif protection > 0 or stun > 0:
-		draw_arc(Vector2.ZERO,26,0,TAU,36,Color.GOLD,1)
+	if _intro >= 0.5 and _intro < 1.2:
+		var reach := 125 * smoothstep(0.5, 0.92, _intro)
+		for side in [-1, 1]:
+			var tip := Vector2(side * 47, reach - position.y)
+			draw_polyline(PackedVector2Array([Vector2(side * 14, -position.y), tip - Vector2(side * 16, 30), tip]), Color("120d21"), 5)
+			draw_rect(Rect2(tip - Vector2.ONE * 3, Vector2(6,6)), RED)
+	if _intro < 0.5:
+		return
+	var shadow := Vector2(0, 27 + maxf(0, 180 - position.y) * (1.0 if _intro < 1.2 else 0.0))
+	draw_set_transform(shadow, 0, Vector2(1, 0.22))
+	draw_circle(Vector2.ZERO, 38, Color("030314aa"))
+	draw_set_transform(Vector2.ZERO)
+	if _wave >= 0:
+		draw_arc(to_local(_origin), _wave, 0, TAU, 120, RED, 4)
+		draw_arc(to_local(_origin), _wave + 3, 0, TAU, 120, Color("ffe1a6"), 1)
+	if _has(Role.SHELL):
+		draw_arc(Vector2.ZERO, 39, 0, TAU, 32, Color("7bdeff99"), 2)
+	if stun > 0 or _crack > 0:
+		for i in 5:
+			var star := Vector2.from_angle(_clock * 4 + i * TAU / 5) * Vector2(23, 6)
+			draw_rect(Rect2(star + Vector2.UP * 30, Vector2(3,3)), Color.GOLD)
+	for slot in _slots:
+		if not _active(slot):
+			continue
+		var p := to_local(slot.item.global_position)
+		match slot.role:
+			Role.THROW:
+				draw_line(Vector2(signf(p.x) * 12,-16), p, Color("e28aff"), 1.5)
+				if slot.block:
+					draw_rect(Rect2(p - Vector2(10,10), Vector2(20,20)), Color("a939df"))
+					draw_rect(Rect2(p - Vector2(10,10), Vector2(20,20)), Color.GOLD, false, 2)
+					draw_string(ThemeDB.fallback_font, p + Vector2(-6,4), "01", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+				elif slot.temporary:
+					draw_circle(p, 9, Color("913cff"))
+				draw_arc(p, 12, 0, TAU, 16, Color("acff49"), 2)
+			Role.SHELL:
+				draw_arc(p, 16, 0, TAU, 16, CYAN, 2)
+			Role.CHARGE:
+				var f := clampf((slot.age - 0.22) / 1.3, 0, 1)
+				draw_arc(p, 16 + 54 * f, 0, TAU, 48, Color.YELLOW.lerp(RED, f), 3)
+				draw_arc(p, 14, 0, TAU, 16, Color.YELLOW, 2)
+			Role.BARRIER:
+				draw_rect(Rect2(p - Vector2(24,28), Vector2(48,56)), Color("54ddff21"))
+				for side in [-1, 1]:
+					var a := p + Vector2(side * 10, 0)
+					draw_polyline(PackedVector2Array([a, a + Vector2(side * 6, sin(_clock * 43) * 6), a + Vector2(side * 14,0)]), CYAN, 2)
+			Role.HEAT:
+				draw_arc(p, 17, -PI / 2, TAU * (1 - slot.age / 3) - PI / 2, 36, RED, 3)
+				draw_string(ThemeDB.fallback_font, p + Vector2(-4,-20), str(ceili(3 - slot.age)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)

@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 	_sprite.position.y = roundf(2.0 * sin(_phase))
 	_cooldown = maxf(0.0, _cooldown - delta * GameManager.bot_speed)
 	var candidates: Array[Node2D] = []
-	var orb_group := &"bridge_orbs" if GameManager.boss_active else SlopObject.GROUP
+	var orb_group := SlopObject.GROUP
 	for node in get_tree().get_nodes_in_group(orb_group):
 		if node is SlopObject and node.can_take_damage():
 			candidates.append(node)

@@ -47,7 +47,8 @@ func _ready() -> void:
 	_sounds[&"bolt"] = _notes([1976.0, 1318.5, 880.0], 0.024)
 	_sounds[&"cmos"] = _notes([1568.0, 2093.0], 0.038)
 	_sounds[&"slam"] = _impact(0.28, 72.0, 0.38)
-	_sounds[&"boss_intro"] = _notes([110.0, 82.4, 110.0, 164.8, 123.5], 0.21)
+	_sounds[&"boss_intro"] = _fan_scrape()
+	_sounds[&"boss_cry"] = _zap(0.48, 0.22)
 	_sounds[&"boss_phase"] = _notes([165.0, 220.0, 311.0, 440.0], 0.14)
 	_sounds[&"boss_stun"] = _notes([784.0, 554.0, 392.0, 196.0], 0.09)
 	_sounds[&"boss_defeat"] = _notes([130.8, 196.0, 261.6, 329.6, 392.0, 523.2, 784.0], 0.16)
@@ -111,6 +112,26 @@ func play_cmos_beep() -> void:
 
 func play_end_task_slam() -> void:
 	_play(&"slam", -4.0)
+
+
+func _fan_scrape() -> AudioStreamWAV:
+	var samples := PackedByteArray()
+	var frames := roundi(RATE * 0.72)
+	samples.resize(frames * 2)
+	var phase := 0.0
+	var grit := 0.0
+	for i in frames:
+		var t := float(i) / frames
+		phase += TAU * (42.0 + t * 84.0) / RATE
+		grit = lerpf(grit, _random.randf_range(-1, 1), 0.28)
+		var scrape := pow(maxf(0, sin(phase * 0.22)), 4) * grit
+		var wave := 0.42 * sin(phase) + 0.19 * sin(phase * 3) + 0.8 * scrape
+		samples.encode_s16(i * 2, roundi(21000 * wave * sin(PI * t)))
+	return _wav(samples)
+
+
+func play_boss_cry() -> void:
+	_play(&"boss_cry", -8)
 
 
 func play_boss_intro() -> void:

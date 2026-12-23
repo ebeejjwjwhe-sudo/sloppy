@@ -6,6 +6,7 @@ const Targets := preload("res://scripts/chain_targets.gd")
 const SPEED := 125.0
 const RETURN_SPEED := 275.0
 var boss: BossCockroach
+var finisher := false
 var velocity: Vector2
 var damage_ratio := 0.0
 var _target: Cockroach
@@ -18,13 +19,19 @@ var _cut: Array[int] = []
 var _sprite := Sprite2D.new()
 
 
-func launch_boss(source: BossCockroach, motion: Vector2, ratio: float) -> void:
+func launch_boss(source: BossCockroach, start: Vector2, fast: bool, block: bool) -> void:
 	boss = source
-	velocity = motion
-	damage_ratio = ratio
-	_origin = source.global_position
+	finisher = block
+	damage_ratio = 0.16 if block else 0.085
+	_origin = start
+	velocity = start.direction_to(BaseZone.CONTACT.get_center()) * (175.0 if fast else SPEED)
 	_setup()
-	global_position = _origin + motion.normalized() * 20
+	global_position = start
+	_sprite.hide()
+
+
+func can_parry() -> bool:
+	return incoming() and (boss == null or _flashing() or global_position.distance_to(BaseZone.CENTER) <= BaseZone.RADIUS)
 
 
 func launch(shooter: Cockroach) -> void:
@@ -47,7 +54,7 @@ func incoming() -> bool:
 
 
 func _flashing() -> bool:
-	return fmod(_age, 0.64) >= 0.53
+	return (finisher and _age < 0.2) or fmod(_age, 0.64) >= 0.53
 
 
 func _draw() -> void:
@@ -57,6 +64,17 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, 4, Color("32bbff"))
 		draw_circle(Vector2.ZERO, 2, Color.WHITE)
 		draw_arc(Vector2.ZERO, 5, 0, TAU, 14, Color.GOLD, 2)
+	elif boss != null:
+		var glow := Color.WHITE if can_parry() else (Color.GOLD if finisher else tint)
+		draw_line(Vector2.ZERO, -velocity.normalized() * 22, Color("ae47ff88"), 6)
+		if finisher:
+			draw_rect(Rect2(-9,-9,18,18), Color("7934b8"))
+			draw_rect(Rect2(-9,-9,18,18), glow, false, 2)
+			draw_string(ThemeDB.fallback_font, Vector2(-6,4), "01", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, glow)
+		else:
+			draw_circle(Vector2.ZERO, 9, Color("8131ca"))
+			draw_arc(Vector2.ZERO, 9, 0, TAU, 16, glow, 2)
+			draw_circle(Vector2(-2,-2), 4, glow)
 	elif _flashing():
 		draw_arc(Vector2.ZERO, 6, 0, TAU, 14, Color.WHITE, 1)
 
@@ -120,7 +138,7 @@ func _return_step(delta: float) -> void:
 		global_position = global_position.move_toward(boss.global_position, 320 * delta)
 		if global_position.distance_to(boss.global_position) <= 18:
 			queue_free()
-			boss.reflected()
+			boss.reflected(finisher)
 		return
 	if not is_instance_valid(_target) or not _target.can_take_damage():
 		var living: Array[Node2D] = []

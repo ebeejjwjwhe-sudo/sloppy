@@ -2,6 +2,7 @@ extends Node2D
 
 const MAX_ORBS := 42
 const MIN_DISTANCE := 40.0
+var _feed := 0.0
 var _pending: Dictionary[Vector2, float] = {}
 
 var _world: WorldData
@@ -13,6 +14,7 @@ func _ready() -> void:
 	GameManager.data_leaked.connect(_leak)
 	GameManager.chaos_wave_requested.connect(_chaos)
 	GameManager.boss_ready.connect(_arena)
+	GameManager.boss_landed.connect(_replenish)
 	GameManager.debug_golden_requested.connect(_spawn_golden)
 	GameManager.golden_orb_requested.connect(_spawn_golden)
 	GameManager.world_changed.connect(_load_world)
@@ -22,12 +24,8 @@ func _ready() -> void:
 
 
 func _arena() -> void:
-	for obj in _active:
-		obj.queue_free()
-	_active.clear()
+	_feed = 0.0
 	_pending.clear()
-	for x in [160, 480]:
-		_spawn(Vector2(x, 200))
 	queue_redraw()
 
 
@@ -92,10 +90,7 @@ func _spawn(point: Vector2, force_gold := false, generation := 0) -> SlopObject:
 		return null
 	var obj := SlopObject.new()
 	obj.is_golden = force_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
-	obj.bridge = GameManager.boss_active
-	if obj.bridge:
-		obj.is_golden = false
-	obj.data = _world.starter_object if obj.bridge else _pick_starter(GameManager.boss_progress, randf())
+	obj.data = _pick_starter(GameManager.difficulty_percent, randf())
 	obj.position = point
 	obj.split_generation = generation
 	obj.object_destroyed.connect(_on_destroyed)
@@ -138,8 +133,6 @@ func _too_close(a: Vector2, b: Vector2) -> bool:
 func _on_destroyed(obj: SlopObject) -> void:
 	_active.erase(obj)
 	if GameManager.boss_active:
-		if obj.bridge:
-			_pending[obj.position] = 6.0
 		return
 	if obj.split_generation < 2 and randf() < GameManager.upgrade_bonus("orb_split_chance"):
 		var twins := GameManager.get_upgrade_level("orb_split_chance") >= 4 and randf() < 0.35
@@ -156,9 +149,23 @@ func _on_destroyed(obj: SlopObject) -> void:
 	queue_redraw()
 
 
+func _replenish() -> void:
+	var mobile := 0
+	for orb in _active:
+		if not orb.boss_held:
+			mobile += 1
+	for i in maxi(0, 6 - mobile):
+		_spawn(_find_point())
+
+
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	if GameManager.boss_active:
+		_feed += delta
+		if _feed >= 3.5:
+			_feed -= 3.5
+			_replenish()
 	# Her çifti bir kez işle, iki Orb'a ters yönde kuvvet uygula.
 	for obj in _active:
 		obj.separation = Vector2.ZERO
@@ -177,14 +184,14 @@ func _process(delta: float) -> void:
 		_pending[point] -= delta
 		if _pending[point] <= 0.0:
 			_pending.erase(point)
-			if GameManager.boss_active or _active.size() < GameManager.max_active_orbs:
+			if _active.size() < GameManager.max_active_orbs:
 				_spawn(point)
 	queue_redraw()
 
 
 func _draw() -> void:
 	for point in _pending:
-		var progress := 1.0 - _pending[point] / (6.0 if GameManager.boss_active else GameManager.orb_respawn_time)
+		var progress := 1.0 - _pending[point] / GameManager.orb_respawn_time
 		for i in 16:
 			var offset := (Vector2.UP.rotated(i * TAU / 16.0) * 11.0).round()
 			var tint := Color("73ffdbce") if i < progress * 16 else Color("b6cde558")

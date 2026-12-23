@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Görev 16–23 ile GameManager, HUD ve spawner betikleri XP/JP, Boss, özel düşmanlar, zincirler ve 12 kozmetiği yönetir. boss_ready ve run_ended düşmanlarla duvarları temizler.
-- Görev 24 ile settings_manager.gd, user://settings.cfg içinde ses, görüntü ve hızlı kasa tercihlerini oyun kaydından bağımsız saklar. changed sinyali kamera ve HUD efektlerini günceller.
-- main_menu_ui.gd ve pause_menu_ui.gd ana menüyü, ESC önceliğini ve duraklatmayı yönetir. Dosya seçildiğinde veya seçim iptal edildiğinde glove_cursor.gd özel imleci geri getirir.
-- audio_manager.gd beş hazır vuruş sesi ile iki saniyelik WAV, OGG ve MP3 yüklemeyi destekler. Özel ses user://custom_sfx altında korunur ve TEST ET ile dinlenebilir.
+- Görev 24 ile SettingsManager, ana menü, ESC duraklatma ve özel vuruş sesleri oyun kaydından bağımsız çalışır.
+- Görev 25 ile game_manager.gd ve cockroach_spawner.gd tek tık ve basılı tutmayı consume_player_attack() ile sınırlar. Parry önceliklidir, glove_cursor.gd dolum yayını çizer.
+- boss_timer_changed 180 saniyelik kayıtlı sayacı günceller. boss_ready mevcut materyalleri korur, boss_landed inişi bildirir. boss_cockroach.gd ve raid_projectile.gd üç fazlı savaşı yönetir.
+- hud.gd ince şeritleri ve 154×42 Slopdex bildirimini gösterir. F1 panelindeki Boss Suresi 3sn ve Boss Baslat aynı SYSTEM_INTERRUPT animasyonunu çalıştırır.

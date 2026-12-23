@@ -17,7 +17,7 @@ var _hitstop_id := 0
 var _special_elapsed: Array[float] = [0.0, 0.0, 0.0]
 var _warmup := 2.5
 var _elapsed := 0.0
-var _cooldown := 0.0
+var _holding := false
 
 
 func _ready() -> void:
@@ -56,7 +56,7 @@ func _reset() -> void:
 	_combo = 0
 	_warmup = 2.5
 	_elapsed = 0.0
-	_cooldown = 0.0
+	_holding = false
 	clear_roaches()
 
 
@@ -71,7 +71,7 @@ func clear_roaches() -> void:
 
 
 func _tier() -> int:
-	return clampi(floori(4.0 * GameManager.boss_progress / GameManager.boss_goal), 0, 3)
+	return clampi(floori(4.0 * GameManager.difficulty_percent / 100.0), 0, 3)
 
 
 func _process(delta: float) -> void:
@@ -90,9 +90,10 @@ func _process(delta: float) -> void:
 			_spawn(warning.kind, warning.point)
 			_warnings.remove_at(i)
 		_arrows.queue_redraw()
-	_cooldown = maxf(0.0, _cooldown - delta)
-	if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_try_hit(get_local_mouse_position(), false)
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_holding = false
+	if _holding and GameManager.can_player_attack() and _try_hit(get_local_mouse_position(), false):
+		_window_left = 0
 	if GameManager.boss_active or not GameManager.is_gameplay_active():
 		return
 	_tick_specials(delta)
@@ -171,7 +172,7 @@ func _on_death(point: Vector2, chain_depth: int, visited: Dictionary) -> void:
 		shockwave(point, 58, Color("348aff"), 0.28)
 		shockwave(point, 55, Color("defaff"), 0.17)
 		var power := GameManager.click_damage * 1.6
-		var orbs := &"bridge_orbs" if GameManager.boss_active else SlopObject.GROUP
+		var orbs := SlopObject.GROUP
 		for category in [orbs, Cockroach.GROUP, CodeBlock.GROUP]:
 			for obj: Node2D in get_tree().get_nodes_in_group(category):
 				if obj.global_position.distance_squared_to(point) <= 58 * 58:
@@ -216,7 +217,7 @@ func _edge() -> Vector2:
 
 
 func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> void:
-	if not GameManager.is_gameplay_active():
+	if GameManager.boss_active or not GameManager.is_gameplay_active():
 		return
 	if get_tree().get_node_count_in_group(Cockroach.GROUP) >= MAX_ROACHES:
 		return
@@ -247,33 +248,39 @@ func debug_spawn() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var point := make_canvas_position_local(event.position)
-		if GameManager.is_gameplay_active() and GameManager.parry_unlocked and not GameManager.is_admin_open:
-			if GameManager.boss_active or (_window_left <= 0 and _miss_delay <= 0):
-				_window_left = 0.18 + 0.04 * GameManager.get_upgrade_level("jp_parry_window")
-				_aim = point
-				if _catch_bullet():
-					_cooldown = GameManager.hold_attack_interval
-					get_viewport().set_input_as_handled()
-					return
-		if _try_hit(point, true):
-			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion:
+	if event is InputEventMouseMotion:
 		_aim = make_canvas_position_local(event.position)
-		if not (event.button_mask & MOUSE_BUTTON_MASK_LEFT) or _cooldown > 0:
-			return
-		if _try_hit(make_canvas_position_local(event.position), false):
-			get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_holding = event.pressed and GameManager.is_gameplay_active() and not GameManager.is_admin_open
+	if not _holding:
+		return
+	_aim = make_canvas_position_local(event.position)
+	_window_left = 0
+	if _catch_bullet() or _try_hit(_aim, true):
+		get_viewport().set_input_as_handled()
+	elif GameManager.parry_unlocked and (GameManager.boss_active or _miss_delay <= 0):
+		_window_left = 0.18 + 0.04 * GameManager.get_upgrade_level("jp_parry_window")
 
 
 func _try_hit(point: Vector2, pressed: bool) -> bool:
-	if GameManager.is_admin_open or not GameManager.is_gameplay_active():
+	if GameManager.is_admin_open or not GameManager.is_gameplay_active() or not GameManager.can_player_attack():
 		return false
-	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= 24 * GameManager.hit_scale:
-		if GameManager.boss_slow > 0 and _cooldown > 0:
+	var world := to_global(point)
+	if boss != null:
+		GameManager.barrier_slow = boss.near_barrier(world)
+		if boss.strike_material(world):
 			return true
-		_cooldown = GameManager.hold_attack_interval
+	for wall: FirewallWallPiece in get_tree().get_nodes_in_group(FirewallWallPiece.GROUP):
+		if wall.try_strike(world):
+			return true
+	for block: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
+		if block.try_strike(world):
+			return true
+	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= 24 * GameManager.hit_scale:
+		if not GameManager.consume_player_attack():
+			return false
 		var strike := GameManager.roll_player_hit_damage(GameManager.click_damage)
 		var primary := boss
 		primary.take_damage(strike.damage)
@@ -292,11 +299,16 @@ func _try_hit(point: Vector2, pressed: bool) -> bool:
 					target = child
 					closest = distance
 			elif pressed and child.can_double_tap() and distance <= 13.0:
-				child.double_tap()
+				if GameManager.consume_player_attack():
+					child.double_tap()
 				return true
 	if target == null:
+		for orb: SlopObject in get_tree().get_nodes_in_group(SlopObject.GROUP):
+			if orb.try_strike(world):
+				return true
 		return false
-	_cooldown = GameManager.hold_attack_interval
+	if not GameManager.consume_player_attack():
+		return false
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	target.take_damage(hit.damage)
 	GameManager.cursor_strike(target, to_global(point), hit)
@@ -318,23 +330,33 @@ func _catch_bullet() -> bool:
 		return false
 	var radius := 16.0 + 5.0 * GameManager.get_upgrade_level("jp_parry_window")
 	for child in get_children():
-		if child is RaidProjectile and child.incoming() and child.position.distance_to(_aim) <= radius:
+		if child is RaidProjectile and child.can_parry() and child.position.distance_to(_aim) <= radius:
+			_holding = false
 			_window_left = 0
 			_combo += 1
 			child.deflect(_aim, _combo)
 			if _gold_delay <= 0 and randf() < GameManager.upgrade_bonus("jp_parry_golden"):
 				_gold_delay = 3.0
 				GameManager.golden_orb_requested.emit()
-			_hitstop()
+			hitstop()
 			return true
+	if boss != null and boss.parry_wave(to_global(_aim), radius):
+		_window_left = 0
+		_holding = false
+		_combo += 1
+		AudioManager.play_parry(_combo, true)
+		GameManager.reward_perfect_parry()
+		GameManager.player_slapped.emit(to_global(_aim), true)
+		hitstop()
+		return true
 	return false
 
 
-func _hitstop() -> void:
+func hitstop(seconds := 0.05) -> void:
 	_hitstop_id += 1
 	var sequence := _hitstop_id
 	Engine.time_scale = 0.08
-	await get_tree().create_timer(0.05, false, false, true).timeout
+	await get_tree().create_timer(seconds, false, false, true).timeout
 	if sequence == _hitstop_id:
 		Engine.time_scale = 1.0
 

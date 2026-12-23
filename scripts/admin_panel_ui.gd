@@ -38,7 +38,7 @@ func _ready() -> void:
 	_freeze = _button("", 10, 5, 234, _toggle_freeze)
 	_button("Raid Sniper Cagir", 10, 6, 112, _sniper)
 	_button("Rage Fullle", 126, 6, 118, GameManager.add_rage.bind(100.0))
-	_button("+25% Boss Bar", 10, 7, 112, GameManager.add_boss_progress.bind(25.0))
+	_button("Boss Suresi 3sn", 10, 7, 112, _short_timer)
 	_button("Overtime Baslat", 10, 9, 112, GameManager.debug_start_overtime)
 	_button("Can Fullle", 126, 9, 118, _heal)
 	_button("Tum Imlecleri Ac", 126, 7, 118, GameManager.debug_unlock_gloves)
@@ -133,6 +133,14 @@ func _chaos() -> void:
 	GameManager.start_run()
 	if GameManager.is_gameplay_active():
 		GameManager.chaos_wave_requested.emit()
+
+
+func _short_timer() -> void:
+	close()
+	GameManager.start_run()
+	if not GameManager.boss_active:
+		GameManager.boss_timer_remaining = 3.0
+		GameManager.boss_timer_changed.emit(3.0, GameManager.BOSS_TIMER_DURATION)
 
 
 func _start_boss() -> void:

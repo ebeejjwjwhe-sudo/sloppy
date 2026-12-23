@@ -6,7 +6,6 @@ const HALF := Vector2(10, 5)
 var hp: float
 var wall_id: int
 var _life := 8.0
-var _cooldown := 0.0
 
 
 static func build_wall(parent: Node2D, center: Vector2) -> void:
@@ -40,28 +39,20 @@ func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
 	_life -= delta
-	_cooldown -= delta
 	if _life <= 0:
 		destroy()
 		return
 	if _life < 1.0:
 		modulate.a = 0.7 + 0.3 * sin(_life * 28)
-	if _cooldown <= 0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_strike(get_local_mouse_position())
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if _strike(make_canvas_position_local(event.position)):
-			get_viewport().set_input_as_handled()
-
-
-func _strike(point: Vector2) -> bool:
+func try_strike(point: Vector2) -> bool:
 	if GameManager.is_admin_open or not GameManager.is_gameplay_active() or not can_take_damage():
 		return false
-	if not Rect2(-HALF, HALF * 2).has_point(point):
+	if not Rect2(-HALF, HALF * 2).has_point(to_local(point)):
 		return false
-	_cooldown = GameManager.hold_attack_interval
+	if not GameManager.consume_player_attack():
+		return false
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
 	take_damage(hit.damage)
 	GameManager.cursor_strike(self, global_position, hit)

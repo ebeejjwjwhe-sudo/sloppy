@@ -23,6 +23,7 @@ var _from_main := false
 func _ready() -> void:
 	hide()
 	main_menu.settings_requested.connect(open)
+	GameManager.pause_requested.connect(open)
 	var shade := ColorRect.new()
 	shade.color = Color("050913ed")
 	_place(shade, Rect2(0,0,640,360))
@@ -166,6 +167,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func open() -> void:
 	if visible:
 		return
+	Engine.time_scale = 1.0
 	prev_paused = get_tree().paused
 	get_tree().paused = true
 	_from_main = main_menu.visible

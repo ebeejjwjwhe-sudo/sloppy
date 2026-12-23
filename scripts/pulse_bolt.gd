@@ -12,7 +12,7 @@ var _damage: float
 static func candidates(world: Node, point: Vector2) -> Array[Node2D]:
 	var near: Array[Node2D] = []
 	var far: Array[Node2D] = []
-	var orbs := &"bridge_orbs" if GameManager.boss_active else SlopObject.GROUP
+	var orbs := SlopObject.GROUP
 	for group: StringName in [orbs, Cockroach.GROUP, CodeBlock.GROUP]:
 		for obj: Node2D in world.get_tree().get_nodes_in_group(group):
 			if obj.can_take_damage():
