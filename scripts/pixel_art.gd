@@ -20,11 +20,11 @@ static func texture(path: String) -> Texture2D:
 	return result
 
 
-static func burst(parent: Node, origin: Vector2, tint: Color, broken := false) -> void:
+static func burst(parent: Node, origin: Vector2, tint: Color, broken := false, count := 5) -> void:
 	var sparks := CPUParticles2D.new()
 	sparks.emitting = false
 	sparks.one_shot = true
-	sparks.amount = 16 if broken else 5
+	sparks.amount = 16 if broken else count
 	sparks.lifetime = 0.42 if broken else 0.22
 	sparks.explosiveness = 1.0
 	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE_SURFACE

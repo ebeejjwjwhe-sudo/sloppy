@@ -1,6 +1,7 @@
 class_name Cockroach
 extends Node2D
 
+signal died(point: Vector2, chain_depth: int, visited: Dictionary)
 signal brood(origin: Vector2)
 
 enum Type { NORMAL, FAST, TANK, CARRIER, BABY, SNIPER }
@@ -37,11 +38,12 @@ var _scatter := Vector2.ZERO
 
 func setup(type: Type, goal: Vector2, late: bool, scatter := Vector2.ZERO) -> void:
 	kind = type
+	scale = Vector2.ONE * (0.72 if kind in [Type.TANK, Type.CARRIER] else (0.62 if kind == Type.BABY else 0.66))
 	name = NAMES[kind]
 	destination = goal
 	_origin = position
 	_scatter = scatter
-	hp = HEALTH[kind] * (1.2 if late and kind != Type.BABY else 1.0)
+	hp = HEALTH[kind] * 0.8 * (1.2 if late and kind != Type.BABY else 1.0)
 	max_hp = hp
 	if kind == Type.SNIPER:
 		_aim_point = goal
@@ -103,10 +105,13 @@ func _process(delta: float) -> void:
 		_sprite.self_modulate = Color(8, 8, 8) if sin(_fuse * 36) > 0 else Color.WHITE
 		if _fuse <= 0:
 			hp = 0
+			remove_from_group(GROUP)
 			Art.burst(get_parent(), global_position, Color.ORANGE_RED, true)
 			brood.emit(position)
 			queue_free()
 			_bite()
+			if is_inside_tree():
+				died.emit(position, 0, {})
 		return
 	if kind == Type.NORMAL and not _special_used and get_local_mouse_position().length() < 52.0:
 		_special_used = true
@@ -220,7 +225,7 @@ func _draw() -> void:
 		draw_rect(Rect2(-10,-16,20 * evade_cooldown / 4.5,2), Color.GOLD)
 	if _charging and hp > 0:
 		var mouth := position.direction_to(destination) * 11.0
-		draw_dashed_line(mouth, destination - position, Color("ffee84bb"), 1.0, 5.0)
+		draw_dashed_line(mouth, (destination - position) / scale, Color("ffee84bb"), 1.0, 5.0)
 		draw_circle(mouth, 4 + sin(_phase * 46), Color("fff025"))
 		draw_circle(mouth, 2.5, Color.WHITE)
 	if _sprite.flip_v and hp > 0.0:
@@ -245,9 +250,9 @@ func _bite() -> void:
 	GameManager.screen_bitten.emit()
 	GameManager.request_screen_shake.emit(1.7, 0.12)
 	if GameManager.boss_active:
-		GameManager.take_player_damage(GameManager.max_hp * 0.02)
+		GameManager.take_player_damage(GameManager.max_hp * 0.02, 0.0)
 		return
-	GameManager.take_player_damage((26.0 if kind == Type.CARRIER else BITE[kind]) * (1.0 - GameManager.damage_reduction))
+	GameManager.take_player_damage(26.0 if kind == Type.CARRIER else BITE[kind])
 
 
 func _flash(tint: Color) -> void:
@@ -260,13 +265,15 @@ func _flash(tint: Color) -> void:
 	_pulse.tween_property(_sprite, "modulate", Color.WHITE, 0.18)
 
 
-func take_damage(amount: float, _bot := false, electric := false, parried := false) -> void:
+func take_damage(amount: float, _bot := false, electric := false, parried := false, chain_depth := 0, visited: Dictionary = {}) -> void:
 	if not can_take_damage() or not GameManager.is_gameplay_active() or amount <= 0.0:
 		return
 	hp = maxf(0.0, hp - amount)
 	_flash(Color(1, 3, 4) if electric else Color(3, 3, 3))
 	if hp <= 0.0:
+		remove_from_group(GROUP)
 		_squish(electric, parried)
+		died.emit(position, chain_depth, visited)
 		return
 	if not electric:
 		AudioManager.play_hit(false)

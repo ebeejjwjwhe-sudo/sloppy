@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
 const REST := Vector2(4, 6)
+var _aura := Node2D.new()
+var _pulse := 0.0
 var _pivot := Node2D.new()
 var _shadow := Sprite2D.new()
 var _body := Sprite2D.new()
@@ -32,6 +34,8 @@ func _ready() -> void:
 	_fire.color_ramp = Gradient.new()
 	_fire.color_ramp.colors = PackedColorArray([Color("fff25b"), Color("ff560000")])
 	_pivot.name = "Pivot"
+	add_child(_aura)
+	_aura.draw.connect(_draw_aura)
 	add_child(_pivot)
 	_pivot.add_child(_fire)
 	_shadow.name = "Shadow"
@@ -50,6 +54,7 @@ func _ready() -> void:
 	GameManager.rage_ended.connect(_sync.unbind(1))
 	_focused = get_window().has_focus()
 	GameManager.glove_changed.connect(_sync.unbind(1))
+	GameManager.skin_equipped.connect(_sync.unbind(2))
 	GameManager.player_slapped.connect(_slap)
 	_sync()
 
@@ -79,11 +84,18 @@ func set_cosmetic_override(tex: Texture2D, tint: Color = Color.WHITE) -> void:
 func _sync() -> void:
 	var weapon := GameManager.get_equipped_glove()
 	_body.texture = _skin if _skin != null else Art.texture(weapon.sprite_path)
+	var skin := SkinCatalog.by_id(GameManager.equipped_skins.cursor)
+	if skin != null:
+		_body.texture = Art.texture(skin.sprite_path)
 	_shadow.texture = _body.texture
 	_body.self_modulate = _tint
 	_shader.set_shader_parameter("glitch_amount", weapon.glitch_amount)
 	_shader.set_shader_parameter("rainbow_speed", weapon.rainbow_speed)
 	_tip = weapon.tip_offset
+	if skin != null:
+		_tip = Vector2(11, 11)
+		_shader.set_shader_parameter("glitch_amount", 0.48 if skin.id == "missingno_ok" else 0.0)
+		_shader.set_shader_parameter("rainbow_speed", 2.0 if skin.id == "missingno_ok" else 0.0)
 	_place_body()
 	_fire.emitting = _focused and GameManager.is_rage_active
 	visible = _focused and _body.texture != null
@@ -94,11 +106,28 @@ func _sync() -> void:
 func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	_pivot.position = mouse
+	_aura.visible = GameManager.is_gameplay_active() and not GameManager.is_admin_open
+	_pulse = maxf(0, _pulse - delta * 6.0)
+	if _aura.visible:
+		_aura.position = mouse
+		_aura.queue_redraw()
 	var target_tilt := ((mouse - _last) / maxf(delta, 0.001) / 900.0).limit_length(1.0)
 	_last = mouse
 	_tilt = _tilt.lerp(target_tilt, 1.0 - exp(-18.0 * delta))
 	_shader.set_shader_parameter("tilt", _tilt)
 	_place_body()
+
+
+func _draw_aura() -> void:
+	var r := GameManager.cursor_radius()
+	var tint := Color("ff8129") if GameManager.is_rage_active else Color("4dfff5")
+	_aura.draw_circle(Vector2.ZERO, r, Color(tint, 0.05 + 0.1 * _pulse))
+	_aura.draw_arc(Vector2.ZERO, r, 0, TAU, 64, Color(tint, 0.31 + 0.48 * _pulse), 1)
+	for i in 4:
+		var mid := (i + 0.5) * PI * 0.5
+		_aura.draw_arc(Vector2.ZERO, r, mid - 0.17, mid + 0.17, 8, Color(tint, 0.75), 1.6)
+	if _pulse > 0:
+		_aura.draw_arc(Vector2.ZERO, r + 8 * (1 - _pulse), 0, TAU, 64, Color(tint, _pulse * 0.7), 1)
 
 
 func _place_body() -> void:
@@ -128,9 +157,11 @@ func slam(is_crit: bool, light := false) -> void:
 
 
 func _slap(world_pos: Vector2, critical: bool) -> void:
+	_pulse = 1.0
 	slam(critical)
 	var point := get_viewport().get_canvas_transform() * world_pos
 	var weapon := GameManager.get_equipped_glove()
+	_skin_sparks(point)
 	if weapon.aoe_radius_mult > 1.05:
 		var ring := Line2D.new()
 		ring.position = point
@@ -138,7 +169,7 @@ func _slap(world_pos: Vector2, critical: bool) -> void:
 		ring.width = 1
 		ring.default_color = weapon.accent_color
 		for i in 48:
-			ring.add_point(Vector2.from_angle(TAU * i / 48.0) * 26.0 * weapon.aoe_radius_mult)
+			ring.add_point(Vector2.from_angle(TAU * i / 48.0) * GameManager.cursor_radius())
 		_fade(ring, 0.2)
 	match weapon.hit_vfx_type:
 		"end_task":
@@ -191,6 +222,24 @@ func _slap(world_pos: Vector2, critical: bool) -> void:
 			travel.y = -absf(travel.y) - 12
 		_fade(spark, 0.24)
 		spark.create_tween().tween_property(spark, "position", point + travel, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _skin_sparks(point: Vector2) -> void:
+	match GameManager.equipped_skins.cursor:
+		"donmus_kum_saati": Art.burst(self, point, Color.GOLD, false, 3)
+		"raid_damlasi": Art.burst(self, point, Color.GREEN_YELLOW, false, 4)
+		"bsod_kursor": Art.burst(self, point, Color.DODGER_BLUE, false, 4)
+	match GameManager.equipped_skins.effect:
+		"pixel_toz_bulutu":
+			Art.burst(self, point, Color("dce0ea"), false, 5)
+			Art.burst(self, point, Color("261037"), false, 2)
+		"modem_handshake":
+			var star := Polygon2D.new()
+			star.position = point
+			star.color = Color("ffed56")
+			star.polygon = PackedVector2Array([Vector2(0,-14), Vector2(3,-3), Vector2(12,0), Vector2(3,3), Vector2(0,14), Vector2(-3,3), Vector2(-12,0), Vector2(-3,-3)])
+			_fade(star, 0.15)
+			AudioManager.play_modem_chirp()
 
 
 func _fade(item: Node2D, duration: float) -> void:

@@ -54,7 +54,7 @@
 6. **Auto-Update `AGENTS.md`:** Automatically update the `## Current Progress` section at the bottom of this file at the end of EVERY completed task without waiting for user confirmation. Keep it to 2–4 concise bullet points listing implemented scripts, signals, and working features. Do not alter the rules above.
 
 ## Current Progress
-- Görev 19 kapsamında glove_cursor.gd, player_slapped ve glove_changed ile altı 2.5D imleci, gölgeyi, vuruş efektlerini, CAPS LOCK izini ve kozmetik kancasını yönetir.
-- GameManager eski eldiven kayıtlarını taşır, silah çarpanlarını ve %75 alan hasarını uygular. Skill Tree beş silahı açar ve Eksik .cur seçimine dönüş sağlar.
-- Otomatik Raid Sniper dalgaları Deflect.exe gerektirir. boss_banner ve run_ended, Parry’siz savaşın dokuz mermilik barajına eşlik eden replik ve yenilgi ipucunu gösterir.
-- Godot 4.8’de ayrı kayıtla satın alma, kayıt göçü, Orb ve böcek hasarı, Sniper sınırı, iki Boss giriş türü ve dört satırlık zafer metni doğrulandı.
+- Görev 16–19 ile GameManager ve HUD, XP/JP ve kayıtları yönetir. Üçlü Priz, Parry, CAPS LOCK öfkesi, üç fazlı Boss, boss_victory ve 2.5D imleçler çalışır.
+- Görev 20 Nodebuster Kaos sistemi hareketli Orbları, dört dalga kademesini, beş yükseltmeyi ve data_leaked ile pulse_requested sinyallerini kullanır. Orb, canlı böcek ve fiziksel Byte sınırları 42, 48 ve 95’tir.
+- Görev 21 Hacking the Case için SkinData, SkinCatalog ve case_hack_ui.gd eklendi. Root Anahtarları, tekrarsız 12 kozmetik, garanti sayaçları ve üç slotlu envanter keys_changed, skin_unlocked ve skin_equipped sinyalleriyle çalışır.
+- Görev 22 ile skill_tree_ui.gd ve GameManager üç Byte düğümünün aç/kapa durumunu kaydeder. code_block_spawner.gd ve code_block.gd, Kayan 0101 lazerini, sıralı RAM ödülünü ve ZIP bonusunu yönetir. chain_targets.gd zincirleri üç halkayla sınırlar. boss_ready ve run_ended blokları temizler.

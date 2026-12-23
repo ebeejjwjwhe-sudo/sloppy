@@ -3,7 +3,7 @@ extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"byte_drops"
-const MAX_DROPS := 60
+const MAX_DROPS := 95
 const BOUNDS_MIN := Vector2(4, 4)
 const BOUNDS_MAX := Vector2(636, 356)
 const SCATTER_TIME := 0.14
@@ -29,12 +29,7 @@ static func scatter(world: Node, origin: Vector2, reward: float) -> void:
 	var remaining := reward
 	for i in count:
 		if drops.size() >= MAX_DROPS:
-			var closest := drops[0] as ByteDrop
-			for node in drops:
-				var candidate := node as ByteDrop
-				if origin.distance_squared_to(candidate.global_position) < origin.distance_squared_to(closest.global_position):
-					closest = candidate
-			closest.byte_value += remaining
+			GameManager.add_bytes(remaining)
 			return
 		var drop := ByteDrop.new()
 		drop.byte_value = remaining / (count - i)
@@ -47,6 +42,8 @@ static func scatter(world: Node, origin: Vector2, reward: float) -> void:
 func _ready() -> void:
 	_sprite.texture = Art.texture("res://assets/sprites/byte_drop.png")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	scale = Vector2(4, 4) / _sprite.texture.get_size()
+	_sprite.self_modulate = Color(1.5, 2, 1.7)
 	add_child(_sprite)
 	add_to_group(GROUP)
 	z_index = 2

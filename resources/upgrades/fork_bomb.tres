@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "orb_split_chance"
+title = "Fork Bomb (Orb Bolunmesi)"
+description = "Kirilan her Orb %12 sansla aninda 1-2 taze Orb dogurarak kaos zinciri baslatir."
+base_cost = 32.0
+cost_multiplier = 1.8
+max_level = 5
+required_upgrade_id = "slop_farm"
+effect_type = "orb_split_chance"
+effect_value = 0.12
+tree_position = Vector2(-156, -166)

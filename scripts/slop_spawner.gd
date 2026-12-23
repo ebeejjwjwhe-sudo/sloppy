@@ -1,6 +1,7 @@
 extends Node2D
 
-const MIN_DISTANCE := 75.0
+const MAX_ORBS := 42
+const MIN_DISTANCE := 40.0
 var _pending: Dictionary[Vector2, float] = {}
 
 var _world: WorldData
@@ -9,6 +10,8 @@ var _active: Array[SlopObject] = []
 
 
 func _ready() -> void:
+	GameManager.data_leaked.connect(_leak)
+	GameManager.chaos_wave_requested.connect(_chaos)
 	GameManager.boss_ready.connect(_arena)
 	GameManager.debug_golden_requested.connect(_spawn_golden)
 	GameManager.golden_orb_requested.connect(_spawn_golden)
@@ -59,10 +62,7 @@ func _load_world(world: WorldData) -> void:
 
 
 func _pick_starter(progress: float, roll: float) -> SlopObjectData:
-	var chance := 0.75 if progress >= 70.0 else (0.5 if progress >= 35.0 else 0.0)
-	if _world.advanced_object != null and roll < chance:
-		return _world.advanced_object
-	return _world.starter_object
+	return GameManager.normal_orb_data(progress, roll)
 
 
 func _spawn_golden() -> void:
@@ -70,9 +70,26 @@ func _spawn_golden() -> void:
 		_spawn(_find_point(), true)
 
 
-func _spawn(point: Vector2, force_gold := false) -> void:
-	if not GameManager.boss_active and not force_gold and _active.size() >= GameManager.max_active_orbs:
-		return
+func _chaos() -> void:
+	for i in 10:
+		if _active.size() < MAX_ORBS:
+			spawn_orb_at(_find_point())
+
+
+func _leak(point: Vector2) -> void:
+	if spawn_orb_at(point) != null:
+		get_tree().call_group(CockroachSpawner.GROUP, "shockwave", point, 22.0, Color("5eff93"))
+
+
+func spawn_orb_at(point: Vector2, generation := 0) -> SlopObject:
+	if not GameManager.is_gameplay_active() or GameManager.boss_active or generation > 2:
+		return null
+	return _spawn(point, false, generation)
+
+
+func _spawn(point: Vector2, force_gold := false, generation := 0) -> SlopObject:
+	if _active.size() >= MAX_ORBS:
+		return null
 	var obj := SlopObject.new()
 	obj.is_golden = force_gold or (GameManager.golden_orb_chance > 0 and randf() < GameManager.golden_orb_chance)
 	obj.bridge = GameManager.boss_active
@@ -80,22 +97,20 @@ func _spawn(point: Vector2, force_gold := false) -> void:
 		obj.is_golden = false
 	obj.data = _world.starter_object if obj.bridge else _pick_starter(GameManager.boss_progress, randf())
 	obj.position = point
-	obj.scale = Vector2.ONE * 0.15
+	obj.split_generation = generation
 	obj.object_destroyed.connect(_on_destroyed)
 	_active.append(obj)
 	add_child(obj)
-	var tween := obj.create_tween()
-	tween.tween_property(obj, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return obj
 
 
 func _find_point() -> Vector2:
 	for attempt in 64:
-		var point := Vector2(randi_range(70, 570), randi_range(104, 292))
+		var point := Vector2(randi_range(36, 604), randi_range(68, 285))
 		if _is_free(point):
 			return point
-	# Her dolu konum, 21 adaydan en fazla dördünü engeller.
-	for y in range(128, 293, 82):
-		for x in range(74, 567, 82):
+	for y in range(58, 293, 42):
+		for x in range(32, 610, 42):
 			if _is_free(Vector2(x, y)):
 				return Vector2(x, y)
 	return Vector2(320, 180)
@@ -117,7 +132,7 @@ func _is_free(point: Vector2) -> bool:
 
 func _too_close(a: Vector2, b: Vector2) -> bool:
 	var gap := (a - b).abs()
-	return gap.length() < MIN_DISTANCE or (gap.x < 66.0 and gap.y < 78.0)
+	return gap.length_squared() < MIN_DISTANCE * MIN_DISTANCE
 
 
 func _on_destroyed(obj: SlopObject) -> void:
@@ -126,6 +141,15 @@ func _on_destroyed(obj: SlopObject) -> void:
 		if obj.bridge:
 			_pending[obj.position] = 6.0
 		return
+	if obj.split_generation < 2 and randf() < GameManager.upgrade_bonus("orb_split_chance"):
+		var twins := GameManager.get_upgrade_level("orb_split_chance") >= 4 and randf() < 0.35
+		var direction := Vector2.from_angle(randf() * TAU)
+		for i in (2 if twins else 1):
+			var child := spawn_orb_at(obj.position, obj.split_generation + 1)
+			if child != null:
+				child.impulse = direction * (135.0 if i == 0 else -135.0)
+		obj.fork_feedback()
+		get_tree().call_group(CockroachSpawner.GROUP, "shockwave", obj.position, 26.0, Color("67fff9"))
 	if _active.size() + _pending.size() >= GameManager.max_active_orbs:
 		return
 	_pending[_find_point()] = GameManager.orb_respawn_time
@@ -133,13 +157,28 @@ func _on_destroyed(obj: SlopObject) -> void:
 
 
 func _process(delta: float) -> void:
-	if _pending.is_empty() or not GameManager.is_gameplay_active():
+	if not GameManager.is_gameplay_active():
+		return
+	# Her çifti bir kez işle, iki Orb'a ters yönde kuvvet uygula.
+	for obj in _active:
+		obj.separation = Vector2.ZERO
+	for i in _active.size():
+		var a := _active[i]
+		for j in range(i + 1, _active.size()):
+			var b := _active[j]
+			var gap := a.position - b.position
+			if gap.length_squared() < 576.0:
+				var push := (gap.normalized() if not gap.is_zero_approx() else Vector2.RIGHT) * (24.0 - gap.length()) * 2.5
+				a.separation += push
+				b.separation -= push
+	if _pending.is_empty():
 		return
 	for point: Vector2 in _pending.keys():
 		_pending[point] -= delta
 		if _pending[point] <= 0.0:
 			_pending.erase(point)
-			_spawn(point)
+			if GameManager.boss_active or _active.size() < GameManager.max_active_orbs:
+				_spawn(point)
 	queue_redraw()
 
 

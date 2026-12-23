@@ -6,11 +6,11 @@
 script = ExtResource("1_data")
 id = "orb_count"
 title = "Slop Icerik Ciftligi"
-description = "Kalite filtresi olmadan ekrana fazladan Orb basar. (+1 Maksimum Orb)"
+description = "Kalite filtresi olmadan ekrana fazladan Orb basar. (+2 Maksimum Orb)"
 base_cost = 16.0
 cost_multiplier = 1.8
-max_level = 5
+max_level = 8
 required_upgrade_id = "click_damage"
 effect_type = "orb_count"
-effect_value = 1.0
+effect_value = 2.0
 tree_position = Vector2(-84, -72)

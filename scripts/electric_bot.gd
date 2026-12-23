@@ -12,6 +12,7 @@ var _phase := 0.0
 
 
 func _ready() -> void:
+	scale = Vector2.ONE * 0.72
 	z_index = 3
 	_sprite.texture = Art.texture("res://assets/sprites/electric_bot.png")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -38,6 +39,9 @@ func _process(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(Cockroach.GROUP):
 		if node is Cockroach and node.can_take_damage():
 			candidates.append(node)
+	for piece: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
+		if piece.can_take_damage():
+			candidates.append(piece)
 	for boss: BossCockroach in get_tree().get_nodes_in_group(&"boss"):
 		if boss.can_take_damage():
 			candidates.append(boss)
@@ -59,9 +63,16 @@ func _fire(path: Array[Node2D], away: Vector2) -> void:
 	var coil := _sprite.global_position + Vector2.UP * 7.0
 	var points: Array[Vector2] = [coil]
 	var power := 1.0
-	for target in path:
+	var visited := {}
+	for depth in mini(path.size(), Targets.MAX_DEPTH + 1):
+		var target := path[depth]
+		if target is CodeBlock:
+			target = target.lightning_target()
+		if visited.has(target) or not target.can_take_damage():
+			continue
+		var origin := points.back() as Vector2
 		points.append(target.global_position)
-		target.take_damage(GameManager.electric_damage * power, true, true)
+		Targets.hit(target, GameManager.electric_damage * power, origin, depth, visited, true, true)
 		power = maxf(0.5, power * 0.8)
 	var bolt := ChainLightningVFX.new()
 	add_child(bolt)

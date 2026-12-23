@@ -7,6 +7,13 @@ const PixelUI := preload("res://scripts/pixel_ui.gd")
 const Art := preload("res://scripts/pixel_art.gd")
 const GROUP := &"slop_objects"
 
+const MIN_POINT := Vector2(24, 46)
+const MAX_POINT := Vector2(616, 292)
+var split_generation := 0
+var velocity := Vector2.from_angle(randf() * TAU) * randf_range(14, 28)
+var impulse := Vector2.ZERO
+var separation := Vector2.ZERO
+var growth := 0.2
 var bridge := false
 @export var data: SlopObjectData
 
@@ -32,7 +39,9 @@ func _ready() -> void:
 	add_child(collider)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
-	_phase = position.x + position.y
+	_phase = randf() * TAU
+	_update_scale()
+	create_tween().tween_property(self, "growth", 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_health.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_health.show_percentage = false
 	PixelUI.meter(_health, Color("66f5ac"))
@@ -97,9 +106,35 @@ func _draw() -> void:
 		draw_rect(Rect2(-half, data.size.y * 0.46 + i, half * 2, 1), Color("06081199"))
 
 
+func _update_scale() -> void:
+	scale = Vector2.ONE * (0.74 if is_golden else 0.66) * growth * (1.0 + 0.025 * sin(_phase))
+
+
+func _drift(delta: float) -> void:
+	position += (velocity + impulse + separation.limit_length(52)) * delta
+	impulse *= exp(-9.0 * delta)
+	var edge := position.clamp(MIN_POINT, MAX_POINT)
+	if position.x != edge.x:
+		velocity.x = absf(velocity.x) * (1 if position.x < edge.x else -1)
+		impulse.x = 0
+	if position.y != edge.y:
+		velocity.y = absf(velocity.y) * (1 if position.y < edge.y else -1)
+		impulse.y = 0
+	position = edge
+	var away := position - BaseZone.CENTER
+	if away.length_squared() < 74.0 * 74.0:
+		var normal := away.normalized()
+		position += normal * (74.0 - away.length())
+		if velocity.dot(normal) < 0:
+			velocity = velocity.bounce(normal)
+		impulse = impulse.slide(normal)
+
+
 func _process(delta: float) -> void:
-	if not GameManager.is_gameplay_active():
+	_update_scale()
+	if not GameManager.is_gameplay_active() or _hp <= 0:
 		return
+	_drift(delta)
 	_phase += delta * 3.0
 	if is_golden:
 		queue_redraw()
@@ -115,7 +150,7 @@ func _player_hit(point: Vector2) -> void:
 		return
 	_cooldown = GameManager.hold_attack_interval
 	var hit := GameManager.roll_player_hit_damage(GameManager.click_damage)
-	take_damage(hit.damage, false, false, hit.is_crit, hit.glitch_text)
+	take_damage(hit.damage, false, false, hit.is_crit, hit.glitch_text, 1.0, point)
 	GameManager.cursor_strike(self, point, hit)
 
 
@@ -123,9 +158,12 @@ func can_take_damage() -> bool:
 	return _hp > 0.0 and is_visible_in_tree() and not is_queued_for_deletion()
 
 
-func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false, is_crit := false, glitch_text := "", reward_scale := 1.0) -> void:
+func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false, is_crit := false, glitch_text := "", reward_scale := 1.0, source := Vector2.INF) -> void:
 	if not GameManager.is_gameplay_active() or amount <= 0.0 or not can_take_damage():
 		return
+	var origin := source if source.is_finite() else get_global_mouse_position()
+	var away := origin.direction_to(global_position)
+	impulse = (velocity.normalized() if away.is_zero_approx() else away) * 76.0
 	var message := "-" + String.num(minf(_hp, amount), 2).trim_suffix(".0")
 	if is_electric:
 		_show_popup(message, Color("66D9E8"), -3.0, 12)
@@ -154,7 +192,7 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 	_hit_tween.tween_property(_sprite, "scale", base * Vector2(0.94, 1.08), 0.05)
 	_hit_tween.parallel().tween_property(_sprite, "modulate", _tint, 0.09)
 	_hit_tween.tween_property(_sprite, "scale", base, 0.04)
-	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), Color("b8f5ff") if is_electric else data.color)
+	Art.burst(get_parent(), _sprite.global_position - Vector2(0, data.size.y * 0.25), Color("b8f5ff") if is_electric else Color("64ffec"), false, 4)
 	if _hp > 0.0:
 		if not is_crit:
 			GameManager.request_screen_shake.emit(1.2, 0.09)
@@ -186,10 +224,15 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 			_show_popup("DEEPFAKE x2!", Color.GOLD, -20.0)
 		ByteDrop.scatter(get_parent(), global_position, reward)
 		if data.next_stage == null:
+			remove_from_group(GROUP)
 			object_destroyed.emit(self)
 			_hit_tween.tween_callback(queue_free)
 		else:
 			_hit_tween.tween_callback(_advance_stage)
+
+
+func fork_feedback() -> void:
+	_show_popup("FORK BOMB!", Color("67fff9"), -6, 11)
 
 
 func _show_popup(message: String, color := Color.WHITE, offset_y := 0.0, font_size := 14) -> void:

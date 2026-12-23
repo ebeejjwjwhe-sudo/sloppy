@@ -35,6 +35,7 @@ var _title := Label.new()
 var _status := Label.new()
 var _description := Label.new()
 var _hint := Label.new()
+var _toggle := Button.new()
 var _starter := Button.new()
 var _levels: Dictionary[String, Label] = {}
 var _icons: Dictionary[String, TextureRect] = {}
@@ -78,7 +79,7 @@ func _ready() -> void:
 	_window.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	GameManager.xp_changed.connect(_refresh)
 	_center()
-	_region("KUZEY  /  EKONOMI", Vector2(-132, -232), Color("78f6c3"))
+	_region("KUZEY  /  EKONOMI", Vector2(-184, -232), Color("78f6c3"))
 	_region("BATI  /  IMLECLER", Vector2(-270, -130), Color("ffa28a"))
 	_region("DOGU  /  BOTLAR", Vector2(170, -130), Color("67d8ff"))
 	_region("GUNEY  /  SAVUNMA", Vector2(64, 112), Color("b7aeff"))
@@ -91,6 +92,9 @@ func _ready() -> void:
 	_label(_description, Vector2(14, 324), Vector2(612, 16), 10)
 	_description.modulate = Color("d0daef")
 	_label(_hint, Vector2(14, 340), Vector2(612, 15), 10)
+	_nav(_toggle, "", 548, 78, func() -> void: GameManager.toggle_feature(_selected.id))
+	_toggle.position.y = 329
+	_toggle.hide()
 	_hint.modulate = Color("86b6cf")
 	for data in GameManager.get_upgrades():
 		_by_id[data.id] = data
@@ -176,7 +180,7 @@ func _zoom_at(step: int, focus: Vector2) -> void:
 	for id in _levels:
 		var badge := _levels[id]
 		if _by_id[id].currency_type != "jp":
-			badge.visible = _zoom > 0
+			badge.visible = _zoom > 0 or _by_id[id].is_toggleable_feature
 
 
 func _pick(point: Vector2) -> UpgradeData:
@@ -253,6 +257,14 @@ func _add_card(data: UpgradeData) -> void:
 		line.points = PackedVector2Array([a, b])
 		# Eski bölgeler arası önkoşulları kartların çevresinden geçir.
 		match data.id:
+			"block_kayan_0101":
+				line.points = PackedVector2Array([a, Vector2(-40, -114), b])
+			"roach_spawn_orb_chance":
+				line.points = PackedVector2Array([a, Vector2(-444, 114), Vector2(-444, -266), Vector2(284, -266), b])
+			"jp_pulse_bolts":
+				line.points = PackedVector2Array([a, Vector2(248, -30), Vector2(328, -30), b])
+			"swarm_armor_per_enemy":
+				line.points = PackedVector2Array([a, Vector2(132, 230), Vector2(132, 290), b])
 			"run_duration":
 				line.points = PackedVector2Array([a, Vector2(-26, -30), Vector2(-26, 80), b])
 			"swarm_it":
@@ -423,6 +435,14 @@ func _refresh() -> void:
 			var line := _links[data.id]
 			line.modulate.a = 1.0 if shown else 0.35
 			line.default_color = color
+		if data.is_toggleable_feature and maxed:
+			var enabled := GameManager.is_feature_enabled(data.id)
+			state = "ON" if enabled else "OFF"
+			color = READY if enabled else Color("9aa5b5")
+			var badge := _levels[data.id]
+			badge.position = Vector2(9, 16)
+			badge.add_theme_font_size_override("font_size", 8)
+			badge.add_theme_constant_override("outline_size", 3)
 		_levels[data.id].text = state
 		PixelUI.button(button, color, Color("121a2b").lerp(color, 0.11))
 		_levels[data.id].modulate = color if available or maxed else WAITING
@@ -432,6 +452,12 @@ func _refresh() -> void:
 
 func _effect_text(data: UpgradeData, level: int) -> String:
 	match data.effect_type:
+		"orb_split_chance", "roach_explode_chance", "roach_spawn_orb_chance":
+			var chance := roundi(100 * data.effect_value * level)
+			var extra := "  /  İki Orb şansı %35" if data.id == "orb_split_chance" and level >= 4 else ""
+			return "Tetiklenme şansı   %%%d%s" % [chance, extra]
+		"swarm_armor_per_enemy":
+			return "Canlı böcek başına   %%%d   /   Ek zırh en fazla %%45   /   Toplam sınır %%75" % (level * 2)
 		"orb_count":
 			var count := GameManager.max_active_orbs
 			var next := "  →  %d" % (count + int(data.effect_value)) if level < data.max_level else ""
@@ -480,6 +506,10 @@ func _inspect(data: UpgradeData) -> void:
 	_selected = data
 	var level: int = GameManager.get_upgrade_level(data.id)
 	_title.text = "%s   %d/%d" % [data.title, level, data.max_level]
+	_toggle.visible = data.is_toggleable_feature and level > 0
+	_description.size = Vector2(526, 32) if data.is_toggleable_feature else Vector2(612, 16)
+	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if data.is_toggleable_feature else TextServer.AUTOWRAP_OFF
+	_hint.visible = not data.is_toggleable_feature
 	_description.text = data.description
 	_hint.text = _effect_text(data, level)
 	if data == _root:
@@ -498,6 +528,8 @@ func _inspect(data: UpgradeData) -> void:
 	if data.currency_type == "jp":
 		cost = "%d JP" % GameManager.get_upgrade_cost(data)
 		_hint.text = "JP sıfırlama ücretsizdir. Byte yükseltmeleri korunur."
+		if data.id == "jp_pulse_bolts":
+			_hint.text = "Her üçüncü vuruşta %d mermi   /   Mermi başına %%75 hasar" % (level + 1 if level else 0)
 		if GameManager.is_choice_locked(data):
 			_hint.text = "[Diger secim alindigi icin kilitli — JP Sifirla ile degistir]"
 		elif not data.secondary_required_id.is_empty():
@@ -509,6 +541,11 @@ func _inspect(data: UpgradeData) -> void:
 			_description.text = glove.description
 			_status.text = "[TAKILI]" if glove.id == GameManager.equipped_glove_id else "[Tikla: Tak]"
 			_status.modulate = glove.accent_color
+	elif _toggle.visible:
+		var enabled := GameManager.is_feature_enabled(data.id)
+		_status.text = "AKTIF" if enabled else "KAPALI"
+		_status.modulate = READY if enabled else WAITING
+		_toggle.text = "KAPAT" if enabled else "AC"
 	elif level >= data.max_level:
 		_status.text = "Maksimum seviye"
 	elif GameManager.is_choice_locked(data):
@@ -529,6 +566,9 @@ func _inspect(data: UpgradeData) -> void:
 
 func _buy(data: UpgradeData) -> void:
 	_inspect(data)
+	if _toggle.visible:
+		GameManager.toggle_feature(data.id)
+		return
 	if data.effect_type == "unlock_glove" and GameManager.get_upgrade_level(data.id) > 0:
 		GameManager.equip_glove(data.id.trim_prefix("glove_"))
 		return

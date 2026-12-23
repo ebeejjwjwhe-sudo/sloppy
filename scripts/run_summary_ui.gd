@@ -14,6 +14,8 @@ var _glove := Label.new()
 var _tip := Label.new()
 var _icon := TextureRect.new()
 var _connect := Button.new()
+var _case := Button.new()
+var _badge := Label.new()
 var _dex := Button.new()
 var _notice := ColorRect.new()
 
@@ -50,8 +52,19 @@ func _ready() -> void:
 	blink.tween_property(_notice, "modulate:a", 1.0, 0.5)
 	GameManager.xp_changed.connect(_update_notice)
 	GameManager.storage_changed.connect(_update_notice.unbind(2))
-	_button(_dex, Rect2(148, 205, 126, 30), _open_dex)
+	_button(_dex, Rect2(41, 197, 140, 28), _open_dex)
 	_dex.text = "SLOPDEX [I]"
+	_button(_case, Rect2(189, 197, 192, 28), GameManager.case_requested.emit)
+	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_badge.add_theme_font_size_override("font_size", 11)
+	_badge.add_theme_color_override("font_color", Color("10192a"))
+	_case.add_child(_badge)
+	_badge.position = Vector2(149, 4)
+	_badge.size = Vector2(38, 20)
+	GameManager.keys_changed.connect(_keys)
+	_keys(GameManager.boss_tokens)
 
 	GameManager.victory_closed.connect(_sync)
 	GameManager.run_started.connect(hide)
@@ -62,6 +75,15 @@ func _ready() -> void:
 	GameManager.world_changed.connect(_sync.unbind(1))
 	GameManager.upgrades_changed.connect(_sync)
 	_reset()
+
+
+func _keys(count: int) -> void:
+	_case.text = "KASA HACK [C]       "
+	_badge.text = str(count) if count <= 999 else "999+"
+	var fill := Color.GOLD if count else CYAN
+	_badge.add_theme_stylebox_override("normal", PixelUI.frame(fill, fill))
+	PixelUI.button(_case, Color.GOLD if count else CYAN, Color("14533e") if count else Color("19283e"))
+	_case.add_theme_color_override("font_color", Color.GOLD if count else CYAN)
 
 
 func _show_glove(glove: GloveData) -> void:

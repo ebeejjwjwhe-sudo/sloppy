@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "block_kayan_0101"
+title = "Kayan 0101"
+description = "Arenadan yatay kayan 6 parcali 0101 seridi acar. Hepsini kirarsan +3B ve satiri supuren STACK OVERFLOW lazeri atar! (Ac/Kapa)"
+currency_type = "byte"
+is_toggleable_feature = true
+base_cost = 45.0
+max_level = 1
+required_upgrade_id = "slop_farm"
+effect_type = "unlock_code_block"
+effect_value = 1.0
+tree_position = Vector2(-40, -316)

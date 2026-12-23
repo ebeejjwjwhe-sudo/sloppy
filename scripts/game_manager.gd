@@ -20,10 +20,27 @@ signal hp_changed(current_hp: float, max_hp: float, current_shield: float, max_s
 signal overtime_changed(active: bool)
 signal boss_progress_changed(progress: float, goal: float)
 signal boss_ready()
+signal chaos_wave_requested()
+signal data_leaked(point: Vector2)
+signal pulse_requested(point: Vector2, count: int)
 signal boss_banner(title: String, quote: String)
 signal boss_vitals(ratio: float, phase: String, balance: float)
 signal boss_victory(tokens: int)
 signal victory_closed()
+signal keys_changed(keys: int)
+signal skin_unlocked(skin_id: String)
+signal skin_equipped(slot_key: String, skin_id: String)
+signal case_requested()
+
+const CASE_WEIGHTS := [60.0, 27.0, 10.0, 3.0]
+const WIN_INDEX := 24
+var owned_skins: Array[String] = []
+var equipped_skins := {"cursor": "", "power_strip": "", "effect": ""}
+var since_epic := 0
+var since_legendary := 0
+var first_boss_reward_claimed := false
+var quick_case_open := false
+var _case_rng := RandomNumberGenerator.new()
 
 var chapter1_boss_defeated := false
 var chapter2_unlocked := false
@@ -112,10 +129,10 @@ var boss_progress := 0.0
 var boss_goal := 100.0
 var boss_triggered_in_run := false
 
-var base_max_orbs: int = 1
-var max_active_orbs: int = 1
-var base_orb_respawn_time: float = 2.8
-var orb_respawn_time: float = 2.8
+var base_max_orbs: int = 3
+var max_active_orbs: int = 3
+var base_orb_respawn_time: float = 2.0
+var orb_respawn_time: float = 2.0
 
 var is_admin_open := false:
 	set(value):
@@ -130,6 +147,7 @@ var current_bytes: float = 0.0
 var save_dirty := false
 var debounce_save_timer := Timer.new()
 var max_storage := base_max_storage
+var _pulse_hits := 0
 var _click_damage := BASE_CLICK_DAMAGE
 var click_damage: float:
 	get:
@@ -172,6 +190,12 @@ var electric_damage: float = 2.2
 var electric_attack_interval: float = 1.15
 var swarm_count: int = 0
 var swarm_damage: float = 1.0
+var disabled_features: Dictionary = {}
+var zip_byte_buff_time: float = 0.0
+var zip_buff_time_left: float:
+	get:
+		return zip_byte_buff_time
+
 var upgrade_levels: Dictionary[String, int] = {}
 var _upgrades: Dictionary[String, UpgradeData] = {}
 var _purchased: Dictionary[String, UpgradeData] = {}
@@ -293,6 +317,7 @@ func _exit_tree() -> void:
 
 
 func _reset_run() -> void:
+	_pulse_hits = 0
 	_clear_boss()
 	victory_open = false
 	run_xp_gained = 0.0
@@ -331,6 +356,7 @@ func end_run(reason: String = "time_up") -> void:
 	Engine.time_scale = 1.0
 	if run_state != RunState.ACTIVE:
 		return
+	zip_byte_buff_time = 0.0
 	var show_parry_tip := no_parry_taunt_mode and reason == "hp_zero"
 	run_state = RunState.HUB
 	_clear_boss()
@@ -358,6 +384,7 @@ func _process(delta: float) -> void:
 	if current_hp <= 0.0:
 		end_run("hp_zero")
 		return
+	zip_byte_buff_time = maxf(0.0, zip_byte_buff_time - delta)
 	var rage_delta := minf(delta, rage_time_left)
 	if is_rage_active:
 		rage_time_left -= rage_delta
@@ -398,14 +425,17 @@ func _process(delta: float) -> void:
 	# Sürenin bittiği karede yalnızca sıfırı geçen kısmı uygula.
 	var elapsed := maxf(0.0, delta - previous)
 	overtime_elapsed += elapsed
-	var drain_rate := (14.0 + overtime_elapsed * 6.5) * (1.0 - damage_reduction * 0.5)
+	var drain_rate := 14.0 + overtime_elapsed * 6.5
 	var drain_time := elapsed - 0.5 * maxf(0.0, rage_delta - previous)
-	take_player_damage(drain_rate * drain_time * (1.0 - overtime_resistance))
+	take_player_damage(drain_rate * drain_time * (1.0 - overtime_resistance), 0.5)
 
 
-func take_player_damage(amount: float) -> void:
+func take_player_damage(amount: float, armor_weight := 1.0) -> void:
 	if amount <= 0.0 or not is_gameplay_active():
 		return
+	var enemies := get_tree().get_node_count_in_group(&"cockroaches")
+	var bonus_dr := minf(enemies * upgrade_bonus("swarm_armor_per_enemy"), 0.45)
+	amount *= 1.0 - minf(damage_reduction * armor_weight + bonus_dr, 0.75)
 	var absorbed := minf(current_shield, amount)
 	current_shield -= absorbed
 	base_damaged.emit(absorbed > 0.0 and current_shield == 0.0)
@@ -487,11 +517,14 @@ func defeat_boss() -> void:
 		return
 	chapter1_boss_defeated = true
 	chapter2_unlocked = true
-	boss_tokens += 1
+	var reward := 1 if first_boss_reward_claimed else 3
+	first_boss_reward_claimed = true
+	boss_tokens += reward
 	victory_open = true
 	end_run("boss")
 	AudioManager.play_boss_defeat()
-	boss_victory.emit(boss_tokens)
+	keys_changed.emit(boss_tokens)
+	boss_victory.emit(reward)
 
 
 func record_layer_break(final_stage: bool, advanced := false) -> void:
@@ -557,7 +590,109 @@ func _save_pending_bytes() -> void:
 		save_game()
 
 
-func save_game() -> void:
+func _restore_skins(state: Dictionary) -> void:
+	owned_skins.clear()
+	var ids: Variant = state.get("owned_skins", [])
+	var slots: Variant = state.get("equipped_skins", {})
+	if ids is Array:
+		for skin in SkinCatalog.all:
+			if skin.id in ids:
+				owned_skins.append(skin.id)
+	for key: String in SkinCatalog.KEYS:
+		var id := str(slots.get(key, "")) if slots is Dictionary else ""
+		equipped_skins[key] = id if id in owned_skins and SkinCatalog.by_id(id).slot == SkinCatalog.KEYS.find(key) else ""
+	since_epic = _count(state, "since_epic")
+	since_legendary = _count(state, "since_legendary")
+
+
+func debug_clear_skins() -> void:
+	_restore_skins({})
+	save_game()
+	for key: String in SkinCatalog.KEYS:
+		skin_equipped.emit(key, "")
+
+
+func equip_skin(key: String, id: String) -> bool:
+	if key not in SkinCatalog.KEYS:
+		return false
+	var skin := SkinCatalog.by_id(id)
+	if id != "" and (skin == null or id not in owned_skins or SkinCatalog.KEYS[skin.slot] != key):
+		return false
+	var previous: String = equipped_skins[key]
+	equipped_skins[key] = id
+	if not save_game():
+		equipped_skins[key] = previous
+		return false
+	skin_equipped.emit(key, id)
+	return true
+
+
+# Çekiliş, gösterilen oranlar ve şerit aynı anlık havuzu kullanır.
+func _case_pool() -> Array:
+	var groups := [[], [], [], []]
+	var minimum := 3 if since_legendary >= 11 else (2 if since_epic >= 5 else 0)
+	var eligible := false
+	for skin in SkinCatalog.all:
+		if skin.id not in owned_skins:
+			groups[skin.rarity].append(skin)
+			eligible = eligible or skin.rarity >= minimum
+	if eligible:
+		for tier in minimum:
+			groups[tier].clear()
+	return groups
+
+
+func _weights(groups: Array) -> PackedFloat32Array:
+	var weights := PackedFloat32Array(CASE_WEIGHTS)
+	for tier in groups.size():
+		if groups[tier].is_empty():
+			weights[tier] = 0
+	return weights
+
+
+func get_live_case_odds() -> Dictionary:
+	var weights := _weights(_case_pool())
+	var total := 0.0
+	for weight in weights:
+		total += weight
+	var odds := {}
+	for tier in weights.size():
+		odds[tier] = weights[tier] * 100.0 / total if total > 0 else 0.0
+	return odds
+
+
+func _draw_skin(groups: Array, weights: PackedFloat32Array) -> SkinData:
+	var group: Array = groups[_case_rng.rand_weighted(weights)]
+	return group[_case_rng.randi_range(0, group.size() - 1)]
+
+
+func open_tozlu_kasa() -> Dictionary:
+	if boss_tokens < 1 or owned_skins.size() >= SkinCatalog.all.size():
+		return {}
+	var groups := _case_pool()
+	var weights := _weights(groups)
+	var old_epic := since_epic
+	var old_legendary := since_legendary
+	boss_tokens -= 1
+	var won := _draw_skin(groups, weights)
+	owned_skins.append(won.id)
+	since_epic = 0 if won.rarity >= SkinData.Rarity.EPIC else since_epic + 1
+	since_legendary = 0 if won.rarity == SkinData.Rarity.LEGENDARY else since_legendary + 1
+	if not save_game():
+		boss_tokens += 1
+		owned_skins.pop_back()
+		since_epic = old_epic
+		since_legendary = old_legendary
+		return {}
+	keys_changed.emit(boss_tokens)
+	skin_unlocked.emit(won.id)
+	var strip: Array[SkinData] = []
+	for i in 30:
+		strip.append(won if i == WIN_INDEX else _draw_skin(groups, weights))
+	return {"won": won, "strip": strip}
+
+
+func save_game() -> bool:
 	var state := {
 		"save_version": 3,
 		"player_level": player_level, "current_xp": current_xp,
@@ -565,10 +700,15 @@ func save_game() -> void:
 		"available_jp": available_jp, "total_jp_earned": total_jp_earned,
 		"total_runs": total_runs,
 		"boss_tokens": boss_tokens,
+		"owned_skins": owned_skins, "equipped_skins": equipped_skins,
+		"since_epic": since_epic, "since_legendary": since_legendary,
+		"first_boss_reward_claimed": first_boss_reward_claimed,
+		"quick_case_open": quick_case_open,
 		"chapter1_boss_defeated": chapter1_boss_defeated,
 		"chapter2_unlocked": chapter2_unlocked,
 		"current_bytes": minf(current_bytes, max_storage) if debug_infinite_storage else current_bytes,
 		"upgrade_levels": upgrade_levels,
+		"disabled_features": disabled_features,
 		"equipped_glove_id": equipped_glove_id,
 		"discovered_slopdex": discovered_slopdex,
 		"chapter_breaks": chapter_breaks,
@@ -579,15 +719,16 @@ func save_game() -> void:
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		push_warning("Kayıt dosyası açılamadı.")
-		return
+		return false
 	var written := file.store_string(JSON.stringify(state, "", true, true))
 	file.flush()
 	var error := file.get_error()
 	file.close()
 	if not written or error != OK or DirAccess.rename_absolute(temp, SAVE_PATH) != OK:
 		push_warning("Oyun kaydedilemedi.")
-		return
+		return false
 	save_dirty = false
+	return true
 
 
 func load_game() -> void:
@@ -641,11 +782,18 @@ func _restore(state: Dictionary) -> void:
 	total_runs = _count(state, "total_runs")
 	boss_tokens = _count(state, "boss_tokens")
 	chapter1_boss_defeated = state.get("chapter1_boss_defeated", false) == true
+	_restore_skins(state)
+	first_boss_reward_claimed = is_same(state.get("first_boss_reward_claimed", chapter1_boss_defeated), true)
+	quick_case_open = is_same(state.get("quick_case_open"), true)
+	keys_changed.emit(boss_tokens)
 	chapter2_unlocked = state.get("chapter2_unlocked", false) == true
 	save_dirty = false
 	is_skill_tree_open = false
 	is_slopdex_open = false
 	upgrade_levels.clear()
+	disabled_features.clear()
+	zip_byte_buff_time = 0.0
+	var disabled: Variant = state.get("disabled_features", {})
 	_purchased.clear()
 	discovered_slopdex.clear()
 	chapter_breaks = _count(state, "chapter_breaks")
@@ -660,6 +808,8 @@ func _restore(state: Dictionary) -> void:
 		if level > 0 and not is_choice_locked(upgrade):
 			upgrade_levels[upgrade.id] = level
 			_purchased[upgrade.id] = upgrade
+			if upgrade.is_toggleable_feature and disabled is Dictionary and disabled.get(upgrade.id) == true:
+				disabled_features[upgrade.id] = true
 	for old_id: String in OLD_CURSORS:
 		var new_key: String = "glove_" + OLD_CURSORS[old_id]
 		if _count(state.get("upgrade_levels"), "glove_" + old_id) > 0:
@@ -760,6 +910,8 @@ func add_bytes(amount: float) -> void:
 	if amount <= 0.0 or not can_collect_bytes():
 		return
 
+	if zip_byte_buff_time > 0.0:
+		amount *= 1.25
 	var previous_bytes := current_bytes
 	current_bytes = snappedf(current_bytes + amount, 0.000001)
 	if not debug_infinite_storage:
@@ -787,6 +939,38 @@ func roll_player_hit_damage(base_dmg: float) -> Dictionary:
 			damage *= randf_range(1.15, 1.35 + 0.15 * ai_font_crit_level)
 			glitch = GLITCHES.pick_random()
 	return {"damage": damage, "is_crit": critical, "glitch_text": glitch}
+
+
+func is_feature_enabled(upgrade_id: String) -> bool:
+	var data: UpgradeData = _upgrades.get(upgrade_id)
+	return data != null and data.is_toggleable_feature and get_upgrade_level(upgrade_id) > 0 and not disabled_features.has(upgrade_id)
+
+
+func toggle_feature(upgrade_id: String) -> void:
+	var data: UpgradeData = _upgrades.get(upgrade_id)
+	if data == null or not data.is_toggleable_feature or get_upgrade_level(upgrade_id) == 0:
+		return
+	if disabled_features.has(upgrade_id):
+		disabled_features.erase(upgrade_id)
+	else:
+		disabled_features[upgrade_id] = true
+	upgrades_changed.emit()
+	save_game()
+
+
+func normal_orb_data(progress: float, roll: float) -> SlopObjectData:
+	var chance := 0.75 if progress >= 70.0 else (0.5 if progress >= 35.0 else 0.0)
+	if current_world.advanced_object != null and roll < chance:
+		return current_world.advanced_object
+	return current_world.starter_object
+
+
+func get_current_orb_base_hp(roll := 0.5) -> float:
+	return normal_orb_data(boss_progress, roll).max_hp
+
+
+func get_current_orb_base_byte(roll := 0.5) -> float:
+	return normal_orb_data(boss_progress, roll).byte_reward
 
 
 func get_upgrades() -> Array[UpgradeData]:
@@ -825,16 +1009,32 @@ func is_upgrade_unlocked(data: UpgradeData) -> bool:
 	return data.parent_id.is_empty() or get_upgrade_level(data.parent_id) > 0
 
 
+func cursor_radius() -> float:
+	var mult := get_equipped_glove().aoe_radius_mult
+	if mult > 1.05:
+		return 26.0 * mult
+	return (14.0 + 10.0 * anne_terligi_level) * hit_scale
+
+
 func cursor_strike(primary: Node2D, point: Vector2, hit: Dictionary) -> void:
 	player_slapped.emit(point, hit.is_crit)
+	var level := get_upgrade_level("jp_pulse_bolts")
+	if level > 0 and is_gameplay_active():
+		_pulse_hits += 1
+		if _pulse_hits == 3:
+			_pulse_hits = 0
+			pulse_requested.emit(point, level + 1)
 	var weapon := get_equipped_glove()
 	if weapon.aoe_radius_mult <= 1.05:
 		return
-	var radius := 26.0 * weapon.aoe_radius_mult
-	for group in [&"slop_objects", &"bridge_orbs", &"cockroaches", &"cursor_boss"]:
+	var radius := cursor_radius()
+	for group in [&"slop_objects", &"bridge_orbs", &"cockroaches", &"cursor_boss", &"code_blocks"]:
 		for target: Node2D in get_tree().get_nodes_in_group(group):
 			if target != primary and target.global_position.distance_to(point) <= radius and target.can_take_damage():
-				target.take_damage(hit.damage * 0.75)
+				if target is SlopObject:
+					target.take_damage(hit.damage * 0.75, false, false, false, "", 1.0, point)
+				else:
+					target.take_damage(hit.damage * 0.75)
 
 
 func get_glove(glove_id: String) -> GloveData:

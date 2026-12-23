@@ -64,7 +64,7 @@ func _label(caption: String, y: int, height: int, font: int, tint: Color) -> Lab
 
 func _present(tokens: int) -> void:
 	show()
-	_reward.text = "+1 KASA ANAHTARI (Toplam: %d)" % tokens
+	_reward.text = "+%d ROOT ANAHTARI (Toplam: %d)" % [tokens, GameManager.boss_tokens]
 	_veil.modulate.a = 0
 	_story.visible_ratio = 0
 	_reward.modulate.a = 0

@@ -14,6 +14,7 @@ var _bounce_left := 0.0
 
 
 func _ready() -> void:
+	scale = Vector2.ONE * 0.72
 	z_index = 3
 	_sprite.texture = Art.texture("res://assets/sprites/swarm_bot.png")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -35,7 +36,7 @@ func _process(delta: float) -> void:
 	var target := _nearest_target()
 	if target == null:
 		return
-	var half_size := target.data.size * 0.5
+	var half_size: Vector2 = target.data.size * target.scale * 0.5 if target is SlopObject else Vector2(9, 9)
 	var direction := approach.abs() / half_size
 	var edge := 1.0 / maxf(direction.x, direction.y)
 	var contact := target.global_position + approach * (edge - 4.0)
@@ -45,16 +46,20 @@ func _process(delta: float) -> void:
 	global_position = global_position.move_toward(destination, SPEED * delta)
 	if _cooldown <= 0.0 and global_position.is_equal_approx(contact):
 		Art.burst(get_parent(), contact, Color("ffad43"))
-		target.take_damage(GameManager.swarm_damage, true)
+		if target is CodeBlock:
+			target.take_damage(GameManager.swarm_damage, true)
+		else:
+			target.take_damage(GameManager.swarm_damage, true, false, false, "", 1.0, global_position)
 		_cooldown = HIT_INTERVAL
 		_bounce_left = BOUNCE_TIME
 
 
-func _nearest_target() -> SlopObject:
-	var nearest: SlopObject
+func _nearest_target() -> Node2D:
+	var nearest: Node2D
 	var best := INF
-	for node in get_tree().get_nodes_in_group(SlopObject.GROUP):
-		var obj := node as SlopObject
+	var objects := get_tree().get_nodes_in_group(SlopObject.GROUP)
+	objects.append_array(get_tree().get_nodes_in_group(CodeBlock.GROUP))
+	for obj: Node2D in objects:
 		if obj == null or not obj.can_take_damage():
 			continue
 		var distance := global_position.distance_squared_to(obj.global_position)

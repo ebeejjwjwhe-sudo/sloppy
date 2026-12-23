@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "swarm_armor_per_enemy"
+title = "Suru Zirhi"
+description = "Ekrandaki her canli dusman basina +%2 hasar azaltma verir. Kalabaliktan korkma, icine dal! (Maks +%45 ek)"
+base_cost = 55.0
+cost_multiplier = 1.85
+max_level = 5
+required_upgrade_id = "naftalin"
+effect_type = "swarm_armor_per_enemy"
+effect_value = 0.02
+tree_position = Vector2(144, 302)

@@ -49,6 +49,7 @@ var _taunt_left := 0.0
 
 
 func _ready() -> void:
+	scale = Vector2.ONE * 0.82
 	add_to_group(&"cursor_boss")
 	add_to_group(&"boss")
 	position = Vector2(320,82)
@@ -324,7 +325,7 @@ func _execute() -> void:
 			Art.burst(get_parent(), _mark, Color.RED,true)
 			if _mark.distance_to(get_global_mouse_position()) <= 40:
 				GameManager.boss_slow = 2
-				GameManager.take_player_damage(GameManager.max_hp * 0.06)
+				GameManager.take_player_damage(GameManager.max_hp * 0.06, 0.0)
 		Attack.DIVE:
 			position = _mark.clamp(Vector2(26,76),Vector2(614,324))
 			var hit := _base_dive or _mark.distance_to(get_global_mouse_position()) <= 44
@@ -334,10 +335,11 @@ func _execute() -> void:
 			Art.burst(get_parent(), position, Color.ORANGE_RED,true)
 			GameManager.request_screen_shake.emit(4,0.18)
 			if hit:
-				GameManager.take_player_damage(GameManager.max_hp * 0.07)
+				GameManager.take_player_damage(GameManager.max_hp * 0.07, 0.0)
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / scale)
 	if _attack in [Attack.WHIP,Attack.DIVE]:
 		var dive := _attack == Attack.DIVE
 		var radius := 44 if dive else 40

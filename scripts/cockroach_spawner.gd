@@ -1,7 +1,10 @@
 class_name CockroachSpawner
 extends Node2D
 
-const INTERVALS := [4.5, 3.2, 2.3, 1.6]
+const INTERVALS := [2.6, 1.9, 1.4, 1.05]
+const MIN_WAVE := [1, 2, 2, 3]
+const MAX_ROACHES := 48
+const Targets := preload("res://scripts/chain_targets.gd")
 const GROUP := &"roach_spawners"
 var _arrows := Node2D.new()
 var _warnings: Array[Dictionary] = []
@@ -11,13 +14,15 @@ var _aim := Vector2.ZERO
 var _gold_delay := 0.0
 var _combo := 0
 var _hitstop_id := 0
-var _warmup := 4.0
+var _warmup := 2.5
 var _elapsed := 0.0
 var _cooldown := 0.0
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	GameManager.chaos_wave_requested.connect(_chaos)
+	GameManager.pulse_requested.connect(_fire_bolts)
 	GameManager.rage_ended.connect(_nova)
 	var overlay := CanvasLayer.new()
 	overlay.layer = 4
@@ -47,7 +52,7 @@ func _reset() -> void:
 	_miss_delay = 0
 	_gold_delay = 0
 	_combo = 0
-	_warmup = 4.0
+	_warmup = 2.5
 	_elapsed = 0.0
 	_cooldown = 0.0
 	clear_roaches()
@@ -98,10 +103,40 @@ func _process(delta: float) -> void:
 		if _elapsed < INTERVALS[tier]:
 			return
 	_elapsed = 0.0
-	if GameManager.boss_progress >= GameManager.boss_goal * 0.35 and GameManager.parry_unlocked and randf() < 0.25:
-		request_sniper()
-	else:
-		_warn(randi_range(0, tier) as Cockroach.Type)
+	for i in randi_range(MIN_WAVE[tier], tier + 2):
+		if tier > 0 and GameManager.parry_unlocked and randf() < 0.25:
+			request_sniper()
+		else:
+			_warn(randi_range(0, tier) as Cockroach.Type)
+
+
+func _chaos() -> void:
+	for i in 10:
+		_spawn((i % 4) as Cockroach.Type, _edge())
+
+
+func _fire_bolts(point: Vector2, count: int) -> void:
+	var targets := PulseBolt.candidates(self, point)
+	AudioManager.play_pulse_bolt()
+	for i in count:
+		var bolt := PulseBolt.new()
+		add_child(bolt)
+		bolt.launch(point, targets[i % targets.size()] if not targets.is_empty() else null, TAU * i / count)
+
+
+func _on_death(point: Vector2, chain_depth: int, visited: Dictionary) -> void:
+	if chain_depth < Targets.MAX_DEPTH and randf() < GameManager.upgrade_bonus("roach_explode_chance"):
+		AudioManager.play_bsod_pop()
+		shockwave(point, 58, Color("348aff"), 0.28)
+		shockwave(point, 55, Color("defaff"), 0.17)
+		var power := GameManager.click_damage * 1.6
+		var orbs := &"bridge_orbs" if GameManager.boss_active else SlopObject.GROUP
+		for category in [orbs, Cockroach.GROUP, CodeBlock.GROUP]:
+			for obj: Node2D in get_tree().get_nodes_in_group(category):
+				if obj.global_position.distance_squared_to(point) <= 58 * 58:
+					Targets.hit(obj, power, point, chain_depth + 1, visited)
+	if not GameManager.boss_active and randf() < GameManager.upgrade_bonus("roach_spawn_orb_chance"):
+		GameManager.data_leaked.emit(point)
 
 
 func request_sniper() -> void:
@@ -111,7 +146,7 @@ func request_sniper() -> void:
 func _warn(kind: Cockroach.Type) -> void:
 	if not GameManager.is_gameplay_active():
 		return
-	if GameManager.boss_active:
+	if GameManager.boss_active or _warnings.size() + get_tree().get_node_count_in_group(Cockroach.GROUP) >= MAX_ROACHES:
 		return
 	var point := _edge()
 	if kind == Cockroach.Type.FAST:
@@ -142,6 +177,8 @@ func _edge() -> Vector2:
 func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	if get_tree().get_node_count_in_group(Cockroach.GROUP) >= MAX_ROACHES:
+		return
 	var goal := BaseZone.contact_point(origin)
 	if kind == Cockroach.Type.SNIPER:
 		origin += Vector2.UP * 24 if origin.y == 6 else Vector2.RIGHT * signf(origin.x - 320) * 24
@@ -151,6 +188,7 @@ func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO) -> v
 	var bug := Cockroach.new()
 	bug.position = origin
 	bug.setup(kind, goal, _tier() == 3, scatter)
+	bug.died.connect(_on_death)
 	bug.brood.connect(_spawn_babies)
 	add_child(bug)
 
@@ -225,8 +263,9 @@ func _try_hit(point: Vector2, pressed: bool) -> bool:
 		var radius := (44.0 + 10.0 * level) * GameManager.hit_scale
 		shockwave(target.position, radius)
 		var mult := GameManager.get_equipped_glove().aoe_radius_mult
+		var cursor_radius := GameManager.cursor_radius()
 		for bug in candidates:
-			if mult > 1.05 and bug.position.distance_to(point) <= 26.0 * mult:
+			if mult > 1.05 and bug.position.distance_to(point) <= cursor_radius:
 				continue
 			if bug != target and bug.position.distance_to(target.position) <= radius:
 				bug.take_damage(hit.damage * (0.4 + 0.15 * (level - 1)))

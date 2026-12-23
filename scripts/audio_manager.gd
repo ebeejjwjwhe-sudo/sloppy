@@ -9,9 +9,12 @@ var is_muted := false
 var _players: Array[AudioStreamPlayer] = []
 var _sounds: Dictionary[StringName, AudioStreamWAV] = {}
 var _random := RandomNumberGenerator.new()
+var _last_bolt := -90
+var _last_bsod := -40
 var _last_zap := -60
 var _last_collect := -1000
 var _last_full := -1500
+var _last_modem := -150
 var _combo := 0
 
 
@@ -20,6 +23,15 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	_sounds[&"tick"] = _notes([1550.0], 0.018)
+	_sounds[&"reveal"] = _notes([440.0, 660.0, 880.0], 0.08)
+	_sounds[&"legend"] = _notes([220.0, 440.0, 554.4, 659.3, 880.0, 1108.7, 1760.0], 0.095)
+	_sounds[&"modem"] = _notes([1250.0, 2170.0, 980.0, 1730.0], 0.022)
+	_sounds[&"stack"] = _notes([330.0, 660.0, 990.0, 1320.0, 1760.0], 0.055)
+	_sounds[&"ram"] = _notes([440.0, 660.0], 0.065)
+	_sounds[&"zip"] = _notes([180.0, 1046.5, 784.0, 1568.0], 0.07)
+	_sounds[&"bsod"] = _impact(0.19, 148.0, 0.48)
+	_sounds[&"bolt"] = _notes([1976.0, 1318.5, 880.0], 0.024)
 	_sounds[&"cmos"] = _notes([1568.0, 2093.0], 0.038)
 	_sounds[&"slam"] = _impact(0.28, 72.0, 0.38)
 	_sounds[&"boss_intro"] = _notes([110.0, 82.4, 110.0, 164.8, 123.5], 0.21)
@@ -52,6 +64,32 @@ func _ready() -> void:
 	_sounds[&"connect"] = _notes([392.0, 659.25, 880.0, 1318.5], 0.065)
 	_sounds[&"tick"] = _impact(0.055, 1720.0, 0.15)
 	_sounds[&"disconnect"] = _notes([784.0, 523.25, 261.63], 0.115)
+
+
+func play_stack_overflow() -> void:
+	_play(&"stack", -10)
+
+
+func play_ram_chain(step: int) -> void:
+	_play(&"ram", -12, pow(2.0, (clampi(step, 1, 4) - 1) / 4.0))
+
+
+func play_zip_pop() -> void:
+	_play(&"zip", -10)
+
+
+func play_bsod_pop() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_bsod >= 40:
+		_last_bsod = now
+		_play(&"bsod", -7, _random.randf_range(0.9, 1.15))
+
+
+func play_pulse_bolt() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_bolt >= 90:
+		_last_bolt = now
+		_play(&"bolt", -13)
 
 
 func play_cmos_beep() -> void:
@@ -206,6 +244,25 @@ func _play(key: StringName, db: float, pitch := 1.0) -> void:
 			player.pitch_scale = pitch
 			player.play()
 			return
+
+
+func play_case_tick() -> void:
+	_play(&"tick", -19.0)
+
+
+func play_case_reveal(rarity: int) -> void:
+	_play(&"reveal", -14.0, 1.0 + rarity * 0.15)
+
+
+func play_case_legendary() -> void:
+	_play(&"legend", -11.0)
+
+
+func play_modem_chirp() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_modem >= 150:
+		_last_modem = now
+		_play(&"modem", -21.0)
 
 
 func play_level_up() -> void:

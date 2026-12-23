@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/code_block_spawner.gd" id="28_blocks"]
+
+[ext_resource type="Script" path="res://scripts/case_hack_ui.gd" id="27_case"]
+
 [ext_resource type="Script" path="res://scripts/slop_spawner.gd" id="1_spawner"]
 [ext_resource type="Script" path="res://scripts/swarm_manager.gd" id="2_swarm"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
@@ -44,11 +48,14 @@ script = ExtResource("2_swarm")
 script = ExtResource("23_electric")
 
 [node name="BaseZone" type="Node2D" parent="."]
-position = Vector2(320, 336)
+position = Vector2(320, 342)
 script = ExtResource("25_base")
 
 [node name="CockroachSpawner" type="Node2D" parent="."]
 script = ExtResource("24_roaches")
+
+[node name="CodeBlockSpawner" type="Node2D" parent="."]
+script = ExtResource("28_blocks")
 
 [node name="CursorMagnet" type="Node2D" parent="."]
 script = ExtResource("4_magnet")
@@ -85,3 +92,7 @@ script = ExtResource("22_admin")
 [node name="BossVictoryUI" type="CanvasLayer" parent="."]
 layer = 90
 script = ExtResource("26_victory")
+
+[node name="CaseHackUI" type="CanvasLayer" parent="."]
+layer = 95
+script = ExtResource("27_case")

@@ -42,7 +42,17 @@ var _reset := Button.new()
 var _confirm := Timer.new()
 
 
+var _zip := Label.new()
+
+
 func _ready() -> void:
+	_zip.position = Vector2(454, 45)
+	_zip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zip.modulate = Color("ffdf48")
+	_zip.add_theme_font_size_override("font_size", 11)
+	_zip.add_theme_constant_override("outline_size", 3)
+	_zip.hide()
+	add_child(_zip)
 	for control: Button in [_upgrades, _finish, _sound, _reset]:
 		PixelUI.button(control)
 	PixelUI.meter(_storage, Color("158778"))
@@ -355,7 +365,6 @@ func _announce(title: String, quote: String) -> void:
 func _overtime(active: bool) -> void:
 	_warning.visible = active
 	_bar.visible = not active
-	set_process(active)
 	if active:
 		_time.text = "OVERTIME!"
 		_time.scale = Vector2.ONE
@@ -363,6 +372,11 @@ func _overtime(active: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	_zip.visible = GameManager.zip_buff_time_left > 0.0
+	if _zip.visible:
+		_zip.text = "ZIP +%%25  %.1f sn" % GameManager.zip_buff_time_left
+	if not _warning.visible:
+		return
 	var wave := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
 	_warning.modulate.a = 0.25 + wave * 0.72
 	_time.self_modulate.a = 0.5 + wave * 0.5

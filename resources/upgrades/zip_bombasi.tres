@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "block_zip_bomb"
+title = "ZIP Bombasi"
+description = "Kucuk masum arsiv imlecten kacar ve isinlanir. Yakalayip kirarsan 8B ve 4 sn tum Byte +%25 verir! (Ac/Kapa)"
+currency_type = "byte"
+is_toggleable_feature = true
+base_cost = 165.0
+max_level = 1
+required_upgrade_id = "block_bozuk_ram"
+effect_type = "unlock_code_block"
+effect_value = 3.0
+tree_position = Vector2(120, -316)

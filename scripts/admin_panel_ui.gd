@@ -25,31 +25,36 @@ func _ready() -> void:
 	_panel.add_theme_stylebox_override("panel", frame)
 	add_child(_panel)
 	_label("ADMIN / TEST PANEL [F1]", 6, RED)
-	_button("+100 XP", 10, 24, 66, GameManager.add_xp.bind(100.0))
-	_button("+5 JP", 80, 24, 46, GameManager.debug_add_jp)
-	_button("Altin Orb Dogur", 130, 24, 114, GameManager.debug_golden_requested.emit)
-	_button("+100 B", 10, 49, 50, GameManager.add_bytes.bind(100.0))
-	_button("+1 KB", 64, 49, 46, GameManager.add_bytes.bind(1024.0))
-	_button("+10 KB", 114, 49, 50, GameManager.add_bytes.bind(10240.0))
-	_button("Depo Doldur", 168, 49, 76, _fill)
-	_free = _button("", 10, 82, 234, _toggle_free)
-	_reveal = _button("", 10, 106, 234, _toggle_reveal)
-	_storage = _button("", 10, 131, 234, _toggle_storage)
-	_freeze = _button("", 10, 154, 234, _toggle_freeze)
-	_button("Raid Sniper Cagir", 10, 178, 112, _sniper)
-	_button("Rage Fullle", 126, 178, 118, GameManager.add_rage.bind(100.0))
-	_button("+25% Boss Bar", 10, 201, 112, GameManager.add_boss_progress.bind(25.0))
-	_button("Overtime Baslat", 10, 255, 112, GameManager.debug_start_overtime)
-	_button("Can Fullle", 126, 255, 118, _heal)
-	_button("Tum Imlecleri Ac", 126, 201, 118, GameManager.debug_unlock_gloves)
-	_button("Rastgele Slopdex", 10, 228, 112, GameManager.debug_discover)
-	_button("Turu Bitir (HUB)", 126, 228, 118, GameManager.end_run.bind("manual"))
-	_button("4 Bocek Cagir", 10, 282, 112, _roaches.bind(true))
-	_button("Bocek Temizle", 126, 282, 118, _roaches.bind(false))
-	_button("Boss Baslat", 10, 308, 112, _start_boss)
-	_button("Boss -%35 HP", 126, 308, 118, _damage_boss)
-	_button("+1 Kasa Anahtari", 10, 332, 112, _token)
-	_reset = _button("Save Sifirla", 126, 332, 118, _request_reset)
+	_button("+100 XP", 10, 0, 66, GameManager.add_xp.bind(100.0))
+	_button("+5 JP", 80, 0, 46, GameManager.debug_add_jp)
+	_button("Altin Orb Dogur", 130, 0, 114, GameManager.debug_golden_requested.emit)
+	_button("+100 B", 10, 1, 50, GameManager.add_bytes.bind(100.0))
+	_button("+1 KB", 64, 1, 46, GameManager.add_bytes.bind(1024.0))
+	_button("+10 KB", 114, 1, 50, GameManager.add_bytes.bind(10240.0))
+	_button("Depo Doldur", 168, 1, 76, _fill)
+	_free = _button("", 10, 2, 234, _toggle_free)
+	_reveal = _button("", 10, 3, 234, _toggle_reveal)
+	_storage = _button("", 10, 4, 234, _toggle_storage)
+	_freeze = _button("", 10, 5, 234, _toggle_freeze)
+	_button("Raid Sniper Cagir", 10, 6, 112, _sniper)
+	_button("Rage Fullle", 126, 6, 118, GameManager.add_rage.bind(100.0))
+	_button("+25% Boss Bar", 10, 7, 112, GameManager.add_boss_progress.bind(25.0))
+	_button("Overtime Baslat", 10, 9, 112, GameManager.debug_start_overtime)
+	_button("Can Fullle", 126, 9, 118, _heal)
+	_button("Tum Imlecleri Ac", 126, 7, 118, GameManager.debug_unlock_gloves)
+	_button("Rastgele Slopdex", 10, 8, 112, GameManager.debug_discover)
+	_button("Turu Bitir (HUB)", 126, 8, 118, GameManager.end_run.bind("manual"))
+	_button("4 Bocek Cagir", 10, 10, 112, _roaches.bind(true))
+	_button("Bocek Temizle", 126, 10, 118, _roaches.bind(false))
+	_button("Boss Baslat", 10, 11, 112, _start_boss)
+	_button("Boss -%35 HP", 126, 11, 118, _damage_boss)
+	_button("+3 Root Anahtari", 10, 12, 112, _token)
+	_reset = _button("Save Sifirla", 126, 12, 118, _request_reset)
+	_button("Kaos Dalga", 10, 13, 112, _chaos)
+	_button("Tum Skinleri Sifirla", 126, 13, 118, GameManager.debug_clear_skins)
+	_button("0101 Seridi Cagir", 10, 14, 112, _block.bind(CodeBlock.Kind.BITS))
+	_button("Bozuk RAM Cagir", 126, 14, 118, _block.bind(CodeBlock.Kind.RAM))
+	_button("ZIP Bombasi Cagir", 10, 15, 234, _block.bind(CodeBlock.Kind.ZIP))
 	GameManager.boss_victory.connect(_hide_admin.unbind(1))
 	_reset.add_theme_color_override("font_color", RED)
 	add_child(_confirm)
@@ -68,17 +73,17 @@ func _label(caption: String, y: int, tint: Color) -> void:
 	_panel.add_child(label)
 
 
-func _button(caption: String, x: int, y: int, width: int, action: Callable) -> Button:
+func _button(caption: String, x: int, row: int, width: int, action: Callable) -> Button:
 	var button := Button.new()
 	PixelUI.button(button)
 	button.add_theme_font_size_override("font_size", 11)
 	button.text = caption
-	button.position = Vector2(x, y)
+	button.position = Vector2(x, 24 + row * 20.5)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(action)
 	_panel.add_child(button)
-	button.size = Vector2(width, 23)
+	button.size = Vector2(width, 20)
 	return button
 
 
@@ -102,6 +107,23 @@ func _hide_admin() -> void:
 	GameManager.is_admin_open = false
 
 
+func _block(kind: CodeBlock.Kind) -> void:
+	if GameManager.boss_active:
+		return
+	_hide_admin()
+	GameManager.start_run()
+	get_tree().call_group(&"code_block_spawners", "debug_spawn", kind)
+
+
+func _chaos() -> void:
+	if GameManager.boss_active:
+		return
+	_hide_admin()
+	GameManager.start_run()
+	if GameManager.is_gameplay_active():
+		GameManager.chaos_wave_requested.emit()
+
+
 func _start_boss() -> void:
 	GameManager.start_run()
 	GameManager.start_boss_fight()
@@ -115,7 +137,8 @@ func _damage_boss() -> void:
 
 
 func _token() -> void:
-	GameManager.boss_tokens += 1
+	GameManager.boss_tokens += 3
+	GameManager.keys_changed.emit(GameManager.boss_tokens)
 	GameManager.save_game()
 
 

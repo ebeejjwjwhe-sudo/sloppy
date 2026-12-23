@@ -6,11 +6,11 @@
 script = ExtResource("1_data")
 id = "orb_respawn"
 title = "F5 Spam Overclock"
-description = "Sayfayi delice yeniledigin icin kirilan Orblar cok daha hizli dogar. (-0.45 sn Dogma Suresi)"
+description = "Sayfayi delice yeniledigin icin kirilan Orblar cok daha hizli dogar. (-0.35 sn Dogma Suresi)"
 base_cost = 14.0
 cost_multiplier = 1.65
 max_level = 5
 required_upgrade_id = "orb_count"
 effect_type = "orb_respawn"
-effect_value = 0.45
+effect_value = 0.35
 tree_position = Vector2(-84, -166)

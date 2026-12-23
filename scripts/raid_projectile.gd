@@ -81,14 +81,14 @@ func _process(delta: float) -> void:
 		queue_free()
 		AudioManager.play_roach_bite()
 		GameManager.screen_bitten.emit()
-		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if boss != null else 12.0 * (1.0 - GameManager.damage_reduction))
+		GameManager.take_player_damage(GameManager.max_hp * damage_ratio if boss != null else 12.0, 0.0 if boss != null else 1.0)
 
 
 func deflect(point: Vector2, combo: int) -> void:
 	if not incoming() or not GameManager.parry_unlocked or not GameManager.is_gameplay_active():
 		return
 	_returning = true
-	_perfect = _flashing() or global_position.distance_to(BaseZone.CONTACT.get_center()) <= BaseZone.RADIUS
+	_perfect = _flashing() or global_position.distance_to(BaseZone.CENTER) <= BaseZone.RADIUS
 	_sprite.hide()
 	queue_redraw()
 	GameManager.add_xp(4)
@@ -138,7 +138,7 @@ func _return_step(delta: float) -> void:
 		var nearest := Geometry2D.get_closest_point_to_segment(orb.global_position, previous, global_position)
 		if bounds.has_point(orb.to_local(nearest)):
 			_cut.append(orb.get_instance_id())
-			orb.take_damage(orb.current_hp, false, true, false, "", 1.5 if _perfect else 1.0)
+			orb.take_damage(orb.current_hp, false, true, false, "", 1.5 if _perfect else 1.0, previous)
 			if is_queued_for_deletion():
 				return
 	if global_position.distance_to(goal) <= 5:
@@ -148,8 +148,11 @@ func _return_step(delta: float) -> void:
 
 func _impact() -> void:
 	Art.burst(get_parent(), global_position, Color.GOLD, true)
+	var visited := {}
 	if _target != null:
-		_target.take_damage(_target.max_hp * (1.0 if _perfect else 0.65), false, false, true)
+		Targets.hit(_target, _target.max_hp * (1.0 if _perfect else 0.65), global_position, 0, visited, false, false, true)
+	if not is_inside_tree():
+		return
 	var hops := 2 if _perfect else 0
 	hops += int(GameManager.upgrade_bonus("jp_parry_lightning"))
 	var explosion := GameManager.get_upgrade_level("jp_parry_explode") > 0
@@ -161,8 +164,10 @@ func _impact() -> void:
 	for group: StringName in [Cockroach.GROUP, SlopObject.GROUP]:
 		for node: Node2D in get_tree().get_nodes_in_group(group):
 			if explosion and global_position.distance_to(node.global_position) <= 70:
-				_damage(node, maxf(5, GameManager.click_damage * 2), false)
-			if node != _target and node.can_take_damage():
+				Targets.hit(node, maxf(5, GameManager.click_damage * 2), global_position, 1, visited, false, false, true)
+				if not is_inside_tree():
+					return
+			if not visited.has(node) and node.can_take_damage():
 				candidates.append(node)
 	if hops <= 0:
 		return
@@ -172,15 +177,10 @@ func _impact() -> void:
 	var points: Array[Vector2] = [global_position]
 	for i in range(1, path.size()):
 		points.append(path[i].global_position)
-		_damage(path[i], GameManager.electric_damage, true)
+		Targets.hit(path[i], GameManager.electric_damage, points[-2], i, visited, true, false, true)
+		if not is_inside_tree():
+			return
 	var bolt := ChainLightningVFX.new()
 	get_parent().add_child(bolt)
 	bolt.setup(points)
 	AudioManager.play_electric_zap(path.size() - 1)
-
-
-func _damage(node: Node2D, amount: float, electric: bool) -> void:
-	if node is Cockroach:
-		node.take_damage(amount, false, electric, true)
-	elif node is SlopObject:
-		node.take_damage(amount, false, electric)

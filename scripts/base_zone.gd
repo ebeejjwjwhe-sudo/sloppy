@@ -3,7 +3,8 @@ extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
 const CONTACT := Rect2(280, 318, 80, 36)
-const RADIUS := 75.0
+const CENTER := Vector2(320, 342)
+const RADIUS := 62.0
 var _danger := false
 var _cooldown := 0.0
 var _phase := 0.0
@@ -20,11 +21,20 @@ static func contact_point(origin: Vector2) -> Vector2:
 
 
 func _ready() -> void:
-	_texture = Art.texture("res://assets/sprites/uclu_priz.png")
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	GameManager.skin_equipped.connect(_skin.unbind(2))
+	GameManager.progress_restored.connect(_skin)
+	_skin()
 	GameManager.base_damaged.connect(_impact)
 	GameManager.run_started.connect(_reset)
 	GameManager.progress_restored.connect(_reset)
 	GameManager.run_ended.connect(_reset.unbind(1))
+
+
+func _skin() -> void:
+	var skin := SkinCatalog.by_id(GameManager.equipped_skins.power_strip)
+	_texture = Art.texture(skin.sprite_path if skin else "res://assets/sprites/uclu_priz.png")
+	queue_redraw()
 
 
 func _reset() -> void:
@@ -50,7 +60,15 @@ func _impact(broken: bool) -> void:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
+	var previous := _phase
 	_phase += delta
+	match GameManager.equipped_skins.power_strip:
+		"pasli_priz":
+			if int(previous / 2.7) != int(_phase / 2.7):
+				Art.burst(self, global_position + Vector2(-18, -7), Color.YELLOW, false, 2)
+		"altin_priz":
+			if int(previous * 2) != int(_phase * 2):
+				Art.burst(self, global_position + Vector2(26 * sin(_phase * 4), -9), Color.GOLD, false, 2)
 	_cooldown -= delta
 	_impact_delay -= delta
 	_shock = maxf(0, _shock - delta)
@@ -79,14 +97,18 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, RADIUS, a, a + 0.12, 4, tint, 2)
 		if i % 4 == 0:
 			draw_rect(Rect2((Vector2.from_angle(a) * RADIUS).round() - Vector2(2, 2), Vector2(4, 4)), tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * 0.74)
 	if _texture != null:
 		draw_texture(_texture, Vector2(-48, -24), Color(25, 25, 25) if _flash > 0 else Color.WHITE)
+	if GameManager.equipped_skins.power_strip == "ups_prizi":
+		draw_rect(Rect2(29, 2, 5, 3), Color.GREEN if sin(_phase * 6) > 0 else Color.ORANGE)
 	if _flash > 0:
 		_flash -= 1
 	elif _danger:
 		for x in [-46, 42]:
 			for y in [-11, -1, 9]:
 				draw_rect(Rect2(x, y, 4, 3), Color("ff303e"))
+	draw_set_transform(Vector2.ZERO)
 	if _shock > 0:
 		for i in 96:
 			var p := Vector2.from_angle(i * TAU / 96) * (92 - 170 * _shock)
