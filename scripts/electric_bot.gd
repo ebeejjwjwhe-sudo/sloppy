@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	for piece: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
 		if piece.can_take_damage():
 			candidates.append(piece)
-	for boss: BossCockroach in get_tree().get_nodes_in_group(&"boss"):
+	for boss: Node2D in get_tree().get_nodes_in_group(&"boss_targets"):
 		if boss.can_take_damage():
 			candidates.append(boss)
 	var target := Targets.nearest(global_position, candidates)

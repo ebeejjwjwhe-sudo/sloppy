@@ -17,14 +17,22 @@ var _returning := false
 var _perfect := false
 var _cut: Array[int] = []
 var _sprite := Sprite2D.new()
+## Boss eşyası: uçuş biçimi sürüme göredir (0 terlik, 1 çanta, 2 kargo, 3 hamam tası, 4 ekran kartı).
+var _style := 0
+var _travel := 0.0
+var _bend := 1.0
+var _stall := 0.0
 
 
 func launch_boss(source: BossCockroach, start: Vector2, fast: bool, block: bool) -> void:
 	boss = source
 	finisher = block
-	damage_ratio = 0.11 if block else 0.06
+	damage_ratio = 0.12 if block else 0.07
 	_origin = start
-	velocity = start.direction_to(BaseZone.CONTACT.get_center()) * (175.0 if fast else SPEED)
+	_style = BossCockroach.version()
+	_bend = 1.0 if start.x >= source.global_position.x else -1.0
+	speed = 210.0 if fast else 145.0
+	velocity = start.direction_to(BaseZone.CONTACT.get_center()) * speed
 	_setup()
 	global_position = start
 	_sprite.hide()
@@ -57,6 +65,37 @@ func _flashing() -> bool:
 	return (finisher and _age < 0.2) or fmod(_age, 0.64) >= 0.53
 
 
+# Prize giden yol. share 0..1; her Boss'un eşyası başka türlü savrulur ama hepsi prizde biter.
+func _path(share: float) -> Vector2:
+	var goal := BaseZone.CONTACT.get_center()
+	var across := velocity.normalized().orthogonal() * _bend
+	match _style:
+		0:
+			return _origin.lerp(goal, share) + across * sin(PI * share) * 85.0
+		3:
+			return _origin.lerp(goal, share) + across * sin(share * TAU * 2.0) * 46.0 * (1.0 - share)
+		4:
+			# Ekran kartı takılarak ışınlanır.
+			return _origin.lerp(goal, share if share >= 1.0 else floorf(share * 7.0) / 7.0)
+	return _origin.lerp(goal, share)
+
+
+func _fly(delta: float) -> void:
+	var pace := 1.0
+	match _style:
+		1:
+			# Çanta ağır kalkar, gittikçe hızlanır.
+			pace = 0.55 + 1.5 * _travel
+		2:
+			# Kargo yolun yarısında "%99" da takılır, sonra fırlar.
+			if _travel >= 0.5 and _stall < 0.45:
+				_stall += delta
+				return
+			pace = 1.0 if _travel < 0.5 else 2.1
+	_travel = minf(1.0, _travel + speed * pace * delta / maxf(1.0, _origin.distance_to(BaseZone.CONTACT.get_center())))
+	global_position = _path(_travel)
+
+
 func _draw() -> void:
 	var tint := Color("44aaff") if _returning else Color("a2ff28")
 	draw_circle(Vector2.ZERO, 7, Color(tint, 0.22))
@@ -66,15 +105,17 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, 5, 0, TAU, 14, Color.GOLD, 2)
 	elif boss != null:
 		var glow := Color.WHITE if can_parry() else (Color.GOLD if finisher else tint)
-		draw_line(Vector2.ZERO, -velocity.normalized() * 22, Color("ae47ff88"), 6)
-		if finisher:
-			draw_rect(Rect2(-9,-9,18,18), Color("7934b8"))
-			draw_rect(Rect2(-9,-9,18,18), glow, false, 2)
-			draw_string(ThemeDB.fallback_font, Vector2(-6,4), "01", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, glow)
+		if _style == 4 and _travel < 0.85:
+			draw_arc(to_local(_path(_travel + 1.0 / 7.0)), 9, 0, TAU, 14, Color(0.4, 1, 1, 0.6), 1)
 		else:
-			draw_circle(Vector2.ZERO, 9, Color("8131ca"))
-			draw_arc(Vector2.ZERO, 9, 0, TAU, 16, glow, 2)
-			draw_circle(Vector2(-2,-2), 4, glow)
+			for i in 3:
+				draw_circle(to_local(_path(maxf(0.0, _travel - 0.05 * (i + 1)))), 6 - i * 1.5, Color(1, 1, 1, 0.3 - 0.08 * i))
+		var spin := 0.25 * sin(_age * 40.0) if _stall > 0.0 and _stall < 0.45 else _age * (13.0 if speed > 180.0 else 9.0) * _bend
+		draw_set_transform(Vector2.ZERO, spin, Vector2.ONE * (1.35 if finisher else 1.0))
+		CastArt.stamp(self, "boss_item", 0, _style, 0.8)
+		draw_set_transform(Vector2.ZERO)
+		# Halka beyazlayınca savuşturulabilir, altın halka ağır eşyadır.
+		draw_arc(Vector2.ZERO, 17 if finisher else 13, 0, TAU, 24, glow, 3 if can_parry() else 1)
 	elif _flashing():
 		draw_arc(Vector2.ZERO, 6, 0, TAU, 14, Color.WHITE, 1)
 
@@ -89,10 +130,7 @@ func _process(delta: float) -> void:
 	_sprite.self_modulate = Color(12, 12, 12) if _flashing() else Color.WHITE
 	queue_redraw()
 	if boss != null:
-		global_position += velocity * delta
-		if not Rect2(-10,-10,660,380).has_point(global_position):
-			queue_free()
-			return
+		_fly(delta)
 	else:
 		global_position = global_position.move_toward(BaseZone.CONTACT.get_center(), speed * delta)
 	if BaseZone.CONTACT.has_point(global_position):

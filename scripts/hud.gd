@@ -287,7 +287,8 @@ func _build_king_bar() -> void:
 	_meter(_king, Rect2(110,345,420,12), RED, true)
 	for i in range(1, 20):
 		var tick := ColorRect.new()
-		tick.color = Color(RetroUI.INK_BLACK, 0.7)
+		# Altın çizgiler: %10 gardiyanlar, %50 öfke.
+		tick.color = AMBER if i in [2, 10] else Color(RetroUI.INK_BLACK, 0.7)
 		tick.size = Vector2(1,10)
 		tick.position = Vector2(i * 21,1)
 		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -295,7 +296,7 @@ func _build_king_bar() -> void:
 	var title := Label.new()
 	_label(_king, title, Rect2(200,0,215,12), 9)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	GameManager.boss_landed.connect(func() -> void: title.text = BossCockroach.title())
+	GameManager.boss_named.connect(func(caption: String) -> void: _write(title, caption, 1.3))
 	_label(_king, _phase, Rect2(5,0,200,12), 7)
 	_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_king.pivot_offset = Vector2(210,0)

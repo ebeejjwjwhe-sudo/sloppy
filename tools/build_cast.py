@@ -537,11 +537,16 @@ def guard(f):
 
 # ---------------------------------------------------------------- Boss (satir = surum; 0 sirit, 1 goz kirp, 2 darbe, 3 sersem, 4 ofke, 5 kahkaha)
 
-def boss(f, v):
+def boss(f, v, rage=False):
+    """rage: %50'nin altindaki ikinci form; kabuk kizarir, kiyafet dagilir."""
     s = Sheet(136, 132)
     shell = [BROWN, "5f6f9a", "9a7346", "8a4f9c", "9aa3b5"][v]
     dark = [RUST, "3f4a70", "6d4e2c", "5f3270", "5f687c"][v]
     belly = [TAN, "aab6d8", "d3ab74", "d9a0dc", "dfe6f2"][v]
+    if rage:
+        shell = ["b8341c", "a23a56", "5f7a2c", "b02a8a", "3d4a6e"][v]
+        dark = ["6e1a12", "5c1f38", "36491a", "621450", "1f2942"][v]
+        belly = ["ef9a5a", "e8a0a8", "a9c45a", "f3a0dc", "7fd8e8"][v]
     lid_color[0] = shell
     drop = {2: 2, 3: 4, 5: -2}.get(f, 0)
     # Antenler, sirt kabugu
@@ -549,7 +554,10 @@ def boss(f, v):
     s.e(0, 6, 42, 42, dark).cut()
     if v == 2:  # Truva: karton kutu
         s.r(-36, -6, 72, 48, "c99a5b").cut().r(-36, 8, 72, 2, WOOD).r(-5, -6, 10, 48, "e0bd84").text(-21, 14, "KURU", RUST).text(20, 14, "YEMIS", RUST).flat()
-        s.r(-24, 26, 48, 13, WHITE).cut().text(0, 29, "GUVENLI", GREEN).flat()
+        s.r(-24, 26, 48, 13, WHITE).cut().text(0, 29, "FIDYE" if rage else "GUVENLI", RED if rage else GREEN).flat()
+        if rage:  # kutu patladi: kapaklar disari, icinden yesil isik
+            s.p([(-36, -6), (-52, -18), (-44, 4)], "c99a5b").p([(36, -6), (52, -18), (44, 4)], "c99a5b").cut()
+            s.p([(-30, 6), (-22, 12), (-28, 20), (-18, 26), (-32, 24)], INK).p([(30, 2), (24, 10), (31, 16), (22, 24), (33, 22)], INK).flat()
         s.e(-24, 45, 7, 7, INK).e(24, 45, 7, 7, INK).cut().e(-24, 45, 3, 3, GREY).e(24, 45, 3, 3, GREY).flat()
     else:
         s.e(0, 14, 35, 33, belly).cut()
@@ -560,12 +568,16 @@ def boss(f, v):
         s.e(8, 12, 4, 3, ORANGE).e(-12, 20, 3, 2, RED).e(0, 24, 2, 2, INK)
         for x, y in ((-6, -6), (-2, -3), (3, -7), (6, -4), (-9, -2)): s.r(x, y, 1, 3, SLATE)
         s.flat()
+        if rage:  # atlet yirtildi
+            s.p([(-20, -12), (-8, -12), (-15, 4), (-6, 14), (-16, 28), (-30, 28), (-30, 14)], shell).cut()
+            s.p([(20, -12), (13, -12), (18, 6), (11, 16), (17, 28), (30, 28), (30, 14)], shell).cut()
         s.p([(-31, 28), (31, 28), (26, 42), (4, 47), (-4, 47), (-26, 42)], WHITE).cut()
         for x, y in ((-20, 33), (-8, 38), (6, 33), (17, 38)): s.r(x - 3, y, 3, 1, RED).r(x + 1, y, 3, 1, RED).r(x - 3, y + 1, 7, 2, RED).r(x - 2, y + 3, 5, 1, RED).r(x - 1, y + 4, 3, 1, RED).r(x, y + 5, 1, 1, RED)
         s.flat()
     elif v == 1:  # CEO
         s.p([(-22, -12), (22, -12), (36, 18), (30, 42), (-30, 42), (-36, 18)], "2f3550").cut()
-        s.p([(-12, -12), (12, -12), (0, 24)], WHITE).p([(-4, -10), (4, -10), (6, 14), (0, 22), (-6, 14)], RED).flat()
+        s.p([(-12, -12), (12, -12), (0, 24)], WHITE).flat()
+        if not rage: s.p([(-4, -10), (4, -10), (6, 14), (0, 22), (-6, 14)], RED).flat()
         s.r(14, 8, 14, 9, WHITE).cut().text(21, 9, "CEO", BLUE).flat()
         s.e(0, 32, 2, 2, YELLOW).flat()
     elif v == 3:  # IV. Hamam: pestemal
@@ -580,7 +592,7 @@ def boss(f, v):
         s.r(-20, 6, 40, 26, "26304a").cut()
         for i in range(6): s.r(-16 + i * 6, 26 - (i * 7 + f * 5) % 15, 4, 3 + (i * 7 + f * 5) % 15, GREEN if f != 4 else RED)
         s.flat()
-        s.r(14, 30, 26, 11, YELLOW).cut().text(27, 32, "BETA", INK).flat()
+        s.r(14, 30, 26, 11, YELLOW).cut().text(27, 32, "SON" if rage else "BETA", RED if rage else INK).flat()
     # Kafa
     y = -24 + drop
     s.e(0, y, 30, 23, shell).cut()
@@ -590,6 +602,9 @@ def boss(f, v):
         for a, b in (((8, y - 14), (14, y - 10)), ((20, y + 10), (12, y + 14))): s.l(*a, *b, SLATE)
         s.flat()
     ex, ey = 11, y - 5
+    if rage:  # alin damarlari
+        for side in (-1, 1): s.l(side * 24, y - 12, side * 17, y - 8, RED, 2).l(side * 17, y - 8, side * 20, y - 2, RED, 2)
+        s.flat()
     if f == 3:
         swirl(s, -ex, ey, 8); swirl(s, ex, ey, 8); shout(s, 0, y + 12, 9, 5); s.r(2, y + 13, 6, 11, PINK).r(4, y + 13, 1, 9, RED)
     elif f == 2:
@@ -598,22 +613,27 @@ def boss(f, v):
         for side in (-1, 1): s.l(side * ex - 6, ey + 3, side * ex, ey - 4, INK, 3).l(side * ex, ey - 4, side * ex + 6, ey + 3, INK, 3)
         s.p([(-19, y + 4), (19, y + 4), (13, y + 18), (0, y + 21), (-13, y + 18)], INK).r(-15, y + 5, 30, 4, WHITE).e(0, y + 17, 8, 3, RED)
     else:
-        white = YELLOW if f == 4 else WHITE
+        white = YELLOW if f == 4 or rage else WHITE
         eye(s, -ex, ey, 9, 2, 1 if f != 4 else 0, 5 if f == 0 else (15 if f == 1 else 0), white); eye(s, ex, ey, 7 if f == 4 else 9, 2, 1 if f != 4 else 0, 5 if f == 0 else (15 if f == 1 else 0), RED if v == 4 else white)
         if f == 4: s.p([(-17, y + 5), (17, y + 5), (12, y + 17), (-12, y + 17)], INK).r(-13, y + 6, 26, 3, WHITE).r(-10, y + 14, 20, 3, WHITE).r(-8, y + 10, 16, 3, RED)
         else: grin(s, 1, y + 12, 18, 7, 2)
     if f != 3:
-        k = 4 if f == 4 else 0
+        k = 4 if f == 4 or rage else 0
         s.p([(-21, ey - 11 - k), (0, ey - 8 + k), (21, ey - 11 - k), (21, ey - 7 - k), (0, ey - 3 + k), (-21, ey - 7 - k)], INK)
     s.flat()
     # Baslik
     t = y - 18
+    if rage and v == 0:  # tac tutustu
+        s.p([(-19, t - 2), (-22, t - 18), (-13, t - 10), (-8, t - 24), (0, t - 12), (7, t - 25), (13, t - 10), (22, t - 18), (18, t - 2)], ORANGE).cut()
+        s.p([(-11, t - 3), (-9, t - 13), (-3, t - 7), (3, t - 15), (9, t - 7), (12, t - 3)], YELLOW).flat()
     if v == 0:  # sac tac + parti sapkasi
         s.p([(-17, t), (-19, t - 13), (-10, t - 6), (-1, t - 16), (8, t - 6), (17, t - 13), (16, t)], YELLOW).cut().r(-9, t - 4, 3, 3, RED).r(-1, t - 5, 3, 3, BLUE).r(7, t - 4, 3, 3, RED).flat()
         s.r(20, 0, 15, 12, WHITE).cut().text(28, 2, "?!", RED).flat()
     elif v == 1:
         s.p([(-22, t + 6), (-18, t - 6), (4, t - 9), (22, t - 3), (24, t + 5), (6, t - 1)], INK).cut().l(-14, t - 3, 8, t - 6, SLATE).flat()
-        if f not in (2, 3): s.r(-22, ey - 5, 20, 11, INK).r(2, ey - 5, 20, 11, INK).r(-2, ey - 3, 4, 2, INK).l(-18, ey - 3, -13, ey + 2, GREY).l(6, ey - 3, 11, ey + 2, GREY).flat()
+        if rage:  # kravat kafada
+            s.r(-27, y - 17, 54, 6, RED).p([(25, y - 17), (40, y - 10), (46, y + 8), (38, y + 14), (33, y - 2)], RED).cut()
+        elif f not in (2, 3): s.r(-22, ey - 5, 20, 11, INK).r(2, ey - 5, 20, 11, INK).r(-2, ey - 3, 4, 2, INK).l(-18, ey - 3, -13, ey + 2, GREY).l(6, ey - 3, 11, ey + 2, GREY).flat()
         s.r(-47, 20, 18, 14, WOOD).r(-42, 17, 8, 3, WOOD).cut().text(-38, 23, "KPI", YELLOW).flat()
     elif v == 2:
         s.p([(-13, t + 2), (-16, t - 12), (-7, t - 5)], "c99a5b").p([(13, t + 2), (16, t - 12), (7, t - 5)], "c99a5b").e(0, t + 1, 14, 6, "c99a5b").cut()
@@ -624,6 +644,9 @@ def boss(f, v):
         s.p([(-9, t - 10), (-11, t - 18), (-5, t - 14), (0, t - 21), (5, t - 14), (11, t - 18), (9, t - 10)], YELLOW).cut()
         s.r(38, -20, 4, 56, WOOD).cut().e(40, -24, 7, 7, PURPLE).cut().e(38, -26, 2, 2, WHITE).flat()
         stache(s, 0, y + 5, 14, INK); s.flat()
+        if rage:  # kopuk tasti
+            for x, h, r in ((-32, 10, 8), (-24, 2, 6), (32, 12, 8), (25, 3, 6), (-38, 20, 6), (37, 22, 6), (-16, 44, 8), (0, 47, 9), (17, 44, 8)): s.e(x, h, r, r, WHITE)
+            s.cut()
     else:
         s.r(-3, t - 8, 5, 10, STEEL).cut().e(0, t - 10, 5, 5, RED if f == 4 else GREEN).cut()
     return s.finish()
@@ -649,6 +672,146 @@ def ghost(f):
     s.e(0, 0, 7, 8, WHITE).r(-7, 0, 14, 7, WHITE).p([(-7, 6), (-7, 11), (-3, 7), (0, 11), (3, 7), (6, 11), (6, 6)], WHITE).cut()
     s.r(-4, -2, 2, 3, INK).r(2, -2, 2, 3, INK).r(-1, 3, 3, 2, INK).flat()
     return s.finish(0)
+
+
+def boss_rage(f, v):
+    return boss(f, v, True)
+
+
+# ---------------------------------------------------------------- Boss esyalari ve gardiyanlar
+
+def boss_item(f, v):
+    """Boss'un firlattigi esya: terlik, evrak cantasi, kargo kutusu, hamam tasi, ekran karti."""
+    s = Sheet(44, 44)
+    if v == 0:
+        s.e(0, -7, 8, 9, BLUE).e(0, 8, 7, 8, BLUE).r(-6, -7, 13, 15, BLUE).cut()
+        s.p([(-9, -8), (9, -8), (8, 1), (-8, 1)], YELLOW).cut().e(0, 10, 3, 3, NAVY).flat()
+    elif v == 1:
+        s.r(-5, -14, 10, 6, INK).r(-3, -12, 6, 4, "d9b38a").cut()
+        s.r(-16, -10, 32, 22, WOOD).cut().r(-16, 0, 32, 2, "5a3520").r(-3, -2, 6, 6, YELLOW).r(-13, -7, 4, 2, YELLOW).r(9, -7, 4, 2, YELLOW).flat()
+        s.r(4, -15, 9, 6, WHITE).cut()
+    elif v == 2:
+        s.r(-14, -14, 28, 28, "c99a5b").cut().r(-14, -3, 28, 5, "e0bd84").r(-3, -14, 5, 28, "e0bd84").flat()
+        s.r(-12, 4, 11, 8, WHITE).cut(); dead_eye(s, 7, -8, 3); s.r(4, 7, 8, 2, RED).flat()
+    elif v == 3:
+        s.e(0, 0, 16, 16, STEEL).cut().e(0, 0, 11, 11, GREY).cut().e(0, 0, 5, 5, YELLOW).cut()
+        for a in range(0, 360, 45): s.r(13 * math.cos(math.radians(a)) - 1, 13 * math.sin(math.radians(a)) - 1, 2, 2, SLATE)
+        s.flat()
+    else:
+        s.r(-17, -10, 34, 20, "2a3348").r(-19, -12, 3, 24, STEEL).cut()
+        for x in (-7, 8):
+            s.e(x, 0, 7, 7, INK).e(x, 0, 6, 6, SLATE)
+            s.l(x - 5, 0, x + 4, 0, "5dfaff", 2).l(x, -5, x, 4, "5dfaff", 2).e(x, 0, 2, 2, INK)
+        s.r(-10, 10, 16, 3, YELLOW).flat()
+    return s.finish()
+
+
+def boss_prop(f, v):
+    """Yuvarlanan ve kovalayan seyler: cop poseti, virus, kopuk."""
+    s = Sheet(48, 48)
+    if v == 0:
+        s.p([(-5, -10), (-9, -19), (0, -14), (8, -19), (5, -10)], "2f3440").cut().e(0, 3, 15, 14, "2f3440").cut()
+        s.l(-7, -5, -10, 3, SLATE, 2).r(3, 5, 8, 5, YELLOW).e(-4, 10, 3, 2, LEAF).l(-9, -10, 8, -10, RED, 2).flat()
+    elif v == 1:
+        for a in range(0, 360, 45):
+            x, y = math.cos(math.radians(a)), math.sin(math.radians(a))
+            s.l(x * 9, y * 9, x * 16, y * 16, LEAF, 3).e(x * 17, y * 17, 2.5, 2.5, RED)
+        s.cut().e(0, 0, 12, 12, GREEN).cut()
+        eye(s, -4, -2, 4, 1, 1); eye(s, 5, -2, 3, 0, 1); grin(s, 0, 6, 6, 3); s.flat()
+    else:
+        for x, y, r in ((-9, 4, 9), (8, 5, 9), (0, -5, 10), (-3, 9, 8), (11, -5, 6), (-12, -6, 6)): s.e(x, y, r, r, "dff3fb")
+        s.cut().e(-3, -8, 3, 2, WHITE).e(8, 2, 2, 2, WHITE).e(-10, 2, 2, 2, "9fd4ec").e(3, 8, 3, 3, "9fd4ec").flat()
+    return s.finish()
+
+
+def guardian(f, v):
+    """Satir = surum x 2 + sira. 0-1 nefes, 2 hareketten once, 3 darbe."""
+    s = Sheet(84, 88); b = f % 2; up = 7 if f == 2 else 0
+    shell = [BROWN, "b5653a", "6f7ea8", "4f5a80", "5f8a4a", "a9803f", "a85a9c", "c78ab8", "59647c", "c9ccd6"][v]
+    dark = [RUST, "7a3f22", "454f73", "2f3754", "36542a", "6d4e2c", "6a3464", "865479", "343c50", "80869a"][v]
+    lid_color[0] = shell
+    # Kollar esyanin arkasinda ya da onunde degil, govdeyle birlikte cizilir.
+    if v == 8:  # Robot supurge: yassi disk
+        s.e(0, 14, 30, 17, dark).cut().e(0, 8, 30, 16, shell).cut().e(0, 5, 21, 10, "7d8aa8").cut()
+        s.r(-26, 10, 52, 4, "5dfaff" if f != 2 else RED).flat()
+        for side in (-1, 1): s.l(side * 24, 22, side * (33 + b * 3), 27 - b * 3, YELLOW, 2)
+        s.cut()
+        s.l(-5, -6, -11, -18, dark, 3).l(5, -6, 11, -18, dark, 3).cut()
+        hy, gap = 3, 8
+    elif v == 9:  # Tost makinesi
+        s.r(-12, -27 - up, 10, 18, "d99a4c").r(3, -29 - up + b, 10, 18, "d99a4c").cut()
+        s.r(-24, -12, 48, 36, shell).cut().r(-20, -12, 40, 3, INK).r(20, -4 + up, 8, 5, RED).flat()
+        s.r(-18, 14, 36, 6, dark).r(-15, 16, 5, 2, ORANGE).r(-7, 16, 5, 2, ORANGE).r(1, 16, 5, 2, YELLOW).flat()
+        for side in (-1, 1): s.r(side * 14 - 4, 24, 9, 5, INK)
+        s.cut()
+        hy, gap = -1, 8
+    else:
+        feelers(s, 0, -26 + b, b, dark, 11, 9).cut()
+        for side in (-1, 1): s.l(side * 7, 20, side * 8, 30, dark, 5).r(side * 8 - 4, 29, 9, 4, [BLUE, PINK, INK, INK, WHITE, WOOD, WOOD, YELLOW][v])
+        s.cut()
+        s.e(0, 8 + b, 17, 18, shell).cut()
+        hy, gap = -12 + b, 6
+        cloth = [NAVY, PINK, RED, "20263a", INK, WHITE, None, None][v]
+        if cloth:
+            s.p([(-13, -2 + b), (13, -2 + b), (17, 16 + b), (12, 23 + b), (-12, 23 + b), (-17, 16 + b)], cloth).cut()
+        if v == 0: s.r(-3, 0 + b, 2, 20, YELLOW).r(4, 4 + b, 8, 5, WHITE).flat()
+        elif v == 1:
+            for x, y in ((-9, 4), (0, 9), (8, 3), (-4, 16), (9, 15)): s.e(x, y + b, 2, 2, WHITE).r(x, y + b, 1, 1, YELLOW)
+            s.flat()
+        elif v == 2: s.r(-9, 3 + b, 18, 9, WHITE).text(0, 4 + b, "IK", RED).flat()
+        elif v == 3: s.p([(-6, -2 + b), (6, -2 + b), (0, 14 + b)], WHITE).p([(-2, 0 + b), (2, 0 + b), (0, 12 + b)], PURPLE).flat()
+        elif v == 4: s.text(0, 4 + b, "1337", "7dff5a").r(-11, 13 + b, 22, 2, "7dff5a").flat()
+        elif v == 5:  # toolbar yigini
+            for i, c in enumerate((BLUE, GREEN, RED, YELLOW)): s.r(-13, 0 + i * 6 + b, 26, 4, c).r(-11, 1 + i * 6 + b, 12, 2, WHITE)
+            s.flat()
+        elif v in (6, 7):  # pestemal
+            s.p([(-17, 10 + b), (17, 10 + b), (15, 26 + b), (-15, 26 + b)], RED if v == 6 else TEAL).cut()
+            for x in range(-13, 14, 6): s.r(x, 12 + b, 2, 12, PAPER)
+            s.flat()
+        s.e(0, hy - 2, 16, 13, shell).cut()
+    # Yuz
+    if f == 3:
+        dead_eye(s, -gap, hy - 3, 4); dead_eye(s, gap, hy - 3, 4); shout(s, 0, hy + 6, 5, 4)
+    else:
+        angry = f == 2
+        eye(s, -gap, hy - 3, 5, 1, 1, 0 if angry else 3, YELLOW if angry else WHITE); eye(s, gap, hy - 3, 5, 1, 1, 0 if angry else 3, YELLOW if angry else WHITE)
+        s.l(-gap - 6, hy - 11, -gap + 4, hy - 7, INK, 3).l(gap + 5, hy - 11, gap - 4, hy - 7, INK, 3)
+        if angry: shout(s, 0, hy + 6, 7, 4)
+        else: grin(s, 0, hy + 6, 8, 4)
+    s.flat()
+    # Aksesuar ve esya
+    if v == 0:  # kasket, paspas
+        s.r(-14, hy - 17, 28, 7, NAVY).r(-17, hy - 11, 34, 3, INK).cut()
+        s.l(24, 28 - up, 24, -24 - up, WOOD, 3).cut()
+        for i in range(5): s.l(18 + i * 3, 26 - up, 16 + i * 4, 34 - up, STEEL, 3)
+        s.cut()
+    elif v == 1:  # bigudi, elde terlik
+        for x in (-11, -1, 9): s.r(x - 3, hy - 19, 8, 7, GREEN).cut()
+        s.e(24, -4 - up * 2, 5, 6, BLUE).e(24, 5 - up * 2, 4, 5, BLUE).r(20, -4 - up * 2, 9, 9, BLUE).cut().r(19, -6 - up * 2, 11, 5, YELLOW).cut()
+    elif v == 2:  # topuz, dev kase
+        s.e(0, hy - 18, 8, 7, "3a2520").cut()
+        s.r(18, 4 - up * 2, 16, 7, RED).r(24, -8 - up * 2, 5, 12, WOOD).cut().text(26, 5 - up * 2, "RET", WHITE).flat()
+    elif v == 3:  # peruk, dosya
+        for x, y in ((-14, -10), (-16, -3), (-15, 4), (14, -10), (16, -3), (15, 4), (-7, -15), (0, -16), (7, -15)): s.e(x, hy + y, 4, 4, "ece6d6")
+        s.cut()
+        s.r(19, -6 - up, 15, 19, WHITE).cut()
+        for y in (-3, 0, 3, 6): s.r(21, y - up, 11, 1, SLATE)
+        s.r(27, 9 - up, 5, 2, RED).flat()
+    elif v == 4:  # kapuson, klavyeli synth
+        s.p([(-19, hy + 6), (-17, hy - 13), (0, hy - 20), (17, hy - 13), (19, hy + 6), (13, hy - 8), (0, hy - 13), (-13, hy - 8)], INK).cut()
+        s.r(-24, 17 - up, 48, 9, "2a3348").cut()
+        for x in range(-22, 22, 4): s.r(x, 19 - up, 3, 6, WHITE)
+        s.flat()
+    elif v == 5:  # kafada arama cubugu
+        s.r(-24, hy - 23, 48, 10, WHITE).cut().e(-18, hy - 18, 3, 3, SLATE).e(-18, hy - 18, 1.5, 1.5, WHITE).text(4, hy - 22, "ARA...", GREY).flat()
+    elif v == 6:  # biyik, kese
+        stache(s, 0, hy + 2, 9, INK); s.flat()
+        s.r(20, -2 - up * 2, 11, 14, ORANGE).cut().r(20, 9 - up * 2, 11, 2, RED).flat()
+    elif v == 7:  # kopuk sac
+        for x, y, r in ((-10, -13, 7), (0, -18, 9), (10, -13, 7), (-16, -6, 5), (16, -6, 5)): s.e(x, hy + y, r, r, WHITE)
+        s.cut()
+        s.e(24, 8 - up, 8, 7, "bfe6f2").cut().e(22, 5 - up, 2, 2, WHITE).flat()
+    return s.finish()
 
 
 def boss_icon(f, v):
@@ -891,7 +1054,7 @@ CAST = {
     "captcha": (captcha, 5, 1), "clippy": (clippy, 5, 1), "popup": (popup, 5, 1), "deepfake": (deepfake, 5, 1),
     "capacitor": (capacitor, 4, 1), "null_pointer": (null_pointer, 4, 1), "firewall": (firewall, 4, 1),
     "intern": (intern, 7, 5), "reply_bot": (reply_bot, 4, 1), "guard": (guard, 7, 1), "slipper": (slipper, 1, 1),
-    "boss": (boss, 6, 5), "boss_icon": (boss_icon, 1, 5), "heart": (heart, 2, 1), "wing": (wing, 1, 1),
+    "boss": (boss, 6, 5), "boss_rage": (boss_rage, 6, 5), "guardian": (guardian, 4, 10), "boss_item": (boss_item, 1, 5), "boss_prop": (boss_prop, 1, 3), "boss_icon": (boss_icon, 1, 5), "heart": (heart, 2, 1), "wing": (wing, 1, 1),
 }
 CAST.update({draw.__name__: (draw, 4, 1) for draw in ORBS})
 

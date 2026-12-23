@@ -2,8 +2,14 @@ class_name BossCockroach
 extends Node2D
 
 const Art := preload("res://scripts/pixel_art.gd")
-## Her sürümde aynı böcek yeni bir unvanla döner.
-const TITLES := ["THE COCKROACH NOBODY INVITED", "BOCEK CEO: SINERJI SEZONU", "TROYA BOCEGI (IMZALI SURUCU)", "PROMPT KRALI IV. HAMAM", "AGI: ARTIK GERCEKTEN BOCEK"]
+const Card := preload("res://scripts/boss_card.gd")
+const Guardian := preload("res://scripts/boss_guardian.gd")
+## Her sürümde aynı böcek yeni bir unvanla döner. %50'de öfke unvanı takılır.
+const TITLES := ["DAVETSIZ MISAFIR RIFKI", "SINERJI CEO'SU CEVDET BEY", "TRUVA BOCEGI SETUP HASAN", "PROMPT KRALI IV. HAMAM", "AGI: ARTIK GERCEKTEN BOCEK"]
+const RAGE_TITLES := ["KIRA ISTENDI: CILGIN RIFKI", "HISSELER COKTU: KRAVATSIZ CEVDET", "MASKE DUSTU: FIDYECI HASAN", "SICAK SU BITTI: ZALIM HAMAM", "FISI CEKME: TEKILLIK MODU"]
+const INTROS := ["KAPIYI CALMADAN GIRDI", "TOPLANTIYA GEC KALDIN", "IMZALI VE GUVENLI (DEGIL)", "ONUNDE TERLIKLERINI CIKAR", "HAFTAYA DEGIL, BUGUN"]
+const RAGE_LINES := ["CAN %50: ATLETI YIRTTI!", "CAN %50: KRAVAT KAFAYA BAGLANDI!", "CAN %50: KUTU ACILDI, HEDIYE CIKMADI!", "CAN %50: KOPUK TASTI!", "CAN %50: HIZALAMA IPTAL EDILDI!"]
+const RAGE_TINTS := [Color("ff8a2b"), Color("ff3749"), Color("7dff5a"), Color("ff5ad0"), Color("5dfaff")]
 ## Bacak ve anten rengi, gövdenin (build_cast.py) kabuğuyla aynıdır.
 const LEGS := [Color("7a3520"), Color("3f4a70"), Color("6d4e2c"), Color("5f3270"), Color("5f687c")]
 ## Kare sırası: sırıtma, göz kırpma, darbe, sersem, öfke, kahkaha.
@@ -11,32 +17,44 @@ enum Face { GRIN, BLINK, HURT, DIZZY, ANGRY, LAUGH }
 const BODY := 1.0
 const HIT_RADIUS := 42.0
 const NAMES := [
-	["Cop Toplayici", "Terlik Travmasi", "Mavi Ekran Panigi"],
-	["Pazartesi Toplantisi", "KPI Baskisi", "Toplu Isten Cikarma"],
-	["Kurulum Sihirbazi", "Yonetici Izni", "Fidye Yazilimi"],
-	["Prompt Yazimi", "Halusinasyon", "Baglam Penceresi Doldu"],
-	["Hizalama Testi", "Tekillik", "Haftaya Degil BUGUN"],
+	["Cop Toplayici", "Terlik Travmasi", "Kapici Dairesi"],
+	["Pazartesi Toplantisi", "Toplu Isten Cikarma", "Yonetim Kurulu"],
+	["Kurulum Sihirbazi", "Fidye Yazilimi", "Ek Yazilimlar"],
+	["Prompt Yazimi", "Halusinasyon", "Hamam Tayfasi"],
+	["Hizalama Testi", "Tekillik", "Akilli Ev Isyani"],
 ]
-## Her Boss'un her fazdaki saldirilari. Torba gibi karisik cekilir, ayni saldiri ust uste gelmez.
+## Her Boss'un hamleleri yalnızca onundur; ortak olan tek şey eşya fırlatmaktır (throw, eşyası ve uçuşu yine farklı).
+## Torba gibi karışık çekilir. %50'nin altında aynı hamlelerin öfkeli biçimi oynanır (_wild).
 const KITS := [
-	[["volley", "stomp"], ["charge", "stomp", "shell", "volley"], ["volley_fast", "stomp", "heat", "charge"]],
-	[["columns", "fan"], ["columns", "meeting", "volley_fast"], ["columns", "fan", "heat", "meeting"]],
-	[["files", "volley"], ["dash", "files", "barrier", "fan"], ["files", "dash", "volley_fast"]],
-	[["beam", "volley"], ["clones", "beam", "fan"], ["beam", "clones", "volley_fast", "rain"]],
-	[["safe", "fan", "beam"], ["safe", "cross", "columns", "volley_fast"], ["cross", "safe", "rain", "files", "volley_fast"]],
+	["throw", "stomp", "trash", "spray", "charge"],
+	["throw", "columns", "meeting", "layoff", "calendar"],
+	["throw", "files", "dash", "barrier", "virus"],
+	["throw", "beam", "clones", "rain", "ring"],
+	["throw", "safe", "net", "echo", "heat"],
 ]
+## Sakin ve öfkeli duyuru.
 const CAPTIONS := {
-	"stomp": "UCAN TERLIK!", "columns": "KPI SUTUNLARI! ARADAN KAC", "meeting": "ACIL TOPLANTI!", "files": "DOSYALARI SIL, KURULMASINLAR!",
-	"dash": "SURUCU YUKLENIYOR...", "beam": "PROMPT ISINI!", "clones": "HANGISI GERCEK?", "safe": "YESIL CEMBERE GIR!",
-	"cross": "PARALEL DUSUNME!", "rain": "TOKEN YAGMURU!", "heat": "KIRMIZI ORBLARI KIR!", "charge": "HEDEFI KIR!",
+	"stomp": ["UCAN TEKME!", "DEPREM TEKMESI! KIRINTILARA DIKKAT"], "trash": ["COPLERI YUVARLIYOR!", "COP KAMYONU DEVRILDI!"],
+	"spray": ["BOCEK ILACI! DURMA, KAC", "ILACI KENDINE SIKTI!"], "charge": ["HEDEFI KIR!", "HEDEFI KIR! ACELE ET"],
+	"columns": ["KPI SUTUNLARI! ARADAN KAC", "KPI HER YONDEN GELIYOR!"], "meeting": ["ACIL TOPLANTI!", "ZORUNLU MESAI!"],
+	"layoff": ["KUCULMEYE GIDIYORUZ: CIKISI BUL!", "TOPLU ISTEN CIKARMA!"], "calendar": ["TAKVIM DOLU! BOS SAATI BUL", "TAKVIM GUNCELLENDI! YINE BUL"],
+	"files": ["DOSYALARI SIL, KURULMASINLAR!", "DOSYALAR HER YERDEN GELIYOR!"], "dash": ["SURUCU YUKLENIYOR...", "SURUCU CILDIRDI!"],
+	"barrier": ["GUVENLIK DUVARI ACIK!", "GUVENLIK DUVARI YURUYOR!"], "virus": ["VIRUSLERI TIKLA!", "VIRUS COGALIYOR!"],
+	"beam": ["PROMPT ISINI!", "CIFT PROMPT! YON DEGISTIRIR"], "clones": ["HANGISI GERCEK?", "HEPSI GERCEK OLDUGUNU SOYLUYOR!"],
+	"rain": ["TOKEN YAGMURU!", "TOKEN SAGANAGI!"], "ring": ["KOPUK HALKASI! BOSLUKTAN GEC", "KOPUK TSUNAMISI!"],
+	"safe": ["YESIL CEMBERE GIR!", "YESIL CEMBER KACIYOR!"], "net": ["SINIR AGI! BAGLARA DEGME", "DERIN OGRENME! IKI KATMAN"],
+	"echo": ["GECMISIN PESINDE! DURMA", "IKI GECMISIN PESINDE!"], "heat": ["ISINAN ORBLARI KIR!", "SOGUTMA IPTAL! COK HIZLI KIR"],
 }
-const PACE := [3.7, 3.4, 3.1]
+const PACE := [2.7, 1.9, 1.8]
+## Can bu oranlara inince durur ve gösteri başlar: öfke, sonra gardiyanlar.
+const GATES := [0.5, 0.1, 0.0]
+const SHOW := [0.0, 2.2, 2.1]
 const WINDUP := 0.45
 const Hazard := preload("res://scripts/boss_hazard.gd")
 const CENTER := Vector2(320, 180)
 const CYAN := Color("5dfaff")
 const RED := Color("ff3749")
-enum Role { INTRO, THROW, SHELL, CHARGE, BARRIER, HEAT }
+enum Role { INTRO, SHELL, CHARGE, BARRIER, HEAT }
 
 class MaterialSlot:
 	var item: Node2D
@@ -45,9 +63,6 @@ class MaterialSlot:
 	var age := 0.0
 	var index: int
 	var count: int
-	var delay: float
-	var block := false
-	var temporary := false
 
 var max_hp := GameManager.boss_max_hp
 var hp := max_hp
@@ -76,6 +91,13 @@ var _shots: Array[Dictionary] = []
 var _kick := Vector2.ZERO
 var _number_wait := 0.0
 var _penalty := 3.2
+## Saldırıların önden nişan alması ve art arda yakmaması için.
+var cursor_velocity := Vector2.ZERO
+var hurt_lock := 0.0
+var _last_cursor := Vector2.INF
+var _show := 0.0
+var _guards: Array[Node2D] = []
+var _throws := 0
 var _sprite := Sprite2D.new()
 var _slots: Array[MaterialSlot] = []
 var _wave := -1.0
@@ -88,11 +110,11 @@ var _last_state := ""
 func _ready() -> void:
 	add_to_group(&"cursor_boss")
 	add_to_group(&"boss")
+	add_to_group(&"boss_targets")
 	position = Vector2(320, -48)
 	z_index = 6
 	CastArt.dress(_sprite, "boss")
 	add_child(_sprite)
-	GameManager.boss_banner.emit("", title())
 	_wings(false)
 	for group in [SlopObject.GROUP, CodeBlock.GROUP]:
 		for item: Node2D in get_tree().get_nodes_in_group(group):
@@ -100,8 +122,26 @@ func _ready() -> void:
 				_hold(item, Role.INTRO)
 
 
-static func title() -> String:
-	return TITLES[mini(GameManager.prestige, TITLES.size() - 1)]
+static func title(raging := false) -> String:
+	return (RAGE_TITLES if raging else TITLES)[version()]
+
+
+## Öfkelenince kıyafeti de değişir.
+func sheet() -> String:
+	return "boss_rage" if _wild() and _show <= SHOW[1] - 1.0 or phase == 2 else "boss"
+
+
+func _wild() -> bool:
+	return phase > 0
+
+
+## Gardiyanlar yaşadıkça Boss'a hiçbir şey işlemez.
+func shielded() -> bool:
+	return _guards.any(func(guard: Variant) -> bool: return is_instance_valid(guard) and guard.hp > 0.0)
+
+
+func aim_point() -> Vector2:
+	return _cursor(Hazard.ARENA)
 
 
 static func version() -> int:
@@ -119,7 +159,7 @@ func _face() -> Face:
 		return Face.HURT
 	if _laugh > 0.0:
 		return Face.LAUGH
-	if phase == 2:
+	if _show > 0.0 or (_wild() and fmod(_clock, 3.4) < 2.6):
 		return Face.ANGRY
 	return Face.BLINK if fmod(_clock, 2.7) < 0.12 else Face.GRIN
 
@@ -129,6 +169,7 @@ func hp_ratio() -> float:
 
 
 func _exit_tree() -> void:
+	GameManager.boss_cinematic = false
 	_release_all()
 	Engine.time_scale = 1.0
 
@@ -155,6 +196,8 @@ func _entrance(delta: float) -> void:
 		(get_parent() as CockroachSpawner).hitstop(0.08)
 		GameManager.request_screen_shake.emit(9, 0.32)
 		GameManager.boss_landed.emit()
+		GameManager.boss_named.emit(title())
+		_card(INTROS[version()], [title()], Color("ffd43b"))
 		_wings(true)
 		_squash = 0.55
 		_laugh = 1.4
@@ -169,11 +212,11 @@ func _entrance(delta: float) -> void:
 
 
 func can_take_damage() -> bool:
-	return GameManager.boss_active and hp > 0 and _intro >= 1.8 and not is_queued_for_deletion()
+	return GameManager.boss_active and hp > 0 and _intro >= 1.8 and _show <= 0.0 and not shielded() and not is_queued_for_deletion()
 
 
 func _active(slot: MaterialSlot) -> bool:
-	return is_instance_valid(slot.item) and not slot.item.is_queued_for_deletion() and (slot.temporary or slot.item.can_take_damage())
+	return is_instance_valid(slot.item) and not slot.item.is_queued_for_deletion() and slot.item.can_take_damage()
 
 
 func _has(role: Role) -> bool:
@@ -184,6 +227,8 @@ func _has(role: Role) -> bool:
 
 
 func _state() -> String:
+	if shielded():
+		return "ONCE GARDIYANLARI KES!"
 	if stun > 0:
 		return "SERSEMLEDI: VUR! x2.2"
 	if _crack > 0:
@@ -195,13 +240,9 @@ func _state() -> String:
 	return ""
 
 
-func _kit() -> int:
-	return mini(GameManager.prestige, KITS.size() - 1)
-
-
 func _report() -> void:
 	_last_state = _state()
-	GameManager.boss_vitals.emit(hp / max_hp, "Faz %d / %s   %s" % [phase + 1, NAMES[_kit()][phase], _last_state], -1)
+	GameManager.boss_vitals.emit(hp / max_hp, "Faz %d / %s   %s" % [phase + 1, NAMES[version()][phase], _last_state], -1)
 
 
 func take_damage(amount: float, bot := false, electric := false, parry := false, debug := false) -> void:
@@ -218,7 +259,7 @@ func take_damage(amount: float, bot := false, electric := false, parry := false,
 		else:
 			AudioManager.play_hit()
 	var dealt := amount * (1.0 if debug else factor)
-	hp = maxf(0, hp - dealt)
+	hp = maxf(max_hp * GATES[phase], hp - dealt)
 	_squash = maxf(_squash, 0.17 if by_hand else 0.05)
 	if by_hand or parry:
 		_hurt = 0.16
@@ -229,22 +270,100 @@ func take_damage(amount: float, bot := false, electric := false, parry := false,
 	if hp <= 0:
 		_begin_death()
 		return
-	var next := 2 if hp <= max_hp * 0.30 else (1 if hp <= max_hp * 0.65 else 0)
-	if next != phase:
-		_release_all()
-		phase = next
-		_next = 1.5
-		_bag.clear()
-		_halt()
-		_wings(phase == 2)
-		_squash = 0.4
-		_popup("FAZ %d: %s" % [phase + 1, NAMES[_kit()][phase]])
-		(get_parent() as CockroachSpawner).summon(2 + GameManager.prestige)
-		AudioManager.play_boss_phase()
+	if phase < 2 and hp <= max_hp * GATES[phase]:
+		_begin_show()
 	_report()
 
 
+# %50: öfke dönüşümü. %10: gardiyan çağrısı. Bu sırada ne can akar ne de Boss'a vurulur.
+func _begin_show() -> void:
+	_release_all()
+	_halt()
+	get_tree().call_group(BossHazard.GROUP, "queue_free")
+	get_tree().call_group(&"raid_bullets", "queue_free")
+	_wave = -1.0
+	stun = 0.0
+	_crack = 0.0
+	phase += 1
+	_show = SHOW[phase]
+	_bag.clear()
+	GameManager.boss_cinematic = true
+	(get_parent() as CockroachSpawner).hitstop(0.12)
+	AudioManager.play_boss_phase()
+	var tint: Color = RAGE_TINTS[version()]
+	if phase == 1:
+		_card(RAGE_LINES[version()], [title(true)], tint)
+	else:
+		_card("CAN %10: OZEL GUVENLIK GELDI!", Guardian.names(version()), tint)
+
+
+func _tick_show(delta: float) -> void:
+	var before := _show
+	_show -= delta
+	var beat: float = SHOW[phase] - 1.0
+	position = position.move_toward(Vector2(320, 140), 260 * delta)
+	if phase == 1 and _show > beat:
+		# Patlamadan önce giderek şiddetlenen titreme.
+		var heat := inverse_lerp(SHOW[1], beat, _show)
+		position += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 5.0 * heat
+		_squash = maxf(_squash, 0.25 * heat)
+		if int(before * 9.0) != int(_show * 9.0):
+			Art.burst(get_parent(), global_position + Vector2(randf_range(-50, 50), randf_range(-40, 40)), RAGE_TINTS[version()], true)
+	if before > beat and _show <= beat:
+		if phase == 1:
+			CastArt.dress(_sprite, "boss_rage")
+			_wings(true)
+			_squash = 0.6
+			for i in 3:
+				(get_parent() as CockroachSpawner).shockwave(position, 150.0 + 110.0 * i, RAGE_TINTS[version()], 0.4 + 0.14 * i)
+			GameManager.request_screen_shake.emit(15, 0.6)
+			GameManager.boss_named.emit(title(true))
+			AudioManager.play_rage_nova()
+			AudioManager.play_boss_cry()
+		else:
+			_laugh = 1.2
+			AudioManager.play_boss_cry()
+			for i in 2:
+				var guard := Guardian.new()
+				guard.setup(self, i)
+				_guards.append(guard)
+				get_parent().add_child(guard)
+	if _show <= 0.0:
+		_show = 0.0
+		GameManager.boss_cinematic = false
+		_next = 0.5
+		if phase == 1:
+			(get_parent() as CockroachSpawner).summon(2 + GameManager.prestige)
+		_report()
+
+
+func _card(small: String, lines: PackedStringArray, tint: Color) -> void:
+	var card := Card.new()
+	card.setup(small, lines, tint)
+	add_child(card)
+
+
+func guard_down(guard: Node2D) -> void:
+	_popup("%s ISTIFA ETTI!" % guard.title)
+	if not shielded():
+		_halt()
+		_stagger(2.2)
+		_popup("GARDIYAN KALMADI! SIMDI VUR!")
+	_report()
+
+
+## Korunurken vurulunca boşa gittiğini gösterir.
+func deny(point: Vector2) -> void:
+	AudioManager.play_electric_zap()
+	Art.burst(get_parent(), point, CYAN)
+	_popup("ONCE GARDIYANLARI KES!")
+
+
 func reflected(finisher: bool) -> void:
+	for guard in _guards:
+		if is_instance_valid(guard) and guard.can_take_damage():
+			guard.take_damage(guard.max_hp * (0.7 if finisher else 0.45), false, false, true)
+			return
 	if not can_take_damage():
 		return
 	for slot in _slots.duplicate():
@@ -276,9 +395,7 @@ func _hold(item: Node2D, role: Role, index := 0, count := 1) -> MaterialSlot:
 	slot.index = index
 	slot.count = count
 	slot.home = item.global_position
-	slot.temporary = not (item is CodeBlock or item is SlopObject)
-	if item is SlopObject or item is CodeBlock:
-		item.boss_held = true
+	item.boss_held = true
 	_slots.append(slot)
 	return slot
 
@@ -287,9 +404,6 @@ func _release(slot: MaterialSlot, consume := false) -> void:
 	_slots.erase(slot)
 	var item := slot.item
 	if not is_instance_valid(item) or item.is_queued_for_deletion():
-		return
-	if slot.temporary:
-		item.queue_free()
 		return
 	item.boss_held = false
 	item.modulate = Color.WHITE
@@ -325,29 +439,11 @@ func _formation(role: Role) -> void:
 		_hold(pool[i], role, i, count)
 
 
-func _volley(dual: bool) -> void:
-	var pool := _pool(SlopObject.GROUP)
-	var count := 3 if dual else clampi(pool.size(), 2, 3)
-	var block: Node2D
-	if dual:
-		var blocks := _pool(CodeBlock.GROUP)
-		if not blocks.is_empty():
-			block = blocks.pop_front()
-		pool.append_array(blocks)
-		pool.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+# Eşya fırlatma: her Boss kendi eşyasını atar, uçuş biçimi raid_projectile.gd'dedir. Üçüncü eşya ağırdır.
+func _throw(count: int) -> void:
 	for i in count:
-		var item: Node2D
-		if dual and i == 2 and block != null:
-			item = block
-		elif not pool.is_empty():
-			item = pool.pop_back() if dual and i == 1 else pool.pop_front()
-		else:
-			item = Node2D.new()
-			add_child(item)
-			item.global_position = global_position + Vector2.from_angle(PI * (i + 0.1)) * 76
-		var slot := _hold(item, Role.THROW, i, count)
-		slot.block = dual and i == 2
-		slot.delay = 0.62 + ([0.0, 0.35, 1.0][i] if dual else i * 0.28)
+		_throws += 1
+		_shots.append({"wait": 0.4 + (0.3 if _wild() else 0.45) * i, "offset": Vector2(56 if _throws % 2 else -56, 10), "fast": _wild(), "block": i > 0 and i % 2 == 0})
 
 
 func _charge() -> void:
@@ -378,7 +474,7 @@ func near_barrier(point: Vector2) -> bool:
 
 func strike_material(point: Vector2) -> bool:
 	for slot in _slots:
-		if slot.role != Role.INTRO and not slot.temporary and _active(slot) and slot.item.try_strike(point):
+		if slot.role != Role.INTRO and _active(slot) and slot.item.try_strike(point):
 			return true
 	return false
 
@@ -396,7 +492,7 @@ func _fire(start: Vector2, fast: bool, block: bool) -> void:
 	get_parent().add_child(shot)
 	shot.launch_boss(self, start, fast, block)
 	_squash = maxf(_squash, 0.22)
-	AudioManager.play_electric_zap()
+	AudioManager.play_sniper_evade()
 
 
 func _tick_slot(slot: MaterialSlot, delta: float) -> void:
@@ -410,14 +506,6 @@ func _tick_slot(slot: MaterialSlot, delta: float) -> void:
 	var t := slot.age
 	var offset := slot.index - (slot.count - 1) * 0.5
 	match slot.role:
-		Role.THROW:
-			var side: float = [-1.0, 1.0, 0.0][slot.index]
-			var muzzle := global_position + Vector2(side * (82 if phase == 2 else 62), 20)
-			item.global_position = slot.home.lerp(muzzle, smoothstep(0, 0.6, t))
-			item.modulate = Color("cd69ff") if slot.index % 2 == 0 else Color("afff46")
-			if t >= slot.delay:
-				_fire(muzzle, phase == 2, slot.block)
-				_release(slot, true)
 		Role.SHELL:
 			var orbit := Vector2.from_angle(_clock * 2.2 + PI * slot.index) * 76
 			item.global_position = slot.home.lerp(global_position + orbit, smoothstep(0, 0.35, t))
@@ -425,23 +513,32 @@ func _tick_slot(slot: MaterialSlot, delta: float) -> void:
 				_release(slot)
 		Role.CHARGE:
 			global_position = _dash_from.lerp(slot.home + Vector2.UP * 22, smoothstep(0, 0.22, t))
-			if t >= 1.52:
+			if t >= _fuse():
 				_origin = slot.home
 				_wave = 0.0
 				_wave_hit = false
 				_release(slot)
 				AudioManager.play_boss_phase()
 		Role.BARRIER:
-			item.global_position = slot.home.lerp(CENTER + Vector2(offset * 48, 0), smoothstep(0, 0.35, t))
+			item.global_position = slot.home.lerp(CENTER + Vector2(offset * 48 + (150.0 * sin(t * 1.5) if _wild() else 0.0), 34.0 * sin(t * 2.3 + slot.index) if _wild() else 0.0), smoothstep(0, 0.35, t))
 			if t >= 6.5:
 				_release(slot)
 		Role.HEAT:
 			item.modulate = Color(2, 0.25, 0.25)
-			if t >= 3:
+			if t >= _melt():
 				Art.burst(get_parent(), item.global_position, RED, true)
 				_release(slot, true)
 				GameManager.screen_bitten.emit()
 				GameManager.take_player_damage(GameManager.max_hp * 0.15)
+
+
+# CHARGE ve HEAT için oyuncuya tanınan süre.
+func _fuse() -> float:
+	return 1.15 if _wild() else 1.52
+
+
+func _melt() -> float:
+	return 2.3 if _wild() else 3.0
 
 
 func _process(delta: float) -> void:
@@ -455,18 +552,26 @@ func _process(delta: float) -> void:
 		_entrance(delta)
 		return
 	_clock += delta
+	hurt_lock = maxf(0, hurt_lock - delta)
+	var cursor := get_global_mouse_position()
+	if _last_cursor.is_finite():
+		cursor_velocity = cursor_velocity.lerp((cursor - _last_cursor) / maxf(delta, 0.001), minf(1.0, delta * 9.0)).limit_length(520.0)
+	_last_cursor = cursor
 	_flash = maxf(0, _flash - delta)
 	_crack = maxf(0, _crack - delta)
 	_number_wait = maxf(0, _number_wait - delta)
 	stun = maxf(0, stun - delta)
 	_animate(delta)
+	if _show > 0.0:
+		_tick_show(delta)
+		return
 	for slot in _slots.duplicate():
 		_tick_slot(slot, delta)
 		if not GameManager.boss_active:
 			return
-	GameManager.barrier_slow = near_barrier(get_global_mouse_position())
+	GameManager.barrier_slow = near_barrier(cursor)
 	if _wave >= 0:
-		_wave += 190 * delta
+		_wave += (260 if _wild() else 190) * delta
 		if not _wave_hit and _wave >= _origin.distance_to(BaseZone.CONTACT.get_center()):
 			_wave_hit = true
 			GameManager.screen_bitten.emit()
@@ -537,7 +642,7 @@ func _animate(delta: float) -> void:
 		_sprite.rotation = lerp_angle(_sprite.rotation, 0.34 * sin(_clock * 5.0), minf(1.0, delta * 12))
 	else:
 		_sprite.rotation = lerp_angle(_sprite.rotation, _lean + 0.04 * sin(_clock * 5), minf(1.0, delta * 14))
-	var rage := 1.0 + (0.35 * (0.5 + 0.5 * sin(_clock * 11)) if phase == 2 else 0.0)
+	var rage := 1.0 + (0.35 * (0.5 + 0.5 * sin(_clock * 11)) if _wild() else 0.0)
 	_sprite.modulate = Color(4, 4, 4) if _flash > 0 else (Color("ffba63") if _crack > 0 else Color(rage + 0.8 * gather, 1.0 + 0.3 * gather, 1))
 	if _has(Role.CHARGE) and stun <= 0:
 		_trail.append(global_position)
@@ -552,7 +657,7 @@ func _begin_death() -> void:
 	GameManager.boss_dying = true
 	AudioManager.play_boss_stun()
 	GameManager.boss_vitals.emit(0.0, "YANIT VERMIYOR", -1)
-	_popup("BU PROGRAM YANIT VERMIYOR...")
+	_popup("%s YANIT VERMIYOR..." % title())
 	for shot in get_tree().get_nodes_in_group(&"raid_bullets"):
 		shot.queue_free()
 
@@ -626,8 +731,8 @@ func _tick_attacks(delta: float) -> void:
 			_shots.erase(shot)
 			_fire(global_position + shot.offset, shot.fast, shot.block)
 	if not _has(Role.CHARGE) and not _tick_moves(delta):
-		var goal := Vector2(320 + sin(_clock * 0.85) * 116, 120 + cos(_clock * 1.6) * 24)
-		position = position.move_toward(goal, 104 * delta)
+		var goal := Vector2(320 + sin(_clock * 0.85) * (180 if _wild() else 116), 120 + cos(_clock * 1.6) * 24)
+		position = position.move_toward(goal, (190 if _wild() else 104) * delta)
 	if GameManager.no_parry_taunt_mode:
 		_penalty -= delta
 		if _penalty <= 0:
@@ -640,15 +745,20 @@ func _tick_attacks(delta: float) -> void:
 	if _next > 0.0:
 		return
 	_next = PACE[phase]
+	_laugh = 0.6
+	# Gardiyanlar dövüşürken Boss arkadan yalnızca eşya fırlatır.
+	if shielded():
+		_next = 3.0
+		_throw(1)
+		return
 	if _bag.is_empty():
-		_bag = KITS[_kit()][phase].duplicate()
+		_bag = KITS[version()].duplicate()
 		_bag.shuffle()
 		if _bag.back() == _last_attack:
 			_bag.reverse()
 	_last_attack = _bag.pop_back()
-	_laugh = 0.6
 	if CAPTIONS.has(_last_attack):
-		_popup(CAPTIONS[_last_attack])
+		_popup(CAPTIONS[_last_attack][int(_wild())])
 	_attack(_last_attack)
 
 
@@ -669,6 +779,11 @@ func _tick_moves(delta: float) -> bool:
 	if t >= 1.0:
 		if _move.has("slam"):
 			_squash = 0.5
+			if _wild():
+				for i in 4:
+					var crumb := _hazard(Hazard.Kind.BLAST, position + Vector2.from_angle(PI / 4 + i * PI / 2) * 74.0)
+					crumb.radius = 33
+					crumb.warn = 0.45
 			(get_parent() as CockroachSpawner).shockwave(position, 80, Color("ffcf8a"), 0.3)
 		_move = {}
 	return true
@@ -681,86 +796,237 @@ func _cursor(bounds: Rect2) -> Vector2:
 func _hazard(kind: Hazard.Kind, point: Vector2, delay := 0.0) -> BossHazard:
 	var hazard := BossHazard.new()
 	hazard.setup(kind, self, point, delay)
+	if _wild():
+		hazard.warn *= 0.72
+		hazard.hurt = 0.105
 	get_parent().add_child(hazard)
 	return hazard
 
 
-func _beam(offset: float, spin: float, seconds: float) -> void:
+func _beam(offset: float, spin: float, seconds: float, flip := false) -> void:
 	var ray := _hazard(Hazard.Kind.BEAM, position)
 	ray.angle = global_position.angle_to_point(get_global_mouse_position()) + offset
 	ray.spin = spin
-	ray.warn = 1.05
+	ray.flip = flip
+	ray.warn = 0.8 if _wild() else 1.05
 	ray.live = seconds
 	ray.hurt = 0.07
 
 
+func _wall(way: Vector2, delay: float) -> void:
+	var start := Vector2(320, 180) - way.normalized() * (340.0 if way.y == 0.0 else 150.0)
+	var wall := _hazard(Hazard.Kind.WALL, start, delay)
+	wall.velocity = way
+	wall.gap_half = 30.0 if _wild() else 38.0
+	wall.gap = randf_range(105, 275) if way.y == 0.0 else randf_range(110, 530)
+
+
+# Takvim: kutuların çoğu dolu, birkaçı boş.
+func _calendar(free: int, delay: float) -> void:
+	var cells := range(12)
+	cells.shuffle()
+	for cell: int in cells.slice(free):
+		var box := _hazard(Hazard.Kind.CELL, Hazard.ARENA.position + Vector2(75 + 150 * (cell % 4), 41 + 83 * floori(cell / 4.0)), delay)
+		box.warn = 1.0 if _wild() else 1.45
+		box.caption = ["TOPLANTI", "1:1", "SUNUM", "RETRO"][cell % 4]
+		box.live = 0.45
+
+
+# Bir hat boyunca atılır, geçtiği yer sırayla patlar.
+func _dash(from: Vector2, to: Vector2, delay: float) -> void:
+	var speed := 0.6 if _wild() else 0.95
+	_moves.append({"to": from, "time": 0.32 if _wild() else 0.5})
+	_moves.append({"to": to, "time": speed})
+	for i in 5:
+		var bomb := _hazard(Hazard.Kind.BLAST, from.lerp(to, 0.1 + 0.2 * i) + Vector2(0, 24 if i % 2 else -24), delay + 0.12 * i)
+		bomb.radius = 50
+		bomb.warn = 0.6 if _wild() else 0.85
+
+
+func _net(delay: float) -> void:
+	var nodes: Array[Vector2] = [aim_point()]
+	for i in 7 if _wild() else 6:
+		nodes.append(Vector2(randf_range(40, 600), randf_range(80, 300)))
+	var net := _hazard(Hazard.Kind.NET, Vector2.ZERO, delay)
+	for i in nodes.size():
+		for hop: int in [1, 2]:
+			net.points.append(nodes[i])
+			net.points.append(nodes[(i + hop) % nodes.size()])
+	net.warn = 0.85 if _wild() else 1.2
+	net.live = 0.5
+	net.tint = CYAN
+
+
 func _attack(id: String) -> void:
-	var aim := _cursor(Rect2(50, 80, 540, 220))
+	var wild := _wild()
+	var aim := aim_point()
+	_next = PACE[phase]
 	match id:
-		"volley":
-			_volley(false)
-		"volley_fast":
-			_volley(true)
+		"throw":
+			_throw(5 if wild else 3)
+			return
+		# ---- Rıfkı
+		"stomp":
+			for i in 4 if wild else 3:
+				_moves.append({"slam": true, "time": 0.62 if wild else 0.88, "arc": 74.0})
+		"trash":
+			var ways := [Vector2.RIGHT, Vector2.DOWN, Vector2(-1, 1), Vector2.LEFT, Vector2(1, 1)] if wild else [Vector2.RIGHT, Vector2.LEFT]
+			for i in 8 if wild else 5:
+				var bag := _hazard(Hazard.Kind.ROLLER, aim, (0.24 if wild else 0.42) * i)
+				bag.velocity = (ways[i % ways.size()] as Vector2).normalized() * (560.0 if wild else 390.0)
+				bag.track = 0.55
+				bag.lead = 0.2 if wild else 0.0
+				bag.tint = Color("a9c45a")
+		"spray":
+			for i in 13 if wild else 8:
+				var puff := _hazard(Hazard.Kind.BLAST, aim, (0.2 if wild else 0.32) * i)
+				puff.track = 0.4
+				puff.lead = 0.3 if wild and i % 2 else 0.0
+				puff.radius = 44 if wild else 40
+				puff.warn = 0.46 if wild else 0.65
+				puff.tint = Color("8fdc4a")
 		"charge":
 			_charge()
-		"shell":
-			_formation(Role.SHELL)
-		"barrier":
-			_formation(Role.BARRIER)
-		"heat":
-			_formation(Role.HEAT)
-		"stomp":
-			for i in 2 + phase:
-				_moves.append({"slam": true, "time": 0.95 - 0.1 * phase, "arc": 74.0})
-		"fan":
-			for i in 5:
-				_shots.append({"wait": 0.16 * i, "offset": Vector2((i - 2) * 46, 6 + 12 * absf(i - 2)), "fast": phase == 2, "block": i == 4 and phase > 0})
+		# ---- Cevdet Bey
 		"columns":
-			var step := 128.0 * (-1.0 if randf() < 0.5 else 1.0)
-			for i in 4 + phase:
-				_hazard(Hazard.Kind.COLUMN, Vector2(aim.x if i == 0 else wrapf(aim.x + step * i, 40.0, 600.0), 200), 0.3 * i)
+			for i in 7 if wild else 5:
+				var bar := _hazard(Hazard.Kind.LANE, aim if i % 2 == 0 else Vector2(wrapf(aim.x + 128.0 * i, 40, 600), aim.y), (0.24 if wild else 0.32) * i)
+				bar.angle = [PI / 2, 0.0, PI / 4, -PI / 4][i % 4] if wild else PI / 2
+				bar.radius = 26 if wild else 34
+				bar.track = 0.35 if i % 2 == 0 else 0.0
+				bar.lead = 0.15 if wild else 0.0
+				bar.caption = "KPI"
 		"meeting":
-			(get_parent() as CockroachSpawner).summon(3 + phase)
+			(get_parent() as CockroachSpawner).summon(5 if wild else 3)
 			_formation(Role.SHELL)
+			_throw(2)
+		"layoff":
+			var way := -1.0 if randf() < 0.5 else 1.0
+			_wall(Vector2(way * (235.0 if wild else 175.0), 0), 0.0)
+			_wall(Vector2(-way * (235.0 if wild else 175.0), 0), 1.2 if wild else 2.4)
+			if wild:
+				_wall(Vector2(0, 120), 2.3)
+			_next += 1.0
+		"calendar":
+			_calendar(3 if wild else 4, 0.0)
+			if wild:
+				_calendar(3, 1.25)
+		# ---- Hasan
 		"files":
 			var lane := randf_range(0, 90)
-			for i in 4 + phase:
-				_hazard(Hazard.Kind.FILE, Vector2(70 + fmod(lane + i * 187.0, 500.0), 70), 0.38 * i)
+			for i in 8 if wild else 5:
+				var file := _hazard(Hazard.Kind.FILE, Vector2(70 + fmod(lane + i * 187.0, 500.0), 70), (0.3 if wild else 0.38) * i)
+				if wild and i % 3 != 0:
+					# Öfkelenince yanlardan prize doğru çapraz uçar.
+					file.position = Vector2(24 if i % 3 == 1 else 616, randf_range(80, 210))
+					file.velocity = file.position.direction_to(BaseZone.CONTACT.get_center()) * 78.0
 		"dash":
 			var side := -1.0 if randf() < 0.5 else 1.0
-			_moves.append({"to": Vector2(320 - side * 250, 110), "time": 0.5})
-			_moves.append({"to": Vector2(320 + side * 250, 110), "time": 0.95})
-			for i in 5:
-				var bomb := _hazard(Hazard.Kind.BLAST, Vector2(320 + side * (i - 2) * 112, clampf(aim.y + (24 if i % 2 else -24), 100, 270)), 0.55 + 0.17 * i)
-				bomb.radius = 50
-				bomb.warn = 0.85
+			var low := clampf(aim.y, 100, 260)
+			_dash(Vector2(320 - side * 250, low), Vector2(320 + side * 250, low), 0.35)
+			if wild:
+				_dash(Vector2(320 + side * 230, 90), Vector2(320 - side * 230, 265), 1.15)
+				_dash(Vector2(aim.x, 85), Vector2(aim.x, 270), 2.05)
+		"barrier":
+			_formation(Role.BARRIER)
+			for i in 4 if wild else 2:
+				var strip := _hazard(Hazard.Kind.LANE, aim, 0.7 * i)
+				strip.angle = randf_range(-0.6, 0.6) + (PI / 2 if wild and i % 2 else 0.0)
+				strip.radius = 20
+				strip.track = 0.5
+				strip.tint = Color("54ddff")
+				strip.caption = "ENGELLENDI"
+		"virus":
+			for i in 6 if wild else 4:
+				var bug := _hazard(Hazard.Kind.SEEKER, position + Vector2.from_angle(i * TAU / (6 if wild else 4)) * 62.0, 0.22 * i)
+				bug.spin = 205.0 if wild else 145.0
+				bug.tint = Color("7dff5a")
+		# ---- IV. Hamam
 		"beam":
 			var turn := -1.0 if randf() < 0.5 else 1.0
-			_beam(-turn * 1.0, turn * (0.85 + 0.15 * phase), 2.3)
-		"cross":
-			var way := -1.0 if randf() < 0.5 else 1.0
-			for i in 3 + mini(phase, 1):
-				_beam(PI / 4 + i * TAU / (3 + mini(phase, 1)), way * 0.5, 2.6)
+			_beam(-turn * 0.9, turn * (1.0 if wild else 0.85), 2.8 if wild else 2.3, wild)
+			if wild:
+				_beam(-turn * 0.9 + PI * 0.66, turn, 2.8, true)
 		"clones":
 			var spots := [Vector2(150, 150), Vector2(320, 120), Vector2(490, 150)]
+			if wild:
+				spots.append_array([Vector2(230, 235), Vector2(410, 235)])
 			spots.shuffle()
 			Art.burst(get_parent(), global_position, Color("ff8bd8"), true)
 			position = spots[0]
 			_last_x = position.x
-			for i in 2:
-				_hazard(Hazard.Kind.CLONE, spots[i + 1])
+			for i in spots.size() - 1:
+				_hazard(Hazard.Kind.CLONE, spots[i + 1]).warn = 0.0
+				if wild:
+					# Sahteler de tükürür: her biri imlece doğru bir köpük yollar.
+					var spit := _hazard(Hazard.Kind.ROLLER, spots[i + 1], 0.5 + 0.45 * i)
+					spit.velocity = (spots[i + 1] as Vector2).direction_to(aim) * 380.0
+					spit.radius = 17
+					spit.prop = 2
+					spit.tint = Color("ff8bd8")
 			AudioManager.play_sniper_evade()
-		"safe":
-			var ring := _hazard(Hazard.Kind.SAFE, Vector2(randf_range(130, 510), randf_range(120, 240)))
-			ring.radius = 64 - 6 * phase
-			ring.warn = 1.7
-			ring.live = 0.45
-			ring.hurt = 0.16
 		"rain":
-			for i in 8:
-				var drop := _hazard(Hazard.Kind.BLAST, aim if i % 4 == 0 else Vector2(randf_range(60, 580), randf_range(90, 280)), 0.22 * i)
-				drop.radius = 44
+			for i in 15 if wild else 10:
+				var drop := _hazard(Hazard.Kind.BLAST, aim if i % 3 == 0 else Vector2(randf_range(50, 590), randf_range(85, 290)), (0.13 if wild else 0.2) * i)
+				drop.radius = 46
+				drop.track = 0.3 if i % 3 == 0 else 0.0
 				drop.tint = Color("c45dff")
+		"ring":
+			for i in 4 if wild else 2:
+				var ring := _hazard(Hazard.Kind.RING, position, (0.75 if wild else 1.3) * i)
+				ring.spin = 215.0 if wild else 155.0
+				ring.gap = position.angle_to_point(aim) + randf_range(-0.8, 0.8)
+				ring.gap_half = 0.3 if wild else 0.4
+				ring.tint = Color("ff8bd8")
+		# ---- AGI
+		"safe":
+			var ring := _hazard(Hazard.Kind.SAFE, Vector2(640 - clampf(aim.x, 130, 510), randf_range(120, 240)))
+			ring.radius = 50 if wild else 60
+			ring.warn = 1.5 if wild else 1.55
+			ring.live = 0.6 if wild else 0.45
+			ring.hurt = 0.16
+			if wild:
+				ring.velocity = Vector2.from_angle(randf() * TAU) * 95.0
+		"net":
+			_net(0.0)
+			if wild:
+				_net(1.0)
+		"echo":
+			for i in 2 if wild else 1:
+				var ghost := _hazard(Hazard.Kind.ECHO, aim)
+				ghost.lag = (0.65 + 0.6 * i) if wild else 1.0
+				ghost.warn = ghost.lag
+				ghost.live = 6.0 if wild else 5.0
+				ghost.tint = Color("ff5ad0") if i else CYAN
+		"heat":
+			_formation(Role.HEAT)
+	# Öfkeliyken hamlenin üstüne bir de eşya biner.
+	if wild:
+		_throw(1)
+		_shots.back().wait = 1.1
+
+
+# Öfke formu: arkasında Boss'un kendi renginde alevler.
+func _draw_fury() -> void:
+	var tint: Color = RAGE_TINTS[version()]
+	for ring: Array in [[78.0, 0.35], [58.0, 0.6]]:
+		var flame := PackedVector2Array()
+		for i in 36:
+			var tall: float = ring[0] + (13.0 * sin(_clock * 13.0 + i * 2.4) + 9.0 if i % 2 else -9.0)
+			flame.append(Vector2.from_angle(i * TAU / 36) * tall + Vector2(0, -8))
+		draw_colored_polygon(flame, Color(tint, ring[1]))
+
+
+# Gardiyanlardan Boss'a uzanan koruma bağı.
+func _draw_shield() -> void:
+	var glow := 0.55 + 0.35 * sin(_clock * 8.0)
+	draw_circle(Vector2.ZERO, 66, Color(CYAN, 0.13))
+	for i in 6:
+		draw_arc(Vector2.ZERO, 66, _clock + i * TAU / 6, _clock + (i + 0.75) * TAU / 6, 8, Color(CYAN, glow), 4)
+	for guard in _guards:
+		if is_instance_valid(guard):
+			var end := to_local(guard.global_position)
+			draw_dashed_line(end.normalized() * 66.0, end, Color(CYAN, glow), 3, 7)
 
 
 func _draw() -> void:
@@ -777,7 +1043,9 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 62, Color(0.08, 0.05, 0.11, 0.5))
 	draw_set_transform(Vector2.ZERO)
 	for i in _trail.size():
-		CastArt.stamp(self, "boss", Face.LAUGH, version(), BODY, Color(1, 0.3, 0.3, 0.08 + 0.06 * i), to_local(_trail[i]))
+		CastArt.stamp(self, sheet(), Face.LAUGH, version(), BODY, Color(1, 0.3, 0.3, 0.08 + 0.06 * i), to_local(_trail[i]))
+	if _wild():
+		_draw_fury()
 	if _winged:
 		_draw_wings()
 	if version() == 4:
@@ -792,24 +1060,24 @@ func _draw() -> void:
 		for i in 5:
 			var star := Vector2.from_angle(_clock * 4 + i * TAU / 5) * Vector2(38, 10)
 			draw_rect(Rect2(star + Vector2.UP * 56, Vector2(5,5)), Color.GOLD)
+	# Fırlatmadan önce eşya elinde büyür.
+	for shot in _shots:
+		if shot.wait < 0.4:
+			var grow := 1.0 - clampf(shot.wait / 0.4, 0.0, 1.0)
+			draw_set_transform(shot.offset, -1.2 * grow * signf(shot.offset.x), Vector2.ONE * (0.4 + 0.6 * grow) * (1.35 if shot.block else 1.0))
+			CastArt.stamp(self, "boss_item", 0, version(), 0.8)
+			draw_set_transform(Vector2.ZERO)
+	if shielded():
+		_draw_shield()
 	for slot in _slots:
 		if not _active(slot):
 			continue
 		var p := to_local(slot.item.global_position)
 		match slot.role:
-			Role.THROW:
-				draw_line(Vector2(signf(p.x) * 12,-16), p, Color("e28aff"), 1.5)
-				if slot.block:
-					draw_rect(Rect2(p - Vector2(10,10), Vector2(20,20)), Color("a939df"))
-					draw_rect(Rect2(p - Vector2(10,10), Vector2(20,20)), Color.GOLD, false, 2)
-					draw_string(ThemeDB.fallback_font, p + Vector2(-6,4), "01", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
-				elif slot.temporary:
-					draw_circle(p, 9, Color("913cff"))
-				draw_arc(p, 12, 0, TAU, 16, Color("acff49"), 2)
 			Role.SHELL:
 				draw_arc(p, 16, 0, TAU, 16, CYAN, 2)
 			Role.CHARGE:
-				var f := clampf((slot.age - 0.22) / 1.3, 0, 1)
+				var f := clampf((slot.age - 0.22) / (_fuse() - 0.22), 0, 1)
 				draw_arc(p, 16 + 54 * f, 0, TAU, 48, Color.YELLOW.lerp(RED, f), 3)
 				draw_arc(p, 14, 0, TAU, 16, Color.YELLOW, 2)
 			Role.BARRIER:
@@ -818,5 +1086,5 @@ func _draw() -> void:
 					var a := p + Vector2(side * 10, 0)
 					draw_polyline(PackedVector2Array([a, a + Vector2(side * 6, sin(_clock * 43) * 6), a + Vector2(side * 14,0)]), CYAN, 2)
 			Role.HEAT:
-				draw_arc(p, 17, -PI / 2, TAU * (1 - slot.age / 3) - PI / 2, 36, RED, 3)
-				draw_string(ThemeDB.fallback_font, p + Vector2(-4,-20), str(ceili(3 - slot.age)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+				draw_arc(p, 17, -PI / 2, TAU * (1 - slot.age / _melt()) - PI / 2, 36, RED, 3)
+				draw_string(ThemeDB.fallback_font, p + Vector2(-4,-20), str(ceili(_melt() - slot.age)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)

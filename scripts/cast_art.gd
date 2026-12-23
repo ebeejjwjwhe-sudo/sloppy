@@ -12,7 +12,7 @@ const GRID: Dictionary[String, Vector2i] = {
 	"captcha": Vector2i(5, 1), "clippy": Vector2i(5, 1), "popup": Vector2i(5, 1), "deepfake": Vector2i(5, 1),
 	"capacitor": Vector2i(4, 1), "null_pointer": Vector2i(4, 1), "firewall": Vector2i(4, 1),
 	"intern": Vector2i(7, 5), "reply_bot": Vector2i(4, 1), "guard": Vector2i(7, 1),
-	"boss": Vector2i(6, 5), "boss_icon": Vector2i(1, 5), "heart": Vector2i(2, 1),
+	"boss": Vector2i(6, 5), "boss_rage": Vector2i(6, 5), "guardian": Vector2i(4, 10), "boss_item": Vector2i(1, 5), "boss_prop": Vector2i(1, 3), "boss_icon": Vector2i(1, 5), "heart": Vector2i(2, 1),
 }
 
 

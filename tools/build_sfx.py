@@ -279,6 +279,71 @@ def boss_defeat(v):
     return mix((tune([(note(n), d) for n, d in lick], b, zurna, .94), 0, .75), *drums, (jingle(.35), 15 * b, .8), (dum(65, .35, 3), 15 * b, 1.1))
 
 
+def pulse(f, sec, duty=.25):
+    """8-bit kare dalga (keygen)."""
+    return [(1.0 if (i * f / RATE) % 1 < duty else -.45) * edges(i / RATE, sec, .002, .02) for i in frames(sec)]
+
+
+def melody(text, beat, play, gate=.94):
+    """'A4:2 -:1 C5' gibi yazilan ezgiyi calar; '-' sustur, vurus yazilmazsa 1'dir."""
+    notes = []
+    for word in text.split():
+        name, _, length = word.partition(":")
+        notes.append((None if name == "-" else note(name), float(length or 1)))
+    return tune(notes, beat, play, gate)
+
+
+def win_rifki(v):
+    """Davetsiz misafir kovuldu: apartman halayi. Kazoo, davul, alkis."""
+    b = .12
+    lead = melody("G4 G4 A4 B4 D5:2 B4 A4 G4 A4 B4 G4 A4:2 E4:2 G4 G4 A4 B4 D5:2 E5 D5 B4 A4 G4:4", b, lambda f, d: kazoo([(0, f * .96), (.03, f), (9, f)], d))
+    beat = [(dum(72, .22, 2.6), n * b * 2, 1.1 if n % 2 == 0 else .7) for n in range(16)] + [(tek(760, .06), (n * 2 + 1) * b, .5) for n in range(15)]
+    claps = [(soften(noise(.05), .6), (n * 4 + 2) * b, .7) for n in range(8)]
+    return mix((lead, 0, .85), *beat, *claps, (jingle(.4), 28 * b, .8))
+
+
+def win_ceo(v):
+    """Hisse coktu: asansor muzigi, sonra kasa zili ve huzunlu trombon."""
+    b = .15
+    bell = melody("E5 G5 B5 G5 A5 F5 D5:2 D5 F5 A5 F5 G5 E5 C5:2", b, lambda f, d: clink(f, d * 1.8, .5), 1)
+    bass = melody("C3:2 G3:2 F3:2 G3:2 D3:2 A3:2 G3:2 C3:2", b, lambda f, d: saz(f, d, .5), 1)
+    brush = [(soften(noise(.05), .8), (n * 2 + 1) * b, .22) for n in range(8)]
+    sad = melody("Eb4:1.4 D4:1.4 Db4:1.4 C4:4", b, lambda f, d: kazoo([(0, f * 1.03), (d, f * .95)], d))
+    return mix((bell, 0, .8), (bass, 0, .8), *brush, (sad, 16 * b, .8), (clink(2093, .3), 24.6 * b, .7), (clink(2637, .4), 25.2 * b, .7))
+
+
+def win_truva(v):
+    """Truva silindi: 8-bit keygen muzigi."""
+    b = .085
+    arps = [("A3", "C4", "E4"), ("F3", "A3", "C4"), ("G3", "B3", "D4"), ("E3", "G#3", "B3")]
+    parts = []
+    for bar in range(8):
+        chord = arps[bar % 4]
+        for n in range(4):
+            at = (bar * 4 + n) * b
+            parts.append((pulse(note(chord[n % 3]) * 2, b * .9, .125), at, .28))
+        parts.append((pulse(note(chord[0]) / 2, b * 3.6, .5), bar * 4 * b, .4))
+        parts.append((dum(85, .1, 3), bar * 4 * b, .8))
+        parts.append((soften(noise(.05), .9), (bar * 4 + 2) * b, .3))
+    lead = melody("A4:2 E5:2 D5 C5 B4:2 C5:2 A4 C5 F5:2 E5:2 D5:2 G5:2 F5 E5 D5:2 E5:4 E5:2 G#5:2", b, lambda f, d: pulse(f, d, .25))
+    return mix(*parts, (lead, 0, .5), (pulse(note("A5"), .5, .25), 34 * b, .5), (dum(65, .3, 3), 34 * b, 1))
+
+
+def win_agi(v):
+    """Fis cekildi: gorkemli koro, sonra pili biten oyuncak gibi yavaslar."""
+    b = .3
+    parts = []
+    for k, (chord, vowel) in enumerate(((("A3", "C4", "E4"), "a"), (("F3", "A3", "C4"), "o"), (("C4", "E4", "G4"), "a"), (("G3", "B3", "D4"), "e"))):
+        for name in chord:
+            parts.append((voice([(0, note(name)), (9, note(name))], b * 2, vowel, .06, .05, .1), k * 2 * b, .4))
+        parts.append((dum(55, .4, 3), k * 2 * b, .9))
+        parts.append((clink(note(chord[2]) * 4, .4), (k * 2 + 1) * b, .3))
+    end = 8 * b
+    fall = [(0, 440), (.25, 440), (1.2, 60)]
+    parts += [(voice(fall, 1.2, "a", .1, .02, .2), end, .8), (reed([(t, f / 2) for t, f in fall], 1.2, 2.5), end, .5)]
+    return mix(*parts, (modem(0), end + 1.2, .5), (tek(500, .06), end + 1.4, .8), (disconnect(0), end + 1.45, .5))
+
+
 def evade(v): return mix((whistle([(0, 620), (.1, 1650)], .12), 0, .7), (plop(400, 1300, .05), .09, .8))
 def charge(v): return whistle([(0, 520), (.45, 1500), (.55, 1580)], .56, .35)
 def parry(v): return mix(([sum(g * math.sin(TAU * f * i / RATE) * math.exp(-i / RATE * d) for f, g, d in ((523, 1, 9), (1187, .8, 11), (1890, .55, 14), (2960, .3, 20))) for i in frames(.36)], 0, 1), (tek(1500, .05), 0, .8))
@@ -313,7 +378,7 @@ def laser(v): return whistle([(0, 1900), (.1, 330)], .11, 0)
 
 
 SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish) else 1) for f in (hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
-    overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
+    overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, win_rifki, win_ceo, win_truva, win_agi, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
     segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser)}
 SOUNDS["break"] = (SOUNDS.pop("brk")[0], 1)
 SOUNDS["zip"] = (zipper, 1)

@@ -323,6 +323,19 @@ func _try_hit(point: Vector2) -> bool:
 	for block: CodeBlock in get_tree().get_nodes_in_group(CodeBlock.GROUP):
 		if block.try_strike(world):
 			return true
+	for guard: Node2D in get_tree().get_nodes_in_group(BossCockroach.Guardian.GROUP):
+		if guard.can_take_damage() and point.distance_to(guard.position) <= BossCockroach.Guardian.HIT_RADIUS * GameManager.hit_scale + GameManager.hit_area_bonus:
+			if not GameManager.consume_player_attack():
+				return false
+			var blow := GameManager.roll_player_hit_damage(GameManager.click_damage, guard)
+			guard.take_damage(blow.damage)
+			GameManager.cursor_strike(guard, world, blow)
+			return true
+	if boss != null and boss.shielded() and point.distance_to(boss.position) <= BossCockroach.HIT_RADIUS:
+		if not GameManager.consume_player_attack():
+			return false
+		boss.deny(world)
+		return true
 	if boss != null and boss.can_take_damage() and point.distance_to(boss.position) <= BossCockroach.HIT_RADIUS * GameManager.hit_scale + GameManager.hit_area_bonus:
 		if not GameManager.consume_player_attack():
 			return false
@@ -410,6 +423,8 @@ func _nova(enabled: bool) -> void:
 	AudioManager.play_rage_nova()
 	if boss != null:
 		boss.take_damage(maxf(12, GameManager.click_damage * 5), true)
+	for guard: Node2D in get_tree().get_nodes_in_group(BossCockroach.Guardian.GROUP):
+		guard.take_damage(maxf(12, GameManager.click_damage * 5), true)
 	shockwave(Vector2(320, 180), 380, Color("ff742a"), 0.48)
 	shockwave(Vector2(320, 180), 380, Color("ffdf73"), 0.55)
 	for group: StringName in [SlopObject.GROUP, Cockroach.GROUP]:

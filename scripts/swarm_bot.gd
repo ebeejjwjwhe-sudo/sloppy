@@ -73,12 +73,12 @@ func _slam() -> void:
 func _nearest_target() -> Node2D:
 	var nearest: Node2D
 	var best := INF
-	for group: StringName in [SlopObject.GROUP, CodeBlock.GROUP, &"boss"]:
+	for group: StringName in [SlopObject.GROUP, CodeBlock.GROUP, &"boss_targets"]:
 		for obj: Node2D in get_tree().get_nodes_in_group(group):
 			if not obj.can_take_damage():
 				continue
 			# Boss sahnedeyken stajyer cesaretlenir.
-			var distance := global_position.distance_squared_to(obj.global_position) * (0.1 if obj is BossCockroach else 1.0)
+			var distance := global_position.distance_squared_to(obj.global_position) * (0.1 if group == &"boss_targets" else 1.0)
 			if distance < best:
 				best = distance
 				nearest = obj

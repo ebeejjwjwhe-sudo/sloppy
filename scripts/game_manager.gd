@@ -22,6 +22,7 @@ signal boss_progress_changed(ratio: float)
 signal prestige_changed(level: int)
 signal revived()
 signal boss_landed()
+signal boss_named(title: String)
 signal pause_requested()
 signal boss_ready()
 signal chaos_wave_requested()
@@ -50,6 +51,8 @@ var chapter2_unlocked := false
 var boss_tokens := 0
 var boss_active := false
 var boss_dying := false
+## Öfke ve gardiyan gösterisi sürerken can akmaz.
+var boss_cinematic := false
 var barrier_slow := false
 var victory_open := false
 
@@ -499,7 +502,7 @@ func _process(delta: float) -> void:
 	_tick_automation(delta)
 	if not boss_active:
 		add_boss_progress(delta / BOSS_FILL_TIME)
-	if debug_freeze_timer or boss_dying or not is_gameplay_active():
+	if debug_freeze_timer or boss_dying or boss_cinematic or not is_gameplay_active():
 		return
 	# Kalkan akistan etkilenmez, yalnizca darbeleri emer.
 	_lose_hp(drain_per_second * delta)
@@ -631,6 +634,7 @@ func _clear_boss() -> void:
 	no_parry_taunt_mode = false
 	boss_active = false
 	boss_dying = false
+	boss_cinematic = false
 	barrier_slow = false
 	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
 
@@ -648,7 +652,7 @@ func defeat_boss() -> void:
 	chapter2_unlocked = chapter2_unlocked or prestige >= current_world.boss_goal
 	victory_open = true
 	end_run("boss")
-	AudioManager.play_boss_defeat()
+	AudioManager.play_boss_defeat(prestige - 1)
 	keys_changed.emit(boss_tokens)
 	_recalculate_stats()
 	prestige_changed.emit(prestige)
@@ -1107,7 +1111,7 @@ func roll_player_hit_damage(base_dmg: float, target: Node2D = null) -> Dictionar
 			damage *= 1.0 + stat("first_strike")
 		elif ratio <= 0.35:
 			damage *= 1.0 + stat("execute")
-		if target is BossCockroach:
+		if target.is_in_group(&"cursor_boss"):
 			damage *= 1.0 + stat("boss_dmg")
 	return {"damage": damage, "is_crit": critical, "glitch_text": caption}
 

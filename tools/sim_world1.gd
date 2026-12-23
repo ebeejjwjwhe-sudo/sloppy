@@ -95,14 +95,14 @@ func _dodge(delta: float) -> bool:
 			hazard.set_meta("seen", randf() < 0.35 + 0.6 * skill)
 		if hazard.get_meta("seen") and hazard._age > 0.35:
 			threats.append(hazard)
-	if threats.is_empty() or not threats.any(func(h: BossHazard) -> bool: return h.threatens(cursor)):
+	if threats.is_empty() or not threats.any(func(h: BossHazard) -> bool: return h.will_hit(cursor)):
 		return false
 	var best := cursor
 	var score := INF
 	for ring in [50.0, 90.0, 140.0, 220.0, 320.0]:
 		for i in 16:
 			var point: Vector2 = cursor + Vector2.from_angle(i * TAU / 16) * ring
-			if Rect2(20, 66, 600, 270).has_point(point) and not threats.any(func(h: BossHazard) -> bool: return h.threatens(point)) and point.distance_to(cursor) < score:
+			if Rect2(20, 66, 600, 270).has_point(point) and not threats.any(func(h: BossHazard) -> bool: return h.will_hit(point)) and point.distance_to(cursor) < score:
 				score = point.distance_to(cursor)
 				best = point
 	_move(best, delta)
@@ -126,7 +126,7 @@ func _pick() -> Node2D:
 	var score := INF
 	var boss: Node2D = spawner.boss
 	for hazard: BossHazard in get_tree().get_nodes_in_group(BossHazard.PROPS):
-		if hazard.kind == BossHazard.Kind.FILE and hazard.can_take_damage() and hazard.position.y > 150.0 and randf() < skill + 0.2:
+		if hazard.kind in [BossHazard.Kind.FILE, BossHazard.Kind.SEEKER] and hazard.can_take_damage() and hazard.position.y > 150.0 and randf() < skill + 0.2:
 			return hazard
 	if _alive(boss):
 		for slot in boss._slots:
@@ -139,7 +139,7 @@ func _pick() -> Node2D:
 			var value := cursor.distance_to(item.global_position)
 			if item is Cockroach:
 				value -= 60.0 + maxf(0.0, 200.0 - item.global_position.distance_to(BaseZone.CONTACT.get_center()))
-			elif item == boss:
+			elif item.is_in_group(&"cursor_boss"):
 				value -= 330.0
 			if value < score:
 				score = value

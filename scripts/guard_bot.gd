@@ -94,7 +94,7 @@ func _targets() -> Array[Node2D]:
 	found.sort_custom(func(a: Node2D, b: Node2D) -> bool:
 		return center.distance_squared_to(a.global_position) < center.distance_squared_to(b.global_position))
 	if found.is_empty():
-		for boss: Node2D in get_tree().get_nodes_in_group(&"boss"):
+		for boss: Node2D in get_tree().get_nodes_in_group(&"boss_targets"):
 			if boss.can_take_damage():
 				found.append(boss)
 	return found

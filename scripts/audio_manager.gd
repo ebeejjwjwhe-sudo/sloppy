@@ -6,7 +6,7 @@ const ROOT := "res://assets/audio/sfx/"
 const KEYS: Array[StringName] = [
 	&"mech", &"crt", &"laser", &"modem", &"thump", &"overcharge", &"segfault", &"kernel_panic",
 	&"tick", &"reveal", &"legend", &"stack", &"ram", &"zip", &"bsod", &"bolt",
-	&"cmos", &"slam", &"boss_intro", &"boss_cry", &"boss_phase", &"boss_stun", &"boss_defeat", &"evade",
+	&"cmos", &"slam", &"boss_intro", &"boss_cry", &"boss_phase", &"boss_stun", &"boss_defeat", &"win_rifki", &"win_ceo", &"win_truva", &"win_agi", &"evade",
 	&"charge", &"parry", &"ready", &"rage", &"nova", &"level", &"danger", &"zap",
 	&"zap_chain", &"crit", &"bite", &"break", &"collect", &"upgrade", &"discovery", &"epic",
 	&"mythic", &"overtime", &"full", &"connect", &"disconnect",
@@ -97,8 +97,12 @@ func play_boss_stun() -> void:
 	_play(&"boss_stun", -7)
 
 
-func play_boss_defeat() -> void:
-	_play(&"boss_defeat", -7)
+## Her Boss'un zafer müziği ayrıdır (oyun havası boss_defeat, Prompt Kralı'nındır).
+const WINS: Array[StringName] = [&"win_rifki", &"win_ceo", &"win_truva", &"boss_defeat", &"win_agi"]
+
+
+func play_boss_defeat(version: int) -> void:
+	_play(WINS[clampi(version, 0, WINS.size() - 1)], -7)
 
 
 func play_sniper_evade() -> void:

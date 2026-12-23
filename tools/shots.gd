@@ -228,10 +228,25 @@ func _play() -> void:
 			spawner.boss._stagger(2.0)
 			await _wait(0.6)
 			await _snap("boss%d_stun" % i)
-			spawner.boss.take_damage(spawner.boss.max_hp * 0.2, true, false, false, true)
 			spawner.boss.stun = 0.0
-			await _wait(1.0)
-			await _snap("boss%d_rage" % i)
+			spawner.boss.take_damage(spawner.boss.max_hp * 0.2, true, false, false, true)
+			await _wait(0.6)
+			await _snap("boss%d_card" % i)
+			await _wait(1.7)
+			for move: String in BossCockroach.KITS[i]:
+				# Hamleler tek tek görünsün diye önceki temizlenir.
+				get_tree().call_group(BossHazard.GROUP, "queue_free")
+				spawner.boss._halt()
+				spawner.boss._next = 9.0
+				spawner.boss._attack(move)
+				spawner.boss._next = 9.0
+				await _wait(1.0)
+				await _snap("boss%d_%s" % [i, move])
+			spawner.boss.take_damage(spawner.boss.max_hp, true, false, false, true)
+			await _wait(1.5)
+			await _snap("boss%d_guards" % i)
+			await _wait(2.4)
+			await _snap("boss%d_guards2" % i)
 		gm.end_run("menu")
 		await _wait(0.1)
 	if _want("win"):
