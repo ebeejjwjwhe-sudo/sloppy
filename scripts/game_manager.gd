@@ -36,6 +36,7 @@ signal keys_changed(keys: int)
 signal skin_unlocked(skin_id: String)
 signal skin_equipped(slot_key: String, skin_id: String)
 signal case_requested()
+signal wardrobe_requested()
 signal boss_ease_changed(level: int)
 ## Agacta parasi yetmeyen karta basildi.
 signal purchase_denied()

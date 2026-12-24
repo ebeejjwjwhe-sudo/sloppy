@@ -16,6 +16,8 @@ var _status: Label
 var _resume: Button
 var _home: Button
 var _binds := preload("res://scripts/key_binds_ui.gd").new()
+var _backs := preload("res://scripts/backdrop_ui.gd").new()
+var _backs_button: Button
 var _wipe: Button
 var _ease: Button
 var _ease_info: Label
@@ -48,10 +50,12 @@ func _ready() -> void:
 	_slider(&"music", "Muzik", 142)
 	_toggle(&"shake", "Ekran Sarsintisi", 167)
 	_toggle(&"flash", "Ekran Flaslari", 192)
-	_keys = _button("TUS ATAMALARI", Rect2(36,217,264,26), _binds.open, AMBER)
+	_keys = _button("TUS ATAMALARI", Rect2(36,217,129,26), _binds.open, AMBER, 11)
+	_backs_button = _button("ARKAPLANLAR", Rect2(171,217,129,26), _backs.open, GREEN, 11)
 	_ease_info = _label("", Rect2(28,245,280,13), 9, INK)
 	_ease = _button("", Rect2(28,259,280,28), _cycle_ease)
 	add_child(_binds)
+	add_child(_backs)
 	_label("VURUS SESI", Rect2(340,46,264,22), 13, INK, false)
 	_button("<", Rect2(340,82,36,32), _cycle.bind(-1))
 	_preset = _label("", Rect2(378,82,188,32), 15, GREEN)
@@ -155,6 +159,10 @@ func _sync_ease() -> void:
 	_ease_info.visible = earned
 	_keys.position.y = 217.0 if earned else 232.0
 	_keys.size.y = 26.0 if earned else 34.0
+	_backs_button.position.y = _keys.position.y
+	_backs_button.size.y = _keys.size.y
+	_backs_button.visible = _backs.is_open_to_player()
+	_keys.size.x = 129.0 if _backs_button.visible else 264.0
 	_ease.text = g.EASE_NAMES[level]
 	_ease.add_theme_font_size_override("font_size", 12 if level < 2 else 9)
 	_ease.disabled = g.run_state == g.RunState.ACTIVE
@@ -260,6 +268,7 @@ func close() -> void:
 		AudioManager.play_ui(&"close")
 	hide()
 	_binds.close()
+	_backs.close()
 	if _from_main:
 		main_menu.show()
 	AudioManager.stop_hit_preview()

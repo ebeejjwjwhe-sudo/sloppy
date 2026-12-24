@@ -50,6 +50,8 @@ var _last_run := ""
 var _start_button := Button.new()
 var _dex := Button.new()
 var _case := Button.new()
+var _freaks := Button.new()
+var _wardrobe := Button.new()
 var _phase := 0.0
 var _root: UpgradeData
 
@@ -96,13 +98,14 @@ func _ready() -> void:
 	_nav(_top, Button.new(), "-", 166, 24, _zoom_center.bind(-1))
 	_label(_top, _zoom_label, Vector2(194, 0), Vector2(70, 22), 9)
 	_nav(_top, Button.new(), "+", 268, 24, _zoom_center.bind(1))
-	_nav(_top, Button.new(), "MERKEZ", 296, 64, _center)
-	_nav(_top, _reset, "JP SIFIRLA", 364, 84, _respec)
+	# Dördü de açılana kadar görünmez; yerleri sabittir ki sonradan kaymasın.
+	_nav(_top, _freaks, "UCUBELER", 296, 72, _open_album.bind(1))
 	add_child(_confirm)
 	_confirm.one_shot = true
 	_confirm.timeout.connect(_cancel)
-	_nav(_top, _dex, "", 452, 72, func() -> void: GameManager.is_slopdex_open = true)
-	_nav(_top, _case, "", 528, 96, GameManager.case_requested.emit)
+	_nav(_top, _case, "", 372, 98, GameManager.case_requested.emit)
+	_nav(_top, _dex, "", 474, 72, _open_album.bind(0))
+	_nav(_top, _wardrobe, "GARDIROP", 550, 74, GameManager.wardrobe_requested.emit)
 	_window.position = Vector2(10, 48)
 	_window.size = Vector2(620, 254)
 	_window.clip_contents = true
@@ -113,6 +116,7 @@ func _ready() -> void:
 	_window.add_child(_canvas)
 	_build_tag()
 	_build_start()
+	_build_reset()
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
 	_window.mouse_exited.connect(_set_hover.bind(""))
@@ -198,6 +202,22 @@ func _build_start() -> void:
 	_start_button.size = Vector2(150, 34)
 	_start_button.pressed.connect(GameManager.request_run)
 	_panel.add_child(_start_button)
+
+
+# Göze batmasın diye YENİ TUR'un üstünde küçük ve soluk durur; sıfırlanacak JP kartı yoksa hiç görünmez.
+func _build_reset() -> void:
+	_nav(_panel, _reset, "JP SIFIRLA", 556, 68, _respec)
+	_reset.position.y = 242
+	_reset.size.y = 15
+	_reset.z_index = 3
+	_reset.add_theme_font_size_override("font_size", 8)
+	_reset.modulate.a = 0.7
+	_reset.hide()
+
+
+func _open_album(page: int) -> void:
+	GameManager.album_page = page
+	GameManager.is_slopdex_open = true
 
 
 func _label_keys() -> void:
@@ -659,10 +679,13 @@ func _refresh() -> void:
 		return
 	var goal := GameManager.current_world.boss_goal
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   SLOP v%d.0   /   Boss %d/%d%s" % [GameManager.prestige + 1, mini(GameManager.prestige, goal), goal, _last_run])
-	_dex.visible = GameManager.is_album_unlocked()
-	_case.visible = GameManager.is_wardrobe_unlocked()
+	_dex.visible = GameManager.is_slopdex_unlocked()
+	_freaks.visible = not GameManager.melez_found.is_empty()
+	_case.visible = GameManager.is_case_unlocked()
+	_wardrobe.visible = GameManager.is_wardrobe_unlocked()
+	_reset.visible = _by_id.values().any(func(data: UpgradeData) -> bool: return data.currency_type == "jp" and _level_of(data.id) > 0)
 	var keys := 0 if GameManager.is_case_finished() else GameManager.boss_tokens
-	_case.text = "KUSTURMATIK x%d" % keys if keys > 0 else "%s [%s]" % ["KUSTURMATIK" if GameManager.is_case_unlocked() else "GARDIROP", SettingsManager.key_name(&"case")]
+	_case.text = "KUSTURMATIK x%d" % keys if keys > 0 else "KUSTURMATIK [%s]" % SettingsManager.key_name(&"case")
 	RetroUI.apply_button(_case, GOLD if keys > 0 else Color.TRANSPARENT)
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]

@@ -11,6 +11,7 @@ const TOPICS := {
 		"l|Ekrandaki böcekleri sloplar üretti. İmleç senin elin, priz de kalbin. Onu koru, en iyi slop ol, gerisini sil.",
 		"s|Ben de BİTTEKİN. Öbür terliğimi arıyom. Elimdeki de bit tarağı. Sapı tuvalet fırçası ama YIKADIM. Galiba.",
 		"l|Bana Bitlerin Efendisi derler. Master of Bits. Dünyanın Günahının Katili. Benim de bir önceki hayatım var. Sırası gelince gösteririm.",
+		"s|Üstteki GARDIROP'a bak. Kıyafet de arkaplan da BELEŞ. Ben arkaplanı ters giydim, sırtım üşüdü.",
 		"s|Neyse hehe sümüğüm atletime damladı. Yeni bi şey açılırsa gelir anlatırım. Ölürsen de gelir gülerim.",
 	]},
 	"kes": {"band": "YENİ HUY: KES-YAPIŞTIR", "action": ["ALBÜME BAK", "ucube"], "lines": [
@@ -18,7 +19,7 @@ const TOPICS := {
 		"l|Sloplar böyle doğar. Birinin emeğini keser, başkasınınkine yapıştırır, adına yeni derler. Şimdi aynı makas senin elinde.",
 		"l|Kırdığın şeyden bir yarı düşer. Üstünden geç, eline yapışsın. Öbür yarıya değdir. ÜST yarı nasıl vuracağını, ALT yarı nasıl yürüyeceğini belirler.",
 		"l|Bir de şunu unutma. Aynı şeyin iki gerçek yarısı buluşursa o bir ORİJİNAL olur. Onu kopyalayamazlar. En değerlisi odur.",
-		"s|Elindeki yarımı beğenmezsen SAĞ TIKLA at. Ben beğenmediğimi yiyom ama sen at. Her yeni ucube albüme girer, kalıcı Byte verir.",
+		"s|Elindeki yarımı beğenmezsen SAĞ TIKLA at. Ben beğenmediğimi yiyom ama sen at. Her yeni ucube üstteki UCUBELER albümüne girer, kalıcı Byte verir.",
 	]},
 	"slopdex": {"band": "YENİ AÇILDI: SLOPDEX", "action": ["SLOPDEX'İ AÇ", "slopdex"], "lines": [
 		"s|OHA LAN SLOPDEX AÇILDI! Yerden çöp topluyosun, adı koleksiyon oluyo. Annen görmesin.",
@@ -32,10 +33,10 @@ const TOPICS := {
 		"s|BOSSU KESTİN LAN! Arkadan alkışladım ama ellerim yapışıktı, ses çıkmadı.",
 		"s|Bak KUSTURMATİK açıldı! Kasaya imleç yediriyosun, kasa kusuyo, kusmuktan yeni imleç çıkıyo. Çok güzel, midem bulandı.",
 		"l|Kural basit. 1 Root Anahtarı, 1 kusturma. Aynı imleç iki kez çıkmaz. İlk {key_bosses} Boss {boss_keys} anahtar verir, bütün imleçlere yeter.",
-		"l|En geç 6 kusturmada Beta ya da üstü, 12 kusturmada 0-Day gelir. Öbür kıyafetler gardıropta beleş.",
+		"l|En geç 6 kusturmada Beta ya da üstü, 12 kusturmada 0-Day gelir. Öbür kıyafetler ve arkaplanlar GARDIROP'ta beleş.",
 		"f:war|",
 		"l|Kazanmak yalnız bir iştir. Neyse. ÇEKİRDEK de kazandın. Ağaçta üstünde CK yazan kartlar yalnızca onunla alınır.",
-		"s|Düğmesi ağacın sağ üstünde, kısayolu [{case}]. Basınca GLUARKH diyo. Öğle yemeğimi orda yiyorum ben.",
+		"s|Düğmesi ağacın üstünde, kısayolu [{case}]. Basınca GLUARKH diyo. Öğle yemeğimi orda yiyorum ben.",
 	]},
 	"boss_2": {"band": "YENİ AÇILDI: SLOP v3.0", "lines": [
 		"s|CEO'yu kestin! Tazminat istedi, ben de dilimi çıkardım. Benim de bi patronum vardı.",

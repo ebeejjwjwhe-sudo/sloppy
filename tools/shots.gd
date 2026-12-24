@@ -690,9 +690,15 @@ func _bit_talk(guide: Node) -> void:
 	await _wait(0.7)
 	print("KONTROL sonra slopdex: ", guide._topic == "slopdex")
 	guide._finish()
+	await _wait(0.3)
+	print("KONTROL slopdex kendiliginden acilir: ", gm.is_slopdex_open)
+	gm.is_skill_tree_open = true
 	await _wait(0.7)
 	print("KONTROL boss kesince kusturmatik: ", guide._topic == "case")
 	guide._finish()
+	await _wait(0.3)
+	print("KONTROL kusturmatik kendiliginden acilir: ", gm.is_case_open)
+	_find("case_hack_ui.gd").close()
 	await _wait(0.7)
 	print("KONTROL anlatilan tekrar etmez: ", not guide._stage.visible and guide._nest.visible)
 	guide.muted = true

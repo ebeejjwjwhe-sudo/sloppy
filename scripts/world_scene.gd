@@ -6,6 +6,7 @@ const STAINS := [Vector2(118, 236), Vector2(512, 118), Vector2(470, 262)]
 var _phase := 0.0
 var _fade := 1.0
 var _transition: Tween
+var _backdrop := Backdrop.new()
 
 
 func _ready() -> void:
@@ -20,6 +21,10 @@ func _ready() -> void:
 	add_child(fan)
 	fan.draw.connect(_draw_fan.bind(fan))
 	GameManager.world_changed.connect(_change_desk.bind(back))
+	_backdrop.z_index = -10
+	add_child(_backdrop)
+	SettingsManager.changed.connect(_change_backdrop.bind(back))
+	_change_backdrop(Backdrop.key(1), null, back)
 	# KES-YAPIŞTIR: yarımlar ve melezler.
 	var glue := MelezDesk.new()
 	glue.name = "MelezDesk"
@@ -44,6 +49,18 @@ func _ready() -> void:
 	var lock := preload("res://scripts/admin_lock_ui.gd").new()
 	lock.name = "AdminLockUI"
 	add_child(lock)
+
+
+# Seçilen arkaplan masanın yerine geçer; pervane gölgesi yalnız masaya düşer.
+func _change_backdrop(key: StringName, _value: Variant, back: Node2D) -> void:
+	if key != Backdrop.key(1):
+		return
+	var id := Backdrop.picked(1)
+	var desk := id == "masa"
+	back.visible = desk
+	(get_node("Fan") as Node2D).visible = desk
+	_backdrop.visible = not desk
+	_backdrop.show_id(id)
 
 
 func _change_desk(_world: WorldData, back: Node2D) -> void:

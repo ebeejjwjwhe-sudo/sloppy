@@ -50,6 +50,8 @@ var _band := Label.new()
 var _text := Label.new()
 var _next := Button.new()
 var _skip := Button.new()
+## İlk kez anlatılan özelliğin penceresi, anlatım bitince (geçilse bile) kendiliğinden açılır.
+var _tour := false
 var _act := Button.new()
 var _film: Flashback = Flashback.new()
 var _topic := ""
@@ -277,6 +279,7 @@ func _pending() -> String:
 func present(topic: String, watching := false) -> void:
 	cancel()
 	_topic = topic
+	_tour = not watching and topic not in GameManager.guide_seen and _command() in ["slopdex", "ucube", "case"]
 	if watching:
 		_freeze(true)
 	elif topic not in GameManager.guide_seen:
@@ -360,6 +363,7 @@ func _step() -> void:
 	_next.text = _captions()[0 if last else (1 if serious else 2)]
 	_skip.visible = not last
 	_act.visible = last and _topic_data(_topic).has("action")
+	_next.visible = not (last and _tour)
 	if _act.visible:
 		_act.text = _topic_data(_topic).action[0]
 
@@ -382,6 +386,9 @@ func _finish() -> void:
 	_close()
 	# Aynı anda açılan ikinci konu hemen üst üste binmesin.
 	_wait = 0.0
+	if _tour:
+		_tour = false
+		_go(_command())
 
 
 func _close() -> void:
@@ -393,8 +400,17 @@ func _close() -> void:
 
 
 func _run_action() -> void:
-	var command: String = _topic_data(_topic).action[1]
+	_tour = false
 	_finish()
+	_go(_command())
+
+
+func _command() -> String:
+	var data := _topic_data(_topic)
+	return data.action[1] if data.has("action") else ""
+
+
+func _go(command: String) -> void:
 	match command:
 		"slopdex":
 			GameManager.album_page = 0

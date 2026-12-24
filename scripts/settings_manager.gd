@@ -7,13 +7,14 @@ const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	&"fullscreen": false, &"master": 1.0, &"sfx": 1.0, &"music": 0.8,
 	&"shake": true, &"flash": true, &"quick_case": false,
-	&"hit_sfx_preset": "default", &"custom_hit_sfx_path": ""
+	&"hit_sfx_preset": "default", &"custom_hit_sfx_path": "",
+	&"backdrop_w1": "kod", &"backdrop_2": "diyar", &"backdrop_shuffle": false
 }
 const PRESETS := ["default", "modem", "mech", "crt", "laser", "custom"]
 ## Tus atamalari. Arti sayi klavye tusu, eksi sayi fare dugmesidir. InputMap'e bu adlarla yazilir.
 const BINDS := {
 	&"attack": -MOUSE_BUTTON_LEFT, &"rage": KEY_CAPSLOCK, &"finish": KEY_E, &"start": KEY_SPACE,
-	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"spray": KEY_Q, &"pause": KEY_ESCAPE,
+	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"spray": KEY_Q, &"pause": KEY_ESCAPE, &"backdrop": KEY_B,
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_LEFT: "SOL TIK", MOUSE_BUTTON_RIGHT: "SAG TIK", MOUSE_BUTTON_MIDDLE: "ORTA TIK",

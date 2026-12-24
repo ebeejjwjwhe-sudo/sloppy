@@ -88,6 +88,11 @@ func _album_hint() -> String:
 func _refresh() -> void:
 	if not visible:
 		return
+	# Açılmamış sayfanın adı bile geçmez.
+	var both := GameManager.is_slopdex_unlocked() and not GameManager.melez_found.is_empty()
+	if not both:
+		GameManager.album_page = 0 if GameManager.is_slopdex_unlocked() else 1
+	_flip.visible = both
 	var freaks := GameManager.album_page == 1
 	_album.visible = freaks
 	_flip.text = "< ÇIKARTMALAR" if freaks else "UCUBELER %d >" % GameManager.melez_found.size()

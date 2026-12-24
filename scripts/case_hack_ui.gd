@@ -7,7 +7,10 @@ const GREEN := RetroUI.ACCENT_GREEN
 const AMBER := RetroUI.ACCENT_AMBER
 const PLAIN := Color.TRANSPARENT
 ## Envanter kartı ve aralığı; kartlar aşağı doğru uzar, tekerlekle ya da çubukla kayar.
-const CARD := Vector2(135, 92)
+const CARD := Vector2(143, 96)
+const BACK_CARD := Vector2(143, 110)
+## Arkaplan sekmesi SkinData.Slot'un ardından gelir; şeritte ilk sıradadır.
+const BACKDROPS := 7
 const GAP := Vector2(6, 6)
 const NAGS := ["ac beni", "tozumu al", "anahtar?", "dokunma", "hapsuu", "icim disim imlec"]
 
@@ -34,7 +37,10 @@ var _kind: Label
 var _story: Label
 var _equip: Button
 var _again: Button
-var _slot := 0
+var _slot := BACKDROPS
+var _bar: Control
+var _note: Label
+var _shuffle: Button
 var _scroll := ScrollContainer.new()
 var _shelf := Control.new()
 var _filters: Array[Button] = []
@@ -85,20 +91,24 @@ func _ready() -> void:
 	veil.size = Vector2(640,360)
 	veil.color = Color(RetroUI.BG_CRT, 0.98)
 	add_child(veil)
-	_place(veil, _shell, Rect2(20,12,600,336))
-	_close_button = RetroUI.close_button(RetroUI.dress_window(_shell, "KUSTURMATIK", true))
+	_place(veil, _shell, Rect2(3,3,632,352))
+	_bar = RetroUI.dress_window(_shell, "KUSTURMATIK", true)
+	_close_button = RetroUI.close_button(_bar)
 	_close_button.pressed.connect(close)
 	_tab = _button(_shell, Rect2(8,20,110,23), "KUSTURMATIK", _show_case)
 	_bag = _button(_shell, Rect2(124,20,150,23), "", _show_inventory)
 	_keys = _label(_shell, Rect2(282,20,180,23), "", 11, Color.WHITE)
 	_keys.add_theme_color_override("font_color", AMBER)
 	RetroUI.apply_panel(_keys, RetroUI.make_inset_style())
-	_quick = _button(_shell, Rect2(470,20,122,23), "", _toggle_quick)
+	_quick = _button(_shell, Rect2(470,20,154,23), "", _toggle_quick)
+	_note = _label(_shell, Rect2(282,20,180,23), "Hepsi beleş. Tıkla, giy.", 10, RetroUI.TEXT_DARK)
+	_shuffle = _button(_shell, Rect2(470,20,154,23), "", _toggle_shuffle)
+	_shuffle.add_theme_font_size_override("font_size", 9)
 	var screen := Panel.new()
 	RetroUI.apply_panel(screen, RetroUI.make_inset_style())
-	_place(_shell, screen, Rect2(8,47,584,284))
-	_place(_shell, _case, Rect2(0,42,600,294))
-	_place(_shell, _inventory, Rect2(0,42,600,294))
+	_place(_shell, screen, Rect2(8,47,616,298))
+	_place(_shell, _case, Rect2(16,50,600,294))
+	_place(_shell, _inventory, Rect2(0,42,632,308))
 	_build_inventory()
 	_status = _label(_case, Rect2(0,9,600,23), "> kustur tozlu_kasa.exe /zorla", 14, GREEN)
 	_kasa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -124,6 +134,7 @@ func _ready() -> void:
 	_button(_verdict, Rect2(406,290,104,36), "TAMAM", _show_case)
 	_verdict.hide()
 	GameManager.case_requested.connect(_toggle)
+	GameManager.wardrobe_requested.connect(_open_wardrobe)
 	visibility_changed.connect(func() -> void:
 		GameManager.is_case_open = visible
 		AudioManager.play_ui(&"open" if visible else &"close")
@@ -132,11 +143,11 @@ func _ready() -> void:
 
 
 func _build_inventory() -> void:
-	for i in SkinCatalog.TABS.size():
-		var filter := _button(_inventory, Rect2(14 + i * 82, 9, 80, 24), SkinCatalog.TABS[i], _show_inventory.bind(i))
+	for i in SkinCatalog.TABS.size() + 1:
+		var filter := _button(_inventory, Rect2(14, 9, 74, 24), "ARKAPLAN" if i == BACKDROPS else SkinCatalog.TABS[i], _show_inventory.bind(i))
 		filter.add_theme_font_size_override("font_size", 8)
 		_filters.append(filter)
-	_place(_inventory, _scroll, Rect2(13, 37, 574, 247))
+	_place(_inventory, _scroll, Rect2(13, 37, 606, 262))
 	_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	RetroUI.apply_scroll(_scroll.get_v_scroll_bar())
@@ -147,13 +158,22 @@ func _build_inventory() -> void:
 func _toggle() -> void:
 	if visible:
 		close()
-	elif GameManager.is_wardrobe_unlocked() and GameManager.is_skill_tree_open and not GameManager.reveal_open and not GameManager.victory_open and not GameManager.is_admin_open:
-		show()
+	elif not GameManager.is_case_unlocked():
 		# İlk Boss'tan önce yalnız bedava gardırop açıktır.
-		if GameManager.is_case_unlocked():
-			_show_case()
-		else:
-			_show_inventory(SkinData.Slot.POWER_STRIP)
+		_open_wardrobe()
+	elif _may_open():
+		show()
+		_show_case()
+
+
+func _may_open() -> bool:
+	return GameManager.is_wardrobe_unlocked() and GameManager.is_skill_tree_open and not GameManager.reveal_open and not GameManager.victory_open and not GameManager.is_admin_open
+
+
+func _open_wardrobe() -> void:
+	if not visible and _may_open():
+		show()
+		_show_inventory()
 
 
 func close() -> void:
@@ -226,7 +246,25 @@ func _refresh() -> void:
 	var finished := GameManager.is_case_finished()
 	_keys.text = "Root Anahtari: %d" % GameManager.boss_tokens
 	_bag.text = "GARDIROP (BELES)"
-	_tab.disabled = not GameManager.is_case_unlocked()
+	# Kusturmatik açılana kadar burada da izi yoktur: ne sekmesi, ne anahtarı, ne imleç rafı.
+	var ready_case := GameManager.is_case_unlocked()
+	RetroUI.set_title(_bar, "KUSTURMATIK" if _case.visible else "GARDIROP")
+	_tab.disabled = not ready_case
+	_tab.visible = ready_case
+	_bag.position.x = 124.0 if ready_case else 8.0
+	_keys.visible = _case.visible
+	_quick.visible = _case.visible
+	_note.visible = _inventory.visible
+	_shuffle.visible = _inventory.visible and _slot == BACKDROPS
+	var mixed: bool = SettingsManager.get_value(&"backdrop_shuffle")
+	_shuffle.text = "HER TUR DEĞİŞSİN: %s" % ("AÇIK" if mixed else "KAPALI")
+	RetroUI.apply_button(_shuffle, AMBER if mixed else PLAIN)
+	var x := 14.0
+	for i: int in [BACKDROPS, 0, 1, 2, 3, 4, 5, 6]:
+		_filters[i].visible = i != SkinData.Slot.CURSOR or ready_case
+		if _filters[i].visible:
+			_filters[i].position.x = x
+			x += 76.0
 	_quick.text = "Hizli Ac: " + ("ON" if SettingsManager.get_value(&"quick_case") else "OFF")
 	RetroUI.apply_button(_tab, AMBER if _case.visible else PLAIN)
 	RetroUI.apply_button(_bag, AMBER if _inventory.visible else PLAIN)
@@ -329,6 +367,8 @@ func _show_inventory(slot := -1) -> void:
 	if slot >= 0:
 		_slot = slot
 		_scroll.scroll_vertical = 0
+	elif _slot == SkinData.Slot.CURSOR and not GameManager.is_case_unlocked():
+		_slot = BACKDROPS
 	_case.hide()
 	_inventory.show()
 	_clear(_shelf)
@@ -336,6 +376,12 @@ func _show_inventory(slot := -1) -> void:
 	_refresh()
 	for i in _filters.size():
 		RetroUI.apply_button(_filters[i], AMBER if i == _slot else PLAIN)
+	if _slot == BACKDROPS:
+		var list := Backdrop.choices(1)
+		for i in list.size():
+			_backdrop_card(list[i], Rect2(Vector2(1, 1) + (BACK_CARD + GAP) * Vector2(i % 4, floori(i / 4.0)), BACK_CARD))
+		_shelf.custom_minimum_size = Vector2(0, ceili(list.size() / 4.0) * (BACK_CARD.y + GAP.y))
+		return
 	var skins := SkinCatalog.by_slot(_slot)
 	# Karakter skinlerinde varsayılan kart yok: takılı karta basınca çıkar.
 	if _slot not in [SkinData.Slot.BOT, SkinData.Slot.ENEMY]:
@@ -343,6 +389,40 @@ func _show_inventory(slot := -1) -> void:
 	for i in skins.size():
 		_card(skins[i], Rect2(Vector2(1, 1) + (CARD + GAP) * Vector2(i % 4, floori(i / 4.0)), CARD))
 	_shelf.custom_minimum_size = Vector2(0, ceili(skins.size() / 4.0) * (CARD.y + GAP.y))
+
+
+# Takılı arkaplan ve imlecin altındaki oynar, öbürleri durgun resimdir.
+func _backdrop_card(id: String, rect: Rect2) -> void:
+	var worn := Backdrop.picked(1) == id
+	var card := _button(_shelf, rect, "", _pick_backdrop.bind(id))
+	RetroUI.apply_button(card, GREEN, true)
+	card.add_theme_stylebox_override("normal", RetroUI.make_card_style(GREEN if worn else AMBER, 0.4 if worn else 0.14))
+	var view := Backdrop.thumb(card, Rect2(4, 4, 135, 76), id)
+	view.frozen = not worn
+	card.mouse_entered.connect(func() -> void: view.frozen = false)
+	card.mouse_exited.connect(func() -> void: view.frozen = not worn)
+	_label(card, Rect2(0, 80, rect.size.x, 15), Backdrop.TITLES[id], 9)
+	_label(card, Rect2(0, 93, rect.size.x, 14), "TAKILI" if worn else "KUSAN", 9, GREEN if worn else AMBER)
+	if worn and _fresh == id:
+		UiFeel.sparkle(card, Vector2(rect.size.x * 0.5, 42), GREEN)
+		RetroUI.pop_label(card, 1.06)
+
+
+func _pick_backdrop(id: String) -> void:
+	SettingsManager.set_value(Backdrop.key(1), id)
+	SettingsManager.save()
+	AudioManager.play_ui(&"equip")
+	_fresh = id
+	_show_inventory()
+	_fresh = ""
+
+
+func _toggle_shuffle() -> void:
+	var on: bool = not SettingsManager.get_value(&"backdrop_shuffle")
+	SettingsManager.set_value(&"backdrop_shuffle", on)
+	SettingsManager.save()
+	AudioManager.play_ui(&"on" if on else &"off")
+	_refresh()
 
 
 func _animate_cards() -> void:
@@ -367,18 +447,18 @@ func _card(skin: SkinData, rect: Rect2) -> void:
 	card.disabled = locked
 	if skin:
 		card.tooltip_text = "" if locked else skin.desc
-		_icon(card, skin, Vector2(CARD.x * 0.5, 29), locked)
+		_icon(card, skin, Vector2(CARD.x * 0.5, 31), locked)
 	else:
 		_label(card, Rect2(0,0,CARD.x,54), "[ - ]", 20, GREEN)
 	if worn and _fresh == key:
 		UiFeel.sparkle(card, Vector2(CARD.x * 0.5, 29), edge.lightened(0.3))
 		RetroUI.pop_label(card, 1.09)
 	var title := skin.display_name if skin else ({"cursor": "Epilepsi RGB", "power_strip": "Varsayilan"}.get(key, "Aksesuarsiz") as String)
-	_label(card, Rect2(0,56,CARD.x,16), title, 9, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
+	_label(card, Rect2(0,59,CARD.x,16), title, 9, RetroUI.TEXT_DIM if locked else RetroUI.TEXT_LIGHT)
 	var state := "KILITLI" if locked else (("TAKILI: CIKAR" if removable else "TAKILI") if worn else "KUSAN")
 	if skin and SkinCatalog.TARGETS.has(key):
 		state = "%s • %s" % [SkinCatalog.TARGETS[key], "kilitli" if locked else ("CIKAR" if worn else "KUSAN")]
-	_label(card, Rect2(0,71,CARD.x,16), state, 9, RetroUI.TEXT_DIM if locked else (GREEN if worn else edge.lightened(0.3)))
+	_label(card, Rect2(0,75,CARD.x,16), state, 9, RetroUI.TEXT_DIM if locked else (GREEN if worn else edge.lightened(0.3)))
 
 
 func _wear(key: String, id: String) -> void:

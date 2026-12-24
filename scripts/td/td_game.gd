@@ -247,6 +247,8 @@ func start_run() -> void:
 		return
 	_clear_field()
 	index = progress.board
+	if not quiet:
+		Backdrop.shuffle(2)
 	_show_board(index)
 	heat_max = BASE_HEAT + progress.total("can")
 	heat = 0.0
