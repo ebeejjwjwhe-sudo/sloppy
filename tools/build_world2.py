@@ -36,6 +36,26 @@ kamyon|Slop Kamyonu|slop|e05a4a|Dört prompt'ta bir, üst katlara fazladan promp
 timsah|Bombacı Timsah|slop|6fae4a|Rastgele sloplara üç bomba bırakır.|BOMBS|0.6|2|Bir bomba daha.||2|12-46|1.05
 """.strip().splitlines()
 
+# ---------------------------------------------------------------- denk katlar
+# alt | ust | ad | laf       Prompt ikiliden gecerken COMBO_POWER kadar buyur.
+COMBO_POWER = 0.2
+COMBOS = """
+dayi|fan|Terlik Fırtınası|Terlik havada kaldı, hâlâ dönüyor.
+token|parmak|Parmak Hesabı|Altıya kadar sayıyor, sonrası uydurma.
+kopekbaligi|dayi|Terlik Kardeşliği|Üç ayak, bir terlik, sonsuz saygı.
+halu|token|Uydurma Fatura|Toplam doğru, kalemler hayal ürünü.
+fan|stajyer|Klimalı Ofis|Sigorta yok ama serin.
+cayci|dayi|Çay Molası|Molaya çıktı, kolu açıldı.
+bot|yazici|Çıktısını Al|Maili bastı, imzaladı, taradı, mail attı.
+macun|fan|Kuruyan Boya|Seyretmesi oyundan heyecanlı.
+yalaka|stajyer|Ayın Elemanı|Plaket verdiler, maaş yok.
+filtre|yalaka|Övgü Partisi|Herkes herkese on üzerinden on bir verdi.
+kutuk|kopekbaligi|Uykusuz Çocuk Kanalı|Aynı video, dokuz saat.
+psu|gpu|Sigorta Attı|Mahalle karanlık, kare hızı güzel.
+kamyon|bot|Kargonuz Yolda|Üç yıldır yolda.
+kopekbaligi|timsah|Eski Dostlar|İkisi de aynı prompt'tan doğdu.
+""".strip().splitlines()
+
 # ---------------------------------------------------------------- sloplar
 # id | ad | can | hiz | isirik | hurda | yaricap | boy | agirlik | huy | guc | ipucu        sayfasi hep w2_<id>
 TRAITS = "NONE HEAL SPLIT ARMOR SHIELD CARRIER FLY BOSS".split()
@@ -123,6 +143,15 @@ kutuk*16@.7 timsah*14@.4
 yalaka*8@.7 kamyon*8@1 filtre*20@.3 kutuk*8@.7
 kopekbaligi*20@.3 ana_model*1@6 timsah*12@.8 kutuk*10@1.2 kamyon*6@2"""),
 ]
+
+# Diyarin olayi: turda iki kez gelir, kurali kisa sure degistirir. kimlik | ad | ne yapmali
+EVENTS = """
+yagmur|HURDA YAĞIYOR|Gökten hurda yağıyor! İmleci üstünden geçir, topla.
+camur|ÇAMUR KABARDI|Çamur slopları yavaşlatıyor ama en alttaki katını da yiyor.
+kesinti|ELEKTRİK KESİLDİ|Prompt kendiliğinden gelmiyor! Sen tıkla, elle prompt 3 kat güçlü.
+kum|KUM FIRTINASI|Rüzgar prompt'u hızlandırıyor ama Disket'i ısıtıyor.
+guncelleme|GÜNCELLEME YÜKLENİYOR|Prompt'lar 1.6 kat güçlü ama katların yeri karışıyor!
+""".strip().splitlines()
 
 # ---------------------------------------------------------------- yetenek agaci
 # id | baslik | aciklama | para (h=Hurda, c=Cip) | fiyat | carpan | seviye | ebeveyn | etki | deger | diyar | (bos)
@@ -267,7 +296,7 @@ def color(code):
     return "Color(%s, 1)" % ", ".join("%.5f" % (int(code[i:i + 2], 16) / 255) for i in (0, 2, 4))
 
 
-for folder in ("floors", "enemies", "boards", "cards"):
+for folder in ("floors", "enemies", "boards", "cards", "combos"):
     os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
     for old in glob.glob(os.path.join(ROOT, folder, "*.tres")):
         os.remove(old)
@@ -280,6 +309,12 @@ for order, row in enumerate(FLOORS):
     write("floors", "%02d_%s" % (order, v[0]), ("td/td_floor_data.gd", "TdFloorData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text("w2_" + v[0])), ("kind", KINDS.index(v[2])), ("tint", color(v[3])), ("role", text(v[4])),
         ("act", ACTS.index(v[5])), ("damage", float(v[6])), ("power", float(v[7])), ("master_text", text(v[8])), ("unlock_card", text(v[9])), ("from_board", int(v[10])),
         ("cut", f"Vector2({top}, {bottom})"), ("zoom", float(v[12]))])
+
+floor_ids = [row.split("|")[0] for row in FLOORS]
+for order, row in enumerate(COMBOS):
+    v = row.split("|")
+    assert len(v) == 4 and v[0] in floor_ids and v[1] in floor_ids, row
+    write("combos", "%02d_%s_%s" % (order, v[0], v[1]), ("td/td_combo_data.gd", "TdComboData"), [("below", text(v[0])), ("above", text(v[1])), ("title", text(v[2])), ("joke", text(v[3])), ("power", COMBO_POWER)])
 
 enemy_ids = []
 for row in ENEMIES:
@@ -296,7 +331,8 @@ for order, b in enumerate(BOARDS):
             assert re.fullmatch(r"(\w+)\*\d+@[\d.]+", group) and group.split("*")[0] in enemy_ids, group
     write("boards", "%d_%s" % (order, b["id"]), ("td/td_board_data.gd", "TdBoardData"), [("id", text(b["id"])), ("title", text(b["title"])), ("subtitle", text(b["subtitle"])),
         ("ground", color(b["ground"])), ("trace", color(b["trace"])), ("favors", ["hurda", "cip", "ikisi"].index(b["favors"])), ("waves", "PackedStringArray(%s)" % ", ".join(map(text, waves))),
-        ("hp_scale", float(b["hp"])), ("growth", b["growth"]), ("scrap_scale", float(b["scrap"])), ("boss", text(b["boss"])), ("chips", b["chips"])])
+        ("hp_scale", float(b["hp"])), ("growth", b["growth"]), ("scrap_scale", float(b["scrap"])), ("boss", text(b["boss"])), ("chips", b["chips"])] +
+        list(zip(["event", "event_title", "event_text"], map(text, EVENTS[order].split("|")))))
 
 # ---------------------------------------------------------------- agac yerlesimi (build_world1_tree.py ile ayni yontem)
 KEYS = "id title desc cur cost mult max parent effect value ring icon".split()

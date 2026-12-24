@@ -41,6 +41,35 @@ const BITES := [
 const WALKS := [[1.0, 1.0], [1.45, 0.9], [1.2, 1.1], [0.72, 1.6]]
 
 
+## Albüm ödülleri: [kaç ayrı ucube, etki (GameManager.stat), değer, ne verir]
+const GIFTS := [
+	[10, "melez_life", 0.3, "Ucubeler %30 uzun yaşar"],
+	[30, "melez_dmg", 0.3, "Ucubeler +%30 vurur"],
+	[60, "melez_max", 1.0, "Aynı anda +1 ucube"],
+	[100, "melez_speed", 0.3, "Ucubeler %30 hızlı"],
+	[150, "melez_dmg", 0.5, "Ucubeler +%50 vurur"],
+	[200, "melez_max", 1.0, "Aynı anda +1 ucube"],
+	[300, "melez_dmg", 1.0, "Ucubeler +%100 vurur"],
+	[441, "melez_dmg", 2.0, "Albüm bitti: ucubeler +%200 vurur"],
+]
+
+
+## Sıradaki ödül, hepsi alındıysa boş.
+static func next_gift(found: int) -> Array:
+	for gift: Array in GIFTS:
+		if found < gift[0]:
+			return gift
+	return []
+
+
+## Tam bu sayıda açılan ödül, yoksa boş.
+static func gift_at(found: int) -> Array:
+	for gift: Array in GIFTS:
+		if found == gift[0]:
+			return gift
+	return []
+
+
 static func knows(id: String) -> bool:
 	return PARTS.has(id)
 

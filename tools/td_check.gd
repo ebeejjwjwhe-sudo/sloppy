@@ -277,6 +277,7 @@ func _test() -> void:
 	_check(idle.is_empty(), "her kartın etkisi kodda karşılık buluyor %s" % [idle])
 
 	var p := TdProgress.new()
+	var scrap_before := 0.0
 	game = _new_game(p)
 	game.start_run()
 	game._auto_wait = INF
@@ -306,6 +307,19 @@ func _test() -> void:
 	_check(plain.call(["cayci", "dayi"]) > plain.call(["dayi", "cayci"]), "Çaycı altta daha iyi")
 	_check(plain.call(["parmak", "yazici"]) > plain.call(["yazici", "parmak"]), "Altı Parmak vuranın altında daha iyi")
 	_check(plain.call(["dayi", "parmak", "yalaka", "yazici"]) > plain.call(["parmak", "yalaka", "dayi", "yazici"]), "övgü ve tekrar, en ağır vuranın altında daha iyi")
+	# Denk katlar.
+	for floor_ in game.floors:
+		floor_.queue_free()
+	game.floors.clear()
+	p.combos.clear()
+	game.insert(0, TdProgress.floor_of("dayi"), 1)
+	scrap_before = p.scrap
+	_put("fan", 1)
+	_check(game.combo_at(1) != null and p.combos == ["dayi+fan"] and p.scrap > scrap_before, "Dayı üstüne Fan denk düşer, ilk bulan Hurda alır")
+	scrap_before = p.scrap
+	game._find_combos()
+	_check(p.scrap == scrap_before, "aynı ikili ikinci kez ödül vermez")
+	_check(TdProgress.combo("fan", "dayi") == null, "ters sıra denk düşmez")
 	game.return_to_hub()
 	game.start_run()
 	game._auto_wait = INF
@@ -383,6 +397,71 @@ func _test() -> void:
 	_check(p.runs == 1 and p.cleared == 0, "kaybedince tur sayılır, diyar açılmaz")
 	game.return_to_hub()
 
+	# Diyar olayları.
+	game.start_run()
+	game._auto_wait = INF
+	game.drop_hand()
+	game.wait_left = INF
+	_put("fan", 1)
+	game.wait_left = INF
+	var calm := game.tempo()
+	for board: TdBoardData in TdProgress.pool("boards"):
+		game.gifts.clear()
+		game.start_event(board.event)
+		var beat := game._beat
+		game.tick(0.05)
+		match board.event:
+			"yagmur":
+				_check(game.gifts.size() == 1, "yağmur hurda düşürür")
+			"camur":
+				_check(game.walk_pace() < 0.7 and game.floors[0].hp < game.floors[0].max_hp, "çamur yavaşlatır, dibi yer")
+			"kesinti":
+				_check(game._beat == beat, "kesintide prompt kendiliğinden gelmez")
+			"kum":
+				_check(game.tempo() > calm * 1.3 and game.heat > 0.0, "kum hızlandırır, ısıtır")
+			"guncelleme":
+				game.pulses.clear()
+				game.launch(1.0, false)
+				_check(is_equal_approx(game.pulses[0].charge, game.base_charge() * 1.6), "güncellemede prompt güçlenir")
+		for i in 300:
+			game.tick(0.05)
+		_check(game.event.is_empty(), "olay biter: " + board.event)
+	_check(game.floors.size() == 2, "olaylar kat yıkmaz")
+	game.give_up()
+	game.return_to_hub()
+
+	# Boss numaraları: kat kaybolmaz, sıra geri gelir.
+	game.start_run()
+	game._auto_wait = INF
+	game.drop_hand()
+	for id: String in ["fan", "token", "kutuk"]:
+		_put(id, game.floors.size())
+	game.wait_left = INF
+	var order := _names()
+	var chief := game.add_enemy(TdProgress.enemy("makarna"), 1, Vector2(560, 260))
+	game.boss = chief
+	game.boss_cast(chief, "yut")
+	_check(game.floors.size() == 3 and not game.eaten.is_empty(), "boss kat yutar")
+	game.eaten.need = 0.0
+	game._tick_tricks(0.05)
+	_check(_names() == order and game.eaten.is_empty(), "canı yanınca katı yerine tükürür")
+	game.boss_cast(chief, "yut")
+	game.hit(chief, 1.0e12)
+	_check(_names() == order and game.boss == null, "boss ölünce yutulan kat döner")
+	chief = game.add_enemy(TdProgress.enemy("kup"), 1, Vector2(560, 260))
+	game.boss = chief
+	game.boss_cast(chief, "ters")
+	_check(game.floors[0].data.id == "kutuk", "kule ters döner")
+	game._tick_tricks(8.0)
+	_check(_names() == order, "kule kendiliğinden düzelir")
+	var fan := game.add_enemy(TdProgress.enemy("parmak"), 1, Vector2(600, 260))
+	game.boss_cast(chief, "yayin")
+	_check(fan.shield == 3 and chief.shield == 0, "canlı yayın yanındakilere kalkan verir")
+	game.boss_cast(chief, "cokus")
+	_check(game.event == "kesinti" and game.event_left <= 6.0, "sunucu çöküşü kısa elektrik kesintisidir")
+	game.give_up()
+	game.return_to_hub()
+
 	# Bütün huylar ve Boss'lar: bütün kartlar.
 	p.cleared = 5
 	for data: UpgradeData in cards:
@@ -414,7 +493,8 @@ func _test() -> void:
 			game.give_up()
 		game.return_to_hub()
 	var again := TdProgress.new()
-	again.restore(JSON.parse_string(JSON.stringify({"scrap": 12.5, "chips": 3, "cleared": 2, "levels": {"tornavida": 99, "hava": 1, "olmayan": 4}, "layouts": {"0": [[1, "dayi"]]}, "met": ["parmak"]})))
+	again.restore(JSON.parse_string(JSON.stringify({"scrap": 12.5, "chips": 3, "cleared": 2, "levels": {"tornavida": 99, "hava": 1, "olmayan": 4}, "layouts": {"0": [[1, "dayi"]]}, "met": ["parmak"], "combos": ["dayi+fan", "fan+dayi", 4]})))
+	_check(again.combos == ["dayi+fan"], "bulunan ikililer kayıttan gelir, bozuk olan atlanır")
 	_check(again.level_of("tornavida") == 10 and not again.levels.has("olmayan") and not again.levels.has("hava") and again.cleared == 2, "eski kayıt okunur, bozuk ve kalkmış kartlar atlanır")
 
 

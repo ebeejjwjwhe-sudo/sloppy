@@ -94,7 +94,7 @@ func _present(tokens: int) -> void:
 	_next.disabled = not cleared
 	RetroUI.apply_button(_next, RetroUI.ACCENT_AMBER if cleared else Color.TRANSPARENT)
 	_next.text = "BOLUM 2: CIP HURDALIGI" if cleared else "World 1:  Boss %d / %d" % [level, GameManager.current_world.boss_goal]
-	_reward.text = "+%d CEKIRDEK    +%d ROOT ANAHTARI    NADIR ESYA SANSI +%%%d" % [level + 1, tokens, roundi(GameManager.LUCK_PER_BOSS * 100)]
+	_reward.text = "+%d CEKIRDEK%s    NADIR ESYA SANSI +%%%d" % [level + 1, "    +%d ROOT ANAHTARI" % tokens if tokens > 0 else "", roundi(GameManager.LUCK_PER_BOSS * 100)]
 	_veil.modulate.a = 0
 	_story.visible_ratio = 0
 	_reward.modulate.a = 0

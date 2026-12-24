@@ -152,6 +152,7 @@ func _draw_live() -> void:
 	_draw_crane()
 	_draw_mesai()
 	_draw_boss()
+	_draw_event()
 	if game.wait_left > 0.0 and game.boss == null:
 		_draw_next_wave()
 	_draw_chat()
@@ -199,6 +200,10 @@ func _draw_path() -> void:
 		_paint.draw_set_transform(Vector2.ZERO)
 		if floor_.level > 1:
 			_write(box.position + Vector2(2, 11), str(floor_.level), 9, RetroUI.ACCENT_AMBER, -1.0, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		# Denk ikili: iki kutuyu bağlayan altın halka.
+		if game.combo_at(i) != null:
+			_paint.draw_circle(Vector2(box.position.x - 1, BAR_Y + 14), 5.0, RetroUI.INK_BLACK)
+			_paint.draw_circle(Vector2(box.position.x - 1, BAR_Y + 14), 3.5, RetroUI.ACCENT_AMBER)
 		if i < _track.size():
 			_write(box.position + Vector2(0, 36), TdProgress.short(_track[i]), 8, Color.WHITE, box.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if _track.size() > count:
@@ -234,9 +239,10 @@ func _draw_crane() -> void:
 		_paint.draw_string(RetroUI.TITLE_FONT, Vector2(box.position.x + 2, at.y + 41), item.title, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 4, 8 if item.title.length() < 14 else 7, INK)
 		_paint.draw_multiline_string(ThemeDB.fallback_font, Vector2(box.position.x + 3, at.y + 50), item.role, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 6, 7, 4, RetroUI.TEXT_DARK)
 		var twin := game.floors.any(func(floor_: TdFloor) -> bool: return floor_.same(item.id, offer.level))
-		if twin or game.favor_share(item) > 0.0:
-			var tag := "EŞİ VAR!" if twin else "DİYAR+"
-			_write(Vector2(box.position.x, at.y + 89), tag, 8, RetroUI.ACCENT_AMBER if twin else RetroUI.ACCENT_GREEN, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		var fits := game.floors.any(func(floor_: TdFloor) -> bool: return TdProgress.combo(floor_.data.id, item.id) != null or TdProgress.combo(item.id, floor_.data.id) != null)
+		if twin or fits or game.favor_share(item) > 0.0:
+			var tag := "EŞİ VAR!" if twin else ("DENGİ VAR!" if fits else "DİYAR+")
+			_write(Vector2(box.position.x, at.y + 89), tag, 8, RetroUI.ACCENT_AMBER if twin or fits else RetroUI.ACCENT_GREEN, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if not game.offers.is_empty() and game.hand.is_empty() and fmod(_clock, 0.9) < 0.65 and not game.auto_pick:
 		_write(Vector2(26, 216 if _roll.visible else 200), "VİNÇ GELDİ: BİR KAT SEÇ", 11, RetroUI.ACCENT_AMBER)
 	elif not game.hand.is_empty() and not game.near_tower(game.aim_point):
@@ -255,6 +261,18 @@ func _draw_boss() -> void:
 	_paint.draw_rect(Rect2(bar.position, Vector2(bar.size.x * boss.hp / boss.max_hp, bar.size.y)), talk.tint if not boss.rage else RetroUI.ACCENT_RED)
 	_paint.draw_line(bar.position + Vector2(120, 0), bar.position + Vector2(120, 8), RetroUI.INK_BLACK, 1.0)
 	_write(Vector2(160, 33), talk.name + ("  -  GÖNDERİLER KORUYOR" if not game.cards.is_empty() else ""), 10, Color.WHITE, 320, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+# Süren diyar olayı: adı ve kalan süresi.
+func _draw_event() -> void:
+	if game.event.is_empty():
+		return
+	# Boss çubuğu üstteyken altına iner.
+	var low := 22.0 if game.boss != null else 0.0
+	var bar := Rect2(250, 40 + low, 140, 5)
+	_write(Vector2(180, 36 + low), game.event_data().event_title, 10, RetroUI.ACCENT_AMBER, 280, HORIZONTAL_ALIGNMENT_CENTER)
+	_paint.draw_rect(bar.grow(1.5), RetroUI.INK_BLACK)
+	_paint.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(game.event_left / TdGame.EVENT_TIME, 0.0, 1.0), bar.size.y)), RetroUI.ACCENT_AMBER)
 
 
 # Sıradaki dalgada kimler var.
@@ -301,6 +319,9 @@ func _draw_note() -> void:
 	var words := floor_.data.role + ("\nSv.3: " if not floor_.is_master() else "\nUSTA: ") + floor_.data.master_text
 	if game.favor_share(floor_.data) > 0.0:
 		words += "\nBu diyar onu seviyor: +%%%d hasar" % roundi(100 * game.favor_share(floor_.data))
+	var pair := game.combo_at(at)
+	if pair != null:
+		words += "\nAltındakiyle DENK (%s): prompt +%%%d" % [pair.title, roundi(100 * pair.power)]
 	words += "\nCan %s / %s     Tıkla: sök, taşı" % [TdProgress.short(floor_.hp), TdProgress.short(floor_.max_hp)] if floor_.asleep <= 0.0 else "\nDOLANMIŞ! Tıkla, kurtar."
 	var tall := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, 172, 8).y
 	var box := Rect2(372, clampf(296.0 - floor_.lift - tall, 60.0, 300.0 - tall), 184, tall + 20)

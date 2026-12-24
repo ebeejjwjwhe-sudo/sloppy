@@ -16,3 +16,6 @@ growth = 1.65
 scrap_scale = 1.1
 boss = "karides"
 chips = 3
+event = "camur"
+event_title = "ÇAMUR KABARDI"
+event_text = "Çamur slopları yavaşlatıyor ama en alttaki katını da yiyor."

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TdComboData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_combo_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+below = "bot"
+above = "yazici"
+title = "Çıktısını Al"
+joke = "Maili bastı, imzaladı, taradı, mail attı."
+power = 0.2

@@ -30,9 +30,9 @@ const TOPICS := {
 	]},
 	"case": {"band": "YENİ AÇILDI: KUSTURMATİK", "action": ["KUSTURMAYA GİT", "case"], "lines": [
 		"s|BOSSU KESTİN LAN! Arkadan alkışladım ama ellerim yapışıktı, ses çıkmadı.",
-		"s|Bak KUSTURMATİK açıldı! Kasaya imleç yediriyosun, kasa kusuyo, kusmuktan kıyafet çıkıyo. Çok güzel, midem bulandı.",
-		"l|Kural basit. 1 Root Anahtarı, 1 kusturma. Aynı kozmetik iki kez çıkmaz. İlk Boss 3 anahtar verir, sonraki her Boss 1.",
-		"l|En geç 6 kusturmada Beta ya da üstü, 12 kusturmada 0-Day gelir. Kozmetik güç vermez. Yalnızca onur verir.",
+		"s|Bak KUSTURMATİK açıldı! Kasaya imleç yediriyosun, kasa kusuyo, kusmuktan yeni imleç çıkıyo. Çok güzel, midem bulandı.",
+		"l|Kural basit. 1 Root Anahtarı, 1 kusturma. Aynı imleç iki kez çıkmaz. İlk {key_bosses} Boss {boss_keys} anahtar verir, bütün imleçlere yeter.",
+		"l|En geç 6 kusturmada Beta ya da üstü, 12 kusturmada 0-Day gelir. Öbür kıyafetler gardıropta beleş.",
 		"f:war|",
 		"l|Kazanmak yalnız bir iştir. Neyse. ÇEKİRDEK de kazandın. Ağaçta üstünde CK yazan kartlar yalnızca onunla alınır.",
 		"s|Düğmesi ağacın sağ üstünde, kısayolu [{case}]. Basınca GLUARKH diyo. Öğle yemeğimi orda yiyorum ben.",
@@ -208,4 +208,4 @@ static func tally(text: String, summary: Dictionary) -> String:
 static func fill(text: String) -> String:
 	for key: String in ["slopdex", "case"]:
 		text = text.replace("{%s}" % key, SettingsManager.key_name(StringName(key)))
-	return text.replace("{dex_total}", str(GameManager.slopdex_entries.size()))
+	return text.replace("{dex_total}", str(GameManager.slopdex_entries.size())).replace("{boss_keys}", str(GameManager.keys_per_boss())).replace("{key_bosses}", str(GameManager.key_bosses()))

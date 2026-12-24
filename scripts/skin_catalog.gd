@@ -1,6 +1,6 @@
 class_name SkinCatalog
 extends RefCounted
-## Kasadan çıkan bütün kozmetikler. Görselleri tools/build_skins.py üretir; hepsi PHASES karelik döngüyle hareket eder.
+## Bütün kozmetikler. İmleçler Kusturmatik'ten çıkar, gerisi baştan bedavadır. Görselleri tools/build_skins.py üretir; hepsi PHASES karelik döngüyle hareket eder.
 
 ## Slot sırasıyla sekme adları.
 const TABS := ["IMLEC", "PRIZ", "ROBOT", "DUSMAN", "AKS: ROBOT", "AKS: DUSMAN", "AKS: IMLEC"]
@@ -180,6 +180,11 @@ static func by_id(id: String) -> SkinData:
 
 static func by_slot(slot: int) -> Array[SkinData]:
 	return all.filter(func(skin: SkinData) -> bool: return skin.slot == slot)
+
+
+## Kusturmatik'in verdiği skinler: yalnız imleçler.
+static func prizes() -> Array[SkinData]:
+	return by_slot(S.CURSOR)
 
 
 ## Bir şey takılabilen bütün anahtarlar.

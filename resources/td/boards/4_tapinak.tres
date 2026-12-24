@@ -16,3 +16,6 @@ growth = 1.95
 scrap_scale = 1.4
 boss = "ana_model"
 chips = 6
+event = "guncelleme"
+event_title = "GÜNCELLEME YÜKLENİYOR"
+event_text = "Prompt'lar 1.6 kat güçlü ama katların yeri karışıyor!"

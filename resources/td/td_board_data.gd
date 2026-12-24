@@ -20,3 +20,7 @@ enum Favor { SCRAP, CHIP, BOTH }
 @export var boss := ""
 ## Büyük slop ilk kez silinince verilen Çip.
 @export var chips := 2
+## Diyarın olayı: yagmur, camur, kesinti, kum ya da guncelleme (TdGame uygular).
+@export var event := ""
+@export var event_title := ""
+@export var event_text := ""

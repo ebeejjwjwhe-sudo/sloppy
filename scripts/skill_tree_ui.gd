@@ -660,9 +660,9 @@ func _refresh() -> void:
 	var goal := GameManager.current_world.boss_goal
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   SLOP v%d.0   /   Boss %d/%d%s" % [GameManager.prestige + 1, mini(GameManager.prestige, goal), goal, _last_run])
 	_dex.visible = GameManager.is_album_unlocked()
-	_case.visible = GameManager.is_case_unlocked()
-	var keys := GameManager.boss_tokens
-	_case.text = "KUSTURMATIK x%d" % keys if keys > 0 else "KUSTURMATIK [%s]" % SettingsManager.key_name(&"case")
+	_case.visible = GameManager.is_wardrobe_unlocked()
+	var keys := 0 if GameManager.is_case_finished() else GameManager.boss_tokens
+	_case.text = "KUSTURMATIK x%d" % keys if keys > 0 else "%s [%s]" % ["KUSTURMATIK" if GameManager.is_case_unlocked() else "GARDIROP", SettingsManager.key_name(&"case")]
 	RetroUI.apply_button(_case, GOLD if keys > 0 else Color.TRANSPARENT)
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]

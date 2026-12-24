@@ -11,7 +11,9 @@ const STUN_REST := 1.1
 const BITE_WAIT := 0.85
 const CLIMB_SPEED := 95.0
 const POWERS := {"makarna": "sleep", "karides": "cards", "kup": "swap", "vayb": "call"}
-const RHYTHM := {"sleep": 7.0, "cards": 6.5, "swap": 6.0, "call": 7.5}
+## Öfkelenince her iki hamleden biri budur.
+const TRICKS := {"makarna": "yut", "karides": "yayin", "kup": "ters", "vayb": "cokus"}
+const RHYTHM := {"yut": 8.0, "yayin": 7.0, "ters": 7.0, "cokus": 8.0, "sleep": 7.0, "cards": 6.5, "swap": 6.0, "call": 7.5}
 
 var data: TdEnemyData
 var hp := 1.0
@@ -176,6 +178,7 @@ func _scheme(delta: float, game: TdGame) -> void:
 	if not rage and hp < max_hp * 0.5:
 		rage = true
 		_timer = 1.0
+		_turn = 0
 		game.on_boss_rage(self)
 	if data.id == "ana_model" and _summons < 3 and hp < max_hp * (0.75 - 0.25 * _summons):
 		_summons += 1
@@ -196,7 +199,9 @@ func _scheme(delta: float, game: TdGame) -> void:
 
 
 func _power() -> String:
-	return POWERS.get(data.id, ["cards", "sleep", "call", "swap"][_turn % 4])
+	if data.id == "ana_model":
+		return ["cards", "yut", "sleep", "ters", "call", "yayin", "swap", "cokus"][_turn % 8] if rage else ["cards", "sleep", "call", "swap"][_turn % 4]
+	return TRICKS[data.id] if rage and _turn % 2 == 0 else POWERS[data.id]
 
 
 ## Kuleden uzağa fırlatır. Art arda itilen düşman ayağını sağlam basar.

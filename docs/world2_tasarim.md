@@ -37,6 +37,31 @@ Sınıflar: HURDA, ÇİP, SLOP. Slop katları, silinen düşmanların taraf değ
 
 Kule tırmandıkça manzara da aşağı kayar; her diyarın dibi ve tepesi ayrı çizilmiştir. Beşincisi bitince **FAZLA MESAİ** (sonsuz dalga) açılır.
 
+## Denk katlar
+Bazı iki kat üst üste gelince denk düşer (Çaycı üstüne Dayı = Çay Molası) ve prompt aradan geçerken %20 daha büyür. 14 ikili vardır, ters sıra sayılmaz. Bulunmamış olan "DENK: ???" diye görünür; ilk bulunuş Hurda verir.
+
+## Diyar olayları
+4. ve 7. dalgada 14 saniyeliğine kural değişir.
+
+| Diyar | Olay | Ne olur |
+|---|---|---|
+| 1 | Hurda Yağıyor | İmleçle toplanan Hurda düşer |
+| 2 | Çamur Kabardı | Sloplar yavaşlar, en alttaki kat erir ama çökmez |
+| 3 | Elektrik Kesildi | Prompt kendiliğinden gelmez, elle prompt 3 kat güçlüdür |
+| 4 | Kum Fırtınası | Prompt sıklaşır, Disket ısınır |
+| 5 | Güncelleme Yükleniyor | Prompt 1.6 kat güçlüdür, katların yeri karışır |
+
+## Boss numaraları
+Canı yarıya inince Boss her iki hamleden birinde kuleye karşı özel numarasını yapar.
+
+| Boss | Numara | Karşılığı |
+|---|---|---|
+| Makarna Yiyen Adam | Bir katı yutar | Vur, tükürsün; 9 saniyede kendisi de verir |
+| Karides Guru | Yanındakilere kalkan dağıtır | Çok ve sık vur |
+| Unutan Küp | Kuleyi 7 saniye ters çevirir | İki yönde de çalışan sıra kur |
+| Vayb Kodcu | Elektriği 6 saniye keser | Elle tıkla, prompt 3 kat güçlü |
+| Ana Model | Hepsi | Hepsi |
+
 ## Yetenekler
 - **DEVRİL [Q]:** Kuleyi imlecin olduğu yana devirir, altında kalanı ezer; katlar geri dizilir.
 - **HIZ AŞIRTMA:** Prompt'lar kısa süre çok hızlı akar.

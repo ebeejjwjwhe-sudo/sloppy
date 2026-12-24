@@ -41,6 +41,7 @@ signal boss_ease_changed(level: int)
 signal purchase_denied()
 
 const CASE_WEIGHTS := [60.0, 27.0, 10.0, 3.0]
+## Kusturmatik'ten çıkan imleçler. Öbür kozmetikler bedavadır, buraya yazılmaz (owns_skin).
 var owned_skins: Array[String] = []
 ## SkinCatalog.keys() anahtarlari; bos deger varsayilan gorunumdur.
 var equipped_skins := {"cursor": "", "power_strip": ""}
@@ -48,7 +49,6 @@ var equipped_skins := {"cursor": "", "power_strip": ""}
 var cursor_hijacked := false
 var since_epic := 0
 var since_legendary := 0
-var first_boss_reward_claimed := false
 var _case_rng := RandomNumberGenerator.new()
 
 var chapter1_boss_defeated := false
@@ -458,9 +458,37 @@ func request_run() -> void:
 		run_requested.emit()
 
 
-## Anahtar ve kozmetik yalnizca Boss kesince gelir.
+## Anahtar ve imlec skini yalnizca Boss kesince gelir.
 func is_case_unlocked() -> bool:
 	return prestige > 0 or boss_tokens > 0 or not owned_skins.is_empty()
+
+
+## Bedava kozmetikler ilk turdan sonra giyilebilir.
+func is_wardrobe_unlocked() -> bool:
+	return total_runs > 0 or is_case_unlocked()
+
+
+func owns_skin(skin: SkinData) -> bool:
+	return skin.slot != SkinData.Slot.CURSOR or skin.id in owned_skins
+
+
+func is_case_finished() -> bool:
+	return owned_skins.size() >= SkinCatalog.prizes().size()
+
+
+## Son Boss anahtar vermez: o kesilince World 2'ye gecilir, imlecler ondan once tamamlanir.
+func key_bosses() -> int:
+	return maxi(1, current_world.boss_goal - 1)
+
+
+func keys_per_boss() -> int:
+	return ceili(SkinCatalog.prizes().size() / float(key_bosses()))
+
+
+# Bu kadar Boss kesmis oyuncunun eksik anahtari. Eski kayitlar da boylece tamamlanir.
+func _missing_keys(bosses: int) -> int:
+	var due := mini(keys_per_boss() * bosses, SkinCatalog.prizes().size())
+	return maxi(0, due - owned_skins.size() - boss_tokens)
 
 
 func is_slopdex_unlocked() -> bool:
@@ -715,8 +743,7 @@ func defeat_boss() -> void:
 	if not boss_active:
 		return
 	chapter1_boss_defeated = true
-	var reward := 1 if first_boss_reward_claimed else 3
-	first_boss_reward_claimed = true
+	var reward := _missing_keys(prestige + 1)
 	boss_tokens += reward
 	boss_cores += prestige + 2
 	total_cores += prestige + 2
@@ -807,12 +834,13 @@ func _restore_skins(state: Dictionary) -> void:
 	var ids: Variant = state.get("owned_skins", [])
 	var slots: Variant = state.get("equipped_skins", {})
 	if ids is Array:
-		for skin in SkinCatalog.all:
+		for skin in SkinCatalog.prizes():
 			if skin.id in ids:
 				owned_skins.append(skin.id)
 	for key in SkinCatalog.keys():
 		var id := str(slots.get(key, "")) if slots is Dictionary else ""
-		equipped_skins[key] = id if id in owned_skins and SkinCatalog.by_id(id).key == key else ""
+		var skin := SkinCatalog.by_id(id)
+		equipped_skins[key] = id if skin != null and skin.key == key and owns_skin(skin) else ""
 	since_epic = _count(state, "since_epic")
 	since_legendary = _count(state, "since_legendary")
 
@@ -828,7 +856,7 @@ func equip_skin(key: String, id: String) -> bool:
 	if key not in SkinCatalog.keys():
 		return false
 	var skin := SkinCatalog.by_id(id)
-	if id != "" and (skin == null or id not in owned_skins or skin.key != key):
+	if id != "" and (skin == null or not owns_skin(skin) or skin.key != key):
 		return false
 	var previous: String = equipped_skins[key]
 	equipped_skins[key] = id
@@ -844,7 +872,7 @@ func _case_pool() -> Array:
 	var groups := [[], [], [], []]
 	var minimum := 3 if since_legendary >= 11 else (2 if since_epic >= 5 else 0)
 	var eligible := false
-	for skin in SkinCatalog.all:
+	for skin in SkinCatalog.prizes():
 		if skin.id not in owned_skins:
 			groups[skin.rarity].append(skin)
 			eligible = eligible or skin.rarity >= minimum
@@ -878,9 +906,9 @@ func _draw_skin(groups: Array, weights: PackedFloat32Array) -> SkinData:
 	return group[_case_rng.randi_range(0, group.size() - 1)]
 
 
-## Bir anahtar harcar ve cikan kozmetigi dondurur; acilamadiysa null.
+## Bir anahtar harcar ve cikan imleci dondurur; acilamadiysa null.
 func open_tozlu_kasa() -> SkinData:
-	if boss_tokens < 1 or owned_skins.size() >= SkinCatalog.all.size():
+	if boss_tokens < 1 or is_case_finished():
 		return null
 	var groups := _case_pool()
 	var weights := _weights(groups)
@@ -915,7 +943,6 @@ func save_game() -> bool:
 		"boss_losses": boss_losses, "ease_losses": ease_losses, "guide_seen": guide_seen,
 		"owned_skins": owned_skins, "equipped_skins": equipped_skins,
 		"since_epic": since_epic, "since_legendary": since_legendary,
-		"first_boss_reward_claimed": first_boss_reward_claimed,
 		"chapter1_boss_defeated": chapter1_boss_defeated,
 		"chapter2_unlocked": chapter2_unlocked,
 		"current_bytes": minf(current_bytes, max_storage) if debug_infinite_storage else current_bytes,
@@ -1025,7 +1052,7 @@ func _restore(state: Dictionary) -> void:
 	total_cores = _count(state, "total_cores")
 	boss_cores = mini(total_cores, _count(state, "boss_cores"))
 	_restore_skins(state)
-	first_boss_reward_claimed = is_same(state.get("first_boss_reward_claimed", chapter1_boss_defeated), true)
+	boss_tokens += _missing_keys(prestige)
 	keys_changed.emit(boss_tokens)
 	chapter2_unlocked = state.get("chapter2_unlocked", false) == true
 	save_dirty = false
@@ -1156,7 +1183,7 @@ func debug_discover() -> void:
 
 
 func debug_unlock_skins() -> void:
-	for skin in SkinCatalog.all:
+	for skin in SkinCatalog.prizes():
 		if skin.id not in owned_skins:
 			owned_skins.append(skin.id)
 			skin_unlocked.emit(skin.id)
@@ -1425,6 +1452,9 @@ func _recalculate_stats() -> void:
 	damage_multiplier = 1.0
 	slop_luck = 1.0 + LUCK_PER_BOSS * prestige
 	_stats.clear()
+	for gift: Array in MelezCatalog.GIFTS:
+		if melez_found.size() >= gift[0]:
+			_stats[gift[1]] = stat(gift[1]) + gift[2]
 	for entry in slopdex_entries:
 		if discovered_slopdex.has(entry.id):
 			match entry.bonus_type:

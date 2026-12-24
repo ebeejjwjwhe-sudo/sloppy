@@ -72,6 +72,9 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 				if act == Act.RUSH:
 					pace = maxf(pace, 1.0 + body.power * soft * p.mult("slop_guc"))
 		charge *= 1.0 + game.climb_share()
+		var pair := TdProgress.combo((chain[i - 1][0] as TdFloorData).id, who.id) if i > 0 else null
+		if pair != null:
+			charge *= 1.0 + pair.power
 	track.append(charge * p.mult("cevap"))
 	total += charge * p.mult("cevap") * (1.0 + p.total("cevap_ek"))
 	return total * pace * (1.0 + guard) * (1.0 + 0.03 * chain.size())

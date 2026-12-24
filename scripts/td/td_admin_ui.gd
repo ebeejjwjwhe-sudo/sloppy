@@ -19,7 +19,7 @@ func _ready() -> void:
 		["+3 VİNÇ", _more_floors], ["DALGAYI SİL", _clear_wave],
 		["SON DALGA", func() -> void: game.wave = TdGame.WAVES - 1], ["ISI SIFIRLA", func() -> void: game.heat = 0.0],
 		["TURU KAZAN", func() -> void: _end(true)], ["MAVİ EKRAN", func() -> void: _end(false)],
-		["WORLD 1'E DÖN", _world1],
+		["WORLD 1'E DÖN", _world1], ["OLAY BAŞLAT", _event],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
@@ -56,6 +56,11 @@ func _sync() -> void:
 func _world1() -> void:
 	close()
 	GameManager.open_chapter.call_deferred(GameManager.CHAPTER_1)
+
+
+func _event() -> void:
+	if game.phase == TdGame.Phase.PLAY:
+		game.start_event(game.data.event)
 
 
 func _open_board() -> void:

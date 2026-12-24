@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TdComboData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_combo_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+below = "kopekbaligi"
+above = "timsah"
+title = "Eski Dostlar"
+joke = "İkisi de aynı prompt'tan doğdu."
+power = 0.2

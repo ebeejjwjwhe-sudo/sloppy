@@ -26,6 +26,8 @@ var tallest := 0
 var peak := 0.0
 ## Daha önce görülen sloplar (ipucu bir kez yazılır).
 var met: Array[String] = []
+## Bulunan denk katlar: "alt+üst".
+var combos: Array[String] = []
 ## Denetim aracı diske yazmaz.
 var on_disk := true
 
@@ -59,6 +61,14 @@ static func enemy(id: String) -> TdEnemyData:
 static func floor_of(id: String) -> TdFloorData:
 	for item: TdFloorData in pool("floors"):
 		if item.id == id:
+			return item
+	return null
+
+
+## Bu iki kat denk düşüyorsa ikilinin verisi, yoksa null.
+static func combo(below: String, above: String) -> TdComboData:
+	for item: TdComboData in pool("combos"):
+		if item.below == below and item.above == above:
 			return item
 	return null
 
@@ -117,6 +127,13 @@ func restore(state: Dictionary) -> void:
 	if seen is Array:
 		for id: Variant in seen:
 			met.append(str(id))
+	combos.clear()
+	var paired: Variant = state.get("combos")
+	if paired is Array:
+		for id: Variant in paired:
+			var ids := str(id).split("+")
+			if ids.size() == 2 and combo(ids[0], ids[1]) != null and str(id) not in combos:
+				combos.append(str(id))
 	recount()
 
 
@@ -133,7 +150,7 @@ func save() -> void:
 		push_warning("World 2 kaydı yazılamadı.")
 		return
 	file.store_string(JSON.stringify({"scrap": scrap, "chips": chips, "levels": levels, "cleared": cleared, "runs": runs, "kills": kills,
-		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met}))
+		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met, "combos": combos}))
 	file.close()
 	if DirAccess.rename_absolute(PATH + ".tmp", PATH) != OK:
 		push_warning("World 2 kaydı yazılamadı.")

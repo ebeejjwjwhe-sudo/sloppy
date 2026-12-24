@@ -269,6 +269,31 @@ func _boards() -> void:
 		game.call_early()
 		game._work(99.0)
 		_move(Vector2(450, 250))
+		if index == 0:
+			# Denk ikili: şeritteki halka ve elde önizleme.
+			game.insert(0, TdProgress.floor_of("dayi"), 5)
+			game.insert(1, TdProgress.floor_of("fan"), 5)
+			game._after_place()
+			game.offers.clear()
+			game.hand = {"data": TdProgress.floor_of("stajyer"), "level": 1}
+			_move(Vector2(TdGame.CENTER, TdGame.GROUND - game.floors[1].lift - game.floors[1].tall * game.squeeze()))
+			await _wait(0.25)
+			await _snap("2x_denk")
+			_check("dayi+fan" in game.progress.combos and game.combo_at(1) != null, "denk ikili oyunda kurulur")
+			game.hand = {}
+		game.start_event(game.data.event)
+		await _wait(2.6)
+		await _snap("3%d_olay" % index)
+		game.event = ""
+		var chief := game.add_enemy(TdProgress.enemy(game.data.boss), 1, Vector2(450, 250))
+		chief.max_hp = 1.0e14
+		chief.hp = 1.0e14
+		game.boss = chief
+		game.boss_cast(chief, TdEnemy.TRICKS.get(game.data.boss, "yut"))
+		await _wait(0.5)
+		await _snap("4%d_numara" % index)
+		game.hit(chief, 1.0e15)
+		game.event = ""
 		# Kalabalıkta hız; ekran beklemesi kapalı ölçülür. Başka pencereli test aynı anda koşuyorsa düşük çıkar.
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		var times: Array[float] = []

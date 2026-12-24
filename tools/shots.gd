@@ -84,6 +84,16 @@ func _cut_paste() -> void:
 	await _wait(0.5)
 	await _snap("kes_7_kafa")
 	print("KONTROL en cok ", MelezDesk.BASE_MELEZ, " melez: ", desk.melezler.size() <= MelezDesk.BASE_MELEZ, " kafa: ", desk.melezler[-1].heads.size())
+	# Albüm ödülü: onuncu ayrı ucube.
+	var life: float = gm.stat("melez_life")
+	for id: String in MelezCatalog.PARTS:
+		if gm.melez_found.size() < 9:
+			gm.record_melez("roach_tank", id)
+	print("KONTROL 9 ucubede odul yok: ", gm.melez_found.size() == 9 and gm.stat("melez_life") == life)
+	desk.snap({"id": "roach_fast", "top": true}, {"id": "roach_fast", "top": false}, Vector2(200, 220))
+	print("KONTROL 10. ucube odul verir: ", gm.melez_found.size() == 10 and is_equal_approx(gm.stat("melez_life"), life + 0.3))
+	await _wait(0.4)
+	await _snap("kes_9_odul")
 	var before: int = gm.melez_found.size()
 	gm.save_game()
 	gm.load_game()
@@ -98,6 +108,57 @@ func _cut_paste() -> void:
 	gm.album_page = 0
 	gm.is_skill_tree_open = true
 	await _wait(0.4)
+
+
+# Kusturmatik ekonomisi: ilk Boss'tan once gardirop, bes Boss'un anahtari, eski kaydin tamamlanmasi.
+func _boss_keys() -> void:
+	var ui := _find("case_hack_ui.gd")
+	gm.reset_save()
+	gm.is_skill_tree_open = true
+	print("KONTROL ilk turdan once gardirop kapali: ", not gm.is_wardrobe_unlocked())
+	gm.total_runs = 1
+	gm.upgrades_changed.emit()
+	await _wait(0.3)
+	await _snap("keys_agac")
+	gm.case_requested.emit()
+	await _wait(0.3)
+	await _snap("keys_gardirop")
+	var free := 0
+	for skin in SkinCatalog.all:
+		free += int(gm.equip_skin(skin.key, skin.id))
+	print("KONTROL bedavalar giyilir, imlec giyilmez: ", free == SkinCatalog.all.size() - SkinCatalog.prizes().size(), " ", free, " kasa kapali: ", ui._tab.disabled)
+	var worn: Dictionary = gm.equipped_skins.duplicate()
+	gm.save_game()
+	gm.load_game()
+	print("KONTROL bedavalar kayittan geri gelir: ", worn == gm.equipped_skins)
+	ui.close()
+	var got: Array[int] = []
+	var cursors := true
+	var done_at := 0
+	for i in 7:
+		var before: int = gm.boss_tokens
+		gm.boss_active = true
+		gm.defeat_boss()
+		got.append(gm.boss_tokens - before)
+		await _wait(0.2)
+		if i == 0:
+			await _wait(2.5)
+			await _snap("keys_zafer")
+		_find("boss_victory_ui.gd").hide()
+		gm.victory_open = false
+		while not gm.is_case_finished() and gm.boss_tokens > 0:
+			cursors = cursors and gm.open_tozlu_kasa().slot == SkinData.Slot.CURSOR
+		if gm.is_case_finished() and done_at == 0:
+			done_at = i + 1
+	print("KONTROL Boss basina anahtar: ", got, " hepsi imlec: ", cursors, " 4. Bossta tamam: ", done_at == 4, " artan: ", gm.boss_tokens)
+	# Iki Boss kesmis eski kayit; iki anahtari priz ve sapkaya gitmis.
+	gm._restore({"prestige": 2, "boss_tokens": 1, "owned_skins": ["eksik_cur", "altin_priz", "acc_baret"], "equipped_skins": {"power_strip": "altin_priz"}})
+	print("KONTROL eski kayit tamamlanir: ", gm.boss_tokens + gm.owned_skins.size() == 2 * gm.keys_per_boss() and gm.equipped_skins.power_strip == "altin_priz", " anahtar ", gm.boss_tokens)
+	gm.is_skill_tree_open = true
+	gm.case_requested.emit()
+	await _wait(0.3)
+	await _snap("keys_kasa")
+	ui.close()
 
 
 func _play() -> void:
@@ -216,6 +277,8 @@ func _play() -> void:
 			print("KONTROL envanter ", slot, " hareket: ", moved, " kaydi: ", at, "/", room, " kusaninca yerinde: ", window._scroll.scroll_vertical == at)
 			await _snap("bag%d_alt" % slot)
 		window.close()
+	if "keys" in only:
+		await _boss_keys()
 	if _want("show"):
 		# Kasa gosterisi: secilen saniyelerde kare alir, sonra kurallari denetler.
 		gm.debug_clear_skins()
@@ -237,14 +300,14 @@ func _play() -> void:
 		gm.case_requested.emit()
 		SettingsManager.set_value(&"quick_case", true)
 		var stuck := false
-		while gm.owned_skins.size() < SkinCatalog.all.size() and not stuck:
+		while not gm.is_case_finished() and not stuck:
 			var before: int = gm.owned_skins.size()
 			ui._open()
 			stuck = gm.owned_skins.size() != before + 1 or ui._show.playing or not ui._verdict.visible
 			ui._wear_winner()
 			if gm.equipped_skins[ui._won.key] != ui._won.id:
 				stuck = true
-		print("KONTROL butun kozmetikler kasadan cikip takildi: ", not stuck, " ", gm.owned_skins.size(), " kalan anahtar ", gm.boss_tokens)
+		print("KONTROL butun imlecler kasadan cikip takildi: ", not stuck, " ", gm.owned_skins.size(), " kalan anahtar ", gm.boss_tokens)
 		await _wait(0.1)
 		await _snap("show_quick")
 		ui._show_case()
@@ -252,7 +315,7 @@ func _play() -> void:
 		await _snap("show_done")
 		var worn: Dictionary = gm.equipped_skins.duplicate()
 		gm.load_game()
-		print("KONTROL kayittan geri geldi: ", gm.equipped_skins == worn and gm.owned_skins.size() == SkinCatalog.all.size())
+		print("KONTROL kayittan geri geldi: ", gm.equipped_skins == worn and gm.is_case_finished())
 		SettingsManager.set_value(&"quick_case", false)
 		ui.close()
 	if _want("skins"):

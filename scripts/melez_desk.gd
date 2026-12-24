@@ -291,6 +291,10 @@ func snap(a: Dictionary, b: Dictionary, at: Vector2) -> void:
 	GameManager.add_bytes(pay)
 	_blast(at, SLAK_RADIUS + GameManager.stat("slak_area"), GameManager.click_damage * (0.8 + GameManager.stat("slak_dmg")))
 	_note(at, MelezCatalog.title(top, low), MelezCatalog.habit(top, low), fresh, original, pay)
+	var gift := MelezCatalog.gift_at(GameManager.melez_found.size()) if fresh else []
+	if not gift.is_empty():
+		_note(Vector2(320, 120), "ALBÜM ÖDÜLÜ: %d UCUBE" % gift[0], gift[3], true, true, 0.0)
+		AudioManager.play_level_up()
 	AudioManager.play_kes("snap", 1.0 + 0.07 * mini(streak - 1, 8))
 	if original:
 		AudioManager.play_kes("original")

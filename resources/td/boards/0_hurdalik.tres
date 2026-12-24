@@ -16,3 +16,6 @@ growth = 1.5
 scrap_scale = 0.5
 boss = "makarna"
 chips = 2
+event = "yagmur"
+event_title = "HURDA YAĞIYOR"
+event_text = "Gökten hurda yağıyor! İmleci üstünden geçir, topla."

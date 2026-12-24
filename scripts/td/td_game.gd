@@ -62,6 +62,10 @@ const TOPPLE_FALL := 0.42
 const TOPPLE_DOWN := 0.35
 const TOPPLE_RISE := 0.65
 const CARD_SIZE := Vector2(60, 45)
+## Diyar olayının geldiği dalgalar (0'dan sayılır) ve süresi.
+const EVENT_WAVES := [3, 6]
+const EVENT_TIME := 14.0
+const GIFTS := 9
 const FAVOR := 0.2
 const FAVOR_BOTH := 0.12
 
@@ -82,6 +86,14 @@ var cards: Array[Dictionary] = []
 var bodies: Array[Dictionary] = []
 ## Vincin getirdikleri: {data, level}
 var offers: Array[Dictionary] = []
+## Süren diyar olayı ("" yok), kalan süresi ve yağan hurdalar: {at, fall, spin}
+var event := ""
+var event_left := 0.0
+var gifts: Array[Dictionary] = []
+## Makarna Yiyen Adam'ın ağzındaki kat: {data, level, at, left, need} ya da boş. Kaybolmaz, yalnız geri alınır.
+var eaten := {}
+## Unutan Küp kuleyi ters çevirdiyse düzelmesine kalan süre.
+var flipped := 0.0
 ## Eldeki kat: {data, level} ya da boş.
 var hand := {}
 var boss: TdEnemy
@@ -136,6 +148,8 @@ var _world := Node2D.new()
 var _back := Node2D.new()
 var _front := Node2D.new()
 var _leaving := false
+var _event_beat := 0.0
+var _event_count := 0
 
 
 func _ready() -> void:
@@ -269,10 +283,13 @@ func _clear_field() -> void:
 		for item: Node in group:
 			item.queue_free()
 		group.clear()
-	for list: Array in [pulses, puddles, cards, bodies, offers, _queue, _floats, _rings, _beams, _piles[-1], _piles[1]]:
+	for list: Array in [pulses, puddles, cards, bodies, offers, gifts, _queue, _floats, _rings, _beams, _piles[-1], _piles[1]]:
 		list.clear()
 	hand = {}
 	boss = null
+	event = ""
+	eaten = {}
+	flipped = 0.0
 	picks = 0
 	topple = -1.0
 
@@ -424,7 +441,8 @@ func tick(delta: float) -> void:
 	if topple >= 0.0:
 		_tick_topple(delta)
 	else:
-		_beat -= delta * tempo()
+		if event != "kesinti":
+			_beat -= delta * tempo()
 		if _beat <= 0.0:
 			_beat += BEAT
 			launch(1.0, false)
@@ -433,6 +451,8 @@ func tick(delta: float) -> void:
 		shot.tick(delta, self)
 	_tick_puddles(delta)
 	_tick_bodies(delta)
+	_tick_event(delta)
+	_tick_tricks(delta)
 	_arrange_piles()
 	# Tick sırasında yeni slop eklenebilir (bölünme, çağırma).
 	for foe: TdEnemy in enemies.duplicate():
@@ -513,7 +533,87 @@ func _begin_wave() -> void:
 	if not quiet:
 		_introduce()
 	wave_started.emit(wave)
+	if wave % WAVES in EVENT_WAVES:
+		start_event(data.event if not run.overtime else (TdProgress.pool("boards").pick_random() as TdBoardData).event)
 	changed.emit()
+
+
+# ---------------------------------------------------------------- diyar olayı
+
+## Olayın yazıları kendi diyarının verisindedir (fazla mesaide olaylar karışır).
+func event_data() -> TdBoardData:
+	for board: TdBoardData in TdProgress.pool("boards"):
+		if board.event == event:
+			return board
+	return null
+
+
+func start_event(id: String) -> void:
+	event = id
+	event_left = EVENT_TIME
+	_event_beat = 0.0
+	_event_count = 0
+	var about := event_data()
+	puff(Vector2(320, 110), about.event_title, RetroUI.ACCENT_AMBER, 2.2)
+	cue("horn")
+	if not quiet:
+		said.emit("", about.event_text)
+
+
+func _tick_event(delta: float) -> void:
+	_tick_gifts(delta)
+	if event.is_empty():
+		return
+	event_left -= delta
+	_event_beat -= delta
+	match event:
+		"camur":
+			# En alttaki kat erir ama bu yüzden çökmez.
+			var low := floors[0] if not floors.is_empty() else null
+			if low != null and low.hp > low.max_hp * 0.25:
+				low.hp = maxf(low.max_hp * 0.25, low.hp - low.max_hp * 0.05 * delta)
+		"kum":
+			if heat < heat_max * 0.6:
+				heat += heat_max * 0.012 * delta
+		"yagmur":
+			if _event_beat <= 0.0 and _event_count < GIFTS:
+				_event_beat = 1.2
+				_event_count += 1
+				var side := -1.0 if _event_count % 2 == 0 else 1.0
+				gifts.append({"at": Vector2(CENTER + side * randf_range(70.0, 270.0), -10.0), "fall": randf_range(62.0, 95.0), "spin": randf() * TAU})
+		"guncelleme":
+			if _event_beat <= 0.0 and floors.size() > 1:
+				_event_beat = 4.5
+				if _event_count > 0:
+					var at := randi() % (floors.size() - 1)
+					swap_floors(at, at + 1)
+				_event_count += 1
+	if event_left <= 0.0:
+		event = ""
+		cue("close")
+
+
+func swap_floors(a: int, b: int) -> void:
+	var held := floors[a]
+	floors[a] = floors[b]
+	floors[b] = held
+	for spot: int in [a, b]:
+		wave_ring(Vector2(CENTER, GROUND - floors[spot].lift - 12), 34.0, Color("5fd0f0"))
+	_dirty = true
+
+
+# Yağan hurda: imleç üstünden geçince toplanır, yere değen kaybolur.
+func _tick_gifts(delta: float) -> void:
+	for gift in gifts:
+		gift.at.y += gift.fall * delta
+		gift.spin += delta * 2.5
+		if gift.at.y > 40.0 and (aim_point.distance_to(gift.at) < 24.0 if not quiet else randf() < 0.3 * delta):
+			gift.fall = 0.0
+			var worth := 1.6 * (wave + 1) * data.scrap_scale
+			_earn_scrap(worth)
+			puff(gift.at, "+%s Hurda" % TdProgress.short(maxf(1.0, worth * progress.mult("hurda"))), RetroUI.ACCENT_GREEN, 0.9)
+			cue("collect")
+	gifts = gifts.filter(func(gift: Dictionary) -> bool: return gift.fall > 0.0 and gift.at.y < GROUND)
 
 
 # Yeni görülen slopun ipucu, yoksa akıştan rastgele gönderi.
@@ -665,7 +765,7 @@ func _dump(what: TdFloorData, level: int, side: int) -> void:
 
 
 func roof() -> int:
-	return mini(MAX_ROOF, BASE_ROOF + int(progress.total("kat")))
+	return mini(MAX_ROOF, BASE_ROOF + int(progress.total("kat"))) - int(not eaten.is_empty())
 
 
 ## Fare hangi katın arasında: yapıştırma sırası.
@@ -707,6 +807,7 @@ func place(at: int) -> bool:
 
 
 func _after_place() -> void:
+	_find_combos()
 	if not is_finite(wait_left):
 		wait_left = 1.2
 	if picks > 0:
@@ -1001,6 +1102,8 @@ func tempo() -> float:
 		pace *= 1.6 + progress.total("oc_guc")
 	if is_hot():
 		pace *= 1.0 + progress.total("sicak")
+	if event == "kum":
+		pace *= 1.4
 	var rush := 0.0
 	for floor_ in floors:
 		if floor_.data.act == Act.RUSH and floor_.asleep <= 0.0:
@@ -1009,11 +1112,11 @@ func tempo() -> float:
 
 
 func walk_pace() -> float:
-	return 1.0 - progress.total("agir")
+	return (1.0 - progress.total("agir")) * (0.6 if event == "camur" else 1.0)
 
 
 func launch(share: float, by_hand: bool, from := -1, child := false) -> void:
-	pulses.append({"charge": base_charge() * share, "at": from, "wait": STEP, "again": 0, "boost": 1.0, "brew": 0.0, "hand": by_hand, "child": child, "alive": true})
+	pulses.append({"charge": base_charge() * share * (1.6 if event == "guncelleme" else 1.0), "at": from, "wait": STEP, "again": 0, "boost": 1.0, "brew": 0.0, "hand": by_hand, "child": child, "alive": true})
 
 
 func click_share() -> float:
@@ -1042,7 +1145,7 @@ func send_prompt() -> void:
 	if phase != Phase.PLAY or _click_left > 0.0 or topple >= 0.0:
 		return
 	_click_left = click_wait()
-	launch(click_share(), true)
+	launch(click_share() * (3.0 if event == "kesinti" else 1.0), true)
 
 
 func _tick_pulses(delta: float) -> void:
@@ -1079,8 +1182,43 @@ func _visit(pulse: Dictionary, floor_: TdFloor, at: int) -> void:
 	if times > 1 and not pulse.hand:
 		puff(Vector2(CENTER - 44, GROUND - floor_.lift - 12), "x%d" % times, RetroUI.ACCENT_AMBER)
 	pulse.charge *= 1.0 + climb_share()
+	var pair := combo_at(at)
+	if pair != null:
+		pulse.charge *= 1.0 + pair.power
 	if not quiet:
 		AudioManager.play_kule(at, pulse.hand)
+
+
+## Bu kat altındakiyle denk düşüyorsa ikili, yoksa null.
+func combo_at(at: int) -> TdComboData:
+	return TdProgress.combo(floors[at - 1].data.id, floors[at].data.id) if at > 0 and at < floors.size() else null
+
+
+## Buraya yapışsa kuracağı ilk denk ikili.
+func combo_if(at: int, id: String) -> TdComboData:
+	var pair: TdComboData = TdProgress.combo(floors[at - 1].data.id, id) if at > 0 else null
+	if pair == null and at < floors.size():
+		pair = TdProgress.combo(id, floors[at].data.id)
+	return pair
+
+
+# Yeni bulunan ikili bir kez Hurda verir.
+func _find_combos() -> void:
+	for at in floors.size():
+		var pair := combo_at(at)
+		if pair == null:
+			continue
+		var id := "%s+%s" % [pair.below, pair.above]
+		if id in progress.combos:
+			continue
+		progress.combos.append(id)
+		var gift := 12.0 * (wave + 1) * data.scrap_scale
+		_earn_scrap(gift)
+		var spot := Vector2(CENTER, GROUND - floors[at].lift)
+		puff(spot + Vector2(0, -34), "DENK DÜŞTÜ: %s" % MelezCatalog.upper(pair.title), RetroUI.ACCENT_AMBER, 2.0)
+		wave_ring(spot, 60.0, RetroUI.ACCENT_AMBER)
+		cue("level")
+		said.emit("", "%s! %s (%d/%d ikili bulundu)" % [pair.title, pair.joke, progress.combos.size(), TdProgress.pool("combos").size()])
 
 
 # Katın o anki işi: Halüsinasyon alttakinin işini yapar.
@@ -1371,6 +1509,8 @@ func hit(foe: TdEnemy, amount: float, source := "", loud := true) -> void:
 		if not cards.is_empty() and not foe.errand:
 			amount *= 0.4
 	foe.hurt(amount)
+	if foe == boss and not eaten.is_empty():
+		eaten.need -= amount
 	if quiet and not source.is_empty():
 		run[source] = float(run.get(source, 0.0)) + amount
 	if loud:
@@ -1421,6 +1561,9 @@ func _kill(foe: TdEnemy) -> void:
 	_dirty = true
 	if foe == boss:
 		boss = null
+		_spit_floor()
+		if flipped > 0.0:
+			_flip_tower(0.0)
 		cards.clear()
 		if not quiet:
 			said.emit("", Lines.BOSSES[foe.data.id].bye)
@@ -1539,22 +1682,76 @@ func boss_cast(foe: TdEnemy, power: String) -> void:
 				if floors.size() > 1:
 					var a := randi() % floors.size()
 					var b := (a + 1 + randi() % (floors.size() - 1)) % floors.size()
-					var held := floors[a]
-					floors[a] = floors[b]
-					floors[b] = held
-					for spot: int in [a, b]:
-						wave_ring(Vector2(CENTER, GROUND - floors[spot].lift - 12), 34.0, Color("5fd0f0"))
+					swap_floors(a, b)
 			foe.side = -foe.side
 			foe.position.x = CENTER + foe.side * 150.0
 			foe.mode = TdEnemy.Mode.WALK
 			puff(Vector2(CENTER, GROUND - height() * 0.5), "SIRAYI UNUTTU!", Color("5fd0f0"), 1.2)
 			cue("evade")
+		"yut":
+			if eaten.is_empty() and floors.size() > 2 and topple < 0.0:
+				var at := randi_range(1, floors.size() - 1)
+				eaten = {"data": floors[at].data, "level": floors[at].level, "at": at, "left": 9.0, "need": foe.max_hp * 0.08}
+				_remove(floors[at])
+				_dirty = true
+				puff(foe.position + Vector2(0, -60), "KATI YUTTU! VUR, TÜKÜRSÜN!", RetroUI.ACCENT_RED, 1.8)
+				cue("grab")
+				changed.emit()
+		"yayin":
+			var fans := 0
+			for guest in enemies:
+				if guest != foe and guest.alive and fans < 8:
+					guest.shield = maxi(guest.shield, 3)
+					fans += 1
+			puff(foe.position + Vector2(0, -60), "CANLI YAYIN: HERKESE FİLTRE!", Color("ffb0e0"), 1.6)
+			cue("message")
+		"ters":
+			if flipped <= 0.0 and floors.size() > 1:
+				_flip_tower(7.0)
+		"cokus":
+			pulses.clear()
+			start_event("kesinti")
+			event_left = 6.0
 		"call":
 			for i in 8 if foe.rage else 5:
 				add_enemy(TdProgress.enemy("token"), -1 if i % 2 == 0 else 1)
 			for side: int in [-1, 1]:
 				add_enemy(TdProgress.enemy("kopekbaligi"), side)
 			cue("horn")
+
+
+# Ağızdaki kat: Boss yeterince canı yanınca ya da süre dolunca tükürür.
+func _tick_tricks(delta: float) -> void:
+	if not eaten.is_empty():
+		eaten.left -= delta
+		if eaten.left <= 0.0 or eaten.need <= 0.0:
+			_spit_floor()
+	if flipped > 0.0:
+		flipped -= delta
+		if flipped <= 0.0:
+			_flip_tower(0.0)
+
+
+func _spit_floor() -> void:
+	if eaten.is_empty():
+		return
+	var back := eaten
+	eaten = {}
+	insert(mini(back.at, floors.size()), back.data, back.level)
+	_dirty = true
+	puff(Vector2(CENTER, GROUND - height() * 0.5), "TÜKÜRDÜ!", RetroUI.ACCENT_GREEN, 1.2)
+	changed.emit()
+
+
+func _flip_tower(seconds: float) -> void:
+	flipped = seconds
+	floors.reverse()
+	_dirty = true
+	for floor_ in floors:
+		wave_ring(Vector2(CENTER, GROUND - floor_.lift - 12), 34.0, Color("5fd0f0"))
+	puff(Vector2(CENTER, GROUND - height() * 0.5), "TERS DÖNDÜ!" if seconds > 0.0 else "DÜZELDİ", Color("5fd0f0"), 1.2)
+	cue("evade")
+	changed.emit()
 
 
 func _card_spot() -> Vector2:
@@ -1822,7 +2019,42 @@ func _draw_core() -> void:
 		_front.draw_circle(at + Vector2(sin(k * 4.0 + _clock) * 14.0, -14 - y), 2.0 + y * 0.1, Color(0.9, 0.9, 0.95, 0.5 * (1.0 - y / 40.0)))
 
 
+# Olayın havası: karartı, çamur, kum çizgileri ya da güncelleme çubuğu.
+func _draw_event() -> void:
+	var fade := clampf(minf(event_left, EVENT_TIME - event_left) * 2.0, 0.0, 1.0)
+	match event:
+		"kesinti":
+			_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.02, 0.08, 0.5 * fade))
+			for i in 3:
+				_front.draw_circle(aim_point, 30.0 + i * 14.0, Color(1.0, 0.95, 0.7, 0.07 * fade))
+		"camur":
+			for i in 40:
+				var tall := (14.0 + 5.0 * sin(_clock * 2.0 + i * 0.8)) * fade
+				_front.draw_rect(Rect2(i * 16, roundf(GROUND + 4 - tall), 16, tall + 6), Color("3f6b4a", 0.85))
+				_front.draw_rect(Rect2(i * 16, roundf(GROUND + 4 - tall), 16, 2), Color("8ed46a", 0.9))
+		"kum":
+			_front.draw_rect(Rect2(0, 0, 640, 360), Color("e0a050", 0.14 * fade))
+			for i in 46:
+				var at := Vector2(fposmod(i * 137.0 + _clock * (420.0 + i % 5 * 60.0), 720.0) - 40.0, fposmod(i * 71.0 + _clock * 40.0, 290.0) + 20.0)
+				_front.draw_rect(Rect2(at.round(), Vector2(14 + i % 4 * 6, 2)), Color("ffd9a0", 0.5 * fade))
+		"guncelleme":
+			_front.draw_rect(Rect2(0, 0, 640, 360), Color("3a6fd8", 0.1 * fade))
+	if not eaten.is_empty() and boss != null:
+		var mouth := boss.position + Vector2(0, -boss.half() - 6.0)
+		_front.draw_set_transform(mouth, 0.25 * sin(_clock * 9.0))
+		TdFloor.stamp(_front, eaten.data, eaten.level, 0, 0.9)
+		_front.draw_set_transform(Vector2.ZERO)
+		_front.draw_arc(mouth + Vector2(0, -10), 19.0, -PI * 0.5, -PI * 0.5 + TAU * eaten.left / 9.0, 28, RetroUI.ACCENT_RED, 3.0)
+	for gift in gifts:
+		_front.draw_set_transform(gift.at, gift.spin)
+		TdFloor.stamp(_front, TdProgress.floor_of("token"), 1, 0, 0.7)
+		_front.draw_set_transform(Vector2.ZERO)
+		_front.draw_arc(gift.at, 15.0, 0, TAU, 20, Color(RetroUI.ACCENT_GREEN, 0.7), 1.5)
+
+
 func _draw_front() -> void:
+	if phase == Phase.PLAY:
+		_draw_event()
 	if phase != Phase.HUB:
 		_draw_core()
 	for beam in _beams:
@@ -1894,6 +2126,10 @@ func _draw_hand() -> void:
 			note = "KULE DOLU: YERİNE GEÇER"
 			tint = RetroUI.ACCENT_RED
 			lift = floors[mini(at, floors.size() - 1)].lift
+		elif combo_if(at, item.id) != null:
+			var pair := combo_if(at, item.id)
+			note = "DENK: %s" % (pair.title if "%s+%s" % [pair.below, pair.above] in progress.combos else "???")
+			tint = RetroUI.ACCENT_AMBER
 		spot = Vector2(CENTER, GROUND - lift)
 		_front.draw_line(spot + Vector2(-46, 0), spot + Vector2(46, 0), RetroUI.INK_BLACK, 5.0)
 		_front.draw_line(spot + Vector2(-45, 0), spot + Vector2(45, 0), tint, 3.0)

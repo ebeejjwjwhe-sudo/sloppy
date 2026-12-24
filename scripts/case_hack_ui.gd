@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Tozlu Kasa penceresi: bekleyen kasa, açılış gösterisi (case_hack_show.gd) ve envanter.
+## Kusturmatik penceresi: imleç kusan kasa, açılış gösterisi (case_hack_show.gd) ve bedava kozmetiklerin gardırobu.
 
 const Art := preload("res://scripts/pixel_art.gd")
 const Show := preload("res://scripts/case_hack_show.gd")
@@ -147,9 +147,13 @@ func _build_inventory() -> void:
 func _toggle() -> void:
 	if visible:
 		close()
-	elif GameManager.is_case_unlocked() and GameManager.is_skill_tree_open and not GameManager.reveal_open and not GameManager.victory_open and not GameManager.is_admin_open:
+	elif GameManager.is_wardrobe_unlocked() and GameManager.is_skill_tree_open and not GameManager.reveal_open and not GameManager.victory_open and not GameManager.is_admin_open:
 		show()
-		_show_case()
+		# İlk Boss'tan önce yalnız bedava gardırop açıktır.
+		if GameManager.is_case_unlocked():
+			_show_case()
+		else:
+			_show_inventory(SkinData.Slot.POWER_STRIP)
 
 
 func close() -> void:
@@ -219,18 +223,18 @@ func _toggle_quick() -> void:
 
 
 func _refresh() -> void:
-	var count := GameManager.owned_skins.size()
-	var total := SkinCatalog.all.size()
+	var finished := GameManager.is_case_finished()
 	_keys.text = "Root Anahtari: %d" % GameManager.boss_tokens
-	_bag.text = "ENVANTER (%d/%d)" % [count, total]
+	_bag.text = "GARDIROP (BELES)"
+	_tab.disabled = not GameManager.is_case_unlocked()
 	_quick.text = "Hizli Ac: " + ("ON" if SettingsManager.get_value(&"quick_case") else "OFF")
 	RetroUI.apply_button(_tab, AMBER if _case.visible else PLAIN)
 	RetroUI.apply_button(_bag, AMBER if _inventory.visible else PLAIN)
-	var shelves := PackedStringArray(["KASANIN MIDESI", ""])
-	for slot in SkinCatalog.TABS.size():
-		var items := SkinCatalog.by_slot(slot)
-		var owned := items.filter(func(skin: SkinData) -> bool: return skin.id in GameManager.owned_skins).size()
-		shelves.append("%s  %d/%d" % [SkinCatalog.KINDS[slot], owned, items.size()])
+	var prizes := SkinCatalog.prizes()
+	var shelves := PackedStringArray(["IMLECLER  %d/%d" % [GameManager.owned_skins.size(), prizes.size()], ""])
+	for tier in SkinCatalog.NAMES.size():
+		var items := prizes.filter(func(skin: SkinData) -> bool: return skin.rarity == tier)
+		shelves.append("%s  %d/%d" % [SkinCatalog.NAMES[tier], items.filter(GameManager.owns_skin).size(), items.size()])
 	_counts.text = "\n".join(shelves)
 	var odds := GameManager.get_live_case_odds()
 	var parts := PackedStringArray(["ORANLAR", ""])
@@ -242,8 +246,8 @@ func _refresh() -> void:
 		_pity.text = "Garanti: Beta %d/6   •   0-Day tamamlandi" % GameManager.since_epic
 	if odds[2] + odds[3] == 0:
 		_pity.text = "Beta ve 0-Day havuzu tamamlandi."
-	_hack.text = "KOLEKSIYON TAMAMLANDI!" if count >= total else "KUSTUR.EXE (1 ANAHTAR)"
-	_hack.disabled = count >= total or GameManager.boss_tokens < 1 or _show.playing
+	_hack.text = "BUTUN IMLECLER SENDE!" if finished else "KUSTUR.EXE (1 ANAHTAR)"
+	_hack.disabled = finished or GameManager.boss_tokens < 1 or _show.playing
 	_again.text = "BIR DAHA (%d)" % GameManager.boss_tokens
 	_again.disabled = _hack.disabled
 	if _won != null:
@@ -285,7 +289,7 @@ func _show_case() -> void:
 	_won = null
 	_status.text = "> kustur tozlu_kasa.exe /zorla"
 	_status.modulate = GREEN
-	_description.text = "Ilk Boss zaferi +3, sonraki her zafer +1 Root Anahtari."
+	_description.text = "Ilk %d Boss %d'er anahtar verir. Imlec disindaki her sey gardiropta beles." % [GameManager.key_bosses(), GameManager.keys_per_boss()]
 	_refresh()
 
 
@@ -352,7 +356,7 @@ func _animate_cards() -> void:
 func _card(skin: SkinData, rect: Rect2) -> void:
 	var key: String = skin.key if skin else SkinCatalog.SLOT_KEYS[_slot]
 	var id := skin.id if skin else ""
-	var locked := id != "" and id not in GameManager.owned_skins
+	var locked := skin != null and not GameManager.owns_skin(skin)
 	var worn: bool = GameManager.equipped_skins[key] == id
 	var removable := worn and skin != null
 	var card := _button(_shelf, rect, "", _wear.bind(key, "" if removable else id))

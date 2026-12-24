@@ -76,8 +76,13 @@ func _turn_page() -> void:
 
 
 func _on_inspected(text: String, tint: Color) -> void:
-	_flavor.text = ALBUM_HINT if text.is_empty() else text
+	_flavor.text = _album_hint() if text.is_empty() else text
 	_flavor.modulate = tint
+
+
+func _album_hint() -> String:
+	var gift := MelezCatalog.next_gift(GameManager.melez_found.size())
+	return ALBUM_HINT if gift.is_empty() else "SIRADAKİ ÖDÜL: %d ucubede   >   %s" % [gift[0], gift[3]]
 
 
 func _refresh() -> void:
