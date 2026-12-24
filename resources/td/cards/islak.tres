@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "islak"
 title = "Islak El"
-description = "Prize değmesin. (İmlecin vurduğu yavaşlar)"
+description = "Prize değmesin. (Elle cevap yavaşlatır)"
 currency_type = "byte"
-base_cost = 108.0
+base_cost = 174.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "imlec_alan"
 effect_type = "islak"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(200, 194)
+tree_position = Vector2(188, 204)

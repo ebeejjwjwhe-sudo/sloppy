@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_geri"
+title = "Dönüşüm Kutusu"
+description = "Dağılan melez %12 şansla yarımlarını geri bırakır."
+currency_type = "byte"
+base_cost = 1258000.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "kes_dikis"
+effect_type = "melez_recycle"
+effect_value = 0.12
+min_prestige = 2
+tree_position = Vector2(147, 448)

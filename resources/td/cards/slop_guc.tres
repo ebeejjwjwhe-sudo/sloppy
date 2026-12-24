@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "slop_guc"
+title = "Stockholm Sendromu"
+description = "Bizi sevmeye başladılar. (Slop katlar +%12 güçlü)"
+currency_type = "byte"
+base_cost = 130.0
+cost_multiplier = 1.65
+max_level = 6
+required_upgrade_id = "yakala"
+effect_type = "slop_guc"
+effect_value = 0.12
+min_prestige = 1
+tree_position = Vector2(311, -272)

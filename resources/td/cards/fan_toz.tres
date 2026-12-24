@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "fan_toz"
 title = "Uçak Motoru Sesi"
-description = "Komşular belediyeyi aradı. (Fan +%15 menzil)"
+description = "Komşular belediyeyi aradı. (Fan +%15 alan)"
 currency_type = "byte"
-base_cost = 81.0
+base_cost = 130.0
 cost_multiplier = 1.6
 max_level = 4
 required_upgrade_id = "fan_itme"
-effect_type = "menzil_fan"
+effect_type = "alan_fan"
 effect_value = 0.15
 min_prestige = 1
-tree_position = Vector2(-363, 193)
+tree_position = Vector2(-345, 233)

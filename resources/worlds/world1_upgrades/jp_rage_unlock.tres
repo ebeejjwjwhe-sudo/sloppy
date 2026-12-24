@@ -15,5 +15,5 @@ required_upgrade_id = "click_damage"
 effect_type = "flag"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-161, -62)
+tree_position = Vector2(-152, -163)
 jp_costs = Array[int]([1])

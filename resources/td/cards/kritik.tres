@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "kritik"
 title = "Çilekte Kaç R Var?"
-description = "'İki' dedi. Emin. (Kuleler +%4 kritik)"
+description = "'İki' dedi. Emin. (+%4 kritik)"
 currency_type = "byte"
-base_cost = 81.0
+base_cost = 130.0
 cost_multiplier = 1.6
 max_level = 6
 required_upgrade_id = "hasar_1"
 effect_type = "kritik"
 effect_value = 0.04
 min_prestige = 1
-tree_position = Vector2(-185, -202)
+tree_position = Vector2(-269, -177)

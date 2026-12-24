@@ -6,12 +6,19 @@ extends RefCounted
 ## Konu: band (üstteki şerit), lines, istenirse action = [düğme yazısı, komut].
 const TOPICS := {
 	"intro": {"band": "BİRİ UYANDI", "lines": [
-		"s|Höööö... ağacın dibinde uyumuşum. Sen kimsin? Disketsin sen. Dur lan, ben seni tanıyom! Kamyonun çarptığı çocuk!",
-		"f:dogus|",
-		"l|Burası slopların dünyası. Ekrandaki böcekleri de onlar üretti. İmleç senin elin, priz de kalbin. Onu koru, en iyi slop ol, gerisini sil.",
+		"s|Höööö... ağacın dibinde uyumuşum. Gözünü açtın mı lan sonunda? Üç kere seslendim. İkisi hapşırıktı.",
+		"l|Dur. Etiketindeki o çizim... Kurşun kalem. Elle çizilmiş. Seni tanıdım, Disket.",
+		"l|Ekrandaki böcekleri sloplar üretti. İmleç senin elin, priz de kalbin. Onu koru, en iyi slop ol, gerisini sil.",
 		"s|Ben de BİTTEKİN. Öbür terliğimi arıyom. Elimdeki de bit tarağı. Sapı tuvalet fırçası ama YIKADIM. Galiba.",
 		"l|Bana Bitlerin Efendisi derler. Master of Bits. Dünyanın Günahının Katili. Benim de bir önceki hayatım var. Sırası gelince gösteririm.",
 		"s|Neyse hehe sümüğüm atletime damladı. Yeni bi şey açılırsa gelir anlatırım. Ölürsen de gelir gülerim.",
+	]},
+	"kes": {"band": "YENİ HUY: KES-YAPIŞTIR", "action": ["ALBÜME BAK", "ucube"], "lines": [
+		"s|LAN! Yerde yarım tost buldun, böceğin yarısına yapıştırdın, O DA YÜRÜDÜ! Ben kusucam. Bi daha yap!",
+		"l|Sloplar böyle doğar. Birinin emeğini keser, başkasınınkine yapıştırır, adına yeni derler. Şimdi aynı makas senin elinde.",
+		"l|Kırdığın şeyden bir yarı düşer. Üstünden geç, eline yapışsın. Öbür yarıya değdir. ÜST yarı nasıl vuracağını, ALT yarı nasıl yürüyeceğini belirler.",
+		"l|Bir de şunu unutma. Aynı şeyin iki gerçek yarısı buluşursa o bir ORİJİNAL olur. Onu kopyalayamazlar. En değerlisi odur.",
+		"s|Elindeki yarımı beğenmezsen SAĞ TIKLA at. Ben beğenmediğimi yiyom ama sen at. Her yeni ucube albüme girer, kalıcı Byte verir.",
 	]},
 	"slopdex": {"band": "YENİ AÇILDI: SLOPDEX", "action": ["SLOPDEX'İ AÇ", "slopdex"], "lines": [
 		"s|OHA LAN SLOPDEX AÇILDI! Yerden çöp topluyosun, adı koleksiyon oluyo. Annen görmesin.",

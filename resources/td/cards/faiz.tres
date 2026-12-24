@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = "faiz"
-title = "NFT Geri Döndü"
-description = "Dönmedi. Lehim döndü. (Dalga sonu eldeki Lehim +%4)"
+title = "Beğenmedim, Geri Götür"
+description = "İade süresi 14 gün, sen 14 saniye. (Turda +1 kez vinci yenile)"
 currency_type = "byte"
-base_cost = 90.0
-cost_multiplier = 1.75
+base_cost = 17.0
+cost_multiplier = 1.9
 max_level = 4
-required_upgrade_id = "lehim_2"
-effect_type = "faiz"
-effect_value = 0.04
-min_prestige = 1
-tree_position = Vector2(380, -301)
+required_upgrade_id = "vinc_sec"
+effect_type = "vinc_yenile"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(57, -249)

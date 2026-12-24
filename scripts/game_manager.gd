@@ -99,6 +99,13 @@ var _stats: Dictionary[String, float] = {}
 var run_bytes_collected: float = 0.0
 var run_objects_broken: int = 0
 var run_slopdex_found: int = 0
+## KES-YAPIŞTIR: şimdiye kadar yapıştırılan melezler, "üst+alt" -> kaç kez.
+var melez_found: Dictionary[String, int] = {}
+var run_melez := 0
+## Albüm penceresinin sayfası: 0 çıkartmalar, 1 ucubeler.
+var album_page := 0
+## Albümdeki her ayrı melezin kalıcı Byte payı.
+const MELEZ_SHARE := 0.004
 ## Bu turda ilk kez bulunanlar; tur bitince tek tek tanitilir.
 var run_new_entries: Array[SlopdexEntryData] = []
 var reveal_open := false
@@ -441,6 +448,7 @@ func _reset_run() -> void:
 	run_bytes_collected = 0.0
 	run_objects_broken = 0
 	run_slopdex_found = 0
+	run_melez = 0
 	run_new_entries.clear()
 	_strikes = 0
 
@@ -457,6 +465,11 @@ func is_case_unlocked() -> bool:
 
 func is_slopdex_unlocked() -> bool:
 	return not discovered_slopdex.is_empty()
+
+
+## Albüm penceresi: çıkartmalar ya da ucubelerden biri başladıysa açılır.
+func is_album_unlocked() -> bool:
+	return is_slopdex_unlocked() or not melez_found.is_empty()
 
 
 func start_run() -> void:
@@ -910,6 +923,7 @@ func save_game() -> bool:
 		"disabled_features": disabled_features,
 		"discovered_slopdex": discovered_slopdex,
 		"chapter_breaks": chapter_breaks,
+		"melez_found": melez_found,
 	}
 	# Eksik yazılan bir dosya sağlam kaydın yerini almasın.
 	var temp := SAVE_PATH + ".tmp"
@@ -1031,6 +1045,13 @@ func _restore(state: Dictionary) -> void:
 		var count := _count(state.get("discovered_slopdex"), entry.id)
 		if count > 0:
 			discovered_slopdex[entry.id] = count
+	melez_found.clear()
+	var glued: Variant = state.get("melez_found")
+	if glued is Dictionary:
+		for pair: Variant in glued:
+			var ids := str(pair).split("+")
+			if ids.size() == 2 and MelezCatalog.knows(ids[0]) and MelezCatalog.knows(ids[1]) and _count(glued, str(pair)) > 0:
+				melez_found[str(pair)] = _count(glued, str(pair))
 	for upgrade: UpgradeData in _upgrades.values():
 		var level := mini(_count(state.get("upgrade_levels"), upgrade.id), upgrade.max_level)
 		if level > 0 and not is_choice_locked(upgrade):
@@ -1455,7 +1476,25 @@ func _recalculate_stats() -> void:
 	chain_length = base_chain_length + int(stat("chain"))
 	if chapter_breaks >= current_world.break_goal and discovered_slopdex.size() == slopdex_entries.size():
 		byte_multiplier += 0.25
-	byte_multiplier *= (1.0 + stat("byte_pct")) * gain_mult
+	byte_multiplier *= (1.0 + stat("byte_pct")) * gain_mult * (1.0 + melez_bonus())
+
+
+## Albümün toplam Byte payı.
+func melez_bonus() -> float:
+	return melez_found.size() * (MELEZ_SHARE + stat("album"))
+
+
+## Yeni bir melez yapıştırıldı; ilk kez görülüyorsa true döner.
+func record_melez(top: String, bottom: String) -> bool:
+	var pair := MelezCatalog.key(top, bottom)
+	var fresh := not melez_found.has(pair)
+	melez_found[pair] = int(melez_found.get(pair, 0)) + 1
+	if fresh:
+		_recalculate_stats()
+	save_dirty = true
+	if debounce_save_timer.is_stopped():
+		debounce_save_timer.start()
+	return fresh
 
 
 ## Ayni etki anahtarini tasiyan butun kartlarin toplami.

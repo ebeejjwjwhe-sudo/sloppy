@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_makas"
+title = "Okul Makası"
+description = "Ucu küt, niyeti keskin. Kırılan orb daha sık ikiye bölünür. (+%6 yarım şansı)"
+currency_type = "byte"
+base_cost = 96.0
+cost_multiplier = 1.5
+max_level = 6
+required_upgrade_id = "click_damage"
+effect_type = "half_chance"
+effect_value = 0.06
+min_prestige = 0
+tree_position = Vector2(9, 71)

@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "c_cay"
 title = "Sınırsız Çay"
-description = "Bardak hiç boşalmıyor. (Çaycı bütün diyara yetişir)"
+description = "Bardak hiç boşalmıyor. (Çay gücü x1.5)"
 currency_type = "core"
 base_cost = 3.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "cay_alan"
-effect_type = "sinirsiz_cay"
-effect_value = 1.0
+effect_type = "cay"
+effect_value = 0.5
 min_prestige = 2
-tree_position = Vector2(-710, -241)
+tree_position = Vector2(-792, -154)

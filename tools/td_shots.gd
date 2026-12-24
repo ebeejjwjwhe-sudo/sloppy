@@ -1,6 +1,6 @@
 extends Node
 # World 2'yi gerçek tıklama olaylarıyla oynar ve ekran görüntüsü alır. Kaydı ezmemek için APPDATA'yı geçici klasöre yönlendirin:
-#   Godot.exe --audio-driver Dummy --path . res://tools/td_shots.tscn -- <çıktı klasörü> [oyun,defter,diyarlar,film | gecis]
+#   Godot.exe --audio-driver Dummy --path . res://tools/td_shots.tscn -- <çıktı klasörü> [oyun,defter,diyarlar,halis,film | gecis]
 # Oyun bir SubViewport içinde çalışır: olaylar oraya itilir, bilgisayarın gerçek faresine dokunulmaz.
 
 const SCALE := 2
@@ -19,7 +19,7 @@ func _ready() -> void:
 		return
 	var words := OS.get_cmdline_user_args()
 	out = words[0]
-	parts = words[1].split(",") if words.size() > 1 else PackedStringArray(["oyun", "defter", "diyarlar", "film"])
+	parts = words[1].split(",") if words.size() > 1 else PackedStringArray(["oyun", "defter", "diyarlar", "halis", "film"])
 	view.size = Vector2i(640, 360) * SCALE
 	view.size_2d_override = Vector2i(640, 360)
 	view.size_2d_override_stretch = true
@@ -92,7 +92,7 @@ func _play() -> void:
 	var guide: CanvasLayer = game.get_node("Guide")
 	if "defter" in parts:
 		await _wait(2.4)
-		_check(GameManager.guide_open, "ilk girişte Bittekin karşılar")
+		_check(GameManager.guide_open, "ilk girişte Halis karşılar")
 		await _snap("01_karsilama")
 	for topic: String in guide.Talk.TOPICS:
 		if topic not in GameManager.guide_seen:
@@ -106,6 +106,8 @@ func _play() -> void:
 		await _first_run()
 	if "diyarlar" in parts:
 		await _boards()
+	if "halis" in parts:
+		await _halis(guide)
 	if "film" in parts:
 		await _films(guide)
 	print("BİTTİ, hata: ", _failed)
@@ -115,7 +117,7 @@ func _play() -> void:
 # World 1 -> World 2 -> World 1, kayıt ve kayıt silme. Gerçek sahne değişimiyle.
 func _travel() -> void:
 	get_tree().current_scene = null
-	GameManager.guide_seen.append_array(["intro", "hurda_giris"])
+	GameManager.guide_seen.append_array(["intro", "halis_giris"])
 	GameManager.open_chapter(GameManager.CHAPTER_2)
 	await _wait(1.0)
 	var here := get_tree().current_scene as TdGame
@@ -150,11 +152,12 @@ func _tree() -> void:
 	game.progress.scrap = 400.0
 	game.changed.emit()
 	await _wait(0.2)
+	var price := game.progress.cost(TdProgress.card("tornavida"))
 	await _click(_middle(tree._cards["tornavida"].button if tree._cards["tornavida"] is Dictionary else tree._cards["tornavida"]))
 	await _wait(0.3)
-	_check(game.progress.level_of("tornavida") == 1 and game.progress.scrap == 395.0, "karta tıklayınca Hurda ile alınır")
+	_check(game.progress.level_of("tornavida") == 1 and game.progress.scrap == 400.0 - price, "karta tıklayınca Hurda ile alınır")
 	await _snap("03_defter_ilk")
-	for id in ["dayi_hasar", "fan_hasar", "k_stajyer", "hurda_1", "can_1", "imlec_1", "hiz_1"]:
+	for id in ["dayi_hasar", "fan_hasar", "k_stajyer", "hurda_1", "lehim_1", "imlec_1", "hiz_1", "vinc_kalite"]:
 		game.progress.buy(TdProgress.card(id))
 	game.changed.emit()
 	await _wait(0.4)
@@ -180,89 +183,112 @@ func _first_run() -> void:
 	var tree: CanvasLayer = game.get_node("Tree")
 	await _click(_middle(tree._start_button))
 	_check(game.phase == TdGame.Phase.PLAY, "YENİ TUR düğmesi turu başlatır")
-	await _wait(0.4)
-	await _click(_middle(hud._slots[0]))
-	_check(game.holding == 0, "kule kartı ele alınır")
-	_move(game.board.data.sockets[2])
+	await _wait(1.2)
+	_check(game.offers.size() == 3 and not is_finite(game.wait_left), "vinç üç kat getirir, dalga bekler")
+	await _snap("10_vinc")
+	await _click(game.hook_point(0) + Vector2(0, 30))
+	_check(not game.hand.is_empty() and game.offers.is_empty(), "kancaya tıklayınca kat ele alınır")
+	_move(Vector2(420, 220))
 	await _wait(0.2)
-	await _snap("10_kule_elde")
-	await _click(game.board.data.sockets[2])
-	_check(game.towers[2] != null and game.towers[2].data.id == "dayi", "sokete tıklayınca kule kurulur")
-	await _click(game.board.data.sockets[5])
-	_check(game.selected == 5, "boş soket seçilir")
-	await _click(_middle(hud._slots[1]))
-	_check(game.towers[5] != null and game.towers[5].data.id == "fan", "önce soket sonra kart da kurar")
-	await _click(game.board.data.sockets[2])
-	await _wait(0.3)
-	await _snap("11_kule_notu")
-	game.money = 500
-	game.changed.emit()
-	await _click(_middle(hud._raise))
-	_check(game.towers[2].level == 2, "yükseltme düğmesi çalışır")
-	await _click(Vector2(320, 60), MOUSE_BUTTON_RIGHT)
-	await _click(game.board.data.sockets[5])
-	var purse := game.money
-	await _click(_middle(hud._sell))
-	_check(game.towers[5] == null and game.money == purse + 60, "satış ilk dalgadan önce tam iade")
-	await _click(Vector2(320, 60), MOUSE_BUTTON_RIGHT)
+	await _snap("11_kat_elde")
+	_move(Vector2(322, 262))
+	await _wait(0.2)
+	await _snap("12_onizleme")
+	await _click(Vector2(322, 262))
+	_check(game.hand.is_empty() and (game.floors.size() == 2 or game.floors[0].level == 2), "kuleye tıklayınca yapışır")
+	while game.floors.size() < 4:
+		game.insert(game.floors.size(), TdProgress.floor_of(["fan", "token", "parmak"][game.floors.size() - 1]), 1)
+	await _wait(0.8)
+	var first := game.floors[0].data.id
+	await _click(Vector2(320, TdGame.GROUND - game.floors[1].lift - 10.0))
+	_check(not game.hand.is_empty() and game.floors.size() == 3, "kata tıklayınca sökülür")
+	await _click(Vector2(320, TdGame.GROUND - 4.0))
+	_check(game.floors.size() == 4 and game.floors[1].data.id == first, "en alta yapışır, sıra değişir")
 	await _press(&"start")
 	_check(game.wait_left <= 0.0, "başlat tuşu dalgayı erken çağırır")
-	await _wait(3.0)
-	await _snap("12_ilk_dalga")
-	if not game.enemies.is_empty():
-		var before := game.enemies[0].hp
-		var foe := game.enemies[0]
-		await _click(foe.position)
-		await _wait(0.1)
-		_check(not is_instance_valid(foe) or foe.hp < before, "imleç slopa vurur")
+	await _wait(3.6)
+	await _snap("13_ilk_dalga")
+	var sent := game.pulses.size()
+	_move(Vector2(200, 250))
+	await _click(Vector2(200, 250))
+	_check(game.pulses.size() > sent or game._click_left > 0.0, "boş yere tıklayınca elle prompt gider")
+	await _wait(0.25)
+	await _snap("14_elle_prompt")
+	await _wait(4.0)
+	await _snap("15_yigin")
 	await _click(_middle(hud._speed))
 	_check(game.speed == 2, "hız düğmesi x2 yapar")
 	await _press(&"pause")
 	await _wait(0.4)
 	_check(get_tree().paused, "Esc oyunu durdurur")
-	await _snap("13_ayarlar")
 	await _press(&"pause")
 	await _wait(0.3)
 	_check(not get_tree().paused, "Esc oyunu sürdürür")
-	game.sell(2)
-	game.heat = 70.0
-	await _wait(0.2)
+	game.wave = 6
+	game.heat = 60.0
 	Engine.time_scale = 6.0
-	var limit := Time.get_ticks_msec() + 25000
+	var limit := Time.get_ticks_msec() + 30000
 	while game.phase == TdGame.Phase.PLAY and Time.get_ticks_msec() < limit:
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
-	_check(game.phase == TdGame.Phase.LOST, "savunmasız diyar mavi ekran verir")
+	_check(game.phase == TdGame.Phase.LOST, "zayıf kule mavi ekran verir")
 	await _wait(2.0)
-	await _snap("14_mavi_ekran")
+	await _snap("16_mavi_ekran")
 	var result: CanvasLayer = game.get_node("Result")
 	await _click(_middle(result._go))
 	await _wait(0.3)
 	_check(game.phase == TdGame.Phase.HUB and game.progress.scrap > 0.0, "deftere dönülür, Hurda durur")
-	await _snap("15_defter_donus")
+	await _snap("17_defter_donus")
 
 
-# Her diyarın kalabalık hali ve Boss'u.
+# Her diyarın kalabalık hali, devrilmesi ve Boss'u.
 func _boards() -> void:
+	const TOWERS := [
+		["token", "cayci", "dayi", "parmak", "stajyer", "yalaka", "fan"], ["kutuk", "token", "cayci", "bot", "parmak", "yalaka", "yazici", "dayi"],
+		["kutuk", "cayci", "psu", "filtre", "parmak", "gpu", "yalaka", "timsah", "bot"], ["token", "kamyon", "halu", "kopekbaligi", "macun", "yalaka", "parmak", "gpu", "dayi", "fan"],
+		["kutuk", "token", "cayci", "filtre", "kopekbaligi", "yazici", "yalaka", "parmak", "psu", "stajyer", "gpu"],
+	]
 	game.speed = 1
 	game.progress.cleared = 5
 	for card: UpgradeData in TdProgress.pool("cards"):
-		game.progress.levels[card.id] = 1 if card.effect_type != "tekrar" else 0
+		game.progress.levels[card.id] = mini(2, card.max_level) if card.effect_type not in ["oto", "baslangic"] else 0
 	game.progress.recount()
 	for index in 5:
 		game.select_board(index)
 		game.start_run()
-		game.money = 9000
-		var shop := game.shop()
-		for i in game.towers.size():
-			game.build(shop[(i * 2 + index) % shop.size()], i)
-			for k in i % 3:
-				game.upgrade(i)
+		game.auto_pick = false
+		for floor_ in game.floors:
+			floor_.queue_free()
+		game.floors.clear()
+		for id: String in TOWERS[index]:
+			game.insert(game.floors.size(), TdProgress.floor_of(id), 1 + game.floors.size() % 3)
 		game.wave = 7
 		game.heat_max = 1.0e9
+		game.wait_left = 1.0
+		game.offers.clear()
 		game.call_early()
-		await _wait(5.5)
+		game._work(99.0)
+		_move(Vector2(450, 250))
+		# Kalabalıkta hız; ekran beklemesi kapalı ölçülür. Başka pencereli test aynı anda koşuyorsa düşük çıkar.
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		var times: Array[float] = []
+		var last := Time.get_ticks_usec()
+		var until := Time.get_ticks_msec() + 5000
+		while Time.get_ticks_msec() < until:
+			await get_tree().process_frame
+			times.append((Time.get_ticks_usec() - last) / 1000.0)
+			last = Time.get_ticks_usec()
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+		times.sort()
+		_check(times[times.size() / 2] < 8.0, "%d. diyar kalabalıkta akıcı: ortanca %.1f ms, %%99 %.1f ms, en uzun %.1f ms, çizim %d" % [index + 1, times[times.size() / 2],
+			times[times.size() * 99 / 100], times[-1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		await _snap("2%d_diyar" % index)
+		game.topple_tower(1)
+		await _wait(0.36)
+		await _snap("6%d_devriliyor" % index)
+		await _wait(0.12)
+		await _snap("7%d_devrildi" % index)
+		await _wait(1.4)
 		for foe in game.enemies:
 			foe.alive = false
 		game._queue.clear()
@@ -271,17 +297,19 @@ func _boards() -> void:
 		game.call_early()
 		game._queue = game._queue.filter(func(item: Dictionary) -> bool: return item.data.quirk == TdEnemyData.Trait.BOSS)
 		await _wait(0.9)
-		await _snap("3%d_boss_karti" % index)
+		if index == 0:
+			await _snap("3%d_boss_karti" % index)
 		var limit := Time.get_ticks_msec() + 5000
 		while game.boss == null and Time.get_ticks_msec() < limit:
 			await get_tree().process_frame
 		if game.boss != null:
-			game.boss.gone = game.board.length(game.boss.path) * 0.4
-			game.boss.max_hp *= 1000.0
+			game.boss.position.x = 460.0
+			game.boss.max_hp *= 1.0e6
 			game.boss.hp = game.boss.max_hp * 0.74
 			game.boss._timer = 0.2
 			await _wait(2.1)
 			await _snap("4%d_boss" % index)
+			game.cards.clear()
 			game.hit(game.boss, game.boss.hp * 50.0)
 		game._queue.clear()
 		for foe in game.enemies:
@@ -297,15 +325,56 @@ func _boards() -> void:
 		game.return_to_hub()
 
 
+# Halis'in bütün konuları (satır satır yazı sığıyor mu), ağaçtaki hali ve özür yağmuru.
+func _halis(guide: CanvasLayer) -> void:
+	var shown := {}
+	for topic: String in guide.Talk.TOPICS:
+		guide.present(topic, true)
+		while guide._stage.visible:
+			if guide._film.playing:
+				guide._film.skip()
+				await get_tree().process_frame
+				continue
+			var key := "%s%s" % [guide._guest, guide._mood]
+			guide._locking = 0.0
+			await _wait(0.12)
+			guide._text.visible_characters = -1
+			await get_tree().process_frame
+			if guide._text.get_line_count() * guide._text.get_line_height() > guide._text.size.y:
+				_check(false, "yazı pencereye sığar: %s" % guide._text.text)
+			if key not in shown:
+				shown[key] = true
+				await _wait(0.35)
+				await _snap("80_%s_%s" % [topic, key])
+			guide.advance()
+			await get_tree().process_frame
+	_check(shown.size() >= 3, "Halis ve misafir konuşur: %s" % [shown.keys()])
+	guide._say(guide._words("POKE"))
+	await _wait(0.6)
+	await _snap("81_dal")
+	guide._grudge = 2.0
+	guide._say(guide._words("GRUDGE"))
+	await _wait(0.3)
+	await _snap("82_kizgin")
+	guide._grudge = 0.0
+	guide.smash()
+	await _wait(3.2)
+	await _snap("83_ozur")
+	await _wait(1.8)
+	await _snap("84_yuz")
+	await _wait(1.9)
+	_check(not guide._shatter.active, "özür yağmuru biter")
+
+
 func _films(guide: CanvasLayer) -> void:
-	for id in ["dogus", "found_1", "found"]:
+	for id in ["halis", "found_1", "found"]:
 		guide.watch([id])
 		var film: Control = guide._film
 		var shot := 0
 		var last := -1
-		var limit := Time.get_ticks_msec() + 36000
+		var limit := Time.get_ticks_msec() + 45000
 		while film.playing and Time.get_ticks_msec() < limit:
-			if film._shot != last and film._t > film._length * 0.72:
+			if film._shot != last and film._t > film._length * 0.78:
 				last = film._shot
 				await _snap("6_%s_%d" % [id, shot])
 				shot += 1

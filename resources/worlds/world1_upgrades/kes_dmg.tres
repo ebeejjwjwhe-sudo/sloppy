@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_dmg"
+title = "Diş Teli"
+description = "Isırığı düzeldi, huyu düzelmedi. (Melez hasarı +%20)"
+currency_type = "byte"
+base_cost = 240.0
+cost_multiplier = 1.5
+max_level = 8
+required_upgrade_id = "kes_makas"
+effect_type = "melez_dmg"
+effect_value = 0.2
+min_prestige = 0
+tree_position = Vector2(9, 149)

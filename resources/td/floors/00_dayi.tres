@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dayi"
+title = "Hurdacı Dayı"
+sheet = "w2_dayi"
+kind = 0
+tint = Color(0.29020, 0.52549, 0.84706, 1)
+role = "En yakındakine terlik atar."
+act = 0
+damage = 1.0
+power = 0.0
+master_text = "Terliğin iki tekini de atar."
+unlock_card = ""
+from_board = 0
+cut = Vector2(18, 56)
+zoom = 1.0

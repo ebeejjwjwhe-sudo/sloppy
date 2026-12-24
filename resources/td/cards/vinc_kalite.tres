@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vinc_kalite"
+title = "Az Kullanılmış Vinç"
+description = "Sahibi bayanmış, sadece pazara gitmiş. (%6 şansla 2. seviye kat)"
+currency_type = "byte"
+base_cost = 18.0
+cost_multiplier = 1.7
+max_level = 5
+required_upgrade_id = "tornavida"
+effect_type = "vinc_kalite"
+effect_value = 0.06
+min_prestige = 0
+tree_position = Vector2(50, -62)

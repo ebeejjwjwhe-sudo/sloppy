@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "hiz_1"
 title = "Kapağı Açık Kullan"
-description = "İçine kedi girdi ama serin. (Kuleler +%7 hız)"
+description = "İçine kedi girdi ama serin. (Prompt +%7 sık gelir)"
 currency_type = "byte"
-base_cost = 16.0
+base_cost = 19.0
 cost_multiplier = 1.65
 max_level = 6
 required_upgrade_id = "tornavida"
 effect_type = "hiz"
 effect_value = 0.07
 min_prestige = 0
-tree_position = Vector2(-30, -73)
+tree_position = Vector2(-79, -74)

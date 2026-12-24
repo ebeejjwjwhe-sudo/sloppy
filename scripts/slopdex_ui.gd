@@ -7,12 +7,16 @@ const HINT := "Ne ise yaradigini gormek icin bir kaydin uzerine gel. Her Boss na
 const COLUMNS := 8
 const CELL := Vector2(76, 50)
 const Art := preload("res://scripts/pixel_art.gd")
+const AlbumPage := preload("res://scripts/melez_album_ui.gd")
+const ALBUM_HINT := "Her ayrı ucube kalıcı Byte verir. Aynı şeyin iki yarısı ORİJİNAL eserdir ve büyük ikramiye öder."
 
 var _panel := Panel.new()
-var _heading: Label
 var _summary: Label
 var _flavor: Label
 var _cards: Array[Panel] = []
+var _flip := Button.new()
+var _album := AlbumPage.new()
+var _bar: Control
 
 
 func _ready() -> void:
@@ -21,18 +25,27 @@ func _ready() -> void:
 	back.stretch_mode = TextureRect.STRETCH_TILE
 	back.size = Vector2(640, 360)
 	add_child(back)
-	var bar := RetroUI.dress_window(_panel, "ÇIKARTMA ALBÜMÜ", true)
-	RetroUI.close_button(bar).pressed.connect(_close)
+	_bar = RetroUI.dress_window(_panel, "ÇIKARTMA ALBÜMÜ", true)
+	RetroUI.close_button(_bar).pressed.connect(_close)
 	_panel.size = Vector2(640, 360) - Vector2(6, 6)
 	_panel.position = Vector2(2, 2)
 	add_child(_panel)
-	_heading = _label(_panel, Rect2(14, 20, 130, 26), 14, INK)
-	_inset(Rect2(148, 21, 348, 24))
-	_summary = _label(_panel, Rect2(150, 21, 344, 24), 10, RetroUI.ACCENT_GREEN)
+	_inset(Rect2(148, 21, 338, 24))
+	_summary = _label(_panel, Rect2(150, 21, 334, 24), 10, RetroUI.ACCENT_GREEN)
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_inset(Rect2(13, 304, 608, 42))
 	_flavor = _label(_panel, Rect2(19, 304, 596, 42), 11, MUTED)
 	_flavor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	RetroUI.apply_button(_flip, GOLD)
+	_flip.add_theme_font_size_override("font_size", 9)
+	_flip.position = Vector2(13, 21)
+	_flip.size = Vector2(131, 24)
+	_flip.pressed.connect(_turn_page)
+	_panel.add_child(_flip)
+	_album.position = Vector2(13, 50)
+	_album.size = Vector2(608, 250)
+	_album.inspected.connect(_on_inspected)
+	_panel.add_child(_album)
 	GameManager.slopdex_panel_changed.connect(_set_open)
 	GameManager.slopdex_changed.connect(_refresh)
 	GameManager.upgrades_changed.connect(_refresh)
@@ -56,13 +69,35 @@ func _set_open(open: bool) -> void:
 		_refresh()
 
 
+func _turn_page() -> void:
+	GameManager.album_page = 1 - GameManager.album_page
+	AudioManager.play_ui(&"page")
+	_refresh()
+
+
+func _on_inspected(text: String, tint: Color) -> void:
+	_flavor.text = ALBUM_HINT if text.is_empty() else text
+	_flavor.modulate = tint
+
+
 func _refresh() -> void:
 	if not visible:
 		return
+	var freaks := GameManager.album_page == 1
+	_album.visible = freaks
+	_flip.text = "< ÇIKARTMALAR" if freaks else "UCUBELER %d >" % GameManager.melez_found.size()
+	RetroUI.set_title(_bar, "UCUBE ALBÜMÜ" if freaks else "ÇIKARTMA ALBÜMÜ")
+	if freaks:
+		for card in _cards:
+			card.queue_free()
+		_cards.clear()
+		_summary.text = "UCUBE %d/%d     |     Albümün Byte payı +%%%.1f" % [GameManager.melez_found.size(), MelezCatalog.total(), 100.0 * GameManager.melez_bonus()]
+		_album.refresh()
+		_on_inspected("", MUTED)
+		return
 	var total := GameManager.slopdex_entries.size()
-	_heading.text = "SLOPDEX    %d/%d" % [GameManager.discovered_slopdex.size(), total]
-	_summary.text = "Byte x%.2f     |     Hasar x%.2f     |     Nadir esya sansi x%.2f" % [
-		GameManager.byte_multiplier, GameManager.damage_multiplier, GameManager.slop_luck]
+	_summary.text = "SLOPDEX %d/%d   |   Byte x%.2f   |   Hasar x%.2f   |   Şans x%.2f" % [
+		GameManager.discovered_slopdex.size(), total, GameManager.byte_multiplier, GameManager.damage_multiplier, GameManager.slop_luck]
 	for card in _cards:
 		card.queue_free()
 	_cards.clear()

@@ -43,6 +43,63 @@ func _level(id: String, level: int) -> void:
 			gm._purchased[id] = data
 
 
+# KES-YAPIŞTIR: ilk yarım, eldeki yarım, doğan melez, orijinal, çok kafalı melez ve kalabalık masa.
+func _cut_paste() -> void:
+	var desk: MelezDesk = get_tree().get_first_node_in_group(MelezDesk.GROUP)
+	desk.scripted_hand = Vector2(40, 330)
+	gm.debug_freeze_timer = true
+	gm.start_run()
+	await _wait(0.6)
+	desk.halves.clear()
+	desk.held = {}
+	desk.add_half("orb_tost", true, Vector2(210, 150))
+	desk.add_half("roach_normal", false, Vector2(420, 170))
+	desk.halves[0].vel = Vector2.ZERO
+	desk.halves[1].vel = Vector2.ZERO
+	await _wait(0.6)
+	await _snap("kes_1_yarim")
+	desk.scripted_hand = desk.halves[0].at
+	await _wait(0.1)
+	print("KONTROL yarim ele yapisti: ", not desk.held.is_empty())
+	desk.scripted_hand = Vector2(320, 160)
+	await _wait(0.25)
+	await _snap("kes_2_elde")
+	desk.scripted_hand = desk.halves[0].at
+	await _wait(0.12)
+	await _snap("kes_3_slak")
+	print("KONTROL melez dogdu: ", desk.melezler.size() == 1 and gm.melez_found.has("orb_tost+roach_normal"), " ", MelezCatalog.title("orb_tost", "roach_normal"))
+	desk.scripted_hand = Vector2(40, 330)
+	await _wait(0.5)
+	await _snap("kes_4_melez")
+	for pair: Array in [["orb_cay", "orb_fare"], ["orb_kavanoz", "roach_tank"], ["orb_bsod", "orb_kumanda"]]:
+		desk.snap({"id": pair[0], "top": true}, {"id": pair[1], "top": false}, Vector2(randf_range(120, 520), randf_range(100, 260)))
+		await _wait(0.3)
+	await _wait(0.3)
+	await _snap("kes_5_suru")
+	desk.snap({"id": "orb_disket", "top": true}, {"id": "orb_disket", "top": false}, Vector2(320, 180))
+	await _wait(0.35)
+	await _snap("kes_6_orijinal")
+	desk._crown(desk.melezler[-1], "orb_tup")
+	desk._crown(desk.melezler[-1], "roach_carrier")
+	await _wait(0.5)
+	await _snap("kes_7_kafa")
+	print("KONTROL en cok ", MelezDesk.BASE_MELEZ, " melez: ", desk.melezler.size() <= MelezDesk.BASE_MELEZ, " kafa: ", desk.melezler[-1].heads.size())
+	var before: int = gm.melez_found.size()
+	gm.save_game()
+	gm.load_game()
+	print("KONTROL album kayitta kaldi: ", gm.melez_found.size() == before, " ", before)
+	desk.scripted_hand = Vector2.INF
+	gm.debug_freeze_timer = false
+	gm.end_run("menu")
+	gm.album_page = 1
+	gm.is_slopdex_open = true
+	await _wait(0.5)
+	await _snap("kes_8_album")
+	gm.album_page = 0
+	gm.is_skill_tree_open = true
+	await _wait(0.4)
+
+
 func _play() -> void:
 	gm = GameManager
 	if "sloppy_sim" not in OS.get_user_data_dir().replace("\\", "/"):
@@ -56,7 +113,11 @@ func _play() -> void:
 	if _want("menu"):
 		await _wait(2.0)
 		await _snap("menu")
-	_find("main_menu_ui.gd")._play()
+	if _want("opening"):
+		await _opening()
+	else:
+		gm.guide_seen.append("acilis")
+		_find("main_menu_ui.gd")._play()
 	# Bittekin öteki görüntülerin önüne çıkmasın.
 	var guide := _find("bittekin_ui.gd")
 	guide.muted = true
@@ -101,6 +162,8 @@ func _play() -> void:
 		await _wait(0.2)
 		await _snap("tree_far")
 		tree._center()
+	if _want("kes"):
+		await _cut_paste()
 	if _want("bit_talk"):
 		await _bit_talk(guide)
 	if _want("bit_poke"):
@@ -319,6 +382,51 @@ func _play() -> void:
 		admin.show()
 		await _wait(0.2)
 		await _snap("admin")
+		admin._kill_guards()
+		print("KONTROL gardiyan yokken soyler: ", admin._guards.text == "Gardiyan yok")
+		# %50 ve %10 gosterileri: gardiyanlar gelince panelden oldurulur, Boss'a yeniden vurulur.
+		var king: BossCockroach = spawner.boss
+		king.take_damage(king.max_hp * 0.6, true, false, false, true)
+		for i in 60:
+			if king.phase == 2 and king.shielded():
+				break
+			await _wait(0.25)
+			if king.phase == 1 and king.can_take_damage():
+				king.take_damage(king.max_hp * 0.5, true, false, false, true)
+		await _wait(0.2)
+		print("KONTROL gardiyanlar geldi: ", king.shielded(), " gosteri suruyor: ", gm.boss_cinematic)
+		await _snap("admin_gardiyan")
+		admin._kill_guards()
+		print("KONTROL gardiyanlar oldu: ", not king.shielded() and admin._guards.text == "2 gardiyan oldu!")
+		await _snap("admin_gardiyan_oldu")
+		for i in 24:
+			if not gm.boss_cinematic:
+				break
+			await _wait(0.25)
+		var left: float = king.hp
+		admin._damage_boss(0.01)
+		print("KONTROL sonra Boss hasar alir: ", king.hp < left, " panel: ", admin._guards.text)
+		admin._toggle_god()
+		if "world2" in only:
+			# Boss savasinin ortasindan, panel acikken gecis ve geri donus.
+			gm.is_admin_open = true
+			get_tree().current_scene = spawner.owner
+			admin._world2()
+			await _wait(1.2)
+			var there := get_tree().current_scene as TdGame
+			print("KONTROL World 2 acildi: ", there != null, " panel kapandi: ", not gm.is_admin_open, " Boss bitti: ", not gm.boss_active)
+			var second := _find("td_admin_ui.gd")
+			second.show()
+			gm.is_admin_open = true
+			second._sync()
+			await _wait(0.2)
+			await _snap("admin_world2")
+			second._world1()
+			await _wait(1.2)
+			print("KONTROL World 1'e donuldu: ", get_tree().current_scene != null and not get_tree().current_scene is TdGame, " Bolum 2 acik kaldi: ", gm.chapter2_unlocked)
+			await _snap("admin_menu")
+			get_tree().quit()
+			return
 		admin.hide()
 		gm.end_run("menu")
 		gm.debug_freeze_timer = true
@@ -398,9 +506,116 @@ func _play() -> void:
 		await _snap("win")
 	get_tree().quit()
 
+# Açılış filmi: ilk OYNA'da oynar, atlanır, göz gerçek tıklarla açılır, ikinci kez çıkmaz.
+func _opening() -> void:
+	var menu := _find("main_menu_ui.gd")
+	var film := _find("opening_film.gd")
+	var ends := [0]
+	film.finished.connect(func() -> void: ends[0] += 1)
+	_find("bittekin_ui.gd").muted = true
+	print("KONTROL film kod kilidinin altinda: ", film.get_parent().get_child(-1).name == &"AdminLockUI" and film.layer > menu.layer)
+	print("KONTROL menude ACILISI IZLE gizli: ", not menu._replay.visible)
+	await _click(menu._buttons[0].get_global_rect().get_center())
+	print("KONTROL ilk OYNA filmi acar: ", film.playing and film.visible and not menu.visible and get_tree().paused and gm.cursor_hijacked)
+	var total := 0.0
+	for shot: Array in film.SHOTS:
+		total += shot[1]
+	print("KONTROL sure: ", snappedf(total, 0.1), " sn: ", total >= 45.0 and total <= 66.0)
+	# Gerçek hızda oynar; her planda istenen anlarda kare alınır.
+	var stops := {"desk": [1.4, 4.4], "paper": [2.6, 5.4], "post": [4.7], "prompt": [2.2, 4.9], "flood": [1.7, 3.95], "doors": [1.75, 3.8, 5.6], "rain": [2.9, 4.4], "truck": [2.05, 3.2, 4.0], "sheets": [3.8], "maker": [1.25, 2.2, 3.7, 9.7], "vow": [2.5, 5.3]}
+	var began := Time.get_ticks_msec()
+	var frames := 0
+	var worst := 0.0
+	var seen: Array = []
+	var last := -1
+	while film._clicks < 0:
+		if film._shot != last:
+			last = film._shot
+			seen.append(film.SHOTS[last][0])
+		var id: String = film.SHOTS[last][0]
+		if stops.has(id) and not (stops[id] as Array).is_empty() and film._t >= float(stops[id][0]):
+			await _snap("acilis_%02d_%s_%d" % [last + 1, id, roundi(float(stops[id].pop_front()) * 10)])
+		else:
+			var before := Time.get_ticks_usec()
+			await get_tree().process_frame
+			worst = maxf(worst, (Time.get_ticks_usec() - before) / 1000.0)
+			frames += 1
+	var real := (Time.get_ticks_msec() - began) / 1000.0
+	print("KONTROL butun planlar oynadi: ", seen.size() == film.SHOTS.size(), " ", snappedf(real, 0.1), " sn, en uzun kare ", snappedf(worst, 0.1), " ms, kare/sn ", roundi(frames / real))
+	await _eyes(film, "acilis_12")
+	print("KONTROL film biter, oyun acilir: ", ends[0] == 1 and not film.visible and not film.playing and not get_tree().paused and not menu.visible and not gm.cursor_hijacked)
+	print("KONTROL izlendi diye yazilir: ", "acilis" in gm.guide_seen, " muzik geri geldi: ", not AudioManager.music.mood_playing and not AudioManager.music.menu_open)
+	gm.guide_seen.clear()
+	gm.load_game()
+	print("KONTROL kayitta da durur: ", "acilis" in gm.guide_seen)
+	await _snap("acilis_13_oyun")
+	# İkinci kez çıkmaz, menüden yeniden izlenir.
+	menu.open()
+	await _wait(0.2)
+	await _snap("acilis_menu")
+	await _click(menu._buttons[0].get_global_rect().get_center())
+	print("KONTROL ikinci OYNA'da film yok: ", not film.playing and not menu.visible and not get_tree().paused)
+	menu.open()
+	await _wait(0.1)
+	await _click(menu._replay.get_global_rect().get_center())
+	print("KONTROL menuden yeniden izlenir: ", film.playing and menu.visible)
+	# Tık sonraki plana geçirir (0.4 sn dolmadan geçirmez), ESC doğrudan göze götürür.
+	await _click(Vector2(320, 200))
+	var early: int = film._shot
+	await _wait(0.45)
+	await _click(Vector2(320, 200))
+	print("KONTROL tik plan atlatir: ", early == 0 and film._shot == 1, " menuye sizmaz: ", menu.visible and film.playing)
+	await _wait(0.5)
+	await _press(KEY_ESCAPE)
+	print("KONTROL ESC goze goturur: ", film.playing and film._clicks == 0, " duraklatma menusu acilmaz: ", not _find("pause_menu_ui.gd").visible)
+	await _wait(1.0)
+	await _press(KEY_ESCAPE)
+	print("KONTROL sonda ESC bitirir: ", not film.playing and ends[0] == 2 and menu.visible and get_tree().paused)
+	menu._watch()
+	await _wait(0.5)
+	await _click(film.SKIP.get_center())
+	print("KONTROL GEC dugmesi goze goturur: ", film._clicks == 0)
+	film.stop()
+	print("KONTROL stop() haber vermeden keser: ", ends[0] == 2 and not film.visible and not gm.cursor_hijacked)
+	menu._play()
+
+
+# Göz kapakları: üç gerçek tık.
+func _eyes(film: Node, id: String) -> void:
+	await _wait(1.1)
+	await _snap(id + "_goz_0")
+	for n in 3:
+		await _click(Vector2(320, 200))
+		if n < 2:
+			await _wait(0.25)
+			await _snap("%s_goz_%d_acik" % [id, n + 1])
+			await _wait(1.3)
+			await _snap("%s_goz_%d_dusuk" % [id, n + 1])
+			print("KONTROL ", n + 1, ". tik kapagi araladi: ", film._clicks == n + 1 and film.playing)
+	await _wait(0.28)
+	await _snap(id + "_goz_3")
+	# Görüntü kaydı kareyi uzatır, film ise uzun kareyi kırpar: süre yerine bitişi bekle.
+	var limit := Time.get_ticks_msec() + 3000
+	while film.playing and Time.get_ticks_msec() < limit:
+		await get_tree().process_frame
+	await _wait(0.1)
+
+
+func _press(code: Key) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = down
+		Input.parse_input_event(key)
+		await _wait(0.06)
+
+
 # Konular: sırası, her satırın kutuya sığması, düğmesi, tuşları.
 func _bit_talk(guide: Node) -> void:
 	gm.guide_seen.clear()
+	# Önce "kes" bölümü koştuysa onun konusu araya girmesin.
+	gm.guide_seen.append("kes")
 	guide.muted = false
 	await _wait(0.9)
 	print("KONTROL once kendini tanitir: ", guide._topic == "intro" and gm.guide_open)
@@ -637,6 +852,16 @@ func _bit_panel(guide: Node, visit: Node) -> void:
 	guide.cancel()
 	await _wait(0.2)
 	print("KONTROL sonra surer: ", gm.run_elapsed > elapsed and not gm.bit_show and not gm.guide_open)
+	# Açılış filmi F2'den: oyun durur, iki ESC ile biter, oyun sürer.
+	gm.end_run("menu")
+	var film := _find("opening_film.gd")
+	panel._opening()
+	print("KONTROL F2 acilis filmi: ", film.playing and get_tree().paused and not panel.visible)
+	await _wait(0.3)
+	await _press(KEY_ESCAPE)
+	await _wait(0.3)
+	await _press(KEY_ESCAPE)
+	print("KONTROL film bitince oyun surer: ", not film.playing and not get_tree().paused and not _find("pause_menu_ui.gd").visible)
 	panel._ease()
 	print("KONTROL zorluk acildi: ", gm.boss_ease_unlocked == 2)
 	gm.end_run("menu")

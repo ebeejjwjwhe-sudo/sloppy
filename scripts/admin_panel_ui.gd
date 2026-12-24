@@ -10,6 +10,7 @@ var _reveal: Button
 var _storage: Button
 var _freeze: Button
 var _god: Button
+var _guards: Button
 var _reset: Button
 var _confirm := Timer.new()
 
@@ -28,9 +29,12 @@ func _ready() -> void:
 	_button("+1 KB", 64, 1, 46, GameManager.add_bytes.bind(1024.0))
 	_button("+10 KB", 114, 1, 50, GameManager.add_bytes.bind(10240.0))
 	_button("Depo Doldur", 168, 1, 76, _fill)
-	_free = _button("", 10, 2, 234, _toggle_free)
-	_reveal = _button("", 10, 3, 234, _toggle_reveal)
-	_storage = _button("", 10, 4, 234, _toggle_storage)
+	var travel := _button("WORLD 2'YE GEC", 10, 2, 115, _world2)
+	travel.add_theme_color_override("font_color", RetroUI.ACCENT_AMBER)
+	_guards = _button("Gardiyanlari Oldur", 129, 2, 115, _kill_guards)
+	_free = _button("", 10, 3, 234, _toggle_free)
+	_storage = _button("", 10, 4, 115, _toggle_storage)
+	_reveal = _button("", 129, 4, 115, _toggle_reveal)
 	_freeze = _button("", 10, 5, 115, _toggle_freeze)
 	_god = _button("", 129, 5, 115, _toggle_god)
 	_button("Raid Sniper Cagir", 10, 6, 112, _sniper)
@@ -148,6 +152,22 @@ func _damage_boss(ratio: float) -> void:
 		king.take_damage(king.max_hp * ratio, true, false, false, true)
 
 
+# Boss'un %10'da çağırdığı iki korumayı öldürür; kalkan iner.
+func _kill_guards() -> void:
+	var king := get_tree().get_first_node_in_group(&"boss") as BossCockroach
+	var killed := king.debug_kill_guards() if king != null else 0
+	_guards.text = "%d gardiyan oldu!" % killed if killed > 0 else "Gardiyan yok"
+	var note := create_tween()
+	note.tween_interval(1.2)
+	note.tween_callback(_guards.set_text.bind("Gardiyanlari Oldur"))
+
+
+# Bölüm 2'yi kalıcı açar (ana menüdeki düğme de gelir) ve hemen geçer.
+func _world2() -> void:
+	GameManager.chapter2_unlocked = true
+	GameManager.open_chapter(GameManager.CHAPTER_2)
+
+
 func _token(count := 3) -> void:
 	GameManager.boss_tokens += count
 	GameManager.keys_changed.emit(GameManager.boss_tokens)
@@ -218,7 +238,7 @@ func _toggle_god() -> void:
 
 func _refresh() -> void:
 	_state(_free, "Ucretsiz Upgrade", GameManager.debug_free_upgrades)
-	_state(_reveal, "Tum Agaci Goster", GameManager.debug_reveal_all_upgrades)
+	_state(_reveal, "Tum Agac", GameManager.debug_reveal_all_upgrades)
 	_state(_storage, "Sinirsiz Depo", GameManager.debug_infinite_storage)
 	_state(_freeze, "Can Akmasin", GameManager.debug_freeze_timer)
 	_state(_god, "Sinirsiz Can", GameManager.debug_god_mode)

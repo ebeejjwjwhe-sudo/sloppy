@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "imlec_3"
 title = "Balyoz"
-description = "Garanti dışı. (İmleç x2.2 hasar)"
+description = "Garanti dışı. (Elle prompt +%80 güç)"
 currency_type = "byte"
-base_cost = 2640.0
+base_cost = 5280.0
 cost_multiplier = 1.7
 max_level = 5
 required_upgrade_id = "imlec_2"
 effect_type = "imlec"
-effect_value = 1.2
+effect_value = 0.8
 min_prestige = 3
-tree_position = Vector2(34, 299)
+tree_position = Vector2(26, 299)

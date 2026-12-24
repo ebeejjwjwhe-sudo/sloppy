@@ -71,6 +71,7 @@ func _write(at: Vector2, text: String, size: int, tint := Color.WHITE, align := 
 func _numbers() -> Array:
 	var kept := TdProgress.short(_summary.scrap * minf(1.0, _age / 0.9))
 	return [["DALGA", "%d" % _summary.wave if _summary.overtime else "%d / %d" % [_summary.wave, TdGame.WAVES]], ["SİLİNEN SLOP", str(_summary.kills)],
+		["EN YÜKSEK KULE", "%d kat" % _summary.height], ["EN BÜYÜK CEVAP", TdProgress.short(_summary.peak)],
 		["SÜRE", "%d:%02d" % [int(_summary.time) / 60, int(_summary.time) % 60]], ["TOPLANAN HURDA", "+" + kept]]
 
 
@@ -85,13 +86,13 @@ func _paint_crash() -> void:
 	_write(Vector2(120, 78), "Disket'in bir slopla karşılaştı ve kapanması gerekti." if not _summary.overtime else "Mesai bitti. Kimse ödeme yapmadı.", 11, Color("cfe0ff"))
 	var rows := _numbers()
 	for i in rows.size():
-		var y := 126.0 + i * 22.0
-		if _age < 0.25 + i * 0.15:
+		var y := 106.0 + i * 19.0
+		if _age < 0.25 + i * 0.12:
 			break
 		_write(Vector2(120, y), rows[i][0], 12, Color("cfe0ff"))
-		_write(Vector2(300, y), rows[i][1], 14, Color.WHITE if i < 3 else Color("bdf58a"))
+		_write(Vector2(300, y), rows[i][1], 14, Color.WHITE if i < rows.size() - 1 else Color("bdf58a"))
 	if _summary.chips > 0:
-		_write(Vector2(420, 192), "+%d ÇİP" % _summary.chips, 14, Color("6ff0e8"))
+		_write(Vector2(420, 201), "+%d ÇİP" % _summary.chips, 14, Color("6ff0e8"))
 	var done := minf(1.0, _age / 1.6)
 	_write(Vector2(120, 232), "%%%d tamamlandı" % roundi(done * 100), 11, Color("cfe0ff"))
 	_write(Vector2(120, 252), _crash, 10, Color("9fc0ff"))
@@ -122,9 +123,9 @@ func _paint_win() -> void:
 	RetroUI.draw_bubble(_screen, Vector2(190, 116 + drop), talk.bye)
 	var rows := _numbers()
 	for i in rows.size():
-		var y := 124.0 + i * 24.0 + drop
+		var y := 116.0 + i * 20.0 + drop
 		_write(Vector2(256, y), rows[i][0], 11, RetroUI.TEXT_DARK)
-		_write(Vector2(256, y), rows[i][1], 13, RetroUI.PEN_GREEN if i == 3 else RetroUI.PEN_BLUE, HORIZONTAL_ALIGNMENT_RIGHT, 270)
+		_write(Vector2(256, y), rows[i][1], 13, RetroUI.PEN_GREEN if i == rows.size() - 1 else RetroUI.PEN_BLUE, HORIZONTAL_ALIGNMENT_RIGHT, 270)
 	if _age > 0.7:
 		var pop := 1.0 + maxf(0.0, 1.1 - _age) * 1.2
 		_screen.draw_set_transform(Vector2(320, 246), -0.03, Vector2.ONE * pop)

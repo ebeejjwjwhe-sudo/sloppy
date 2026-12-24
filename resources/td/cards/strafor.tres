@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "strafor"
+title = "Strafor Kolon"
+description = "Mühendis onayladı. Mühendis de AI. (Katlar +%50 canlı)"
+currency_type = "byte"
+base_cost = 116.0
+cost_multiplier = 1.55
+max_level = 8
+required_upgrade_id = "lehim_2"
+effect_type = "kule_can"
+effect_value = 0.5
+min_prestige = 1
+tree_position = Vector2(395, -225)

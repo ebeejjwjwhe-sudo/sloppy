@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "yalaka"
+title = "Yalaka Asistan"
+sheet = "w2_yalaka"
+kind = 2
+tint = Color(1.00000, 0.61961, 0.79608, 1)
+role = "'Harika soru!' Üstündeki kat +%60 vurur."
+act = 11
+damage = 0.0
+power = 0.6
+master_text = "Övgüsü katlanır."
+unlock_card = ""
+from_board = 1
+cut = Vector2(9, 46)
+zoom = 1.0

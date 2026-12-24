@@ -9,10 +9,9 @@ enum Trait { NONE, HEAL, SPLIT, ARMOR, SHIELD, CARRIER, FLY, BOSS }
 @export var sheet := ""
 @export var hp := 20.0
 @export var speed := 40.0
-## Disket'e ulaşınca verdiği ısı.
+## Isırığının gücü.
 @export var heat := 8.0
-## Lehim ve Hurda.
-@export var pay := 4.0
+## Bıraktığı Hurda.
 @export var scrap := 1.0
 @export var radius := 12.0
 @export var zoom := 1.0

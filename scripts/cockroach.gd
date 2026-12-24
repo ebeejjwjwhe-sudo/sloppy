@@ -373,6 +373,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	queue_redraw()
 	splat_age = 0.0
 	CastArt.toss_accessory(get_parent(), "acc_enemy", global_position)
+	get_tree().call_group(MelezDesk.GROUP, "drop_half", _cast_id(), global_position, true)
 	z_index = 1
 	if _pulse != null:
 		_pulse.kill()

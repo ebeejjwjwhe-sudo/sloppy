@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "c_ekip"
 title = "Aile Değil, Ekibiz"
-description = "Takım çalışması posteri asıldı. (Farklı her kule türü +%9 hasar)"
+description = "Takım çalışması posteri asıldı. (Farklı her kat +%6 hasar)"
 currency_type = "core"
 base_cost = 3.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "usta"
 effect_type = "ekip"
-effect_value = 0.09
+effect_value = 0.06
 min_prestige = 2
-tree_position = Vector2(-444, -305)
+tree_position = Vector2(-568, -238)

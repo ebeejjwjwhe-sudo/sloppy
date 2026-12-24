@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "hasar_4"
 title = "Mahalle GPT'si"
-description = "Kahvede eğitildi, her şeyi biliyor. (+%90 kule hasarı)"
+description = "Kahvede eğitildi, her şeyi biliyor. (+%90 prompt gücü)"
 currency_type = "byte"
-base_cost = 11900.0
+base_cost = 23800.0
 cost_multiplier = 1.55
 max_level = 7
 required_upgrade_id = "hasar_3"
 effect_type = "hasar"
 effect_value = 0.9
 min_prestige = 4
-tree_position = Vector2(-43, -374)
+tree_position = Vector2(-263, -347)

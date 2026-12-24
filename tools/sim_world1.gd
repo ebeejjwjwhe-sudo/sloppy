@@ -18,6 +18,8 @@ var parry_wait := 0.0
 var bought: Array[String] = []
 var left := 1.0
 var full_at := INF
+var desk: MelezDesk
+var glued := 0
 
 
 func _ready() -> void:
@@ -44,6 +46,7 @@ func _play() -> void:
 			break
 	get_tree().paused = false
 	spawner = get_tree().get_first_node_in_group(&"roach_spawners")
+	desk = get_tree().get_first_node_in_group(MelezDesk.GROUP)
 	gm.run_ended.connect(_on_end)
 	gm.storage_full.connect(func() -> void: full_at = minf(full_at, gm.run_elapsed))
 	_shop()
@@ -82,7 +85,8 @@ func _act(delta: float) -> void:
 		think = 0.5
 	if goal == null:
 		return
-	_move(goal.global_position, delta)
+	var half := _half()
+	_move(half if half.is_finite() else goal.global_position, delta)
 	if gm.can_player_attack() and randf() < 0.25 + 0.5 * skill:
 		spawner._try_hit(cursor)
 
@@ -109,8 +113,22 @@ func _dodge(delta: float) -> bool:
 	return true
 
 
+# Yarımlar: boş elle yakındakine, dolu elle eşine uzanır. Becerisi düşük oyuncu çoğunu kaçırır.
+func _half() -> Vector2:
+	var best := 90.0 + 190.0 * skill
+	var spot := Vector2.INF
+	for half in desk.halves:
+		if half.age < 0.5 or (not desk.held.is_empty() and half.top == desk.held.top) or hash(half.uid) % 100 > 100.0 * (0.25 + 0.7 * skill):
+			continue
+		if cursor.distance_to(half.at) < best:
+			best = cursor.distance_to(half.at)
+			spot = half.at
+	return spot
+
+
 func _move(to: Vector2, delta: float) -> void:
 	cursor = cursor.move_toward(to, (350.0 + 450.0 * skill) * delta)
+	desk.scripted_hand = cursor
 	var motion := InputEventMouseMotion.new()
 	motion.position = cursor
 	motion.global_position = cursor
@@ -149,6 +167,7 @@ func _pick() -> Node2D:
 
 func _on_end(summary: Dictionary) -> void:
 	runs += 1
+	glued += gm.run_melez
 	clock += summary.time + 5.0
 	_after.call_deferred(summary)
 
@@ -161,9 +180,9 @@ func _after(summary: Dictionary) -> void:
 	var cap: float = gm.max_storage
 	_shop()
 	stuck = 0 if bought.size() > before or won else stuck + 1
-	print("%5.1fdk #%d %s P%d sure %3.0f (depo %s) bar %3d%% byte +%s kasa %s/%s dex %d sv %d al %d hasar %d can %d kalkan %d | %s" % [
+	print("%5.1fdk #%d %s P%d sure %3.0f (depo %s) bar %3d%% byte +%s kasa %s/%s dex %d ucube %d/%d sv %d al %d hasar %d can %d kalkan %d | %s" % [
 		clock / 60.0, runs, "KAZANDI" if won else ("boss%2d%%" % roundi(100 * left) if summary.boss_reached else "       "), gm.prestige, summary.time,
-		"%2.0f" % full_at if full_at < INF else "--", roundi(100 * summary.boss_progress), gm.format_bytes(summary.bytes), gm.format_bytes(bank), gm.format_bytes(cap), gm.discovered_slopdex.size(), gm.player_level,
+		"%2.0f" % full_at if full_at < INF else "--", roundi(100 * summary.boss_progress), gm.format_bytes(summary.bytes), gm.format_bytes(bank), gm.format_bytes(cap), gm.discovered_slopdex.size(), gm.run_melez, gm.melez_found.size(), gm.player_level,
 		bought.size() - before, gm.click_damage, gm.max_hp, gm.max_shield, " ".join(bought.slice(before))])
 	if won:
 		print("### BOSS %d: %.1f dk (bu surum %.1f dk)" % [gm.prestige, clock / 60.0, (clock - boss_at) / 60.0])

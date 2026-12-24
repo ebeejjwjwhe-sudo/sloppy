@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stajyer"
+title = "Stajyer Monitör"
+sheet = "w2_stajyer"
+kind = 0
+tint = Color(0.35686, 0.70588, 0.31373, 1)
+role = "Klavyeyi en yakındaki kalabalığa indirir."
+act = 2
+damage = 1.0
+power = 36.0
+master_text = "Vurduğu sersemler."
+unlock_card = "k_stajyer"
+from_board = 0
+cut = Vector2(14, 52)
+zoom = 1.0

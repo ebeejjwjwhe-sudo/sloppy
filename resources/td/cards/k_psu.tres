@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "k_psu"
 title = "Güç Kaynağı"
-description = "Üstünde 750W yazıyor. Yazıyor. Yeni kule."
+description = "Üstünde 750W yazıyor. Yazıyor. Vinçte yeni kat."
 currency_type = "byte"
-base_cost = 806.0
+base_cost = 1430.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "k_macun"
 effect_type = "kule"
 effect_value = 1.0
 min_prestige = 2
-tree_position = Vector2(-411, 68)
+tree_position = Vector2(-396, 108)

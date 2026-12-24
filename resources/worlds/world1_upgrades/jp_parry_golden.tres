@@ -15,5 +15,5 @@ required_upgrade_id = "jp_parry_lightning"
 effect_type = "flag"
 effect_value = 0.2
 min_prestige = 2
-tree_position = Vector2(-236, 466)
+tree_position = Vector2(342, 430)
 jp_costs = Array[int]([4])

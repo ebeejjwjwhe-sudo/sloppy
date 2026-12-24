@@ -15,5 +15,5 @@ required_upgrade_id = "jp_parry_unlock"
 effect_type = "flag"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-194, 341)
+tree_position = Vector2(210, 294)
 jp_costs = Array[int]([1, 2, 3])

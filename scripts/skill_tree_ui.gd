@@ -31,8 +31,9 @@ const BRANCHES := {
 	"EKONOMI": ["storage_capacity", "slop_farm"],
 	"BOTLAR": ["swarm_bots", "guard"],
 	"SAVUNMA": ["max_hp"],
+	"KES-YAPIŞTIR": ["kes_makas"],
 }
-const TINTS := {"SALDIRI": RetroUI.PEN_RED, "EKONOMI": RetroUI.PEN_GREEN, "BOTLAR": RetroUI.PEN_GOLD, "SAVUNMA": RetroUI.PEN_BLUE}
+const TINTS := {"SALDIRI": RetroUI.PEN_RED, "EKONOMI": RetroUI.PEN_GREEN, "BOTLAR": RetroUI.PEN_GOLD, "SAVUNMA": RetroUI.PEN_BLUE, "KES-YAPIŞTIR": RetroUI.PEN_TEAL}
 
 var _window := Control.new()
 var _canvas := Control.new()
@@ -305,7 +306,7 @@ func _region(caption: String, pos: Vector2, tint: Color) -> void:
 	label.text = caption
 	label.z_index = 1
 	label.position = pos
-	label.size = Vector2(68, 16)
+	label.size = Vector2(maxf(68.0, RetroUI.TITLE_FONT.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 4.0), 16)
 	label.pivot_offset = label.size * 0.5
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -658,7 +659,7 @@ func _refresh() -> void:
 		return
 	var goal := GameManager.current_world.boss_goal
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   SLOP v%d.0   /   Boss %d/%d%s" % [GameManager.prestige + 1, mini(GameManager.prestige, goal), goal, _last_run])
-	_dex.visible = GameManager.is_slopdex_unlocked()
+	_dex.visible = GameManager.is_album_unlocked()
 	_case.visible = GameManager.is_case_unlocked()
 	var keys := GameManager.boss_tokens
 	_case.text = "KUSTURMATIK x%d" % keys if keys > 0 else "KUSTURMATIK [%s]" % SettingsManager.key_name(&"case")

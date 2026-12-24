@@ -244,6 +244,7 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		GameManager.record_orb_break()
 		AudioManager.play_break(true)
 		GameManager.try_roll_slopdex()
+		get_tree().call_group(MelezDesk.GROUP, "drop_half", data.art, global_position)
 		remove_from_group(GROUP)
 		object_destroyed.emit(self)
 		# Çıkartma gibi buruşup yok olur.

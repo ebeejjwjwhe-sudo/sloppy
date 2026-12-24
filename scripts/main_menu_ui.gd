@@ -15,6 +15,8 @@ const SPLASHES := [
 	"Önceki hayatında çizerdin, şimdi disketsin.",
 ]
 const WORD := "SLOPPY"
+## Açılış filmi izlenince guide_seen'e yazılan ad.
+const OPENING := "acilis"
 const TINTS := [Color("e2483d"), Color("f7c331"), Color("4a9be0"), Color("8ed454"), Color("f08bb0"), Color("ef8432")]
 ## Masadaki çıkartmalar: sayfa, konum, büyütme, kare hızı, kare sayısı.
 const CAST := [
@@ -28,6 +30,7 @@ var _elapsed := 0.0
 var _was_paused := false
 var _buttons: Array[Button] = []
 var _chapter: Button
+var _replay: Button
 
 
 func _ready() -> void:
@@ -43,7 +46,8 @@ func _ready() -> void:
 	_buttons.append(_button("AYARLAR", Rect2(58, 222, 224, 32), settings_requested.emit, PLAIN, 13))
 	_buttons.append(_button("ÇIKIŞ", Rect2(58, 264, 224, 32), get_tree().quit, PLAIN, 13))
 	GameManager.progress_restored.connect(_arrange)
-	_label("v0.27 - Bölüm 1: " + GameManager.current_world.world_name, Rect2(40, 306, 260, 16), 8, RetroUI.PENCIL)
+	_label("v0.28 - Bölüm 1: " + GameManager.current_world.world_name, Rect2(40, 306, 260, 16), 8, RetroUI.PENCIL)
+	_replay = _button("AÇILIŞI İZLE", Rect2(116, 323, 108, 17), _watch, PLAIN, 8)
 	open()
 
 
@@ -60,6 +64,7 @@ func open() -> void:
 # Bölüm 2 düğmesi World 1 bitince görünür, ötekiler ona yer açar.
 func _arrange() -> void:
 	_chapter.visible = GameManager.chapter2_unlocked
+	_replay.visible = OPENING in GameManager.guide_seen
 	var rows := [Vector2(168, 36), Vector2(246, 26), Vector2(278, 26)] if _chapter.visible else [Vector2(168, 44), Vector2(222, 32), Vector2(264, 32)]
 	for i in _buttons.size():
 		_buttons[i].position.y = rows[i].x
@@ -68,8 +73,25 @@ func _arrange() -> void:
 
 func _play() -> void:
 	hide()
+	var film := get_parent().get_node_or_null("OpeningFilm")
+	if film != null and OPENING not in GameManager.guide_seen:
+		# İlk oyun: önce film. Oyun arkada duraklamış bekler, göz kapakları onun üstüne açılır.
+		film.finished.connect(_opened, CONNECT_ONE_SHOT)
+		film.play()
+		return
 	AudioManager.music.menu_open = false
 	get_tree().paused = _was_paused
+
+
+func _opened() -> void:
+	GameManager.guide_seen.append(OPENING)
+	GameManager.save_game()
+	_play()
+
+
+# Filmi yeniden izletir; sonunda gözler menüye açılır.
+func _watch() -> void:
+	get_parent().get_node("OpeningFilm").play()
 
 
 func _process(delta: float) -> void:

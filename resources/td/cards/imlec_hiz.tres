@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "imlec_hiz"
 title = "Çift Tık Hastalığı"
-description = "Bir basıyorsun, iki basıyor. (İmleç +%12 hız)"
+description = "Bir basıyorsun, iki basıyor. (Elle prompt +%12 sık)"
 currency_type = "byte"
-base_cost = 12.0
+base_cost = 14.0
 cost_multiplier = 1.65
 max_level = 5
 required_upgrade_id = "imlec_1"
 effect_type = "imlec_hiz"
 effect_value = 0.12
 min_prestige = 0
-tree_position = Vector2(28, 149)
+tree_position = Vector2(18, 150)

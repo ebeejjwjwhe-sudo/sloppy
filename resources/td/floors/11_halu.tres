@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "halu"
+title = "Halüsinasyon"
+sheet = "w2_halu"
+kind = 2
+tint = Color(0.78039, 0.49020, 1.00000, 1)
+role = "Altındaki katı uydurur, onun işini yapar."
+act = 12
+damage = 0.0
+power = 0.7
+master_text = "Uydurması gerçeğini geçer."
+unlock_card = ""
+from_board = 0
+cut = Vector2(4, 40)
+zoom = 1.0

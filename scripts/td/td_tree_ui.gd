@@ -2,13 +2,14 @@ extends "res://scripts/skill_tree_ui.gd"
 ## World 2'nin yetenek defteri. Çizimi ve gezinmesi World 1 ağacıdır; kartları, parası ve diyar seçimi TdProgress'ten gelir.
 
 const TD_BRANCHES := {
-	"KULELER": ["dayi_hasar", "fan_hasar", "k_stajyer"],
-	"DONANIM": ["hiz_1"],
-	"EKONOMİ": ["hurda_1"],
-	"SOĞUTMA": ["can_1"],
+	"KATLAR": ["dayi_hasar", "fan_hasar", "k_stajyer"],
+	"PROMPT": ["hiz_1"],
+	"VİNÇ": ["vinc_kalite"],
+	"İNŞAAT": ["lehim_1"],
+	"HURDA": ["hurda_1"],
 	"EL": ["imlec_1"],
 }
-const TD_TINTS := {"KULELER": RetroUI.PEN_RED, "DONANIM": RetroUI.PEN_GOLD, "EKONOMİ": RetroUI.PEN_GREEN, "SOĞUTMA": RetroUI.PEN_BLUE, "EL": RetroUI.PEN_TEAL}
+const TD_TINTS := {"KATLAR": RetroUI.PEN_RED, "PROMPT": RetroUI.PEN_GOLD, "VİNÇ": RetroUI.PEN_TEAL, "İNŞAAT": RetroUI.PEN_BLUE, "HURDA": RetroUI.PEN_GREEN, "EL": RetroUI.PEN_GOLD}
 
 var game: TdGame
 var _board_name := Label.new()
@@ -126,11 +127,11 @@ func _price_mark(data: UpgradeData) -> String:
 	return "%d ÇİP" % int(game.progress.cost(data))
 
 
-# Kule açan kartta kulenin kendisi durur.
+# Kat açan kartta katın kendisi durur.
 func _art_of(data: UpgradeData) -> Texture2D:
-	for tower: TdTowerData in TdProgress.pool("towers"):
-		if tower.unlock_card == data.id:
-			return CastArt.portrait(tower.sheet)
+	for item: TdFloorData in TdProgress.pool("floors"):
+		if item.unlock_card == data.id:
+			return CastArt.portrait(item.sheet)
 	return RetroUI.sticker_texture(Icons.texture("w2_" + data.id), 2)
 
 
@@ -142,7 +143,7 @@ func _refresh() -> void:
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   ÇİP HURDALIĞI   /   Büyük slop %d/%d%s" % [p.cleared, boards, _last_run])
 	_balance.text = TdProgress.short(p.scrap) + " HURDA"
 	_count.text = "%d ÇİP" % p.chips
-	_board_name.text = "FAZLA MESAİ   (en iyi: %d. dalga)" % p.best_overtime if p.is_overtime(p.board) else "%d. %s%s   [%s]" % [p.board + 1, TdProgress.board_data(p.board).title, " (temiz)" if p.board < p.cleared else "", ["Hurda+", "Çip+", "Hepsi+"][TdProgress.board_data(p.board).favors]]
+	_board_name.text = "FAZLA MESAİ   (en iyi: %d. dalga)" % p.best_overtime if p.is_overtime(p.board) else "%d. %s%s   [%s]" % [p.board + 1, TdProgress.board_data(p.board).title, " (temiz)" if p.board < p.cleared else "", ["Hurda katlar+", "Çip katlar+", "Hepsi+"][TdProgress.board_data(p.board).favors]]
 	_back.disabled = p.board <= 0
 	_forth.disabled = p.board >= p.last_board()
 	_refresh_cards()
@@ -183,9 +184,9 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 	if data.currency_type == "core":
 		return "Çip yalnızca büyük slop silinince kazanılır."
 	if data.effect_type == "kule":
-		for tower: TdTowerData in TdProgress.pool("towers"):
-			if tower.unlock_card == data.id:
-				return "%s   /   %d Lehim   /   Sv.3: %s" % [tower.role, tower.cost, tower.master_text]
+		for item: TdFloorData in TdProgress.pool("floors"):
+			if item.unlock_card == data.id:
+				return "%s   /   Sv.3: %s" % [item.role, item.master_text]
 	if data.max_level == 1:
 		return ""
 	var p := game.progress
@@ -194,11 +195,13 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 			return "Toplam dayanma   %d" % roundi(TdGame.BASE_HEAT + p.total("can"))
 		"sogutma":
 			return "Saniyede soğuma   %.2f" % p.total("sogutma")
-		"baslangic":
-			return "Tur başı Lehim   %d" % (TdGame.START_MONEY + int(p.total("baslangic")))
+		"kat":
+			return "Kulenin en çok katı   %d   /   en yüksek kulen %d kat" % [game.roof(), p.tallest]
+		"tirman":
+			return "Prompt her katta   x%.2f büyür" % (1.0 + game.climb_share())
 		"imlec", "imlec_hiz", "imlec_alan":
-			return "İmleç   %s hasar   /   %.2f sn   /   %d px" % [TdProgress.short(game.cursor_damage()), game.cursor_wait(), roundi(game.cursor_radius())]
-		"hasar", "hurda", "hiz", "menzil", "boss", "taki", "dalga", "lehim":
+			return "Elle prompt   %%%d güç   /   %.2f sn arayla   /   %d px alan" % [roundi(100 * game.click_share()), game.click_wait(), roundi(game.splash())]
+		"hasar", "hurda", "hiz", "boss", "taki", "dalga", "cevap", "kule_can", "slop_guc", "mesai", "cay":
 			return "Şu an toplam   x%.2f" % p.mult(data.effect_type)
 	var step := data.effect_value
 	if step < 1.0:

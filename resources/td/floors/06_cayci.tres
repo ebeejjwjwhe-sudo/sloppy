@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cayci"
+title = "Çaycı"
+sheet = "w2_cayci"
+kind = 0
+tint = Color(0.76863, 0.25098, 0.12157, 1)
+role = "Vurmaz, prompt'u demler: üstündekiler +%30."
+act = 8
+damage = 0.0
+power = 0.3
+master_text = "Çayı koyulaşır."
+unlock_card = "k_cayci"
+from_board = 0
+cut = Vector2(22, 60)
+zoom = 1.0

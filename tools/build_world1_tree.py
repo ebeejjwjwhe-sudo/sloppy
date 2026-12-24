@@ -105,6 +105,27 @@ jp_parry_lightning|Simsekli Sekme|Iade edilen mermi 3 hedefe daha seker.|j|3||1|
 jp_parry_explode|Ricochet Overclock|Iade paketi carpinca patlar.|j|3||1|jp_parry_window|flag|1|1
 jp_parry_golden|Altin Refleks|Parry %20 sansla altin orb dogurur.|j|4||1|jp_parry_lightning|flag|0.2|2
 
+kes_makas|Okul Makası|Ucu küt, niyeti keskin. Kırılan orb daha sık ikiye bölünür. (+%6 yarım şansı)|b|16|1.5|6|click_damage|half_chance|0.06|0
+kes_tutkal|UHU Tüpü|Parmağına da yapıştı, artık ailedensin. (Melez ömrü +%15)|b|28|1.55|6|kes_makas|melez_life|0.15|0
+kes_dmg|Diş Teli|Isırığı düzeldi, huyu düzelmedi. (Melez hasarı +%20)|b|40|1.5|8|kes_makas|melez_dmg|0.20|0
+kes_hiz|Işıklı Ayakkabı|Her adımda yanıp sönüyor. Kimse saygı duymuyor. (Melez hızı +%10)|b|55|1.6|6|kes_dmg|melez_speed|0.10|0
+kes_bant|Çift Taraflı Bant|Elin her şeye yapışıyor. (Yarımlar +6 px uzaktan ele gelir)|b|45|1.7|4|kes_makas|grab|6|0
+kes_poset|Buzdolabı Poşeti|Yarımı ağzını kilitleyip sakla. (Yarımlar +2.5 sn bekler)|b|35|1.6|4|kes_bant|half_life|2.5|0
+kes_kofte|Karma Köfte|İçinde ne olduğunu sorma. (Ezilen düşman +%8 şansla yarısını bırakır)|b|90|1.7|4|kes_makas|roach_half|0.08|0
+kes_slak|ŞLAK (Ses Açık)|Yapışırken çevresini ezer. (ŞLAK hasarı +%60 el hasarı)|b|70|1.55|6|kes_tutkal|slak_dmg|0.6|0
+kes_alkis|Kayıttan Alkış|Stüdyoda seyirci yok, alkış bantta. (ŞLAK alanı +9 px)|b|350|1.7|4|kes_slak|slak_area|9|1
+kes_kafa|Kafa Üstüne Kafa|Elindeki üst yarıyı melezin tepesine de yapıştırırsın. Her kafa ayrıca ısırır. (+1 kafa)|j|2,4||2|kes_tutkal|extra_heads|1|0
+kes_aile|Düğün Fotoğrafı|Arkada fazladan biri var, kimse tanımıyor. (Aynı anda +1 melez)|b|300|2.1|4|kes_hiz|melez_max|1|1
+kes_dikis|Patlak Dikiş|Ömrü dolan melez patlar. (Kafa başına el hasarının +1.5 katı)|b|420|1.7|4|kes_alkis|melez_boom|1.5|1
+kes_album|Aile Albümü|Kimse kimseye benzemiyor. (Albümdeki her ucube +%0.1 Byte daha verir)|b|500|1.8|4|kes_kofte|album|0.001|1
+kes_es|Tek Kalan Çorap|Eşi makinede kayboldu, hâlâ bekliyor. (+%6 şansla elindekinin gerçek eşi düşer)|b|380|1.7|5|kes_poset|match_luck|0.06|1
+kes_orijinal|Sahibinden Temiz|Boyasız, değişensiz, el yapımı. (Orijinal eser +6 orb parası)|b|600|1.7|5|kes_es|original_pay|6|1
+kes_geri|Dönüşüm Kutusu|Dağılan melez %12 şansla yarımlarını geri bırakır.|b|3400|1.7|4|kes_dikis|melez_recycle|0.12|2
+kes_oto|Yapıştırıcı Stajyer|Parmakları birbirine yapıştı, faydalı olsun dedik. (Yarımları kendi yapıştırır, seviye başına hızlanır)|b|4200|1.8|5|kes_aile|auto_glue|0.6|2
+kes_dmg_2|Protez Diş|Dedenin bardağından çıktı. (Melez hasarı +%45)|b|5200|1.6|6|kes_dmg|melez_dmg|0.45|2
+kes_dmg_3|64 Diş Gülümseme|Resmi çizen model diş saymayı bilmiyor. (Melez hasarı +%90)|b|26000|1.6|6|kes_dmg_2|melez_dmg|0.90|3
+core_ikiz|CTRL+C, CTRL+V|Her ŞLAK %35 şansla aynı ucubeden iki tane doğurur.|c|3||1|kes_kafa|twin_melez|0.35|2
+
 core_gpt|Garajda Egitilmis Model|Tek veri seti: amcanin Facebook'u. (Tum hasar x1.5)|c|2||1|jp_rage_unlock|dmg_mult|1.5|1
 core_halu|Halusinasyon Muhasebesi|Kaynak: uydurdum. (Tum Byte x1.5)|c|3||1|jp_winrar_omurluk|byte_mult|1.5|1
 core_undo|CTRL+Z|Turda bir kez olunce %40 canla geri alinir.|c|4||1|run_duration|revive|0.4|2
@@ -137,7 +158,7 @@ def weight(i):
 
 RING = 104
 # Surume gore Byte fiyat carpani: denge ayari icin tek kol budur (tools/sim_world1.gd ile olculur).
-PRICE = [4.5, 44.0, 150.0, 430.0, 1050.0]
+PRICE = [6.0, 98.0, 370.0, 1250.0, 3300.0]
 def place(i, a0, a1, depth):
     mid = (a0 + a1) / 2
     r = RING * depth

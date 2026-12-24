@@ -15,5 +15,5 @@ required_upgrade_id = "jp_rage_unlock"
 effect_type = "flag"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-300, -100)
+tree_position = Vector2(-314, 102)
 jp_costs = Array[int]([1, 2, 3])

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mesai"
+title = "Mesai Ücreti Yok"
+description = "Pizza söyledik ya. (Mesai çubuğu +%12 hızlı dolar)"
+currency_type = "byte"
+base_cost = 16.0
+cost_multiplier = 1.65
+max_level = 6
+required_upgrade_id = "vinc_kalite"
+effect_type = "mesai"
+effect_value = 0.12
+min_prestige = 0
+tree_position = Vector2(174, -147)

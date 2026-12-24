@@ -20,6 +20,10 @@ func _ready() -> void:
 	add_child(fan)
 	fan.draw.connect(_draw_fan.bind(fan))
 	GameManager.world_changed.connect(_change_desk.bind(back))
+	# KES-YAPIŞTIR: yarımlar ve melezler.
+	var glue := MelezDesk.new()
+	glue.name = "MelezDesk"
+	add_child(glue)
 	# En sona eklenir: tuşları diğer pencerelerden önce görür.
 	var guide := preload("res://scripts/bittekin_ui.gd").new()
 	guide.name = "BittekinUI"
@@ -32,6 +36,10 @@ func _ready() -> void:
 	panel.guide = guide
 	panel.visit = visit
 	add_child(panel)
+	# Açılış filmi; ana menü oynatır (main_menu_ui.gd).
+	var film := preload("res://scripts/opening_film.gd").new()
+	film.name = "OpeningFilm"
+	add_child(film)
 	# En sonda kalmalı: kod yazılırken tuşlar başka hiçbir pencereye gitmez.
 	var lock := preload("res://scripts/admin_lock_ui.gd").new()
 	lock.name = "AdminLockUI"

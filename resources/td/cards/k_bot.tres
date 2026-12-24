@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "k_bot"
 title = "Reply-All Botu"
-description = "Hurdalıkta da internet varmış. Yeni kule."
+description = "Hurdalıkta da internet varmış. Vinçte yeni kat."
 currency_type = "byte"
-base_cost = 55.0
+base_cost = 66.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "k_stajyer"
 effect_type = "kule"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-258, -73)
+tree_position = Vector2(-275, -51)

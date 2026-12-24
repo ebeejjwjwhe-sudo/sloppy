@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kat_1"
+title = "Kat Karşılığı Müteahhit"
+description = "Üç daire onun, biri senin. O da bodrum. (Kule +1 kat)"
+currency_type = "byte"
+base_cost = 22.0
+cost_multiplier = 2.4
+max_level = 3
+required_upgrade_id = "lehim_1"
+effect_type = "kat"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(219, -84)

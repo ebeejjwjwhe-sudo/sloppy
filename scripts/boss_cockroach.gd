@@ -357,6 +357,16 @@ func guard_down(guard: Node2D) -> void:
 	_report()
 
 
+## Admin: yaşayan gardiyanları öldürür, kaç tane olduğunu döndürür.
+func debug_kill_guards() -> int:
+	var killed := 0
+	for guard in _guards:
+		if is_instance_valid(guard) and guard.hp > 0.0:
+			guard.die()
+			killed += 1
+	return killed
+
+
 ## Korunurken vurulunca boşa gittiğini gösterir.
 func deny(point: Vector2) -> void:
 	AudioManager.play_electric_zap()

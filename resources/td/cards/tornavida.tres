@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "tornavida"
 title = "Dededen Kalma Tornavida"
-description = "Yıldız uçlu. Hiçbir vidaya uymuyor. (+%15 kule hasarı)"
+description = "Yıldız uçlu. Hiçbir vidaya uymuyor. (+%15 prompt gücü)"
 currency_type = "byte"
-base_cost = 5.0
+base_cost = 6.0
 cost_multiplier = 1.5
 max_level = 10
 required_upgrade_id = ""

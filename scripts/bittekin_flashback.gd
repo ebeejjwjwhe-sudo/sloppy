@@ -1,5 +1,5 @@
 extends Control
-## Bittekin'in (ve bir filmde oyuncunun) eski hayatı: her film art arda planlardan oluşur, tıklayınca sıradaki plana geçilir.
+## Bittekin'in eski hayatı: her film art arda planlardan oluşur, tıklayınca sıradaki plana geçilir.
 ## Yeni film = FILMS kaydı. Yeni plan = `_draw_<ad>` fonksiyonu; hepsi planın kendi saati _t'den çizilir.
 
 signal finished
@@ -13,16 +13,9 @@ const NIGHT := Color("191526")
 ## Eski film rengi.
 const FILM := Color(1.0, 0.86, 0.68)
 ## Tarağın indiği an.
-const CUTS := {"truck": 2.7, "war": 1.9, "byte": 0.8, "duel": 1.7, "broken": 1.5}
+const CUTS := {"war": 1.9, "byte": 0.8, "duel": 1.7, "broken": 1.5}
 ## title: ad kartı. shots: [plan, süre, altyazı, varyant].
 const FILMS := {
-	"dogus": {"title": "ÖNCEKİ HAYAT", "whose": "SENİN HİKÂYEN", "shots": [
-		["desk", 5.0, "ÖNCEKİ HAYATINDA HER ŞEYİ ELLE ÇİZERDİN. BEĞENİ: 0."],
-		["feed", 5.0, "ONLAR TEK TUŞA BASTI. BEĞENİ: 31 MİLYON."],
-		["truck", 4.6, "BİR GECE ESERLERİNİ TAŞIYORDUN. SLOP KAMYONU FREN YAPMAZ."],
-		["birth", 5.2, "GÖZÜNÜ SLOPLARIN DÜNYASINDA AÇTIN. BİR DİSKETTE. 1.44 MB."],
-		["vow", 6.0, "MADEM ÖYLE: EN İYİ SLOP SEN OLACAKSIN. SONRA DA SONUNCUSU."],
-	]},
 	"byte": {"title": "BÖLÜM 1: SEKİZ", "shots": [
 		["village", 3.8, "SEKTÖR SIFIR KÖYÜ. KİMSENİN BAŞI KAŞINMAZDI."],
 		["shop", 4.2, "ADIM TEKİN'Dİ. KÖYÜN BERBERİYDİM."],
@@ -91,7 +84,6 @@ var _scene := ""
 var _kind := ""
 var _caption := ""
 var _title := ""
-var _whose := ""
 var _t := 0.0
 var _length := 1.0
 var _slashed := false
@@ -107,10 +99,14 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+## World 2 kendi filmlerini ekler (td/td_flashback.gd).
+func _film_data(id: String) -> Dictionary:
+	return FILMS[id] if FILMS.has(id) else FILMS_2[id]
+
+
 func play(id: String) -> void:
-	var film: Dictionary = FILMS[id] if FILMS.has(id) else FILMS_2[id]
+	var film := _film_data(id)
 	_title = film.title
-	_whose = film.get("whose", "BİTTEKİN'İN ESKİ HAYATI")
 	_film = [["title", TITLE_TIME, ""]] + (film.shots as Array)
 	_shot = -1
 	playing = true
@@ -281,180 +277,10 @@ func _draw() -> void:
 func _draw_title() -> void:
 	draw_rect(Rect2(-20, -20, 680, 400), Color("0d0809"))
 	_pose(Vector2(320, 128), Vector2.ONE, 0.04 * sin(_t * 2.0))
-	if _whose.begins_with("SENİN"):
-		CastArt.stamp(self, "w2_disket", 4, 0, 1.0, Color(FILM, _part(0.0, 0.5)))
-	else:
-		BittekinArt.stamp(self, "bittekin_tarak", 1, Vector2.ZERO, Color(FILM, _part(0.0, 0.5)))
+	BittekinArt.stamp(self, "bittekin_tarak", 1, Vector2.ZERO, Color(FILM, _part(0.0, 0.5)))
 	_rest()
 	draw_string(RetroUI.TITLE_FONT, Vector2(0, 236), _title, HORIZONTAL_ALIGNMENT_CENTER, 640, 30, Color(GLOW, _part(0.3, 0.8)))
-	draw_string(RetroUI.TITLE_FONT, Vector2(0, 262), _whose, HORIZONTAL_ALIGNMENT_CENTER, 640, 12, Color(SAND, _part(0.7, 1.2)))
-
-
-# Gece, masa lambası, elle çizilen resim. Kimse bakmıyor.
-func _draw_desk() -> void:
-	_sky(Color("141225"), Color("2a2440"))
-	draw_rect(Rect2(60, 60, 130, 120), Color("0c0a18"))
-	draw_rect(Rect2(66, 66, 118, 108), Color("26305a"))
-	draw_circle(Vector2(150, 96), 13, Color("e8e6ff"))
-	draw_rect(Rect2(122, 66, 5, 108), Color("0c0a18"))
-	for i in 9:
-		draw_rect(Rect2(70 + fmod(i * 47.0, 108.0), 72 + fmod(i * 31.0, 60.0), 2, 2), Color(1, 1, 1, 0.4 + 0.3 * sin(_t * 3.0 + i)))
-	# Duvardaki eski çizimler, hepsi sıfır beğeni.
-	for i in 3:
-		var pin := Vector2(420 + i * 62, 74 + 10 * (i % 2))
-		_pose(pin, Vector2.ONE, 0.06 * (i - 1))
-		draw_rect(Rect2(-22, 0, 46, 54), Color("f4ead2"))
-		_doodle(Vector2(1, 24), 0.8, i)
-		draw_string(RetroUI.TITLE_FONT, Vector2(-22, 50), "<3 0", HORIZONTAL_ALIGNMENT_CENTER, 46, 8, Color("8a7a7a"))
-		_rest()
-	_ground(262, Color("3a2622"))
-	draw_rect(Rect2(-20, 262, 680, 5), Color("6a4636"))
-	var lamp := Vector2(250, 150)
-	draw_colored_polygon(PackedVector2Array([lamp + Vector2(-12, 10), lamp + Vector2(20, 4), Vector2(430, 300), Vector2(190, 300)]), Color(GLOW, 0.15 + 0.01 * sin(_t * 30.0)))
-	draw_line(Vector2(214, 262), Vector2(206, 190), Color("8a2f28"), 5.0)
-	draw_line(Vector2(206, 190), lamp, Color("8a2f28"), 5.0)
-	draw_colored_polygon(PackedVector2Array([lamp + Vector2(-14, -10), lamp + Vector2(8, -16), lamp + Vector2(24, 6), lamp + Vector2(-14, 14)]), Color("c9382c"))
-	# Kağıt ve sırtı dönük çizer.
-	draw_colored_polygon(PackedVector2Array([Vector2(276, 270), Vector2(392, 270), Vector2(410, 302), Vector2(262, 302)]), Color("f4ead2"))
-	_pose(Vector2(334, 284), Vector2(1.2, 0.6))
-	_doodle(Vector2.ZERO, 1.2 * _part(0.4, 3.6), 0)
-	_rest()
-	var bob := sin(_t * 9.0) * 3.0
-	draw_colored_polygon(PackedVector2Array([Vector2(420, 340), Vector2(436, 236), Vector2(470, 214), Vector2(520, 214), Vector2(556, 240), Vector2(570, 340)]), Color("c9382c"))
-	draw_circle(Vector2(494, 190), 30, Color("4a2c24"))
-	draw_circle(Vector2(476, 200), 17, Color("e0a87c"))
-	draw_rect(Rect2(462, 166, 62, 12), Color("e2483d"))
-	draw_line(Vector2(446, 250), Vector2(376 + bob, 284), Color("c9382c"), 17.0)
-	draw_circle(Vector2(374 + bob, 286), 9, Color("e0a87c"))
-	draw_line(Vector2(372 + bob, 288), Vector2(350 + bob, 268), Color("f0c040"), 4.0)
-	if _t > 3.4:
-		RetroUI.draw_bubble(self, Vector2(300, 118), "belki bu sefer...")
-
-
-# Kahramanın tarzı: çöp adam, ev, güneş. Kusurlu ama elle.
-func _doodle(at: Vector2, zoom: float, kind: int) -> void:
-	var pen := Color("3a5ad0")
-	match kind:
-		0:
-			draw_arc(at + Vector2(0, -12) * zoom, 5.0 * zoom, 0, TAU, 14, pen, 1.6)
-			for limb: Array in [[Vector2(0, -7), Vector2(0, 5)], [Vector2(-8, -3), Vector2(8, -4)], [Vector2(0, 5), Vector2(-6, 14)], [Vector2(0, 5), Vector2(6, 14)]]:
-				draw_line(at + limb[0] * zoom, at + limb[1] * zoom, pen, 1.6)
-		1:
-			draw_rect(Rect2(at + Vector2(-10, -4) * zoom, Vector2(20, 15) * zoom), pen, false, 1.6)
-			draw_polyline(PackedVector2Array([at + Vector2(-13, -4) * zoom, at + Vector2(0, -16) * zoom, at + Vector2(13, -4) * zoom]), Color("d8483a"), 1.8)
-		_:
-			draw_circle(at + Vector2(0, -4) * zoom, 8.0 * zoom, Color("f0b830"))
-			for i in 8:
-				draw_line(at + Vector2(0, -4) * zoom + Vector2.from_angle(i * TAU / 8) * 10.0 * zoom, at + Vector2(0, -4) * zoom + Vector2.from_angle(i * TAU / 8) * 15.0 * zoom, Color("f0b830"), 1.6)
-
-
-# Telefonda akan slop gönderileri; beğeni sayacı çıldırır.
-func _draw_feed() -> void:
-	_sky(Color("1c1030"), Color("4a1f4a"))
-	for i in 8:
-		draw_circle(Vector2(80 + i * 72, 190 + 90 * sin(i * 2.0 + _t)), 34 + 8 * sin(_t * 2.0 + i), Color("ff7ac0", 0.06))
-	draw_rect(Rect2(226, 44, 188, 280), Color("0c0a14"))
-	draw_rect(Rect2(234, 52, 172, 264), Color("f3eefc"))
-	for i in 5:
-		var y := 90.0 + fposmod(i * 92.0 - _t * 74.0, 460.0) - 92.0
-		if y < 78.0 or y > 290.0:
-			continue
-		CastArt.stamp(self, "w2_gonderi", i, 0, 1.25, FILM, Vector2(320, y))
-	draw_rect(Rect2(226, 44, 188, 14), Color("0c0a14"))
-	draw_rect(Rect2(226, 310, 188, 14), Color("0c0a14"))
-	var likes := int(31000000.0 * pow(_part(0.2, 4.0), 3.0))
-	_pose(Vector2(522, 150), Vector2.ONE * (1.0 + 0.05 * sin(_t * 22.0)), 0.08)
-	draw_string_outline(RetroUI.TITLE_FONT, Vector2(-100, 0), TdProgress.short(likes), HORIZONTAL_ALIGNMENT_CENTER, 200, 34, 10, Color("2a0c20"))
-	draw_string(RetroUI.TITLE_FONT, Vector2(-100, 0), TdProgress.short(likes), HORIZONTAL_ALIGNMENT_CENTER, 200, 34, Color("ff5a7a"))
-	draw_string(RetroUI.TITLE_FONT, Vector2(-100, 22), "BEĞENİ", HORIZONTAL_ALIGNMENT_CENTER, 200, 12, Color("ffb0c8"))
-	_pose(Vector2(118, 170), Vector2.ONE, -0.06)
-	draw_string(RetroUI.TITLE_FONT, Vector2(-90, 0), "SENİNKİ", HORIZONTAL_ALIGNMENT_CENTER, 180, 12, Color("a8a0c0"))
-	draw_string(RetroUI.TITLE_FONT, Vector2(-90, 34), "0", HORIZONTAL_ALIGNMENT_CENTER, 180, 34, Color("a8a0c0"))
-	_rest()
-	for i in 16:
-		var up := fposmod(_t * (0.3 + 0.05 * (i % 4)) + i * 0.17, 1.0)
-		draw_string(RetroUI.TITLE_FONT, Vector2(420 + fmod(i * 37.0, 190.0), 320 - 260 * up), "<3", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ff5a7a", 0.8 * (1.0 - up)))
-
-
-# Kamyon yaklaşır; çarpma anı beyaz ekran, uçuşan çizimler.
-func _draw_truck() -> void:
-	var hit := _t >= 2.7
-	var after := _part(2.7, 4.4)
-	_sky(Color("0e0f22"), Color("2a2740"))
-	_ground(238, Color("22202e"))
-	draw_colored_polygon(PackedVector2Array([Vector2(300, 238), Vector2(340, 238), Vector2(700, 400), Vector2(-60, 400)]), Color("33313f"))
-	for i in 6:
-		var near := pow(fposmod(i / 6.0 + (0.0 if hit else _t * 0.5), 1.0), 2.0)
-		draw_rect(Rect2(320 - 2 - 5 * near, 240 + 130 * near, 4 + 10 * near, 4 + 14 * near), Color("e8c860", 0.8))
-	_rain(Color(0.7, 0.75, 1.0, 0.22))
-	var close := pow(_part(0.0, 2.7), 2.2)
-	var zoom := 0.5 + 5.2 * close
-	if not hit:
-		for side: int in [-1, 1]:
-			var light := Vector2(320 + side * 17.0 * zoom, 236 + 16.0 * zoom)
-			draw_circle(light, 10.0 + 34.0 * close, Color(1.0, 0.95, 0.7, 0.18))
-		_pose(Vector2(320 + randf_range(-2, 2) * close, 226 + 6.0 * zoom), Vector2.ONE)
-		CastArt.stamp(self, "w2_kamyon", int(_t * 12.0) % 6, 0, zoom, FILM)
-		_rest()
-		draw_circle(Vector2(320, 262), 9, Color("4a2c24"))
-		draw_rect(Rect2(309, 255, 22, 5), Color("e2483d"))
-		draw_rect(Rect2(310, 268, 20, 30), Color("c9382c"))
-		draw_rect(Rect2(304, 276, 32, 18), Color("f4ead2"))
-		if _t > 1.2:
-			_pose(Vector2(470, 120), Vector2.ONE * (1.0 + 0.1 * sin(_t * 40.0)), 0.1)
-			draw_string_outline(RetroUI.TITLE_FONT, Vector2(-80, 0), "DAAAT!", HORIZONTAL_ALIGNMENT_CENTER, 160, 28, 8, DARK)
-			draw_string(RetroUI.TITLE_FONT, Vector2(-80, 0), "DAAAT!", HORIZONTAL_ALIGNMENT_CENTER, 160, 28, GLOW)
-			_rest()
-		return
-	for i in 14:
-		var fly := Vector2(320, 210) + Vector2.from_angle(i * 2.4) * (60.0 + 230.0 * after) * Vector2(1.2, 0.7) + Vector2(0, 60.0 * after * after)
-		_pose(fly, Vector2.ONE, i + after * 4.0)
-		draw_rect(Rect2(-14, -17, 28, 34), Color("f4ead2"))
-		_doodle(Vector2(0, 2), 0.7, i % 3)
-		_rest()
-	draw_rect(Rect2(-20, -20, 680, 400), Color(1, 1, 1, 1.0 - after))
-
-
-# Karanlık boşlukta bir disket belirir, gözünü açar.
-func _draw_birth() -> void:
-	draw_rect(Rect2(-20, -20, 680, 400), Color("08060f"))
-	for i in 40:
-		var y := fposmod(i * 37.0 + _t * (30.0 + i % 5 * 14.0), 400.0) - 20.0
-		draw_string(ThemeDB.fallback_font, Vector2(fmod(i * 83.0, 640.0), y), str(i % 2), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("4ae0a0", 0.28))
-	var rise := smoothstep(0.2, 2.2, _t)
-	var open := _t > 2.8
-	for i in 5:
-		draw_circle(Vector2(320, 184), (150.0 - i * 24.0) * rise, Color("7ab0ff", 0.05 + 0.01 * sin(_t * 4.0 + i)))
-	for i in 12:
-		var ray := Vector2.from_angle(i * TAU / 12.0 + _t * 0.3)
-		draw_line(Vector2(320, 184) + ray * 96.0, Vector2(320, 184) + ray * (120.0 + 40.0 * rise), Color(GLOW, 0.25 * rise), 3.0)
-	_pose(Vector2(320, 300 - 116.0 * rise), Vector2(1.0 if open else cos(_t * 3.0 * (1.0 - rise)), 1.0), 0.05 * sin(_t * 2.0))
-	CastArt.stamp(self, "w2_disket", (1 if _t < 3.6 else 0) if open else 4, 0, 1.7, Color(1, 1, 1, _part(0.1, 0.8)))
-	_rest()
-	if open:
-		draw_rect(Rect2(-20, -20, 680, 400), Color(1, 1, 1, 0.7 * (1.0 - _part(2.8, 3.1))))
-	RetroUI.draw_bubble(self, Vector2(384, 112), "ellerim nerede?" if _t > 3.3 else "")
-
-
-# Hurda tepesinde yemin: arkada büyük slopların gölgesi.
-func _draw_vow() -> void:
-	_sky(Color("2a1440"), Color("ff8a4a"))
-	draw_circle(Vector2(320, 214), 92, Color("ffd870"))
-	draw_circle(Vector2(320, 214), 78, Color("fff0b0"))
-	for i in 5:
-		var who: String = ["w2_makarna", "w2_karides", "w2_ana_model", "w2_kup", "w2_vayb"][i]
-		var loom := _part(0.6 + i * 0.35, 1.8 + i * 0.35)
-		CastArt.stamp(self, who, 4, 0, 1.15 if i == 2 else 0.85, Color(0.17, 0.06, 0.2, 0.92 * loom), Vector2(66 + i * 127, 250 - 44 * loom - (26 if i == 2 else 0)))
-	draw_colored_polygon(PackedVector2Array([Vector2(-20, 400), Vector2(-20, 300), Vector2(120, 286), Vector2(230, 268), Vector2(320, 258), Vector2(410, 268), Vector2(520, 288), Vector2(660, 300), Vector2(660, 400)]), Color("1c0f22"))
-	for i in 22:
-		var x := 30.0 + i * 27.5
-		draw_rect(Rect2(x, 290 - 22.0 * (1.0 - absf(x - 320.0) / 320.0) + 5.0 * sin(i * 3.3), 14 + i % 3 * 6, 10), Color("2e1a30"))
-	_pose(Vector2(320, 218), Vector2.ONE * (1.0 + 0.03 * sin(_t * 5.0)), 0.03 * sin(_t * 3.0))
-	CastArt.stamp(self, "w2_disket", 0, 0, 1.15)
-	_rest()
-	for i in 20:
-		var up := fposmod(_t * 0.35 + i * 0.13, 1.0)
-		draw_rect(Rect2(fmod(i * 71.0, 640.0) + 10.0 * sin(_t + i), 320 - 270 * up, 3, 3), Color("ffd870", 0.7 * (1.0 - up)))
+	draw_string(RetroUI.TITLE_FONT, Vector2(0, 262), "BİTTEKİN'İN ESKİ HAYATI", HORIZONTAL_ALIGNMENT_CENTER, 640, 12, Color(SAND, _part(0.7, 1.2)))
 
 
 func _draw_village() -> void:

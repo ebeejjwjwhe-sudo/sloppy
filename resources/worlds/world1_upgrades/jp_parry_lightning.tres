@@ -15,5 +15,5 @@ required_upgrade_id = "jp_parry_window"
 effect_type = "flag"
 effect_value = 3.0
 min_prestige = 1
-tree_position = Vector2(-197, 403)
+tree_position = Vector2(289, 368)
 jp_costs = Array[int]([3])

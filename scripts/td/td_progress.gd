@@ -21,8 +21,9 @@ var seconds := 0.0
 var board := 0
 ## Fazla mesaide ulaşılan en uzak dalga.
 var best_overtime := 0
-## Diyar sırası -> son diziliş: [[yuva, kule], [yuva, "+"]...]
-var layouts: Dictionary[String, Array] = {}
+## Kurulan en yüksek kule (kat) ve tek prompt'un gördüğü en büyük şarj.
+var tallest := 0
+var peak := 0.0
 ## Daha önce görülen sloplar (ipucu bir kez yazılır).
 var met: Array[String] = []
 ## Denetim aracı diske yazmaz.
@@ -34,7 +35,7 @@ var _product: Dictionary[String, float] = {}
 
 # ---------------------------------------------------------------- veri
 
-## towers, enemies, boards ya da cards klasöründeki kayıtlar, dosya adı sırasıyla.
+## floors, enemies, boards ya da cards klasöründeki kayıtlar, dosya adı sırasıyla.
 static func pool(folder: String) -> Array:
 	if not _pools.has(folder):
 		var found := []
@@ -49,6 +50,14 @@ static func pool(folder: String) -> Array:
 
 static func enemy(id: String) -> TdEnemyData:
 	for item: TdEnemyData in pool("enemies"):
+		if item.id == id:
+			return item
+	return null
+
+
+## Kat verisi; o adla kat yoksa null.
+static func floor_of(id: String) -> TdFloorData:
+	for item: TdFloorData in pool("floors"):
 		if item.id == id:
 			return item
 	return null
@@ -101,12 +110,8 @@ func restore(state: Dictionary) -> void:
 			var level := clampi(int(_number(saved, item.id)), 0, item.max_level)
 			if level > 0:
 				levels[item.id] = level
-	layouts.clear()
-	var plans: Variant = state.get("layouts")
-	if plans is Dictionary:
-		for key: Variant in plans:
-			if plans[key] is Array:
-				layouts[str(key)] = plans[key]
+	tallest = maxi(0, int(_number(state, "tallest")))
+	peak = maxf(0.0, _number(state, "peak"))
 	met.clear()
 	var seen: Variant = state.get("met")
 	if seen is Array:
@@ -128,7 +133,7 @@ func save() -> void:
 		push_warning("World 2 kaydı yazılamadı.")
 		return
 	file.store_string(JSON.stringify({"scrap": scrap, "chips": chips, "levels": levels, "cleared": cleared, "runs": runs, "kills": kills,
-		"seconds": seconds, "board": board, "best_overtime": best_overtime, "layouts": layouts, "met": met}))
+		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met}))
 	file.close()
 	if DirAccess.rename_absolute(PATH + ".tmp", PATH) != OK:
 		push_warning("World 2 kaydı yazılamadı.")

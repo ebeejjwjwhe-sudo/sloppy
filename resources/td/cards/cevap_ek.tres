@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cevap_ek"
+title = "Devamını Yaz"
+description = "Cümlenin ortasında kalmıştı. (Cevap +1 slopa daha gider)"
+currency_type = "byte"
+base_cost = 1540.0
+cost_multiplier = 3.0
+max_level = 2
+required_upgrade_id = "cevap_alan"
+effect_type = "cevap_ek"
+effect_value = 1.0
+min_prestige = 2
+tree_position = Vector2(-621, -175)

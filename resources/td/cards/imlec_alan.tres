@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "imlec_alan"
 title = "Süpürge Ucu"
-description = "İnce olan. Hep kaybolan. (İmleç +3 px alan)"
+description = "İnce olan. Hep kaybolan. (Elle cevap patlar: +8 px alan)"
 currency_type = "byte"
-base_cost = 13.0
+base_cost = 16.0
 cost_multiplier = 1.75
 max_level = 4
 required_upgrade_id = "imlec_1"
 effect_type = "imlec_alan"
-effect_value = 3.0
+effect_value = 8.0
 min_prestige = 0
-tree_position = Vector2(113, 139)
+tree_position = Vector2(102, 140)

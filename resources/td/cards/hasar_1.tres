@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "hasar_1"
 title = "BIOS'tan Overclock"
-description = "Yazılar mavi, demek ki doğru yer. (+%20 kule hasarı)"
+description = "Yazılar mavi, demek ki doğru yer. (+%20 prompt gücü)"
 currency_type = "byte"
-base_cost = 63.0
+base_cost = 102.0
 cost_multiplier = 1.55
 max_level = 8
 required_upgrade_id = "hiz_1"
 effect_type = "hasar"
 effect_value = 0.2
 min_prestige = 1
-tree_position = Vector2(-39, -148)
+tree_position = Vector2(-123, -136)

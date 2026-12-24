@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "k_gpu"
 title = "RTX (36 Taksit)"
-description = "Son taksit torununda. Yeni kule."
+description = "Son taksit torununda. Vinçte yeni kat."
 currency_type = "byte"
-base_cost = 4620.0
+base_cost = 9240.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "k_yazici"
 effect_type = "kule"
 effect_value = 1.0
 min_prestige = 3
-tree_position = Vector2(-404, 255)
+tree_position = Vector2(-376, 296)

@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "overclock"
 title = "OVERCLOCK"
-description = "Üstünde yumurta pişer, kuleler coşar. Tuşa bas: 6 sn +%60 hız."
+description = "Üstünde yumurta pişer, kule coşar. Tuşa bas: 6 sn +%60 hız."
 currency_type = "byte"
-base_cost = 30.0
+base_cost = 36.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "imlec_1"
 effect_type = "oc"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-57, 149)
+tree_position = Vector2(-67, 149)

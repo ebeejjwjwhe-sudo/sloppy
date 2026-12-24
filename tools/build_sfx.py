@@ -435,6 +435,23 @@ def ui_broke(v):
 
 
 # World 2 (audio_manager.gd play_td).
+def halis_goof(v): return mix((voice([(0, 520 + 60 * v), (.04, 700 + 40 * v), (.09, 560)], .1, "e", .35), 0, .9), (clink(1400 + 120 * v, .05, .6), .01, .35))
+def halis_serious(v): return mix((voice([(0, 210), (.11, 196)], .12, "a", .15), 0, 1), (clink(880, .06, .3), 0, .18))
+def halis_lock(v): return mix((whistle([(0, 1500), (.5, 300)], .55, .15), 0, .7), (clink(1760, .5, .4), .45, .8), (clink(2637, .5, .4), .52, .5), (dum(80, .3), .45, .9))
+def halis_relapse(v): return mix((clink(784, .12, .7), 0, .8), (clink(622, .14, .7), .11, .8), (boing(300, .3, 12, .7), .2, .8), (crackle(.18, 90, 260, 1800), .2, .35))
+def kule_kat(v): return mix((clink(523, .16, .7), 0, 1), (plop(420, 900, .04), 0, .5))
+def w2_vinc(v): return mix((crackle(.3, 60, 90, 1100, 600), 0, .8), (whistle([(0, 420), (.34, 300)], .36, .3), 0, .4), (dum(110, .16), .32, 1), (clink(880, .2, .5), .33, .5))
+def w2_isir(v): return mix((crackle(.06, 320, 200, 1500, 700), 0, .9), (dum(150, .06), 0, .6))
+def w2_kirik(v): return mix((crackle(.28, 420, 120, 1700), 0, 1), (soften(noise(.2), .4), 0, .7), (dum(66, .3, 3), .02, 1.1), (boing(170, .3, 9, .6), .12, .5))
+def w2_devril(v): return mix((whistle([(0, 1100), (.42, 260)], .44, .3), 0, .8), (voice([(0, 300), (.2, 420), (.42, 190)], .44, "o", .4), 0, .7), (crackle(.4, 40, 220, 1300), 0, .5))
+def w2_devril_dip(v): return mix((dum(42, .6, 4), 0, 1.4), (soften(noise(.35), .35), 0, .9), (jingle(.4), .05, .7), (crackle(.4, 400, 90, 2100), .04, .6), (boing(120, .5, 8, .6), .2, .5))
+def kes_grab(v): return mix((crackle(.08, 260, 620, 2500), 0, .8), (plop(420, 980, .05), .05, .6))
+def kes_snap(v): return mix((tek(1250, .05), 0, 1.2), (dum(120, .16, 1.8), 0, 1), (crackle(.05, 700, 500, 2900), .005, .6), (boing(300, .2, 26, 1.8), .03, .7), (clink(1568, .2, .6), .04, .4))
+def kes_new(v): return mix((tune([(note("C5"), 1), (note("E5"), 1), (note("G5"), 1), (note("C6"), 2)], .07, lambda f, d: kazoo([(0, f), (1, f)], d), .9), .05, .8), (jingle(.2), .22, .5))
+def kes_original(v): return mix(*[(saz(note(n), .8, .8), .07 * k, .7) for k, n in enumerate(("C4", "G4", "C5", "E5", "G5"))], (voice([(0, 392), (.3, 523), (1.0, 523)], 1.05, "a", .2, .05, .3), .3, .5), (jingle(.5), .35, .8), (clink(2093, .7), .42, .5), (dum(70, .4, 3), 0, .9))
+def kes_pop(v): return mix((crackle(.07, 700, 200, 1900), 0, .8), (plop(700, 200, .09), .02, .9))
+
+
 def w2_fan(v): return [x * math.sin(math.pi * min(1, i / (.2 * RATE))) for i, x in enumerate(soften(noise(.2), .18))]
 def w2_splat(v): return mix((plop(520, 130, .1), 0, 1), (soften(noise(.1), .35), .03, .6))
 def w2_print(v): return mix((crackle(.12, 420, 500, 1700), 0, .7), (tek(560, .05), .1, 1), (plop(300, 900, .05), .12, .6))
@@ -446,12 +463,119 @@ def w2_air(v): return mix(([x * math.exp(-i / (.32 * RATE)) for i, x in enumerat
 def w2_bsod(v): return mix((dum(60, .3), 0, .9), (pulse(440, .13, .25), .05, .5), (pulse(311, .34, .25), .2, .5), (kazoo([(0, 233), (.25, 196), (.7, 110)], .75), .5, .8))
 
 
+# Acilis filmi (opening_film.gd, audio_manager.gd play_film). Uzun olanlar plan degisince susturulur.
+def film_box(v):
+    """Onceki hayatin muzigi: muzik kutusu ve altinda usul usul saz. 18 sn."""
+    b = .4
+    tune_ = melody("E5 A5 B5 C6:2 B5 A5 E5 F5 E5:3 D5 F5 A5 G5:2 F5 E5 C5 D5 E5:3 E5 A5 B5 C6:2 D6 B5 G#5 A5 B5:2 E5 F5 A5 C6 B5 A5 G#5 A5:3", b, lambda f, d: clink(f, d * 2.6, .35), 1)
+    roots = ["A2", "A2", "F2", "A2", "D3", "G2", "C3", "E2", "A2", "F2", "E2", "E2", "D3", "E2", "A2"]
+    thirds = [("C4", "E4"), ("C4", "E4"), ("A3", "C4"), ("C4", "E4"), ("A3", "D4"), ("B3", "D4"), ("G3", "C4"), ("G#3", "B3"), ("C4", "E4"), ("A3", "C4"), ("G#3", "B3"), ("G#3", "D4"), ("A3", "D4"), ("G#3", "B3"), ("C4", "E4")]
+    parts = [(tune_, 0, .8)]
+    for k, root in enumerate(roots):
+        parts.append((saz(note(root), 1.15, .4), k * 3 * b, .75))
+        for n in (1, 2):
+            for name in thirds[k]: parts.append((saz(note(name), .5, .3), (k * 3 + n) * b + .008 * n, .26))
+    return mix(*parts)
+def film_lullaby(v):
+    """Ayni ezgi, kurmasi bitmek uzere olan muzik kutusundan."""
+    parts, at = [], .1
+    for k, (name, hold) in enumerate((("E5", .55), ("A5", .6), ("B5", .66), ("C6", 1.3), ("B5", .85), ("A5", 1.6))):
+        parts.append((clink(note(name) * .992, 1.5, .3), at, .9 - .06 * k)); at += hold
+    return mix(*parts)
+def film_rain(v):
+    sec = 9.0
+    air = [x * min(1, i / RATE / .4, (sec - i / RATE) / .8) for i, x in enumerate(soften(noise(sec), .42))]
+    return mix((air, 0, .5), *[(plop(random.uniform(500, 1100), random.uniform(1400, 2600), random.uniform(.02, .045)), random.uniform(.2, sec - .4), random.uniform(.1, .34)) for _ in range(120)])
+def scratch(sec, f=3000):
+    """Kursun kalemin tek cizgisi."""
+    raw = noise(sec); n = len(raw)
+    a, b = resonate(raw, f, 1500), resonate(raw, f * 1.7, 2200)
+    return [(a[i] + .8 * b[i]) * math.sin(math.pi * i / n) ** .7 * (.75 + .25 * math.sin(i / RATE * TAU * 70)) for i in range(n)]
+def film_pencil(v):
+    parts, at = [], .02
+    while at < 2.7:
+        sec = random.choice((.07, .09, .12, .2, .3)); parts.append((scratch(sec, random.uniform(2500, 3600)), at, random.uniform(.5, 1))); at += sec + random.choice((.02, .04, .05, .14))
+    return mix(*parts)
+def film_erase(v): return mix(*[(scratch(.075, 1500 + 160 * (n % 2)), n * .052, 1) for n in range(8)])
+def film_tick(v): return mix((tek(1250, .05), 0, 1), (clink(1760, .1, .3), .004, .3))
+def film_ding(v): return mix((clink(1568, .5, .4), 0, .9), (clink(2093, .8, .4), .09, .9), (saz(note("C5"), .6, .4), .09, .4))
+def film_slap(v): return mix((tek(620, .06), 0, 1), (soften(noise(.05), .6), 0, 1), (dum(130, .16), 0, 1), (boing(240, .3, 18, 1.5), .05, .6))
+def film_keys(v): return mix(*[(mix((tek(random.uniform(1300, 1900), .03), 0, 1), (dum(210, .03, .4), 0, .4)), n * .056 + random.uniform(0, .02), random.uniform(.6, 1)) for n in range(22)])
+def film_engine(v):
+    """Makine: ugultu, disli, arada modem ciyaklamasi. Plan bitince kesilir."""
+    sec = 10.0
+    hum = [(.3 * math.sin(TAU * 58 * t + 1.5 * math.sin(TAU * 7 * t)) + .16 * math.sin(TAU * 174 * t + 2 * math.sin(TAU * 3.5 * t))) * min(1, t * 5, (sec - t) * 3) for t in (i / RATE for i in frames(sec))]
+    parts = [(hum, 0, 1)] + [(tek(520 if n % 4 else 760, .04), n * .125, .22) for n in range(78)]
+    return mix(*parts, *[(modem(0), .5 + n * .86 + .2 * random.random(), .2) for n in range(10)])
+def film_jackpot(v):
+    b = .055
+    return mix(*[(clink(note(n), .3, .7), k * b, .6) for k, n in enumerate(("C5", "E5", "G5", "C6", "E5", "G5", "C6", "E6", "G5", "C6", "E6", "G6"))], (melody("G4 C5 E5 G5:3 E5 G5:5", .1, lambda f, d: kazoo([(0, f), (1, f)], d)), .3, .7), (jingle(.7), .6, .8), (dum(70, .3, 3), 0, .9), (dum(70, .3, 3), .6, .9))
+def film_likes(v):
+    parts, at, n = [], 0.0, 0
+    while at < 1.7:
+        parts.append((clink(1000 * 2 ** (at * .8), .07, .6), at, .5 + .25 * at)); at += max(.022, .16 - at * .16); n += 1
+    return mix(*parts)
+def film_flood(v):
+    """Cikartma saganagi: once tek tuk, sonra her yandan; en sonda bir tokmak."""
+    parts = []
+    for k in range(120):
+        at = .25 + 2.95 * (k / 120) ** .62
+        parts.append((mix((tek(random.uniform(500, 1500), .04), 0, 1), (plop(random.uniform(200, 500), random.uniform(700, 1500), .05), 0, .8)), at, .35 + .3 * k / 120))
+    for k in range(9): parts.append((random.choice((boing(random.uniform(170, 330), .25, 18, 1.8), kazoo([(0, random.uniform(300, 700)), (.12, random.uniform(300, 700))], .13), voice([(0, 260), (.1, 330)], .12, random.choice("aeu"), .3))), 1.0 + k * .24, .55))
+    return mix(*parts, (slam(0), 3.45, 1.7), (jingle(.5), 3.45, .8), (film_jackpot(0)[:int(.7 * RATE)], 3.47, .4))
+def film_papers(v):
+    """Ucusan kagitlar."""
+    def leaf(sec, rate): return [x * abs(math.sin(math.pi * i / RATE * rate)) ** 1.5 * math.sin(math.pi * i / (sec * RATE)) for i, x in enumerate(soften(noise(sec), .7))]
+    return mix(*[(leaf(random.uniform(.3, .8), random.uniform(9, 17)), random.uniform(0, 1.0) ** 1.3, random.uniform(.4, 1)) for _ in range(9)])
+def film_stamp(v): return mix((dum(70, .26, 3.4), 0, 1.4), (soften(noise(.07), .45), 0, 1), (tek(330, .08), .004, .9), (tek(480, .06), .13, .3))
+def film_steps(v):
+    """Islak adimlar."""
+    parts = []
+    for n in range(7): parts += [(soften(noise(.11), .3), .29 + n * .582, .8), (plop(260, 640, .07), .31 + n * .582, .5), (dum(100, .08), .29 + n * .582, .7)]
+    return mix(*parts)
+def film_motor(v):
+    """Yaklasan kamyon."""
+    sec = 2.3; out = reed([(0, 46), (1.6, 58), (2.3, 84)], sec, 5, ((180, 120), (520, 260)), .05, 21)
+    return [x * (.12 + .88 * (i / RATE / sec) ** 2.2) for i, x in enumerate(mix((out, 0, 1), (soften(noise(sec), .2), 0, .6)))]
+def film_truck(v):
+    """Korna ve fren; donma aninda bicak gibi kesilir."""
+    horn = lambda sec: mix((reed([(0, 311), (sec, 311)], sec, 4, ((700, 200), (1500, 260)), .004), 0, 1), (reed([(0, 392), (sec, 392)], sec, 4, ((700, 200), (1500, 260)), .004), 0, .9), (reed([(0, 466), (sec, 466)], sec, 4, ((900, 200), (1900, 260)), .004), 0, .7))
+    brake = [x * min(1, i / RATE * 2) for i, x in enumerate(whistle([(0, 2300), (.7, 2500), (1.0, 2050)], 1.0, .5))]
+    return mix((horn(.22), 0, .7), (horn(1.18), .34, 1), (brake, .52, .6))[:int(1.53 * RATE)]
+def film_freeze(v):
+    ring = [.22 * math.sin(TAU * 3140 * t) * min(1, t * 6) * math.exp(-t * 1.6) for t in (i / RATE for i in frames(1.2))]
+    return mix((dum(44, .8, 5), 0, 1.4), (ring, .05, 1))
+def film_crash(v):
+    """Carpma gosterilmez: toz, teneke, yuvarlanan jant kapagi."""
+    parts = [(dum(42, .7, 5), 0, 1.6), (soften(noise(.4), .35), 0, 1), (shutter(.3, 8, False), .04, .5), (film_papers(0), .15, .8)]
+    at, gap = .55, .17
+    while gap > .02: parts.append((clink(1180, .12, 1.3), at, .32)); at += gap; gap *= .82
+    return mix(*parts)
+def film_snap(v):
+    """SLAK: iki yarim birbirine yapisti."""
+    return mix((tek(760, .05), 0, 1.2), (soften(noise(.035), .85), 0, 1.3), (dum(150, .16, 2.6), .004, 1.2), (crackle(.07, 700, 260, 2500), .02, .5), (clink(1976, .3, .8), .03, .55))
+def film_loom(v):
+    """Karaltilar yukselir."""
+    parts = [(reed([(0, f * .7), (1.6, f), (2.6, f)], 2.6, 3, ((260, 120), (700, 220)), .02, 5, release=.6), k * .12, .5) for k, f in enumerate((55, 82, 98))]
+    return mix(*parts, (dum(40, .6, 4), 0, 1), (dum(40, .6, 4), .9, 1.1), *[(voice([(0, 120 - 8 * n), (.09, 90 - 6 * n)], .12, "aeo"[n % 3], .4), 1.3 + .15 * n, .5) for n in range(5)])
+def film_blink(v): return mix((dum(58, .3, 3), .05, 1.2), (soften(noise(.26), .14), 0, .9), (plop(420, 110, .16), .03, .6), (voice([(0, 105), (.3, 78)], .34, "u", .7), .12, .4))
+def film_wake(v): return mix((soften(noise(.5), .12), 0, .6), *[(saz(note(n), .9, .6), .06 * k, .6) for k, n in enumerate(("A3", "E4", "A4", "B4", "C#5", "E5"))], (clink(note("A6"), .7, .5), .36, .5), (jingle(.4), .3, .3))
+def film_dark(v):
+    """Goz kapaginin ici: kalp ve ugultu."""
+    beats = [part for k in range(9) for part in heart(.6 + 1.25 * k, .8)]
+    hum = [.1 * (math.sin(TAU * 44 * t) + math.sin(TAU * 46.5 * t)) * min(1, t, (12 - t)) for t in (i / RATE for i in frames(12))]
+    return mix((hum, 0, 1), *beats)
+FILM = (film_box, film_lullaby, film_rain, film_pencil, film_erase, film_tick, film_ding, film_slap, film_keys, film_engine, film_jackpot, film_likes, film_flood, film_papers, film_stamp, film_steps, film_motor, film_truck, film_freeze, film_crash, film_snap, film_loom, film_blink, film_wake, film_dark)
+
+
 SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish, bit_goof, bit_serious, ui_click) else 1) for f in (ui_click, ui_slide, ui_open, ui_close, ui_page, ui_sticker, ui_equip, ui_unequip, ui_on, ui_off, ui_locked, ui_broke, hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
     overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, win_rifki, win_ceo, win_truva, win_agi, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
     segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth, bit_goof, bit_serious, bit_lock, bit_slash, bit_shatter, bit_rewind, bit_saga, bit_dread, bit_near, bit_threat, bit_lick, bit_splat, bit_gift,
     w2_fan, w2_splat, w2_print, w2_boom, w2_horn, w2_message, w2_wake, w2_air, w2_bsod)}
 SOUNDS["break"] = (SOUNDS.pop("brk")[0], 1)
 SOUNDS["zip"] = (zipper, 1)
+# Bu on eklerle baslayan her fonksiyon kendiliginden listeye girer.
+SOUNDS.update({name: (f, 1) for name, f in list(globals().items()) if name.startswith(("kes_", "film_", "kule_", "halis_", "w2_"))})
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio", "sfx")
 
 

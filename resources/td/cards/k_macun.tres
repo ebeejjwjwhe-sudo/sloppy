@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "k_macun"
 title = "Termal Macun"
-description = "Pirinç tanesi kadar sürülür. Kovayla geldi. Yeni kule."
+description = "Pirinç tanesi kadar sürülür. Kovayla geldi. Vinçte yeni kat."
 currency_type = "byte"
-base_cost = 40.0
+base_cost = 48.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "fan_hasar"
 effect_type = "kule"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-269, 52)
+tree_position = Vector2(-257, 73)

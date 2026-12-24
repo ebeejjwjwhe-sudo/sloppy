@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_kofte"
+title = "Karma Köfte"
+description = "İçinde ne olduğunu sorma. (Ezilen düşman +%8 şansla yarısını bırakır)"
+currency_type = "byte"
+base_cost = 540.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "kes_makas"
+effect_type = "roach_half"
+effect_value = 0.08
+min_prestige = 0
+tree_position = Vector2(-79, 149)

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "macun"
+title = "Termal Macun"
+sheet = "w2_macun"
+kind = 0
+tint = Color(0.83529, 0.85490, 0.90196, 1)
+role = "Dibe macun döker: yavaşlatır, yakar."
+act = 4
+damage = 0.7
+power = 3.0
+master_text = "Birikinti yarı yarıya geniş."
+unlock_card = "k_macun"
+from_board = 0
+cut = Vector2(24, 60)
+zoom = 1.0

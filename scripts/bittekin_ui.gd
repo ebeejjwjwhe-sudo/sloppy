@@ -35,7 +35,8 @@ var _poked := 0.0
 var _grudge := 0.0
 var _doom := 0.0
 var _broke_wait := 0.0
-var _shatter := Shatter.new()
+## Dürtmenin sonu: active, play() ve finished'ı olan bir katman.
+var _shatter: CanvasLayer = Shatter.new()
 ## Ağaçta oyalananlara takılma sayacı.
 var _nag := 18.0
 ## Sahneyi tur ortasında açtıysa turu dondurmuştur.
@@ -44,12 +45,13 @@ var _frozen := false
 # Anlatım penceresi
 var _stage := Control.new()
 var _panel := Panel.new()
+var _bar: Control
 var _band := Label.new()
 var _text := Label.new()
 var _next := Button.new()
 var _skip := Button.new()
 var _act := Button.new()
-var _film := Flashback.new()
+var _film: Flashback = Flashback.new()
 var _topic := ""
 var _queue: Array = []
 var _mood := "s"
@@ -77,6 +79,52 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	GameManager.guide_open = false
 	_freeze(false)
+
+
+# ---------------------------------------------------------------- kim konuşuyor (World 2'de Halis: td_guide_ui.gd)
+
+func _title() -> String:
+	return "BİTTEKİN  /  MASTER OF BITS"
+
+
+## Ciddi anın damgası ve düğme yazıları: [son satır, ciddi, şapşal].
+func _stamp_text() -> String:
+	return "LOCK IN"
+
+
+func _captions() -> PackedStringArray:
+	return ["TAMAM LAN", "DEVAM ET", "HE HE DEVAM"]
+
+
+func _paint_hero(canvas: CanvasItem, mug: int, feet: Vector2, size: float, swing: float, tilt: float, squash: Vector2) -> void:
+	BittekinArt.draw(canvas, mug as BittekinArt.Mug, feet, size, swing, tilt, squash)
+
+
+func _idle_mug() -> int:
+	return BittekinArt.idle(_clock)
+
+
+func _talk_mug(mood: String) -> int:
+	return BittekinArt.chatter(mood, _clock)
+
+
+## goof, serious, lock ya da relapse (ciddiyeti kaçtı).
+func _voice(kind: String) -> void:
+	if kind == "relapse":
+		AudioManager.play_overcharge()
+	else:
+		AudioManager.play_guide(kind)
+
+
+func _words(pool: String) -> String:
+	match pool:
+		"WARN_0", "WARN_1":
+			return Lines.WARN[int(pool)]
+		"DOOM":
+			return Lines.DOOM
+		"FORGET":
+			return Lines.FORGET
+	return Lines.pick(pool)
 
 
 # ---------------------------------------------------------------- kurulum
@@ -119,7 +167,7 @@ func _build_stage() -> void:
 	_band.add_theme_color_override("font_color", RetroUI.TEXT_DARK)
 	RetroUI.apply_panel(_band, RetroUI.make_band_style(RetroUI.ACCENT_AMBER))
 	_place(_panel, Rect2(258, 96, 362, 122))
-	RetroUI.dress_window(_panel, "BİTTEKİN  /  MASTER OF BITS")
+	_bar = RetroUI.dress_window(_panel, _title())
 	_text.position = Vector2(14, 22)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -206,6 +254,8 @@ func _pending() -> String:
 	var due: Array[String] = []
 	if g.total_runs > 0 or g.is_slopdex_unlocked() or g.is_case_unlocked():
 		due.append("intro")
+	if not g.melez_found.is_empty():
+		due.append("kes")
 	if g.is_slopdex_unlocked():
 		due.append("slopdex")
 	if g.prestige > 0:
@@ -294,10 +344,10 @@ func _step() -> void:
 		return
 	if mood == "l" and _mood != "l":
 		_locking = 1.25
-		AudioManager.play_guide("lock")
+		_voice("lock")
 	elif mood == "s" and _mood == "l":
 		_relapse = 0.5
-		AudioManager.play_overcharge()
+		_voice("relapse")
 	_mood = mood
 	_text.text = words
 	_text.visible_characters = 0
@@ -307,7 +357,7 @@ func _step() -> void:
 	RetroUI.apply_panel(_panel, RetroUI.make_window_style(serious))
 	_text.add_theme_color_override("font_color", Color("cfefff") if serious else RetroUI.TEXT_DARK)
 	var last := _queue.is_empty()
-	_next.text = "TAMAM LAN" if last else ("DEVAM ET" if serious else "HE HE DEVAM")
+	_next.text = _captions()[0 if last else (1 if serious else 2)]
 	_skip.visible = not last
 	_act.visible = last and _topic_data(_topic).has("action")
 	if _act.visible:
@@ -347,6 +397,10 @@ func _run_action() -> void:
 	_finish()
 	match command:
 		"slopdex":
+			GameManager.album_page = 0
+			GameManager.is_slopdex_open = true
+		"ucube":
+			GameManager.album_page = 1
 			GameManager.is_slopdex_open = true
 		"case":
 			GameManager.case_requested.emit()
@@ -370,7 +424,7 @@ func _on_stage_input(event: InputEvent) -> void:
 		return
 	if event.position.x < 250.0 and event.position.y > 90.0 and _mood == "s":
 		_poked = 0.3
-		AudioManager.play_guide("goof")
+		_voice("goof")
 	else:
 		advance()
 
@@ -381,14 +435,14 @@ func _say(words: String) -> void:
 	_note.text = words
 	_note_left = 2.6 + words.length() * 0.05
 	var font := _note.get_theme_font("font")
-	var width := minf(190.0, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 4.0)
+	var width := minf(190.0, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 12.0)
 	var tall := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, width, 10).y
 	_note.size = Vector2(width + 20.0, tall * 1.3 + 12.0)
 	_note.position = Vector2(106, FLOOR - 74.0 - _note.size.y)
 	_note.show()
 	RetroUI.pop_label(_note, 1.12)
 	_hop = 0.35
-	AudioManager.play_guide("goof")
+	_voice("goof")
 
 
 func _on_spot_input(event: InputEvent) -> void:
@@ -402,7 +456,7 @@ func poke() -> void:
 		return
 	_poked = 0.3
 	if _grudge > 0.0:
-		_say(Lines.pick("GRUDGE"))
+		_say(_words("GRUDGE"))
 		return
 	_pokes += 1
 	_poke_rest = 5.0
@@ -410,16 +464,16 @@ func poke() -> void:
 		_doom = 1.5
 		_poked = 0.0
 		GameManager.guide_open = true
-		_say(Lines.DOOM)
-		AudioManager.play_guide("lock")
+		_say(_words("DOOM"))
+		_voice("lock")
 	elif _pokes == PATIENCE[1]:
-		_say(Lines.WARN[1])
+		_say(_words("WARN_1"))
 	elif _pokes == PATIENCE[0]:
-		_say(Lines.WARN[0])
+		_say(_words("WARN_0"))
 	elif _pokes < PATIENCE[0]:
-		_say(Lines.pick("POKE"))
+		_say(_words("POKE"))
 	else:
-		AudioManager.play_guide("goof")
+		_voice("goof")
 
 
 func _forgive() -> void:
@@ -462,7 +516,7 @@ func _process(delta: float) -> void:
 		if _nag <= 0.0:
 			_nag = randf_range(16.0, 28.0)
 			if not _note.visible:
-				_say(Lines.pick("HECKLE"))
+				_say(_words("HECKLE"))
 
 
 func _tick_nest(delta: float) -> void:
@@ -476,9 +530,9 @@ func _tick_nest(delta: float) -> void:
 	if _grudge > 0.0 and not _shatter.active:
 		_grudge -= delta
 		if _grudge <= 0.0:
-			_say(Lines.FORGET)
+			_say(_words("FORGET"))
 			_poked = 0.3
-			AudioManager.play_overcharge()
+			_voice("relapse")
 	if _doom > 0.0:
 		_doom -= delta
 		if _doom <= 0.0:
@@ -492,7 +546,7 @@ func _tick_nest(delta: float) -> void:
 	_nest.queue_redraw()
 
 
-func _nest_mug() -> BittekinArt.Mug:
+func _nest_mug() -> int:
 	if _doom > 0.0:
 		return Mug.CALM
 	if _poked > 0.0:
@@ -502,8 +556,8 @@ func _nest_mug() -> BittekinArt.Mug:
 	if _pokes >= PATIENCE[0]:
 		return Mug.SIDE
 	if _hop > 0.0 or (_note.visible and _note_left > 2.0):
-		return BittekinArt.chatter("s", _clock)
-	return BittekinArt.idle(_clock)
+		return _talk_mug("s")
+	return _idle_mug()
 
 
 func _draw_nest() -> void:
@@ -516,7 +570,7 @@ func _draw_nest() -> void:
 	if _doom > 0.0:
 		# Tarak yavaşça kalkar, sonra iner.
 		swing = -0.9 * smoothstep(1.5, 0.35, _doom) + 2.4 * smoothstep(0.18, 0.0, _doom)
-	BittekinArt.draw(_nest, _nest_mug(), feet, SMALL, swing, 0.0 if calm else 0.03 * sin(_clock * 1.7), squash)
+	_paint_hero(_nest, _nest_mug(), feet, SMALL, swing, 0.0 if calm else 0.03 * sin(_clock * 1.7), squash)
 	if _note.visible:
 		var tip := Vector2(HOME_X + 34, FLOOR - 66)
 		var root := _note.position + Vector2(10, _note.size.y - 1)
@@ -539,7 +593,7 @@ func _tick_stage(delta: float) -> void:
 	_text.visible_characters = int(_shown)
 	if int(_shown / 4.0) != _blip:
 		_blip = int(_shown / 4.0)
-		AudioManager.play_guide("serious" if _mood == "l" else "goof")
+		_voice("serious" if _mood == "l" else "goof")
 	if _text.visible_characters >= _text.text.length():
 		_text.visible_characters = -1
 
@@ -549,7 +603,7 @@ func _draw_stage() -> void:
 	_stage.draw_rect(Rect2(0, 0, 640, 360), Color(RetroUI.BG_CRT, 0.82 * _enter))
 	var feet := Vector2(122, 346 + 260.0 * pow(1.0 - _enter, 2.0))
 	var talking := _text.visible_characters >= 0 and _locking <= 0.0
-	var mug := BittekinArt.chatter(_mood, _clock) if talking else (Mug.LOCK if serious else BittekinArt.idle(_clock))
+	var mug: int = _talk_mug(_mood) if talking else (Mug.LOCK if serious else _idle_mug())
 	var swing := 0.16 * sin(_clock * 2.3)
 	var tilt := 0.035 * sin(_clock * 1.9)
 	var squash := Vector2(1.0 + 0.012 * sin(_clock * 3.0), 1.0 - 0.018 * sin(_clock * 3.0))
@@ -569,7 +623,7 @@ func _draw_stage() -> void:
 	elif _relapse > 0.0:
 		mug = Mug.SHOUT
 		tilt = 0.18 * sin(_relapse * 30.0) * _relapse * 2.0
-	BittekinArt.draw(_stage, mug, feet, BIG, swing, tilt, squash)
+	_paint_hero(_stage, mug, feet, BIG, swing, tilt, squash)
 	if serious and _locking <= 0.9:
 		for y: float in [0.0, 324.0]:
 			_stage.draw_rect(Rect2(0, y, 640, 36), Color.BLACK)
@@ -594,8 +648,8 @@ func _draw_stamp() -> void:
 	var age := 0.9 - _locking
 	var zoom := 1.0 + 2.2 * pow(maxf(0.0, 1.0 - age * 6.0), 2.0)
 	_stage.draw_set_transform(Vector2(436, 180), -0.09, Vector2.ONE * zoom)
-	_stage.draw_string_outline(RetroUI.TITLE_FONT, Vector2(-200, 18), "LOCK IN", HORIZONTAL_ALIGNMENT_CENTER, 400, 58, 14, Color("0a2036"))
-	_stage.draw_string(RetroUI.TITLE_FONT, Vector2(-200, 18), "LOCK IN", HORIZONTAL_ALIGNMENT_CENTER, 400, 58, Color("7fe3ff"))
+	_stage.draw_string_outline(RetroUI.TITLE_FONT, Vector2(-200, 18), _stamp_text(), HORIZONTAL_ALIGNMENT_CENTER, 400, 58, 14, Color("0a2036"))
+	_stage.draw_string(RetroUI.TITLE_FONT, Vector2(-200, 18), _stamp_text(), HORIZONTAL_ALIGNMENT_CENTER, 400, 58, Color("7fe3ff"))
 	_stage.draw_set_transform(Vector2.ZERO)
 	if age < 0.12 and SettingsManager.get_value(&"flash"):
 		_stage.draw_rect(Rect2(0, 0, 640, 360), Color(0.8, 0.95, 1.0, 0.8 * (1.0 - age / 0.12)))

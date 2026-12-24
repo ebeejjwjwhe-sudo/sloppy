@@ -13,8 +13,17 @@ const KEYS: Array[StringName] = [
 	&"case_hack", &"case_copy", &"case_beam", &"case_gulp", &"case_burp", &"case_birth", &"bit_lock", &"bit_slash", &"bit_shatter", &"bit_rewind",
 	&"bit_saga", &"bit_dread", &"bit_near", &"bit_threat", &"bit_lick", &"bit_splat", &"bit_gift",
 	&"ui_slide", &"ui_open", &"ui_close", &"ui_page", &"ui_sticker", &"ui_equip", &"ui_unequip", &"ui_on", &"ui_off", &"ui_locked", &"ui_broke",
+	&"kes_grab", &"kes_snap", &"kes_new", &"kes_original", &"kes_pop",
+	&"halis_goof", &"halis_serious", &"halis_lock", &"halis_relapse",
+	&"kule_kat", &"w2_vinc", &"w2_isir", &"w2_kirik", &"w2_devril", &"w2_devril_dip",
 	&"w2_fan", &"w2_splat", &"w2_print", &"w2_boom", &"w2_horn", &"w2_message", &"w2_wake", &"w2_air", &"w2_bsod",
 ]
+## Açılış filminin sesleri (opening_film.gd) ve dB değerleri.
+const FILM := {"box": -9.0, "lullaby": -10.0, "rain": -21.0, "pencil": -19.0, "erase": -14.0, "tick": -15.0, "ding": -9.0, "slap": -7.0, "keys": -16.0, "engine": -18.0,
+	"jackpot": -9.0, "likes": -15.0, "flood": -10.0, "papers": -13.0, "stamp": -4.0, "steps": -14.0, "motor": -8.0, "truck": -6.0, "freeze": -6.0, "crash": -5.0, "snap": -4.0,
+	"loom": -8.0, "blink": -7.0, "wake": -8.0, "dark": -9.0}
+## Plan değişse de sürenler.
+const FILM_TUNES := ["box", "lullaby"]
 const VARIED: Array[StringName] = [&"hit", &"final", &"squish", &"bit_goof", &"bit_serious", &"ui_click"]
 
 const CUSTOM_DIR := "user://custom_sfx"
@@ -28,6 +37,8 @@ var _players: Array[AudioStreamPlayer] = []
 ## Arayuz sesleri oyun duraklasa da calar.
 var _ui: Array[AudioStreamPlayer] = []
 var _last_slide := -80
+## Film sesleri: oyun duraklasa da çalar, yarıda kesilebilir.
+var _film: Array[AudioStreamPlayer] = []
 const UI_DB := {&"click": -15.0, &"slide": -22.0, &"broke": -9.0, &"locked": -13.0, &"equip": -9.0, &"page": -11.0}
 var music := preload("res://scripts/music_player.gd").new()
 var _sounds: Dictionary[StringName, Array] = {}
@@ -52,6 +63,12 @@ func _ready() -> void:
 		player.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(player)
 		_ui.append(player)
+	for i in 8:
+		var player := AudioStreamPlayer.new()
+		player.bus = &"SFX"
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(player)
+		_film.append(player)
 	add_child(music)
 	add_child(preload("res://scripts/ui_feel.gd").new())
 	_mood.finished.connect(func() -> void: music.mood_playing = false)
@@ -65,9 +82,21 @@ func _ready() -> void:
 		_custom = null
 	for key: StringName in KEYS:
 		_sounds[key] = [load(ROOT + key + ".wav")]
+	for cue: String in FILM:
+		_sounds[StringName("film_" + cue)] = [load(ROOT + "film_%s.wav" % cue)]
 	for key: StringName in VARIED:
 		for i in 3:
 			_sounds.get_or_add(key, []).append(load(ROOT + "%s_%d.wav" % [key, i]))
+
+
+## Prompt kuleyi tırmanırken her kat bir basamak tiz çalar (pentatonik).
+func play_kule(at: int, by_hand := false) -> void:
+	_play(&"kule_kat", -21.0 if by_hand else -13.0, pow(2.0, ([0, 2, 4, 7, 9][at % 5] + 12 * (at / 5)) / 12.0) * (1.5 if by_hand else 1.0))
+
+
+## KES-YAPIŞTIR sesleri: grab (bant), snap (ŞLAK), new, original, pop.
+func play_kes(cue: String, pitch := 1.0) -> void:
+	_play(StringName("kes_" + cue), {"grab": -15.0, "snap": -5.0, "new": -11.0, "original": -6.0}.get(cue, -13.0), pitch)
 
 
 const TD_DB := {"fan": -21.0, "splat": -18.0, "print": -17.0, "boom": -14.0, "message": -16.0, "wake": -13.0}
@@ -86,6 +115,25 @@ func play_ui(cue: StringName) -> void:
 			return
 		_last_slide = now
 	_play_stream(_sounds[StringName("ui_" + cue)].pick_random(), UI_DB.get(cue, -12.0), _random.randf_range(0.96, 1.05), _ui)
+
+
+## Açılış filminin sesi: FILM tablosundaki adlar.
+func play_film(id: String) -> void:
+	for player in _film:
+		if not player.playing:
+			player.set_meta(&"cue", id)
+			_play_stream(_sounds[StringName("film_" + id)][0], FILM[id], 1.0, [player] as Array[AudioStreamPlayer])
+			return
+
+
+## Süren film seslerini kısarak keser. keep_tune: müzik kutusu sürsün.
+func stop_film(keep_tune := false) -> void:
+	for player in _film:
+		if not player.playing or (keep_tune and player.get_meta(&"cue", "") in FILM_TUNES):
+			continue
+		var fade := player.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		fade.tween_property(player, "volume_db", -50.0, 0.16)
+		fade.tween_callback(player.stop)
 
 
 func play_stack_overflow() -> void:
@@ -251,6 +299,12 @@ func stop_mood() -> void:
 func play_guide(cue: String) -> void:
 	var chatter := cue in ["goof", "serious"]
 	_play(StringName("bit_" + cue), -17.0 if chatter else -8.0, _random.randf_range(0.9, 1.15) if chatter else 1.0)
+
+
+## Halis Nasyon'un sesi: goof, serious, lock, relapse.
+func play_halis(cue: String) -> void:
+	var chatter := cue in ["goof", "serious"]
+	_play(StringName("halis_" + cue), -18.0 if chatter else -9.0, _random.randf_range(0.88, 1.2) if chatter else 1.0)
 
 
 func play_case_knock(step: int) -> void:

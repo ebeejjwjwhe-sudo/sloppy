@@ -1,58 +1,52 @@
-# World 2: Çip Hurdalığı
+# World 2: Buluta Çıkan Kule
+
+Klasik kule savunma değildir: yol, soket ve menzil yoktur. Ortada tek bir ucube kule vardır, oyuncu onu yarım ucubelerden yapıştırarak diker. Neden böyle olduğu: `docs/research/yeni_mekanik/OZET.md`.
 
 ## Hikâye
-Oyuncu önceki hayatında her şeyi elle çizen, hiç beğeni alamayan biriydi; slop'lar milyonları toplarken o sıfırda kaldı. Bir gece SLOP kamyonu çarptı ve slop'ların dünyasında 1.44 MB'lık bir **Disket** olarak doğdu. Yemini: en iyi slop olmak, sonra da öbürlerinin kökünü kazımak. (Film: `dogus`, World 1'in ilk konuşmasında ve World 2 girişinde oynar.)
+Oyuncunun kim olduğunu World 1'in açılış filmi anlatır (scripts/opening_film.gd); World 2 yalnızca hatırlatır. World 1'in son Boss'u AGI kapanırken "bütün slop'ları çağır" yazdı. Çağrılanların başı **Ana Model** bulutta oturur. Buluta merdiven yok, kule lazım.
 
-World 1'in son Boss'u AGI kapanırken "bütün slop'ları çağır" yazdı. World 2, kamyonun geldiği yerdir: atılan donanımın uyandığı hurdalık. Yolun sonunda Disket durur. Son düşman **Ana Model**, kahramanın eski çizimleriyle eğitilmiştir; çizimler son diyarın duvarlarında asılıdır. Bittekin'in kayıp terliği de buradadır.
+**Anlatıcı: HALİS NASYON, sürüm 0.1.** Ana Model'in çöpe atılmış ilk sürümü. Alnındaki sıcaklık düğmesi kırmızıyken kendinden çok emin biçimde yanlış konuşur, düğme sıfıra inince buz keser ve doğruyu söyler. Çok dürtülürse özür yağmuru başlatır. Kısa filmi SÜRÜM NOTLARI üçüncü diyardan önce oynar. Son diyarda onunla Ana Model'in fişi aynıdır. Bittekin yalnızca en sonda, kapıyı kırarak konuk gelir ve kırk yıldır aradığı terliği bulur.
 
-## Döngü (World 1 ile aynı)
-Defter (ağaç) → YENİ TUR → 10 dalga → kaybet ya da büyük slop'u sil → Hurda ile kart al → tekrar.
+## Bir tur
+Defter (ağaç) → YENİ TUR → 10 dalga → mavi ekran ya da büyük slop'u sil → Hurda ile kart al → tekrar.
 
-- **Lehim:** yalnızca tur içinde; kule takar ve seviye atlatır.
-- **Hurda:** kalıcı; düşman ve dalgadan gelir, kaybedince de kalır.
-- **Çip:** yalnızca Boss'tan; ağacın turkuaz kartlarını açar.
-- **Sıcaklık:** can yerine geçer. Diskete ulaşan her slop ısıtır, 100 derecede mavi ekran gelir.
+1. **Vinç** her dalga başında (ve MESAİ çubuğu dolunca) üç kat getirir, biri alınır.
+2. Kat kulenin istenen arasına **yapıştırılır**. Aynı iki kat yan yana gelirse birleşip seviye atlar. Kattaki yer değiştirilebilir: tıkla, sök, taşı.
+3. **PROMPT** kendiliğinden (1.5 sn) ve oyuncu boş yere tıkladıkça alttan girer. Uğradığı her katta büyür (+%12) ve o katı çalıştırır. Tepedeki Disket kalan şarjı **CEVAP** olarak imlecin olduğu yere yollar.
+4. Sloplar iki yandan gelir, dipte birbirinin omzuna çıkar (**yığın**), eriştikleri katı ısırır. Kırılan katın üstü aşağı çöker.
+5. Dibe varan ısırık Disket'i ısıtır. 100 derecede mavi ekran.
 
-## Kule sınıfları
-- **HURDA:** Dayı, Fan, Stajyer, Macun, Çaycı. **ÇİP:** Reply-All Botu, Yazıcı, PSU, RTX.
-- Her diyar bir sınıfı sever: o kuleler +%15 hasar verir (son diyar ikisini de sever, +%10). Dükkânda yeşil ok görünür.
+## Sıra neden önemli
+Kombo sırası ile dayanma sırası aynı listedir. Büyüten (Token, Çaycı) en altta en iyidir ama ilk ısırılan da en alttakidir. Ağır vuran en üstte en iyidir ama uçanlar oraya dalar.
+
+- **Çeteciler** (Token, Çaycı, Parmak, Yalaka, Kütük, Filtre, Kamyon) vurmaz, prompt'u hazırlar. Aynı destek üst üste binmez, en güçlüsü sayılır: iyi kule destek yığını değil, destek-vuran dizisidir.
+- Vuran kat hazır olan övgüyü ve tekrarı harcar.
+- Sıranın önemi `td_check -- sira <diyar> <Hurda>` ile ölçülür (iyi sıra, rastgele sıradan ortalama 0.8-1.2 dalga ileri gider).
+
+## Katlar (18)
+Sınıflar: HURDA, ÇİP, SLOP. Slop katları, silinen düşmanların taraf değiştirmiş halidir ("düşmanını katın yap"); kendi diyarından başlayarak vince girer.
 
 ## 5 diyar
-| # | Diyar | Yol | Sevdiği | Büyük slop | Oyunu | Göndermesi |
-|---|---|---|---|---|---|---|
-| 1 | Hurdalık Kapısı | tek, kıvrımlı | Hurda | Makarna Yiyen Adam | Kuleyi makarnaya dolar, tıklayınca çözülür | 2023'ün eriyen makarna videosu |
-| 2 | Lehim Bataklığı | iki giriş, birleşir | Hurda | Karides Guru | Gönderi atar; gönderi durdukça zırhlıdır, tıkla kapat | "Bunu elimle yaptım" gönderileri |
-| 3 | Çip Şehri | iki yandan | Çip | Unutan Küp | Dünyayı unutup ileri ışınlanır | Yapay zekânın ürettiği küp dünyası oyunu |
-| 4 | GPU Çölü | uzun zikzak + kestirme | Çip | Vayb Kodcu | Ajan sürüsü çağırır | 3 saatte kodlanan uçuş oyunu |
-| 5 | Ana Model'in Tapınağı | üç giriş | ikisi | Ana Model | Hepsinin huyu bir arada, canı azaldıkça eski Boss'ları üretir | Sohbet botları |
+| # | Diyar | Büyük slop | Oyunu | Göndermesi |
+|---|---|---|---|---|
+| 1 | Hurdalık Kapısı | Makarna Yiyen Adam | Katı makarnaya dolar, prompt orada takılır, tıklayınca çözülür | 2023'ün eriyen makarna videosu |
+| 2 | Lehim Bataklığı | Karides Guru | Gönderi atar; gönderi durdukça zırhlıdır, tıkla kapat | "Bunu elimle yaptım" gönderileri |
+| 3 | Çip Şehri | Unutan Küp | Dünyayı unutup ileri ışınlanır | Yapay zekânın ürettiği küp dünyası oyunu |
+| 4 | GPU Çölü | Vayb Kodcu | Ajan sürüsü çağırır | 3 saatte kodlanan uçuş oyunu |
+| 5 | Ana Model'in Tapınağı | Ana Model | Hepsinin huyu, canı azaldıkça eski Boss'ları üretir | Sohbet botları |
 
-Beşincisi bitince **FAZLA MESAİ** (sonsuz dalga) açılır. Eski diyarlar tekrar oynanabilir.
+Kule tırmandıkça manzara da aşağı kayar; her diyarın dibi ve tepesi ayrı çizilmiştir. Beşincisi bitince **FAZLA MESAİ** (sonsuz dalga) açılır.
 
-## Düşmanlar
-| Kimlik | Huyu | Kime zayıf |
-|---|---|---|
-| parmak, token, kopekbaligi | düz / kalabalık / hızlı | alan hasarı, yavaşlatma |
-| yalaka | yanındakileri överek iyileştirir | önce onu vur |
-| halu | ölünce 3 `kaynak`a bölünür | alan hasarı |
-| kutuk | zırhlı | tek büyük vuruş |
-| filtre | 5 vuruşluk kalkan | çok sayıda küçük vuruş |
-| kamyon | içinden 6 slop çıkar | yolun başında sil |
-| timsah | uçar, yolu izlemez | Stajyer yetişemez |
+## Yetenekler
+- **DEVRİL [Q]:** Kuleyi imlecin olduğu yana devirir, altında kalanı ezer; katlar geri dizilir.
+- **HIZ AŞIRTMA:** Prompt'lar kısa süre çok hızlı akar.
+- **Yakala:** Silinen slop bazen bayılıp kalır; tıklanırsa kat olarak ele gelir.
 
-## Yerleşim neden önemli
-- Kulelerin menzili kısa, yollar kıvrımlı: iki kolu birden gören soket daha değerli.
-- Özel soketler: **altın** (hasar), **mavi** (hız), **mor** (menzil).
-- Çaycı yalnızca yakınındaki kuleleri hızlandırır.
+## Para
+- **Hurda:** kalıcı, kaybedince de kalır. **Çip:** yalnızca Boss'tan. Tur içi para yoktur; tur içi seçim vinçtir.
 
 ## Çizim nesli
-Her dünya önceki dünyanın ucube çizgisini koruyup tekniğini bir adım ileri taşır. World 1 birinci nesildir: düz renkli çıkartma. World 2 ikinci nesildir: hacim, ışık yönü, ton kaydıran gölge, titrek geçiş (dither), 32x32 simge, elle dizilmiş harita dokusu. Aracı `tools/pixel_lab.py`'dir. World 3-5 bunun üstüne koymalı, geriye dönmemelidir.
-
-## Ölçülen akış (simülasyon, x1 hız)
-4 tohumda diyar başına 5-6 / 4-5 / 5 / 3-4 / 1-6 tur; toplam 19-25 tur, 63-79 dakika (hedef 20-25 tur, 65-80 dk). Bir tur 3-5 dakika. Son diyar, Çip kartları önceden alındıysa ilk denemede geçilebilir.
-
-- Son slop indikten 9 saniye sonra, saha boşalmasa da sıradaki dalga hazırlanır. Boss dalgası beklenir.
-- Son slop indikten 45 saniye sonra dalga hâlâ bitmediyse sabırları taşar: itilmez, donmaz, iyileşmez, hızlanırlar.
-- Sersemleyen slop 1.1 saniye bağışıktır; yan yana yalakalar iyileştirmeyi katlamaz.
+World 1 birinci nesildir: düz çıkartma. World 2 ikinci nesildir: hacim, ışık yönü, ton kaydıran gölge, dither, 32x32 simge, kat kat manzara. Aracı `tools/pixel_lab.py` ve `tools/pixel_scene.py`. World 3-5 bunun üstüne koymalı.
 
 ## Kural
-Sayılar ve kartlar `tools/build_world2.py`, yollar ve dalgalar `tools/world2_boards.py` tablolarındadır; `.tres` dosyaları ve harita resimleri oradan üretilir, elle düzenlenmez. Denge `tools/td_check.gd` simülasyonuyla ölçülür.
+Bütün sayılar `tools/build_world2.py` tablolarındadır; `resources/td/` altındaki dosyalar oradan üretilir, elle düzenlenmez. Denge `tools/td_check.gd` ile ölçülür.

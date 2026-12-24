@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_dmg_2"
+title = "Protez Diş"
+description = "Dedenin bardağından çıktı. (Melez hasarı +%45)"
+currency_type = "byte"
+base_cost = 1924000.0
+cost_multiplier = 1.6
+max_level = 6
+required_upgrade_id = "kes_dmg"
+effect_type = "melez_dmg"
+effect_value = 0.45
+min_prestige = 2
+tree_position = Vector2(-127, 361)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_aile"
+title = "Düğün Fotoğrafı"
+description = "Arkada fazladan biri var, kimse tanımıyor. (Aynı anda +1 melez)"
+currency_type = "byte"
+base_cost = 29400.0
+cost_multiplier = 2.1
+max_level = 4
+required_upgrade_id = "kes_hiz"
+effect_type = "melez_max"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(-43, 360)

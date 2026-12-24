@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "c_kat"
+title = "İmar Affı"
+description = "Affettiler. Sen de kendini affet. (Kule +1 kat)"
+currency_type = "core"
+base_cost = 3.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "kat_1"
+effect_type = "kat"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(344, -97)

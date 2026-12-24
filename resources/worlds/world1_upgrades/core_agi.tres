@@ -15,5 +15,5 @@ required_upgrade_id = "core_gpt"
 effect_type = "dmg_mult"
 effect_value = 2.0
 min_prestige = 4
-tree_position = Vector2(-395, -79)
+tree_position = Vector2(-414, -79)
 jp_costs = Array[int]([6])

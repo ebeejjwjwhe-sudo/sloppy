@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "kilit"
 title = "Ben Robot Değilim"
-description = "Robotlar geçemedi. Sen de geçemedin. (İlk 1 kaçak sayılmaz)"
+description = "Robotlar geçemedi. Sen de geçemedin. (Disket'e ilk 2 ısırık sayılmaz)"
 currency_type = "byte"
-base_cost = 108.0
+base_cost = 174.0
 cost_multiplier = 2.0
 max_level = 3
 required_upgrade_id = "filtre"
 effect_type = "kilit"
-effect_value = 1.0
+effect_value = 2.0
 min_prestige = 1
-tree_position = Vector2(403, 136)
+tree_position = Vector2(540, -114)

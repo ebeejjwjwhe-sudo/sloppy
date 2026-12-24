@@ -1,6 +1,6 @@
 # World 2'nin butun verisini uretir:  python -X utf8 tools/build_world2.py
-# Kuleler, sloplar, diyarlar (haritalar) ve yetenek agaci -> resources/td/{towers,enemies,boards,cards}/*.tres
-# Haritalarin yolu, soketi ve dalgasi tools/world2_boards.py'dedir; resimlerini tools/build_maps2.py cizer.
+# Kule katlari, sloplar, diyarlar ve yetenek agaci -> resources/td/{floors,enemies,boards,cards}/*.tres
+# Manzaralari tools/build_sky.py, karakterleri tools/build_cast2.py cizer.
 # Denge ayari icin once buradaki sayilari degistir, sonra tools/td_check.tscn ile olc.
 import collections
 import glob
@@ -8,156 +8,243 @@ import math
 import os
 import re
 
-from world2_boards import BOARDS, layout
-
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resources", "td")
 
-# ---------------------------------------------------------------- kuleler
-# id | ad | sinif | renk | ne yapar | saldiri | lehim | hasar | aralik | menzil | guc | 3. seviye | acan kart
-# sayfasi hep w2_<id>. Sinif: diyarin guclendirdigi tur (world2_boards.py favors).
-ATTACKS = "SLIPPER GUST SMASH CHAIN PUDDLE SNIPE BEAM BLAST TEA".split()
-TOWERS = """
-dayi|Hurdacı Dayı|hurda|4a86d8|Tek hedefe terlik atar.|SLIPPER|50|10|0.85|98|0|Terliğin iki tekini de atar.|
-fan|Hurda Fan|hurda|a9adb8|Etrafındakileri geri üfler.|GUST|60|4.5|0.7|66|9|Üflediğini yavaşlatır.|
-stajyer|Stajyer Monitör|hurda|5bb450|Koşar, klavyeyle ezer. Uçana yetişemez.|SMASH|55|12.5|0.95|88|28|Vurduğu sersemler.|k_stajyer
-bot|Reply-All Botu|cip|f7c331|Mail 3 kişiye seker.|CHAIN|80|11.5|1.2|108|3|Mail 6 kişiye seker.|k_bot
-macun|Termal Macun|hurda|d5dae6|Yola macun döker: yavaşlatır, yakar.|PUDDLE|70|8|2.4|104|3|Birikinti iki kat geniş.|k_macun
-yazici|Yazıcı|cip|e8d8b0|Çok uzağa tek ağır atış. Arada kağıt sıkışır.|SNIPE|95|34|2.1|190|0|Üç atıştan biri 3 kat vurur.|k_yazici
-cayci|Çaycı|hurda|c4401f|Vurmaz. Yakınındaki kuleleri hızlandırır.|TEA|90|0|1|82|0.25|Çayı hasar da verir: +%20.|k_cayci
-psu|Güç Kaynağı|cip|ef8432|Dolar, sonra geniş patlatır.|BLAST|130|62|3.0|122|46|Patlama sersemletir.|k_psu
-gpu|RTX (36 Taksit)|cip|8ed454|Baktıkça ısınan ışın. Tek hedefte 3 kata çıkar.|BEAM|140|42|0.2|116|3|İki hedefe birden bakar.|k_gpu
+# ---------------------------------------------------------------- kule katlari
+# id | ad | sinif | renk | ne yapar | is | hasar (sarjin kati) | guc | 3. seviye | acan kart | diyar | kesim ust-alt | boy
+# Sayfasi hep w2_<id>. Kesim: ust yarimin karede basladigi ve makasin gectigi satir. Diyar: slop kat vincte ne zaman cikar.
+ACTS = "SLIPPER GUST SMASH CHAIN PUDDLE SNIPE BLAST BEAM TEA TOKEN AGAIN PRAISE ECHO RUSH WALL FILTER CARGO BOMBS".split()
+KINDS = ["hurda", "cip", "slop"]
+FLOORS = """
+dayi|Hurdacı Dayı|hurda|4a86d8|En yakındakine terlik atar.|SLIPPER|1.0|0|Terliğin iki tekini de atar.||0|18-56|1
+fan|Hurda Fan|hurda|a9adb8|Kulenin dibindekileri üfler, yığını dağıtır.|GUST|0.45|92|Üflediği üşür, yavaşlar.||0|12-52|1
+stajyer|Stajyer Monitör|hurda|5bb450|Klavyeyi en yakındaki kalabalığa indirir.|SMASH|1.0|36|Vurduğu sersemler.|k_stajyer|0|14-52|1
+bot|Reply-All Botu|cip|f7c331|Maili 3 slopa sektirir.|CHAIN|0.7|3|Mail 6 slopa seker.|k_bot|0|28-66|1
+macun|Termal Macun|hurda|d5dae6|Dibe macun döker: yavaşlatır, yakar.|PUDDLE|0.7|3|Birikinti yarı yarıya geniş.|k_macun|0|24-60|1
+yazici|Yazıcı|cip|e8d8b0|En canlı slopa tek ağır fatura.|SNIPE|3.2|0|Üç faturadan biri 3 kat vurur.|k_yazici|0|16-54|1
+cayci|Çaycı|hurda|c4401f|Vurmaz, prompt'u demler: üstündekiler +%30.|TEA|0|0.3|Çayı koyulaşır.|k_cayci|0|22-60|1
+psu|Güç Kaynağı|cip|ef8432|İki prompt biriktirir, üçüncüde patlatır.|BLAST|5.5|50|Patlama sersemletir.|k_psu|0|10-50|1
+gpu|RTX (36 Taksit)|cip|8ed454|Aynı hedefe baktıkça ısınan ışın, 3 kata çıkar.|BEAM|1.2|3|İki hedefe birden bakar.|k_gpu|0|6-46|1
+token|Token|slop|ffc93c|Prompt'a sayı ekler. En altta en iyi.|TOKEN|0|0.5|Daha çok ekler.||0|8-33|1.3
+parmak|Altı Parmak|slop|f0b090|Üstündeki vurucu kat bir kez daha çalışır.|AGAIN|0|0|İki kez daha çalıştırır.||0|5-42|1
+halu|Halüsinasyon|slop|c77dff|Altındaki katı uydurur, onun işini yapar.|ECHO|0|0.7|Uydurması gerçeğini geçer.||0|4-40|1
+kopekbaligi|Terlikli Köpekbalığı|slop|5fa8d8|Isırır. Prompt'lar %12 daha hızlı koşar.|RUSH|0.8|0.12|Daha hızlı koşturur.||0|15-46|1.1
+yalaka|Yalaka Asistan|slop|ff9ecb|'Harika soru!' Üstündeki kat +%60 vurur.|PRAISE|0|0.6|Övgüsü katlanır.||1|9-46|1
+filtre|Filtreli Selfie|slop|ffb0e0|Beş prompt'ta bir, rastgele kata kalkan verir.|FILTER|0|0|İki ısırıklık kalkan.||1|4-42|1
+kutuk|Davulcu Kütük|slop|a8693c|Dört kat canlı. Kendini ve komşularını onarır.|WALL|0|0.03|Daha çok onarır.||1|14-52|1
+kamyon|Slop Kamyonu|slop|e05a4a|Dört prompt'ta bir, üst katlara fazladan prompt taşır.|CARGO|0|0.7|Kargosu tam doludur.||2|15-56|0.9
+timsah|Bombacı Timsah|slop|6fae4a|Rastgele sloplara üç bomba bırakır.|BOMBS|0.6|2|Bir bomba daha.||2|12-46|1.05
 """.strip().splitlines()
 
 # ---------------------------------------------------------------- sloplar
-# id | ad | can | hiz | isi | lehim | hurda | yaricap | boy | agirlik | huy | guc | ipucu        sayfasi hep w2_<id>
+# id | ad | can | hiz | isirik | hurda | yaricap | boy | agirlik | huy | guc | ipucu        sayfasi hep w2_<id>
 TRAITS = "NONE HEAL SPLIT ARMOR SHIELD CARRIER FLY BOSS".split()
-PACE = 1.3  # butun sloplarin hiz carpani
+PACE = 0.95  # butun sloplarin hiz carpani
 ENEMIES = """
-parmak|Altı Parmak|16|40|7|4|1|12|1|0|NONE|0|Altı Parmak geldi. Parmağını sayma, sayı değişiyor.
-token|Token|6|50|3|1|0.35|8|1|0|NONE|0|Tokenlar sürüyle gelir. Alan hasarı şart.
-kopekbaligi|Terlikli Köpekbalığı|13|82|6|4|1.1|13|0.95|0.1|NONE|0|Üç ayağı, üç spor ayakkabısı var. Çok hızlı. Yavaşlat ya da üfle.
-yalaka|Yalaka Asistan|46|30|10|9|3|14|1|0.3|HEAL|0.05|Yalaka Asistan herkesi över, övülen iyileşir. Önce onu sustur.
-halu|Halüsinasyon|26|36|6|4|1.4|13|1|0|SPLIT|3|Halüsinasyonu vurunca üç uydurma kaynağa bölünür.
-kaynak|Uydurma Kaynak|7|52|2|1|0.3|7|1|0|NONE|0|
-kutuk|Davulcu Kütük|85|25|18|13|4|15|1|0.75|ARMOR|0.09|Davulcu Kütük küçük vuruşu yutar. Ağır vur.
-filtre|Filtreli Selfie|24|44|8|6|2|11|1|0.1|SHIELD|5|Güzellik filtresi ilk 5 vuruşu saymaz. Çok ve sık vur.
-kamyon|Slop Kamyonu|130|31|20|16|5|17|1|0.6|CARRIER|6|Bu kamyonu tanıyorsun. Patlayınca içinden tokenlar saçılır.
-timsah|Bombacı Timsah|20|46|7|6|1.8|11|1|0|FLY|0|Timsah kanatlı! Yolu izlemez, dümdüz Disket'e uçar.
-makarna|Makarna Yiyen Adam|210|21|100|60|45|24|0.8|1|BOSS|0|
-karides|Karides Guru|330|21|100|60|45|24|0.8|1|BOSS|0|
-kup|Unutan Küp|330|20|100|60|45|24|0.8|1|BOSS|0|
-vayb|Vayb Kodcu|360|20|100|60|45|24|0.8|1|BOSS|0|
-ana_model|Ana Model|520|18|100|60|60|26|0.9|1|BOSS|0|
+parmak|Altı Parmak|16|40|7|1|12|1|0|NONE|0|Altı Parmak geldi. Dibe varınca birbirinin omzuna çıkarlar.
+token|Token|6|50|3|0.35|8|1|0|NONE|0|Tokenlar sürüyle gelir. Alan hasarı şart.
+kopekbaligi|Terlikli Köpekbalığı|13|82|6|1.1|13|0.95|0.1|NONE|0|Üç ayağı, üç spor ayakkabısı var. Çok hızlı. Yavaşlat ya da üfle.
+yalaka|Yalaka Asistan|46|30|8|3|14|1|0.3|HEAL|0.05|Yalaka Asistan herkesi över, övülen iyileşir. Üstüne tıkla, önce o sussun.
+halu|Halüsinasyon|26|36|6|1.4|13|1|0|SPLIT|3|Halüsinasyonu vurunca üç uydurma kaynağa bölünür.
+kaynak|Uydurma Kaynak|7|52|2|0.3|7|1|0|NONE|0|
+kutuk|Davulcu Kütük|85|25|15|4|15|1|0.75|ARMOR|0.09|Davulcu Kütük küçük vuruşu yutar. Prompt'u tek katta büyüt, ağır vur.
+filtre|Filtreli Selfie|24|44|7|2|11|1|0.1|SHIELD|5|Güzellik filtresi ilk 5 vuruşu saymaz. Çok ve sık vur.
+kamyon|Slop Kamyonu|130|31|16|5|17|1|0.6|CARRIER|6|Bu kamyonu tanıyorsun. Patlayınca içinden tokenlar saçılır.
+timsah|Bombacı Timsah|20|40|7|1.8|11|1|0|FLY|0|Timsah kanatlı! Kuleye tırmanmaz, dümdüz tepedeki Disket'e dalar.
+makarna|Makarna Yiyen Adam|210|24|13|45|24|0.8|1|BOSS|0|
+karides|Karides Guru|330|24|13|45|24|0.8|1|BOSS|0|
+kup|Unutan Küp|330|24|13|45|24|0.8|1|BOSS|0|
+vayb|Vayb Kodcu|360|22|13|45|24|0.8|1|BOSS|0|
+ana_model|Ana Model|520|20|15|60|26|0.9|1|BOSS|0|
 """.strip().splitlines()
+
+# ---------------------------------------------------------------- diyarlar
+# Kule bir asansorun ustunde buluta tirmanir; her diyar bir kat yuksektedir.
+# favors: bu diyarda guclu olan kat sinifi. Dalga: "slop*adet@saniye araligi", gruplar sirayla, sloplar bir soldan bir sagdan gelir.
+BOARDS = [
+    dict(id="hurdalik", title="Hurdalık Kapısı", subtitle="Rakım 0. Atılan her şey burada uyanır.", ground="7a5a44", trace="d8a066", favors="hurda",
+         boss="makarna", chips=2, hp=2.8, growth=1.5, scrap=0.5, waves="""
+parmak*6@1.2
+parmak*9@.9
+token*14@.4
+parmak*6@.8 kopekbaligi*4@.8
+halu*5@1.4 parmak*8@.7
+kopekbaligi*8@.6 token*14@.3
+kutuk*2@3 parmak*10@.6
+halu*7@1 kopekbaligi*8@.5
+kutuk*4@2 token*24@.22
+parmak*8@.6 makarna*1@4 parmak*10@1.4"""),
+    dict(id="bataklik", title="Lehim Bataklığı", subtitle="Rakım 404. Asansörden sarkma, çamur maaş istiyor.", ground="2f5a52", trace="8ed46a", favors="hurda",
+         boss="karides", chips=3, hp=60, growth=1.65, scrap=1.1, waves="""
+parmak*10@.8
+kopekbaligi*8@.6 token*10@.35
+yalaka*2@2 parmak*10@.7
+halu*8@.9 kopekbaligi*6@.6
+filtre*6@1 parmak*8@.6
+token*30@.2 yalaka*2@2
+kutuk*4@2 filtre*6@.8
+kopekbaligi*18@.35
+yalaka*4@1.5 halu*8@.8 kutuk*3@1.6
+token*12@.3 karides*1@4 parmak*8@1 filtre*8@1.2"""),
+    dict(id="sehir", title="Çip Şehri", subtitle="Rakım 1.024. Kira transistör başına alınıyor.", ground="24505a", trace="f0b45a", favors="cip",
+         boss="kup", chips=4, hp=620, growth=1.8, scrap=1.1, waves="""
+parmak*12@.6
+timsah*6@1.2 token*14@.3
+filtre*10@.7
+kopekbaligi*12@.4 timsah*6@.8
+kamyon*2@4 parmak*10@.5
+kutuk*6@1.5 yalaka*3@1.5
+timsah*14@.5 halu*8@.7
+kamyon*4@2.5 kopekbaligi*10@.4
+filtre*14@.5 kutuk*5@1.2 yalaka*3@1
+timsah*8@.6 kup*1@4 kopekbaligi*12@.8 kamyon*2@2"""),
+    dict(id="col", title="GPU Çölü", subtitle="Rakım 4.090. Kum değil o, satılmayan ekran kartı.", ground="c98a56", trace="ff7a4a", favors="cip",
+         boss="vayb", chips=5, hp=9000, growth=1.9, scrap=1.1, waves="""
+kopekbaligi*14@.45 parmak*8@.5
+halu*14@.6
+yalaka*5@1.2 filtre*10@.6
+timsah*18@.4
+kamyon*5@2 token*20@.2
+kutuk*10@1 kopekbaligi*10@.4
+filtre*20@.4 yalaka*4@1
+timsah*14@.4 kamyon*5@1.6
+kutuk*10@.9 halu*14@.5 yalaka*4@1
+filtre*10@.5 vayb*1@4 timsah*10@.7 kopekbaligi*16@.6"""),
+    dict(id="tapinak", title="Ana Model'in Tapınağı", subtitle="Rakım: bulut. Eski çizimlerin duvarda asılı.", ground="3a2f5e", trace="5fe0f0", favors="ikisi",
+         boss="ana_model", chips=6, hp=75000, growth=1.95, scrap=1.4, waves="""
+parmak*18@.4 kopekbaligi*10@.4
+filtre*16@.45 timsah*8@.6
+kamyon*3@2.6 yalaka*4@1 parmak*10@.5
+kutuk*12@.9 token*20@.2
+timsah*18@.4 kopekbaligi*8@.4
+halu*20@.4 yalaka*6@.8 kopekbaligi*14@.3
+kamyon*9@1.2 filtre*14@.4
+kutuk*16@.7 timsah*14@.4
+yalaka*8@.7 kamyon*8@1 filtre*20@.3 kutuk*8@.7
+kopekbaligi*20@.3 ana_model*1@6 timsah*12@.8 kutuk*10@1.2 kamyon*6@2"""),
+]
 
 # ---------------------------------------------------------------- yetenek agaci
 # id | baslik | aciklama | para (h=Hurda, c=Cip) | fiyat | carpan | seviye | ebeveyn | etki | deger | diyar | (bos)
 CARDS = """
-tornavida|Dededen Kalma Tornavida|Yıldız uçlu. Hiçbir vidaya uymuyor. (+%15 kule hasarı)|h|5|1.5|10||hasar|0.15|0|
+tornavida|Dededen Kalma Tornavida|Yıldız uçlu. Hiçbir vidaya uymuyor. (+%15 prompt gücü)|h|5|1.5|10||hasar|0.15|0|
 
 dayi_hasar|Ortopedik Terlik Pro|Tabanında anahtarlık var, acıtan o. (Dayı +%30 hasar)|h|8|1.55|7|tornavida|hasar_dayi|0.30|0|
-dayi_hiz|Çift Vardiya|Eve gitmedi. Evi zaten hurdalık. (Dayı +%12 hız)|h|11|1.6|5|dayi_hasar|hiz_dayi|0.12|0|
-dayi_cift|Sağ-Sol Kombinasyon|Ayağı üşüyor ama değdi. (Dayı +1 terlik)|h|14|3.2|2|dayi_hiz|ek_dayi|1|1|
+dayi_hiz|Çift Vardiya|Eve gitmedi. Evi zaten hurdalık. (Dayı %8 şansla iki kez çalışır)|h|11|1.6|5|dayi_hasar|tekrar_dayi|0.08|0|
+dayi_cift|Sağ-Sol Kombinasyon|Ayağı üşüyor ama değdi. (Dayı +1 terlik)|h|20|1|1|dayi_hiz|ek_dayi|1|1|
 dayi_hop|Hop Hemşerim!|Her 5. terlikte bağırır, duyan herkes donar.|h|22|1|1|dayi_cift|hop|1|1|
 fan_hasar|Kanatçık Bileme|Parmak sokma. Sokan oldu. (Fan +%35 hasar)|h|10|1.55|7|tornavida|hasar_fan|0.35|0|
 fan_itme|Ters Takılmış Fan|Üç yıl böyle çalışmış. (Fan +%25 itme)|h|14|1.7|4|fan_hasar|itme|0.25|0|
-fan_toz|Uçak Motoru Sesi|Komşular belediyeyi aradı. (Fan +%15 menzil)|h|9|1.6|4|fan_itme|menzil_fan|0.15|1|
-k_stajyer|Stajyer|Sigortası yok, klavyesi var. Yeni kule.|h|26|1|1|tornavida|kule|1|0|
+fan_toz|Uçak Motoru Sesi|Komşular belediyeyi aradı. (Fan +%15 alan)|h|9|1.6|4|fan_itme|alan_fan|0.15|1|
+k_stajyer|Stajyer|Sigortası yok, klavyesi var. Vinçte yeni kat.|h|26|1|1|tornavida|kule|1|0|
 stajyer_hasar|Junior Aranıyor (10 Yıl)|Deneyimi yok. Vuruyor. (Stajyer +%30 hasar)|h|13|1.55|7|k_stajyer|hasar_stajyer|0.30|0|
 stajyer_alan|Yerine AI Aldılar|O da stajyeri işe aldı. (Stajyer +%20 alan)|h|10|1.7|4|stajyer_hasar|alan_stajyer|0.20|1|
-stajyer_kosu|Kahve Getir Götür|Koşmayı orada öğrendi. (Stajyer +%14 hız)|h|11|1.6|5|stajyer_hasar|hiz_stajyer|0.14|1|
-k_bot|Reply-All Botu|Hurdalıkta da internet varmış. Yeni kule.|h|55|1|1|k_stajyer|kule|1|0|
+stajyer_kosu|Kahve Getir Götür|Koşmayı orada öğrendi. (Stajyer %8 şansla iki kez çalışır)|h|11|1.6|5|stajyer_hasar|tekrar_stajyer|0.08|1|
+k_bot|Reply-All Botu|Hurdalıkta da internet varmış. Vinçte yeni kat.|h|55|1|1|k_stajyer|kule|1|0|
 bot_hasar|Tabii, İşte E-postanız:|[İSMİNİZİ BURAYA YAZIN] kısmı duruyor. (Bot +%30 hasar)|h|26|1.55|7|k_bot|hasar_bot|0.30|0|
 bot_zincir|CC: Bütün Evren|Ana Model bile cevap yazdı. (Mail +1 kişi)|h|13|2.0|3|bot_hasar|ek_bot|1|1|
-bot_kritik|KONU: ÇOK ACİL|Değilmiş. (Bot +%14 hız)|h|10|1.6|5|bot_hasar|hiz_bot|0.14|1|
-k_macun|Termal Macun|Pirinç tanesi kadar sürülür. Kovayla geldi. Yeni kule.|h|40|1|1|fan_hasar|kule|1|0|
+bot_kritik|KONU: ÇOK ACİL|Değilmiş. (Bot %8 şansla iki kez çalışır)|h|10|1.6|5|bot_hasar|tekrar_bot|0.08|1|
+k_macun|Termal Macun|Pirinç tanesi kadar sürülür. Kovayla geldi. Vinçte yeni kat.|h|40|1|1|fan_hasar|kule|1|0|
 macun_hasar|Pizzaya Yapıştırıcı|Arama motorunun özeti önerdi. (Macun +%40 hasar)|h|18|1.55|7|k_macun|hasar_macun|0.40|0|
 macun_sure|Kurumayan Macun|Son kullanma tarihi 2011. (Birikinti +%25 kalır)|h|9|1.65|4|macun_hasar|sure_macun|0.25|1|
 macun_yavas|Halıya Bulaştı|Çıkmaz artık. (Yavaşlatma +%6)|h|12|1.8|3|macun_sure|yavas|0.06|1|
-k_yazici|Yazıcı|Siyah beyaz basmak için sarı istiyor. Yeni kule.|h|12|1|1|dayi_hiz|kule|1|1|
+k_yazici|Yazıcı|Siyah beyaz basmak için sarı istiyor. Vinçte yeni kat.|h|12|1|1|dayi_hiz|kule|1|1|
 yazici_hasar|Avukatın Dilekçesi|İçindeki altı davanın hiçbiri yok. (Yazıcı +%35 hasar)|h|8|1.55|7|k_yazici|hasar_yazici|0.35|1|
-yazici_sikisma|Kağıt Sıkışmaz|Yandan hafifçe vurdun. (Yazıcı bir daha takılmaz)|h|16|1|1|yazici_hasar|sikismaz|1|1|
-yazici_hiz|Taslak Modu|Okunmuyor ama hızlı. (Yazıcı +%14 hız)|h|7|1.6|5|yazici_hasar|hiz_yazici|0.14|2|
-k_cayci|Çaycı|Sipariş vermedin, geldi. Yeni kule.|h|15|1|1|k_bot|kule|1|1|
-cay_guc|Tavşan Kanı|İçen gözünü kırpmıyor. (Çay gücü +%20)|h|9|1.6|6|k_cayci|cay|0.20|1|
-cay_alan|Askılı Tepsi|Dökmeden üç kat çıkar. (Çaycı +%14 menzil)|h|7|1.7|4|cay_guc|menzil_cayci|0.14|2|
-k_psu|Güç Kaynağı|Üstünde 750W yazıyor. Yazıyor. Yeni kule.|h|13|1|1|k_macun|kule|1|2|
+yazici_sikisma|Kağıt Sıkışmaz|Yandan hafifçe vurdun. (Yazıcı %25 şansla iki kez çalışır)|h|16|1|1|yazici_hasar|tekrar_yazici|0.25|1|
+yazici_hiz|Taslak Modu|Okunmuyor ama hızlı. (Yazıcı %8 şansla iki kez çalışır)|h|7|1.6|5|yazici_hasar|tekrar_yazici|0.08|2|
+k_cayci|Çaycı|Sipariş vermedin, geldi. Vinçte yeni kat.|h|15|1|1|k_bot|kule|1|1|
+cay_guc|Tavşan Kanı|İçen gözünü kırpmıyor. (Çay gücü +%12)|h|9|1.6|6|k_cayci|cay|0.12|1|
+cay_alan|Askılı Tepsi|Dökmeden üç kat çıkar. (Çay gücü +%15)|h|7|1.7|4|cay_guc|cay|0.15|2|
+k_psu|Güç Kaynağı|Üstünde 750W yazıyor. Yazıyor. Vinçte yeni kat.|h|13|1|1|k_macun|kule|1|2|
 psu_hasar|Sigorta Yerine Folyo|Çikolatanın folyosu. (PSU +%35 hasar)|h|8|1.55|7|k_psu|hasar_psu|0.35|2|
-psu_hiz|Uzatmaya Uzatma|Uzatmanın ucunda uzatma. (PSU +%12 hız)|h|9|1.6|5|psu_hasar|hiz_psu|0.12|2|
+psu_hiz|Uzatmaya Uzatma|Uzatmanın ucunda uzatma. (PSU %10 şansla iki kez çalışır)|h|9|1.6|5|psu_hasar|tekrar_psu|0.10|2|
 psu_alan|Çok Güzel Kokuyor|Yanık değil, kestane. (PSU +%15 alan)|h|6|1.7|4|psu_hiz|alan_psu|0.15|3|
-k_gpu|RTX (36 Taksit)|Son taksit torununda. Yeni kule.|h|14|1|1|k_yazici|kule|1|3|
+k_gpu|RTX (36 Taksit)|Son taksit torununda. Vinçte yeni kat.|h|14|1|1|k_yazici|kule|1|3|
 gpu_hasar|Az Kullanılmış|Madenden çıkma ama beyefendiden. (RTX +%35 hasar)|h|8|1.55|7|k_gpu|hasar_gpu|0.35|3|
 gpu_isi|Sahte Kare Üretimi|Üç kareden ikisi uydurma. (RTX ısınma tavanı +%25)|h|9|1.7|4|gpu_hasar|rampa|0.25|3|
-gpu_menzil|Altına Kalem Koy|Çöküyordu. Artık çökmüyor. (RTX +%10 menzil)|h|7|1.6|4|gpu_hasar|menzil_gpu|0.10|3|
+gpu_menzil|Altına Kalem Koy|Çöküyordu. Artık çökmüyor. (RTX %8 şansla iki kez çalışır)|h|7|1.6|4|gpu_hasar|tekrar_gpu|0.08|3|
 
-hiz_1|Kapağı Açık Kullan|İçine kedi girdi ama serin. (Kuleler +%7 hız)|h|16|1.65|6|tornavida|hiz|0.07|0|
-menzil_1|Anten Yerine Askı|Çamaşır teli daha iyi çekiyor. (Kuleler +%6 menzil)|h|18|1.75|5|hiz_1|menzil|0.06|0|
-hasar_1|BIOS'tan Overclock|Yazılar mavi, demek ki doğru yer. (+%20 kule hasarı)|h|7|1.55|8|hiz_1|hasar|0.20|1|
-kritik|Çilekte Kaç R Var?|'İki' dedi. Emin. (Kuleler +%4 kritik)|h|9|1.6|6|hasar_1|kritik|0.04|1|
+hiz_1|Kapağı Açık Kullan|İçine kedi girdi ama serin. (Prompt +%7 sık gelir)|h|16|1.65|6|tornavida|hiz|0.07|0|
+menzil_1|Anten Yerine Askı|Çamaşır teli daha iyi çekiyor. (Prompt her katta +%1 daha büyür)|h|18|1.75|5|hiz_1|tirman|0.01|0|
+hasar_1|BIOS'tan Overclock|Yazılar mavi, demek ki doğru yer. (+%20 prompt gücü)|h|7|1.55|8|hiz_1|hasar|0.20|1|
+kritik|Çilekte Kaç R Var?|'İki' dedi. Emin. (+%4 kritik)|h|9|1.6|6|hasar_1|kritik|0.04|1|
 kritik_guc|RGB Daha Parlak|Uçaklar iniyor. (Kritik +%35 vurur)|h|11|1.65|5|kritik|kritik_guc|0.35|1|
 zirh_del|Yıldız Uç Buldum|Çekmecenin dibindeymiş. (Zırhın %15'i sayılmaz)|h|8|1.7|4|kritik|zirh_del|0.15|1|
-pin|Altın Kaplama Pin|Annenin yüzüğünden. (Özel soketler +%25 etkili)|h|10|1.7|4|menzil_1|soket|0.25|1|
-usta|Prompt Mühendisi|'Lütfen' yazınca daha iyi oluyor. (Kule seviyeleri -%7 Lehim)|h|8|1.65|5|pin|usta|0.07|1|
-hasar_2|Sıvı Azot|Gözlük tak dediler, taktın mı? (+%35 kule hasarı)|h|7|1.55|8|hasar_1|hasar|0.35|2|
-hiz_2|Termal Limit Kaldırıldı|Uyarıyı kapattık, sorun çözüldü. (Kuleler +%9 hız)|h|10|1.65|5|hasar_2|hiz|0.09|2|
+pin|Altın Kaplama Pin|Annenin yüzüğünden. (Disket'in cevabı +%35 vurur)|h|10|1.6|6|menzil_1|cevap|0.35|0|
+cevap_alan|Kısa Yazar mısın?|Yazmadı. 14 paragraf. (Cevap patlar: +14 px alan)|h|8|1.7|3|pin|cevap_alan|14|1|
+cevap_ek|Devamını Yaz|Cümlenin ortasında kalmıştı. (Cevap +1 slopa daha gider)|h|14|3.0|2|cevap_alan|cevap_ek|1|2|
+usta|Prompt Mühendisi|'Lütfen' yazınca daha iyi oluyor. (Prompt her katta +%2 daha büyür)|h|10|1.8|4|pin|tirman|0.02|1|
+hasar_2|Sıvı Azot|Gözlük tak dediler, taktın mı? (+%35 prompt gücü)|h|7|1.55|8|hasar_1|hasar|0.35|2|
+hiz_2|Termal Limit Kaldırıldı|Uyarıyı kapattık, sorun çözüldü. (Prompt +%9 sık gelir)|h|10|1.65|5|hasar_2|hiz|0.09|2|
 boss_hasar|'Bu AI' Yorumu|İlk yorumu sen attın, çöktü. (Büyük slopa +%25 hasar)|h|8|1.6|6|hasar_1|boss|0.25|1|
-hasar_3|Kuantum Tornavida|Hem sıkıyor hem gevşetiyor. (+%55 kule hasarı)|h|7|1.55|8|hasar_2|hasar|0.55|3|
-kidem|Eğitim Verisi|Bu sefer izin aldılar. (Kuleler 2. seviye başlar)|h|40|1|1|usta|kidem|1|3|
-hasar_4|Mahalle GPT'si|Kahvede eğitildi, her şeyi biliyor. (+%90 kule hasarı)|h|7|1.55|7|hasar_3|hasar|0.90|4|
+hasar_3|Kuantum Tornavida|Hem sıkıyor hem gevşetiyor. (+%55 prompt gücü)|h|7|1.55|8|hasar_2|hasar|0.55|3|
+hasar_4|Mahalle GPT'si|Kahvede eğitildi, her şeyi biliyor. (+%90 prompt gücü)|h|7|1.55|7|hasar_3|hasar|0.90|4|
+
+vinc_kalite|Az Kullanılmış Vinç|Sahibi bayanmış, sadece pazara gitmiş. (%6 şansla 2. seviye kat)|h|15|1.7|5|tornavida|vinc_kalite|0.06|0|
+vinc_sec|Dördüncü Kanca|Yanlışlıkla iki kişi sipariş etti. (Vinç 4 kat getirir)|h|45|1|1|vinc_kalite|vinc_secenek|1|0|
+faiz|Beğenmedim, Geri Götür|İade süresi 14 gün, sen 14 saniye. (Turda +1 kez vinci yenile)|h|14|1.9|4|vinc_sec|vinc_yenile|1|0|
+toptan|Toptan Alana İndirim|Koliyle geldi. (Tura +1 fazla katla başla)|h|34|3.0|2|vinc_kalite|baslangic|1|0|
+mesai|Mesai Ücreti Yok|Pizza söyledik ya. (Mesai çubuğu +%12 hızlı dolar)|h|13|1.65|6|vinc_kalite|mesai|0.12|0|
+yakala|Kelebek Ağı|Kelebek görmedi hiç. (Sloplar +%3 şansla bayılır, yakala)|h|16|1.65|5|mesai|yakala|0.03|0|
+slop_guc|Stockholm Sendromu|Bizi sevmeye başladılar. (Slop katlar +%12 güçlü)|h|9|1.65|6|yakala|slop_guc|0.12|1|
+kidem|Eğitim Verisi|Bu sefer izin aldılar. (İlk Dayı bir seviye yukarı başlar)|h|40|4.0|2|toptan|kidem|1|1|
+tekrar|İleri > İleri > Son|Okumadan geçtin. (OTO düğmesi: katları kendi seçer, dizer)|h|24|1|1|toptan|oto|1|0|
+turbo|Turbo Düğmesi|Bu sefer işe yarıyor. (x3 hız açılır)|h|10|1|1|tekrar|turbo|1|1|
+
+lehim_1|Lehim Teli|Kokusu kafa yapar, aç pencereyi. (Katlar +%25 canlı)|h|7|1.5|8|tornavida|kule_can|0.25|0|
+kat_1|Kat Karşılığı Müteahhit|Üç daire onun, biri senin. O da bodrum. (Kule +1 kat)|h|18|2.4|3|lehim_1|kat|1|0|
+lehim_2|Babanın Havyası|Ucu eğri, kalbi temiz. (Dalga arasında +%8 onarır)|h|12|1.65|5|kat_1|onar|0.08|0|
+kat_2|Kaçak Kat|Belediye gelirse çatı katı deriz. (Kule +1 kat)|h|16|2.6|2|kat_1|kat|1|2|
+strafor|Strafor Kolon|Mühendis onayladı. Mühendis de AI. (Katlar +%50 canlı)|h|8|1.55|8|lehim_2|kule_can|0.50|1|
+demir|Nervürlü Demir|İçinden pipet çıkmadı bu sefer. (Katlar +%100 canlı)|h|8|1.55|8|strafor|kule_can|1.0|3|
+can_1|Pamukla Alkol|Disketi sildin, biraz da sen kokladın. (+12 dayanma)|h|7|1.45|10|lehim_1|can|12|0|
+sogut_1|Vantilatörü Dayadım|Ayaklı olan. Başını da sallıyor. (Saniyede 0.25 soğur)|h|12|1.65|6|can_1|sogutma|0.25|0|
+filtre|Çoraptan Filtre|Tek teki. (Isırıklar -%6)|h|11|1.6|6|can_1|filtre|0.06|0|
+pencere|Pencereyi Aç|Cereyan yapar dediler. (Dalga bitince 6 soğur)|h|7|1.65|5|sogut_1|dalga_sogut|6|1|
+can_2|Yazma Koruması|Disketin köşesindeki küçük tırnak. Kaydırdın. (+45 dayanma)|h|7|1.5|8|can_1|can|45|1|
+kilit|Ben Robot Değilim|Robotlar geçemedi. Sen de geçemedin. (Disket'e ilk 2 ısırık sayılmaz)|h|12|2.0|3|filtre|kilit|2|1|
+kapi|Çerezleri Kabul Et|342 ortakla tek tek tanışıyorlar. (Slop -%4 hız)|h|10|1.75|5|filtre|agir|0.04|1|
+sogut_2|Buz Kalıbı|Poşete koydun değil mi? Koydun değil mi? (Saniyede 1.5 soğur)|h|8|1.6|6|pencere|sogutma|1.5|2|
+kirmizi|Sunucular Yoğun|'Lütfen sonra deneyin.' Denemiyoruz. (Sıcakken prompt +%12 sık)|h|9|1.7|4|can_2|sicak|0.12|2|
+can_3|yeni_SON_son_v3|Yedeğin yedeğinin yedeği. (+220 dayanma)|h|7|1.5|8|can_2|can|220|3|
 
 hurda_1|Hurdacı Geldi Hanım|Megafonu da biz aldık. (+%18 Hurda)|h|9|1.55|8|tornavida|hurda|0.18|0|
-lehim_1|Lehim Teli|Kokusu kafa yapar, aç pencereyi. (+18 başlangıç Lehimi)|h|7|1.5|8|hurda_1|baslangic|18|0|
-lehim_2|Babanın Havyası|Ucu eğri, kalbi temiz. (Düşmandan +%10 Lehim)|h|14|1.65|6|lehim_1|lehim|0.10|0|
-tekrar|İleri > İleri > Son|Okumadan geçtin. Son dizilişin kendini kurar.|h|20|1|1|lehim_1|tekrar|1|0|
-erken|Demo Sürümü|Oyun bitmedi ama fragmanı 4K. (Erken çağırma ödülü +%50)|h|12|1.7|4|lehim_2|erken|0.50|0|
+erken|Demo Sürümü|Oyun bitmedi ama fragmanı 4K. (Erken çağırma ödülü +%50)|h|12|1.7|4|hurda_1|erken|0.50|0|
 harclik|Reklam Geliri|Karides videosuna üç reklam girdi. (Biten dalga +%35 Hurda)|h|13|1.6|6|hurda_1|dalga|0.35|0|
 hurda_2|Eskiciyle Pazarlık|'Abla bunun bakırı var.' (+%25 Hurda)|h|7|1.55|8|hurda_1|hurda|0.25|1|
 taki|31 Milyon Beğeni|Hepsi aynı teyzeden. (Büyük slop +%60 Hurda)|h|9|1.65|5|harclik|taki|0.60|1|
-faiz|NFT Geri Döndü|Dönmedi. Lehim döndü. (Dalga sonu eldeki Lehim +%4)|h|10|1.75|4|lehim_2|faiz|0.04|1|
-toptan|Toptan Alana İndirim|Aynı kule daha yavaş pahalanır.|h|11|1.8|4|faiz|toptan|0.03|1|
-turbo|Turbo Düğmesi|Bu sefer işe yarıyor. (x3 hız açılır)|h|10|1|1|tekrar|turbo|1|1|
 kasadan|Çöpten Çıkanlar|Düğme, pil, altıncı parmak. (Düşman %2 şansla 10 kat Hurda)|h|8|1.7|5|hurda_2|sansli|0.02|2|
 hurda_3|Bakır Kablo Soyma|Televizyon izlerken yapılır. (+%35 Hurda)|h|7|1.55|7|hurda_2|hurda|0.35|2|
 hurda_4|Pin Eritme|Bir çipten bir diş dolusu altın. (+%50 Hurda)|h|7|1.55|7|hurda_3|hurda|0.50|3|
 hurda_5|Verilerini Sattık|Kimse almadı, geri verdiler, onu da sattık. (+%75 Hurda)|h|7|1.55|6|hurda_4|hurda|0.75|4|
 
-can_1|Pamukla Alkol|Disketi sildin, biraz da sen kokladın. (+12 dayanma)|h|7|1.45|10|tornavida|can|12|0|
-sogut_1|Vantilatörü Dayadım|Ayaklı olan. Başını da sallıyor. (Saniyede 0.25 soğur)|h|12|1.65|6|can_1|sogutma|0.25|0|
-filtre|Çoraptan Filtre|Tek teki. (Gelen ısı -%6)|h|11|1.6|6|can_1|filtre|0.06|0|
-pencere|Pencereyi Aç|Cereyan yapar dediler. (Dalga bitince 6 soğur)|h|7|1.65|5|sogut_1|dalga_sogut|6|1|
-can_2|Yazma Koruması|Disketin köşesindeki küçük tırnak. Kaydırdın. (+45 dayanma)|h|7|1.5|8|can_1|can|45|1|
-kilit|Ben Robot Değilim|Robotlar geçemedi. Sen de geçemedin. (İlk 1 kaçak sayılmaz)|h|12|2.0|3|filtre|kilit|1|1|
-kapi|Çerezleri Kabul Et|342 ortakla tek tek tanışıyorlar. (Slop -%4 hız)|h|10|1.75|5|filtre|agir|0.04|1|
-sogut_2|Buz Kalıbı|Poşete koydun değil mi? Koydun değil mi? (Saniyede 1.5 soğur)|h|8|1.6|6|pencere|sogutma|1.5|2|
-kirmizi|Sunucular Yoğun|'Lütfen sonra deneyin.' Denemiyoruz. (Sıcakken +%12 hız)|h|9|1.7|4|can_2|sicak|0.12|2|
-can_3|yeni_SON_son_v3|Yedeğin yedeğinin yedeği. (+220 dayanma)|h|7|1.5|8|can_2|can|220|3|
-
-imlec_1|Islak Mendil|Ekranı da siler, altıncı parmağı da. (İmleç +%40 hasar)|h|6|1.5|8|tornavida|imlec|0.40|0|
-imlec_alan|Süpürge Ucu|İnce olan. Hep kaybolan. (İmleç +3 px alan)|h|13|1.75|4|imlec_1|imlec_alan|3|0|
-imlec_hiz|Çift Tık Hastalığı|Bir basıyorsun, iki basıyor. (İmleç +%12 hız)|h|12|1.65|5|imlec_1|imlec_hiz|0.12|0|
-islak|Islak El|Prize değmesin. (İmlecin vurduğu yavaşlar)|h|12|1|1|imlec_alan|islak|1|1|
-imlec_2|Usta Çekici|Hassas elektronik için. (İmleç +%80 hasar)|h|6|1.5|8|imlec_hiz|imlec|0.80|1|
-imlec_3|Balyoz|Garanti dışı. (İmleç x2.2 hasar)|h|8|1.7|5|imlec_2|imlec|1.20|3|
-overclock|OVERCLOCK|Üstünde yumurta pişer, kuleler coşar. Tuşa bas: 6 sn +%60 hız.|h|30|1|1|imlec_1|oc|1|0|
+imlec_1|Islak Mendil|Ekranı da siler, altıncı parmağı da. (Elle prompt +%40 güç)|h|6|1.5|8|tornavida|imlec|0.40|0|
+imlec_alan|Süpürge Ucu|İnce olan. Hep kaybolan. (Elle cevap patlar: +8 px alan)|h|13|1.75|4|imlec_1|imlec_alan|8|0|
+imlec_hiz|Çift Tık Hastalığı|Bir basıyorsun, iki basıyor. (Elle prompt +%12 sık)|h|12|1.65|5|imlec_1|imlec_hiz|0.12|0|
+islak|Islak El|Prize değmesin. (Elle cevap yavaşlatır)|h|12|1|1|imlec_alan|islak|1|1|
+imlec_2|Usta Çekici|Hassas elektronik için. (Elle prompt +%50 güç)|h|7|1.6|6|imlec_hiz|imlec|0.50|1|
+imlec_3|Balyoz|Garanti dışı. (Elle prompt +%80 güç)|h|8|1.7|5|imlec_2|imlec|0.80|3|
+overclock|OVERCLOCK|Üstünde yumurta pişer, kule coşar. Tuşa bas: 6 sn +%60 hız.|h|30|1|1|imlec_1|oc|1|0|
 oc_sure|Sucuklu Olsun|Biraz daha dursun ocakta. (Overclock +1 sn)|h|9|1.65|5|overclock|oc_sure|1|1|
 oc_guc|Kırmızı Bölge|İbre orada yaşamaya alıştı. (Overclock +%15 güç)|h|9|1.65|5|oc_sure|oc_guc|0.15|1|
 oc_bekle|Fişi Çek Tak|Yirmi yıllık teknik servis sırrı. (Overclock -%9 bekleme)|h|7|1.65|4|oc_guc|oc_bekle|0.09|2|
-hava|Basınçlı Hava|Ters tutma dedik. Tuşa bas: herkes geri uçar.|h|14|1|1|imlec_alan|hava|1|1|
-hava_guc|Kompresör|Lastikçiden ödünç. (Hava +%20 iter)|h|8|1.65|5|hava|hava_guc|0.20|1|
-hava_hasar|İçinde Çakıl Var|Sallayınca ses geliyordu. (Hava artık yakar)|h|7|1.6|6|hava_guc|hava_hasar|1|2|
-hava_bekle|Yedek Tüp|Mangalın altındaki. (Hava -%9 bekleme)|h|7|1.65|4|hava_guc|hava_bekle|0.09|2|
+devril|KERESTE!|Yapı denetimi geçti: DEVRİL. Tuşa bas: kule yana yatar, altındakini ezer.|h|48|1|1|imlec_alan|devril|1|0|
+devril_guc|Zemin Etüdü Yapılmadı|Yapan da AI'ymış. (Devrilme +%25 ezer)|h|9|1.6|6|devril|devril_guc|0.25|1|
+devril_sersem|Avize Sallandı|'Deprem mi oluyo?' (Ezilen +0.4 sn sersem kalır)|h|8|1.65|4|devril_guc|devril_sersem|0.4|1|
+devril_bekle|Hacıyatmaz|Dibi ağır, kafası boş. (Devrilme -%9 bekleme)|h|7|1.65|4|devril_guc|devril_bekle|0.09|2|
 
-c_windows|Kaçak Windows|Sağ altta yazı var, görmezden gel. (Kule hasarı x1.5)|c|2||1|hiz_1|hasar|0.5|1|
+c_windows|Kaçak Windows|Sağ altta yazı var, görmezden gel. (Prompt gücü x1.5)|c|2||1|hiz_1|hasar|0.5|1|
+c_kat|İmar Affı|Affettiler. Sen de kendini affet. (Kule +1 kat)|c|3||1|kat_1|kat|1|1|
 c_sahibinden|Sahibinden Temiz|Doktor kullanmış. Sadece Solitaire. (Hurda x1.5)|c|3||1|hurda_2|hurda|0.5|1|
-c_ekip|Aile Değil, Ekibiz|Takım çalışması posteri asıldı. (Farklı her kule türü +%9 hasar)|c|3||1|usta|ekip|0.09|2|
+c_ekip|Aile Değil, Ekibiz|Takım çalışması posteri asıldı. (Farklı her kat +%6 hasar)|c|3||1|usta|ekip|0.06|2|
 c_format|Format At|Turda bir kez: mavi ekranda herkes silinir, sıcaklık düşer.|c|4||1|can_2|format|1|2|
-c_cay|Sınırsız Çay|Bardak hiç boşalmıyor. (Çaycı bütün diyara yetişir)|c|3||1|cay_alan|sinirsiz_cay|1|2|
-c_cekirdek|Çift Çekirdek|Biri çalışıyor, öbürü izliyor. (Kule hızı x1.35)|c|5||1|hiz_2|hiz|0.35|3|
-c_agi|AGI (Bu Hafta Geldi)|Geldi, çay istedi. (Kule hasarı x2)|c|6||1|hasar_3|hasar|1.0|4|
+c_cay|Sınırsız Çay|Bardak hiç boşalmıyor. (Çay gücü x1.5)|c|3||1|cay_alan|cay|0.5|2|
+c_cekirdek|Çift Çekirdek|Biri çalışıyor, öbürü izliyor. (Prompt x1.35 sık gelir)|c|5||1|hiz_2|hiz|0.35|3|
+c_agi|AGI (Bu Hafta Geldi)|Geldi, çay istedi. (Cevapların %20'si 3.5 kat vurur)|c|6||1|hasar_3|agi|1|4|
 """.strip().splitlines()
 
 # Diyara gore Hurda fiyat carpani: denge ayari icin tek kol budur.
-PRICE = [1.0, 9.0, 62.0, 330.0, 1700.0]
+PRICE = [1.2, 14.5, 110.0, 660.0, 3400.0]
 
 
 def esc(text):
@@ -180,41 +267,36 @@ def color(code):
     return "Color(%s, 1)" % ", ".join("%.5f" % (int(code[i:i + 2], 16) / 255) for i in (0, 2, 4))
 
 
-def packed(pts):
-    return "PackedVector2Array(%s)" % ", ".join(f"{x:g}, {y:g}" for x, y in pts)
-
-
-for folder in ("towers", "enemies", "boards", "cards"):
+for folder in ("floors", "enemies", "boards", "cards"):
     os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
     for old in glob.glob(os.path.join(ROOT, folder, "*.tres")):
         os.remove(old)
 
 card_ids = [row.split("|")[0] for row in CARDS if row.strip()]
-for order, row in enumerate(TOWERS):
+for order, row in enumerate(FLOORS):
     v = row.split("|")
-    assert not v[12] or v[12] in card_ids, v[12]
-    write("towers", "%d_%s" % (order, v[0]), ("td/td_tower_data.gd", "TdTowerData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text("w2_" + v[0])), ("kind", ["hurda", "cip"].index(v[2])), ("tint", color(v[3])), ("role", text(v[4])),
-        ("attack", ATTACKS.index(v[5])), ("cost", v[6]), ("damage", float(v[7])), ("interval", float(v[8])), ("reach", float(v[9])), ("power", float(v[10])),
-        ("master_text", text(v[11])), ("unlock_card", text(v[12]))])
+    assert len(v) == 13 and (not v[9] or v[9] in card_ids), row
+    top, bottom = v[11].split("-")
+    write("floors", "%02d_%s" % (order, v[0]), ("td/td_floor_data.gd", "TdFloorData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text("w2_" + v[0])), ("kind", KINDS.index(v[2])), ("tint", color(v[3])), ("role", text(v[4])),
+        ("act", ACTS.index(v[5])), ("damage", float(v[6])), ("power", float(v[7])), ("master_text", text(v[8])), ("unlock_card", text(v[9])), ("from_board", int(v[10])),
+        ("cut", f"Vector2({top}, {bottom})"), ("zoom", float(v[12]))])
 
 enemy_ids = []
 for row in ENEMIES:
     v = row.split("|")
     enemy_ids.append(v[0])
     write("enemies", v[0], ("td/td_enemy_data.gd", "TdEnemyData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text("w2_" + v[0]))] +
-        list(zip("hp speed heat pay scrap radius zoom weight".split(), [float(x) * (PACE if k == 1 else 1) for k, x in enumerate(v[2:10])])) + [("quirk", TRAITS.index(v[10])), ("power", float(v[11])), ("tip", text(v[12]))])
+        list(zip("hp speed heat scrap radius zoom weight".split(), [float(x) * (PACE if k == 1 else 1) for k, x in enumerate(v[2:9])])) + [("quirk", TRAITS.index(v[9])), ("power", float(v[10])), ("tip", text(v[11]))])
 
 for order, b in enumerate(BOARDS):
-    paths, cpu, spots, kinds = layout(b)
     waves = b["waves"].strip().splitlines()
     assert len(waves) == 10
     for wave in waves:
         for group in wave.split():
             assert re.fullmatch(r"(\w+)\*\d+@[\d.]+", group) and group.split("*")[0] in enemy_ids, group
     write("boards", "%d_%s" % (order, b["id"]), ("td/td_board_data.gd", "TdBoardData"), [("id", text(b["id"])), ("title", text(b["title"])), ("subtitle", text(b["subtitle"])),
-        ("ground", color(b["ground"])), ("trace", color(b["trace"])), ("favors", ["hurda", "cip", "ikisi"].index(b["favors"])), ("paths", "Array[PackedVector2Array]([%s])" % ", ".join(map(packed, paths))), ("cpu", "Vector2(%g, %g)" % cpu),
-        ("sockets", packed(spots)), ("socket_kinds", "PackedInt32Array(%s)" % ", ".join(map(str, kinds))), ("waves", "PackedStringArray(%s)" % ", ".join(map(text, waves))),
-        ("hp_scale", float(b["hp"])), ("scrap_scale", float(b["scrap"])), ("boss", text(b["boss"])), ("chips", b["chips"])])
+        ("ground", color(b["ground"])), ("trace", color(b["trace"])), ("favors", ["hurda", "cip", "ikisi"].index(b["favors"])), ("waves", "PackedStringArray(%s)" % ", ".join(map(text, waves))),
+        ("hp_scale", float(b["hp"])), ("growth", b["growth"]), ("scrap_scale", float(b["scrap"])), ("boss", text(b["boss"])), ("chips", b["chips"])])
 
 # ---------------------------------------------------------------- agac yerlesimi (build_world1_tree.py ile ayni yontem)
 KEYS = "id title desc cur cost mult max parent effect value ring icon".split()

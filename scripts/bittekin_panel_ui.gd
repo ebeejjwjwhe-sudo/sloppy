@@ -20,7 +20,8 @@ func _ready() -> void:
 	var bar := RetroUI.dress_window(_panel(Rect2(14, 10, 612, 340), RetroUI.make_window_style()), "BİTTEKİN SİNEMASI  [F2]", true)
 	RetroUI.close_button(bar).pressed.connect(close)
 	_column("ESKI HAYATI", 26)
-	var y := 60
+	_item("ACILIS FILMI", 26, 60, _opening)
+	var y := 85
 	for id: String in Flashback.FILMS:
 		_item(Flashback.FILMS[id].title, 26, y, _film.bind([id]))
 		y += 25
@@ -79,6 +80,15 @@ func close() -> void:
 func _film(ids: Array) -> void:
 	close()
 	guide.watch(ids)
+
+
+# Açılış filmi ana menüdeki gibi duraklamış oyunun üstünde oynar.
+func _opening() -> void:
+	close()
+	var film := get_parent().get_node("OpeningFilm")
+	get_tree().paused = true
+	film.finished.connect(func() -> void: get_tree().paused = false, CONNECT_ONE_SHOT)
+	film.play()
 
 
 func _topic(id: String) -> void:

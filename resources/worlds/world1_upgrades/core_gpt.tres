@@ -15,5 +15,5 @@ required_upgrade_id = "jp_rage_unlock"
 effect_type = "dmg_mult"
 effect_value = 1.5
 min_prestige = 1
-tree_position = Vector2(-284, -37)
+tree_position = Vector2(-295, -85)
 jp_costs = Array[int]([2])

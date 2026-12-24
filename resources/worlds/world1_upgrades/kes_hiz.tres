@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_hiz"
+title = "Işıklı Ayakkabı"
+description = "Her adımda yanıp sönüyor. Kimse saygı duymuyor. (Melez hızı +%10)"
+currency_type = "byte"
+base_cost = 330.0
+cost_multiplier = 1.6
+max_level = 6
+required_upgrade_id = "kes_dmg"
+effect_type = "melez_speed"
+effect_value = 0.1
+min_prestige = 0
+tree_position = Vector2(-14, 261)

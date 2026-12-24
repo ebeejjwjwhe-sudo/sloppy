@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "imlec_1"
 title = "Islak Mendil"
-description = "Ekranı da siler, altıncı parmağı da. (İmleç +%40 hasar)"
+description = "Ekranı da siler, altıncı parmağı da. (Elle prompt +%40 güç)"
 currency_type = "byte"
-base_cost = 6.0
+base_cost = 7.0
 cost_multiplier = 1.5
 max_level = 8
 required_upgrade_id = "tornavida"
 effect_type = "imlec"
 effect_value = 0.4
 min_prestige = 0
-tree_position = Vector2(30, 73)
+tree_position = Vector2(27, 74)

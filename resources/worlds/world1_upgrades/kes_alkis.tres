@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_alkis"
+title = "Kayıttan Alkış"
+description = "Stüdyoda seyirci yok, alkış bantta. (ŞLAK alanı +9 px)"
+currency_type = "byte"
+base_cost = 34300.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "kes_slak"
+effect_type = "slak_area"
+effect_value = 9.0
+min_prestige = 1
+tree_position = Vector2(126, 295)

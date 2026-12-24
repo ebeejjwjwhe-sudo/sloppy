@@ -10,15 +10,16 @@ var _stats: Label
 func _ready() -> void:
 	layer = 100
 	hide()
-	var bar := RetroUI.dress_window(_panel(Rect2(150, 60, 340, 232), RetroUI.make_window_style()), "WORLD 2 DENEME PANELİ", true)
+	var bar := RetroUI.dress_window(_panel(Rect2(150, 60, 340, 260), RetroUI.make_window_style()), "WORLD 2 DENEME PANELİ", true)
 	RetroUI.close_button(bar).pressed.connect(close)
 	var actions := [
 		["+1K HURDA", func() -> void: game.progress.scrap += 1000], ["HURDA x10", func() -> void: game.progress.scrap = maxf(1000.0, game.progress.scrap * 10.0)],
 		["+10 ÇİP", func() -> void: game.progress.chips += 10], ["DİYAR AÇ", _open_board],
 		["BÜTÜN KARTLAR", _all_cards], ["KAYDI SIFIRLA", _wipe],
-		["+500 LEHİM", func() -> void: game.money += 500], ["DALGAYI SİL", _clear_wave],
+		["+3 VİNÇ", _more_floors], ["DALGAYI SİL", _clear_wave],
 		["SON DALGA", func() -> void: game.wave = TdGame.WAVES - 1], ["ISI SIFIRLA", func() -> void: game.heat = 0.0],
 		["TURU KAZAN", func() -> void: _end(true)], ["MAVİ EKRAN", func() -> void: _end(false)],
+		["WORLD 1'E DÖN", _world1],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
@@ -26,7 +27,7 @@ func _ready() -> void:
 			action.call()
 			game.refresh()
 			_sync(), PLAIN, 10)
-	_stats = _label("", Rect2(162, 256, 316, 28), 9, INK)
+	_stats = _label("", Rect2(162, 284, 316, 28), 9, INK)
 
 
 func _input(event: InputEvent) -> void:
@@ -48,7 +49,13 @@ func close() -> void:
 
 func _sync() -> void:
 	var p := game.progress
-	_stats.text = "Tur %d   /   %d dk   /   %d slop   /   hasar x%.1f" % [p.runs, int(p.seconds / 60.0), p.kills, p.mult("hasar")]
+	_stats.text = "Tur %d   /   %d dk   /   %d slop   /   prompt x%.1f   /   en yüksek %d kat" % [p.runs, int(p.seconds / 60.0), p.kills, p.mult("hasar"), p.tallest]
+
+
+# Ertelenir: düğme işi bitmeden sahne silinmesin.
+func _world1() -> void:
+	close()
+	GameManager.open_chapter.call_deferred(GameManager.CHAPTER_1)
 
 
 func _open_board() -> void:
@@ -62,6 +69,12 @@ func _all_cards() -> void:
 		if data.min_prestige <= game.progress.cleared:
 			game.progress.levels[data.id] = data.max_level
 	game.progress.recount()
+
+
+func _more_floors() -> void:
+	if game.phase == TdGame.Phase.PLAY:
+		game.picks += 3
+		game._call_crane()
 
 
 func _wipe() -> void:

@@ -71,8 +71,13 @@ func take_damage(amount: float, bot := false, electric := false, parry := false)
 	if not bot and not electric and not parry:
 		AudioManager.play_hit()
 		Art.burst(get_parent(), global_position, Color("ffd43b"), false, 6)
-	if hp > 0.0:
-		return
+	if hp <= 0.0:
+		die()
+
+
+## Canı ne olursa olsun, gösteri sürerken de öldürür.
+func die() -> void:
+	hp = 0.0
 	queue_free()
 	Art.burst(get_parent(), global_position, Color.GOLD, true)
 	Art.burst(get_parent(), global_position + Vector2(0, -16), Color("ff3749"), true)

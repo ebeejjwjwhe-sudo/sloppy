@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kes_poset"
+title = "Buzdolabı Poşeti"
+description = "Yarımı ağzını kilitleyip sakla. (Yarımlar +2.5 sn bekler)"
+currency_type = "byte"
+base_cost = 210.0
+cost_multiplier = 1.6
+max_level = 4
+required_upgrade_id = "kes_bant"
+effect_type = "half_life"
+effect_value = 2.5
+min_prestige = 0
+tree_position = Vector2(-127, 299)

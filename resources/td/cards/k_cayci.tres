@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "k_cayci"
 title = "Çaycı"
-description = "Sipariş vermedin, geldi. Yeni kule."
+description = "Sipariş vermedin, geldi. Vinçte yeni kat."
 currency_type = "byte"
-base_cost = 135.0
+base_cost = 218.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "k_bot"
 effect_type = "kule"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(-366, -181)
+tree_position = Vector2(-396, -141)

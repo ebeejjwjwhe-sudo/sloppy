@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "k_yazici"
 title = "Yazıcı"
-description = "Siyah beyaz basmak için sarı istiyor. Yeni kule."
+description = "Siyah beyaz basmak için sarı istiyor. Vinçte yeni kat."
 currency_type = "byte"
-base_cost = 108.0
+base_cost = 174.0
 cost_multiplier = 1.0
 max_level = 1
 required_upgrade_id = "dayi_hiz"
 effect_type = "kule"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(-253, 179)
+tree_position = Vector2(-236, 199)

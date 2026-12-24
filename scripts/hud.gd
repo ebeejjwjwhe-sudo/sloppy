@@ -501,7 +501,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if event.is_action(&"tree") or GameManager.is_slopdex_open:
 			_open_tree()
-		elif GameManager.is_slopdex_unlocked():
+		elif GameManager.is_album_unlocked():
 			GameManager.is_slopdex_open = true
 
 
