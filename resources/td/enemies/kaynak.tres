@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kaynak"
+title = "Uydurma Kaynak"
+sheet = "w2_kaynak"
+hp = 7.0
+speed = 67.60000000000001
+heat = 2.0
+pay = 1.0
+scrap = 0.3
+radius = 7.0
+zoom = 1.0
+weight = 0.0
+quirk = 0
+power = 0.0
+tip = ""

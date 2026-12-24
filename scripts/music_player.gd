@@ -1,10 +1,12 @@
 extends Node
 ## Hangi müziğin çalacağına oyunun durumuna bakarak kendisi karar verir. AudioManager ekler.
-## Parçaları tools/build_music.py üretir: menu, tree, run_0..2, boss_<sürüm>_<faz>.
+## Parçaları tools/build_music.py üretir: menu, tree, run_0..2, boss_<sürüm>_<faz>. World 2: EXTRA.
 
 const ROOT := "res://assets/audio/music/"
 const BOSSES := 5
 const RUNS := 3
+## World 2'nin parçaları; hangisinin çalacağını TdGame `order` ile söyler. boss_5 büyük sloplar, boss_6 Ana Model.
+const EXTRA := ["run_3", "run_4", "run_5", "boss_5_0", "boss_5_1", "boss_6_0", "boss_6_1"]
 const DB := {"menu": -13.0, "tree": -16.0, "run": -15.0, "boss": -12.0}
 ## Bütün Boss'larda tek parça istenirse adı buraya yazılır (ör. "boss_3_1"). Boş: her Boss'un kendi müziği.
 const ONE_BOSS_TRACK := ""
@@ -12,6 +14,8 @@ const ONE_BOSS_TRACK := ""
 const VICTORY_HUSH := 5.0
 
 var menu_open := false
+## Doluysa oyunun durumuna bakılmaz, bu parça çalar ("-" sessizlik).
+var order := ""
 ## Boss'un sahnedeki fazı: -1 sessizlik (iniş ve dönüşüm anı), 0 normal, 1 öfke, 2 gardiyanlar.
 var boss_phase := -1
 ## Bittekin'in film müziği çalarken susar.
@@ -42,6 +46,7 @@ func _ready() -> void:
 	for version in BOSSES:
 		for phase in 3:
 			names.append("boss_%d_%d" % [version, phase])
+	names.append_array(EXTRA)
 	for id: String in names:
 		var stream: AudioStreamOggVorbis = load(ROOT + id + ".ogg")
 		stream.loop = true
@@ -59,6 +64,8 @@ func _connect() -> void:
 func _wanted() -> String:
 	if menu_open:
 		return "menu"
+	if not order.is_empty():
+		return "" if order == "-" else order
 	if GameManager.boss_active:
 		if boss_phase < 0 or GameManager.boss_dying:
 			return ""

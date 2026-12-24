@@ -4,6 +4,8 @@ extends CanvasLayer
 const BAND_Y := 246.0
 const HOLD := 1.75
 
+## World 2'de açılır: orada GameManager'ın turu yoktur.
+var always := false
 var _small := ""
 var _lines: PackedStringArray = []
 var _tint := Color.WHITE
@@ -28,7 +30,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# Vuruş donması sırasında kart da donmasın.
 	_age += delta / maxf(0.01, Engine.time_scale)
-	_board.visible = GameManager.is_gameplay_active()
+	_board.visible = always or GameManager.is_gameplay_active()
 	_board.queue_redraw()
 	if _age > HOLD + 0.5:
 		queue_free()

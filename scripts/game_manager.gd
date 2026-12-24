@@ -1058,13 +1058,42 @@ func _restore(state: Dictionary) -> void:
 	storage_changed.emit(current_bytes, max_storage)
 
 
+const CHAPTER_1 := "res://scenes/world_scene.tscn"
+const CHAPTER_2 := "res://scenes/world2.tscn"
+
+
+## Bolumler arasi gecis: kaydeder, oyunu acilistaki temiz haline getirir ve sahneyi degistirir.
+func open_chapter(scene: String) -> void:
+	if run_state == RunState.ACTIVE:
+		end_run("menu")
+	AudioManager.stop_mood()
+	AudioManager.stop_game_sounds()
+	# Kayit yazilamadiysa bellekteki ilerleme korunur.
+	if save_game():
+		load_game()
+	victory_open = false
+	reveal_open = false
+	guide_open = false
+	bit_show = false
+	run_intro = false
+	cursor_hijacked = false
+	is_case_open = false
+	is_admin_open = false
+	is_slopdex_open = false
+	is_skill_tree_open = false
+	AudioManager.music.menu_open = false
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	get_tree().change_scene_to_file(scene)
+
+
 func reset_save() -> void:
 	debug_free_upgrades = false
 	debug_reveal_all_upgrades = false
 	debug_infinite_storage = false
 	debug_freeze_timer = false
 	debug_god_mode = false
-	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp"]:
+	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp", "user://td_deneme.json", TdProgress.PATH, TdProgress.PATH + ".tmp"]:
 		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 			push_warning("Kayıt silinemedi: " + path)
 	_restore({})

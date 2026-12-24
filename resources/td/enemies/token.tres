@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "token"
+title = "Token"
+sheet = "w2_token"
+hp = 6.0
+speed = 65.0
+heat = 3.0
+pay = 1.0
+scrap = 0.35
+radius = 8.0
+zoom = 1.0
+weight = 0.0
+quirk = 0
+power = 0.0
+tip = "Tokenlar sürüyle gelir. Alan hasarı şart."

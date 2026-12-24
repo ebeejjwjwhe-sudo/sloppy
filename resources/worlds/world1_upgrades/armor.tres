@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "armor"
-title = "Cizilmez Kilif"
-description = "Ilk gun cizildi. (Isirik hasari -%7)"
+title = "Davulcu Kutuk"
+description = "Kolu var, sopasi var, sebebi yok. Onune gecer. (Isirik hasari -%7)"
 currency_type = "byte"
 base_cost = 360.0
 cost_multiplier = 1.65

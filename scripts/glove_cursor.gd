@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const Art := preload("res://scripts/pixel_art.gd")
 const REST := Vector2(4, 6)
+## World 2 sahnesi (TdGame). Doluysa halka, öfke rengi ve bekleme çubuğu ondan okunur.
+var arena: TdGame
 var _aura := Node2D.new()
 var _pulse := 0.0
 var _lock := 0.0
@@ -133,7 +135,7 @@ func _process(delta: float) -> void:
 	if _worn != null:
 		_body.texture = SkinCatalog.icon(_worn)
 		_shadow.texture = _body.texture
-	_aura.visible = not get_tree().paused and GameManager.is_gameplay_active() and not GameManager.is_admin_open
+	_aura.visible = not get_tree().paused and (arena.fighting() if arena != null else GameManager.is_gameplay_active()) and not GameManager.is_admin_open
 	_pulse = maxf(0, _pulse - delta * 6.0)
 	if _aura.visible:
 		_lock = maxf(0.0, _lock - delta) if GameManager.boss_active else 0.0
@@ -195,8 +197,8 @@ func _draw_charm() -> void:
 
 
 func _draw_aura() -> void:
-	var r := GameManager.cursor_radius()
-	var tint := Color("ff8129") if GameManager.is_rage_active else Color("4dfff5")
+	var r := _reach()
+	var tint := Color("ff8129") if (arena.oc_left > 0.0 if arena != null else GameManager.is_rage_active) else Color("4dfff5")
 	_aura.draw_circle(Vector2.ZERO, r, Color(tint, 0.05 + 0.1 * _pulse))
 	_aura.draw_arc(Vector2.ZERO, r, 0, TAU, 64, Color(tint, 0.31 + 0.48 * _pulse), 1)
 	for i in 4:
@@ -210,10 +212,15 @@ func _draw_aura() -> void:
 			var corner := (axis + axis.orthogonal()) * (9 + 36 * _lock)
 			var points := PackedVector2Array([corner - axis * 6, corner, corner - axis.orthogonal() * 6])
 			_aura.draw_polyline(points, Color("ffcd58"), 2)
-	if GameManager.attack_cooldown_left > 0.0:
-		var fill := 1.0 - GameManager.attack_cooldown_left / GameManager.attack_duration
+	var waiting := arena.cursor_wait_share() if arena != null else GameManager.attack_cooldown_left / GameManager.attack_duration
+	if waiting > 0.0:
+		var fill := 1.0 - waiting
 		_aura.draw_arc(Vector2.ZERO, r + 3, -PI / 2, TAU - PI / 2, 48, Color("10142dbb"), 2)
 		_aura.draw_arc(Vector2.ZERO, r + 3, -PI / 2, TAU * fill - PI / 2, 48, Color("92ffed"), 1.5)
+
+
+func _reach() -> float:
+	return arena.cursor_radius() if arena != null else GameManager.cursor_radius()
 
 
 func _place_body() -> void:
@@ -226,7 +233,7 @@ func _place_body() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if GameManager.is_admin_open or not GameManager.is_gameplay_active():
+		if arena == null and (GameManager.is_admin_open or not GameManager.is_gameplay_active()) or arena != null and not arena.fighting():
 			slam(false, true)
 
 
@@ -249,14 +256,14 @@ func _slap(world_pos: Vector2, critical: bool) -> void:
 	var weapon := GameManager.get_equipped_glove()
 	_skin_sparks(point)
 	_impact_star(point, critical)
-	if GameManager.hit_area_bonus > 0.0:
+	if arena != null or GameManager.hit_area_bonus > 0.0:
 		var ring := Line2D.new()
 		ring.position = point
 		ring.closed = true
 		ring.width = 1
 		ring.default_color = weapon.accent_color
 		for i in 48:
-			ring.add_point(Vector2.from_angle(TAU * i / 48.0) * GameManager.cursor_radius())
+			ring.add_point(Vector2.from_angle(TAU * i / 48.0) * _reach())
 		_fade(ring, 0.2)
 	match weapon.hit_vfx_type:
 		"end_task":

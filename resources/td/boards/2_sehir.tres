@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TdBoardData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_board_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sehir"
+title = "Çip Şehri"
+subtitle = "Kira transistör başına alınıyor."
+ground = Color(0.14118, 0.31373, 0.35294, 1)
+trace = Color(0.94118, 0.70588, 0.35294, 1)
+favors = 1
+paths = Array[PackedVector2Array]([PackedVector2Array(-16, 62, 252, 62, 252, 130, 66, 130, 66, 202, 196, 202, 196, 276, 320, 276, 320, 240), PackedVector2Array(656, 62, 388, 62, 388, 130, 574, 130, 574, 202, 444, 202, 444, 276, 320, 276, 320, 240)])
+cpu = Vector2(320, 212)
+sockets = PackedVector2Array(140, 96, 500, 96, 206, 96, 434, 96, 120, 166, 520, 166, 250, 170, 390, 170, 136, 246, 504, 246, 300, 116, 340, 158, 250, 240)
+socket_kinds = PackedInt32Array(1, 1, 0, 0, 2, 2, 0, 0, 0, 0, 3, 3, 0)
+waves = PackedStringArray("parmak*12@.6", "timsah*6@1.2 token*14@.3", "filtre*10@.7", "kopekbaligi*12@.4 timsah*6@.8", "kamyon*2@4 parmak*10@.5", "kutuk*6@1.5 yalaka*3@1.5", "timsah*14@.5 halu*8@.7", "kamyon*4@2.5 kopekbaligi*10@.4", "filtre*14@.5 kutuk*5@1.2 yalaka*3@1", "timsah*8@.6 kup*1@4 kopekbaligi*12@.8 kamyon*2@2")
+hp_scale = 230.0
+scrap_scale = 1.1
+boss = "kup"
+chips = 4

@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "slop_farm"
-title = "Slop Ciftligi"
-description = "Icerik kalitesi: hayir. Miktar: evet. (+2 orb)"
+title = "Karides Ciftligi"
+description = "31 milyon begeni, 0 karides. (+2 orb)"
 currency_type = "byte"
 base_cost = 158.0
 cost_multiplier = 1.6

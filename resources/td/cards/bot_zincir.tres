@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bot_zincir"
+title = "CC: Bütün Evren"
+description = "Ana Model bile cevap yazdı. (Mail +1 kişi)"
+currency_type = "byte"
+base_cost = 117.0
+cost_multiplier = 2.0
+max_level = 3
+required_upgrade_id = "bot_hasar"
+effect_type = "ek_bot"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(-544, -56)

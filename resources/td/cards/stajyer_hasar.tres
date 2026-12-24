@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stajyer_hasar"
+title = "Junior Aranıyor (10 Yıl)"
+description = "Deneyimi yok. Vuruyor. (Stajyer +%30 hasar)"
+currency_type = "byte"
+base_cost = 13.0
+cost_multiplier = 1.55
+max_level = 7
+required_upgrade_id = "k_stajyer"
+effect_type = "hasar_stajyer"
+effect_value = 0.3
+min_prestige = 0
+tree_position = Vector2(-281, -10)

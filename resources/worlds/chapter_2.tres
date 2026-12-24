@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://resources/world_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chapter_2"
+world_index = 2
+world_name = "Çip Hurdalığı"
+subtitle = "Hurdalar uyanıyor"
+background_color = Color(0.20, 0.13, 0.15, 1)
+accent_color = Color(0.95, 0.66, 0.30, 1)
+desk_color = Color(0.2431, 0.1647, 0.1725, 1)
+desk_stripe = Color(0.3098, 0.2118, 0.2039, 1)
+tape_color = Color(0.9412, 0.7020, 0.3529, 1)
+desk_note = "PARMAKLARI
+SAYMADAN GİRME
+(imza: Dayı)"
+break_goal = 10
+upgrades_dir = "res://resources/td/cards"
+boss_goal = 5
+slopdex_dir = "res://resources/slopdex"

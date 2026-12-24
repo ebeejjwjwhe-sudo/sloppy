@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "yalaka"
+title = "Yalaka Asistan"
+sheet = "w2_yalaka"
+hp = 46.0
+speed = 39.0
+heat = 10.0
+pay = 9.0
+scrap = 3.0
+radius = 14.0
+zoom = 1.0
+weight = 0.3
+quirk = 1
+power = 0.05
+tip = "Yalaka Asistan herkesi över, övülen iyileşir. Önce onu sustur."

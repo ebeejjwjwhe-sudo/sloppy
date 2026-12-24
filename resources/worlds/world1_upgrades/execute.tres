@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "execute"
-title = "Gorevi Sonlandir"
-description = "Cani %35 alti hedefe +%40 hasar. Yanit vermiyordu zaten."
+title = "Makarna Testi"
+description = "Cani %35 alti hedefe +%40 hasar. 2023'te yutamiyordu, artik cigniyor."
 currency_type = "byte"
 base_cost = 21120.0
 cost_multiplier = 1.65

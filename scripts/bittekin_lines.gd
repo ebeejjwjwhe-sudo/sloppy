@@ -6,19 +6,19 @@ extends RefCounted
 ## Konu: band (üstteki şerit), lines, istenirse action = [düğme yazısı, komut].
 const TOPICS := {
 	"intro": {"band": "BİRİ UYANDI", "lines": [
-		"s|Höööö... ağacın dibinde uyumuşum. Sen kimsin? Ben kimim? Öbür terliğim nerde?",
-		"s|Haa dur hatırladım. Ben BİTTEKİN. Elimdeki de bit tarağı. Sapı tuvalet fırçası ama YIKADIM. Galiba.",
-		"l|Bana Bitlerin Efendisi derler. Master of Bits. Dünyanın Günahının Katili. Ama hep böyle değildim. Bir zamanlar bir adım vardı.",
-		"f:byte|",
-		"l|O geceden sonra tarağı hiç bırakmadım.",
+		"s|Höööö... ağacın dibinde uyumuşum. Sen kimsin? Disketsin sen. Dur lan, ben seni tanıyom! Kamyonun çarptığı çocuk!",
+		"f:dogus|",
+		"l|Burası slopların dünyası. Ekrandaki böcekleri de onlar üretti. İmleç senin elin, priz de kalbin. Onu koru, en iyi slop ol, gerisini sil.",
+		"s|Ben de BİTTEKİN. Öbür terliğimi arıyom. Elimdeki de bit tarağı. Sapı tuvalet fırçası ama YIKADIM. Galiba.",
+		"l|Bana Bitlerin Efendisi derler. Master of Bits. Dünyanın Günahının Katili. Benim de bir önceki hayatım var. Sırası gelince gösteririm.",
 		"s|Neyse hehe sümüğüm atletime damladı. Yeni bi şey açılırsa gelir anlatırım. Ölürsen de gelir gülerim.",
 	]},
 	"slopdex": {"band": "YENİ AÇILDI: SLOPDEX", "action": ["SLOPDEX'İ AÇ", "slopdex"], "lines": [
 		"s|OHA LAN SLOPDEX AÇILDI! Yerden çöp topluyosun, adı koleksiyon oluyo. Annen görmesin.",
 		"l|Dinle. Kırdığın orblardan nadiren eşya düşer. Her YENİ eşya kalıcı bir bonus verir. Ölsen de gitmez.",
 		"l|Tam {dex_total} kayıt var. Kestiğin her Boss, nadir eşya şansını %20 artırır.",
-		"f:jars|",
-		"l|Koleksiyon yapmak, kaybettiklerini saymaktır. Benim bir rafım hâlâ boş.",
+		"f:byte|",
+		"l|O geceden sonra tarağı hiç bırakmadım. Koleksiyon yapmak, kaybettiklerini saymaktır.",
 		"s|Ben de burnumdan çıkanları biriktiriyodum. Benimki daha dolu. Üstteki SLOPDEX düğmesi ya da [{slopdex}], hadi bas.",
 	]},
 	"case": {"band": "YENİ AÇILDI: KUSTURMATİK", "action": ["KUSTURMAYA GİT", "case"], "lines": [
@@ -50,7 +50,7 @@ const TOPICS := {
 	]},
 	"boss_5": {"band": "WORLD 1 BİTTİ", "lines": [
 		"s|BİTTİ LAN BİTTİ! Bittekin bitti dedi hehehe. Anladın mı? BİT-ti. Neyse.",
-		"l|World 1'i temizledin. Anakart Savunması henüz hazır değil. Boss'lar geri gelmeye ve güçlenmeye devam edecek.",
+		"l|World 1'i temizledin. Bölüm 2, Çip Hurdalığı açıldı; ana menüden girersin. Buradaki Boss'lar da geri gelmeye ve güçlenmeye devam edecek.",
 		"f:fall|",
 		"l|Terliği bulursan haber ver. Seninle gurur duyuyorum.",
 		"s|Bunu bi daha söylemem ha. Dilimi kurutuyo.",

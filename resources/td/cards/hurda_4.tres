@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hurda_4"
+title = "Pin Eritme"
+description = "Bir çipten bir diş dolusu altın. (+%50 Hurda)"
+currency_type = "byte"
+base_cost = 2310.0
+cost_multiplier = 1.55
+max_level = 7
+required_upgrade_id = "hurda_3"
+effect_type = "hurda"
+effect_value = 0.5
+min_prestige = 3
+tree_position = Vector2(548, -65)

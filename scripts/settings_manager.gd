@@ -13,7 +13,7 @@ const PRESETS := ["default", "modem", "mech", "crt", "laser", "custom"]
 ## Tus atamalari. Arti sayi klavye tusu, eksi sayi fare dugmesidir. InputMap'e bu adlarla yazilir.
 const BINDS := {
 	&"attack": -MOUSE_BUTTON_LEFT, &"rage": KEY_CAPSLOCK, &"finish": KEY_E, &"start": KEY_SPACE,
-	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"pause": KEY_ESCAPE,
+	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"spray": KEY_Q, &"pause": KEY_ESCAPE,
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_LEFT: "SOL TIK", MOUSE_BUTTON_RIGHT: "SAG TIK", MOUSE_BUTTON_MIDDLE: "ORTA TIK",
@@ -82,6 +82,12 @@ func _load_binds() -> void:
 	var seen := {}
 	for action: StringName in BINDS:
 		var code: Variant = _config.get_value("binds", action, BINDS[action])
+		# Sonradan eklenen tus, oyuncunun baska ise verdigi tusa denk gelirse onun atamalari bozulmaz.
+		if not _config.has_section_key("binds", action) and seen.has(code):
+			for spare: int in [KEY_F, KEY_R, KEY_X, KEY_Z]:
+				if not seen.has(spare):
+					code = spare
+					break
 		if not code is int or not _refusal(action, code).is_empty() or seen.has(code):
 			_binds = BINDS.duplicate()
 			break

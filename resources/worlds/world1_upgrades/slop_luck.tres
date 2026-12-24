@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "slop_luck"
 title = "Algoritma Sansi"
-description = "Kesfet seni sevdi. Sebebi belirsiz. (Nadir esya sansi +%12)"
+description = "'Bunu elimle yaptim, kimse begenmedi.' Kesfete dustu. (Nadir esya sansi +%12)"
 currency_type = "byte"
 base_cost = 540.0
 cost_multiplier = 1.8

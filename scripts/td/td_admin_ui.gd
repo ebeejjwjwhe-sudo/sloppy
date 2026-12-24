@@ -1,0 +1,80 @@
+extends "res://scripts/menu_ui.gd"
+## World 2'nin F1 deneme paneli. World 1 paneliyle aynı kilide bakar (AdminLock).
+
+const Lock := preload("res://scripts/admin_lock_ui.gd")
+
+var game: TdGame
+var _stats: Label
+
+
+func _ready() -> void:
+	layer = 100
+	hide()
+	var bar := RetroUI.dress_window(_panel(Rect2(150, 60, 340, 232), RetroUI.make_window_style()), "WORLD 2 DENEME PANELİ", true)
+	RetroUI.close_button(bar).pressed.connect(close)
+	var actions := [
+		["+1K HURDA", func() -> void: game.progress.scrap += 1000], ["HURDA x10", func() -> void: game.progress.scrap = maxf(1000.0, game.progress.scrap * 10.0)],
+		["+10 ÇİP", func() -> void: game.progress.chips += 10], ["DİYAR AÇ", _open_board],
+		["BÜTÜN KARTLAR", _all_cards], ["KAYDI SIFIRLA", _wipe],
+		["+500 LEHİM", func() -> void: game.money += 500], ["DALGAYI SİL", _clear_wave],
+		["SON DALGA", func() -> void: game.wave = TdGame.WAVES - 1], ["ISI SIFIRLA", func() -> void: game.heat = 0.0],
+		["TURU KAZAN", func() -> void: _end(true)], ["MAVİ EKRAN", func() -> void: _end(false)],
+	]
+	for i in actions.size():
+		var action: Callable = actions[i][1]
+		_button(actions[i][0], Rect2(162 + (i % 2) * 160, 84 + (i / 2) * 28, 154, 25), func() -> void:
+			action.call()
+			game.refresh()
+			_sync(), PLAIN, 10)
+	_stats = _label("", Rect2(162, 256, 316, 28), 9, INK)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1 and Lock.unlocked:
+		get_viewport().set_input_as_handled()
+		if visible:
+			close()
+		else:
+			show()
+			GameManager.is_admin_open = true
+			_sync()
+
+
+func close() -> void:
+	hide()
+	GameManager.is_admin_open = false
+	game.progress.save()
+
+
+func _sync() -> void:
+	var p := game.progress
+	_stats.text = "Tur %d   /   %d dk   /   %d slop   /   hasar x%.1f" % [p.runs, int(p.seconds / 60.0), p.kills, p.mult("hasar")]
+
+
+func _open_board() -> void:
+	game.progress.cleared = mini(game.progress.cleared + 1, TdProgress.pool("boards").size())
+	if game.phase == TdGame.Phase.HUB:
+		game.select_board(game.progress.last_board())
+
+
+func _all_cards() -> void:
+	for data: UpgradeData in TdProgress.pool("cards"):
+		if data.min_prestige <= game.progress.cleared:
+			game.progress.levels[data.id] = data.max_level
+	game.progress.recount()
+
+
+func _wipe() -> void:
+	if game.phase == TdGame.Phase.HUB:
+		game.progress.restore({})
+		game.select_board(0)
+
+
+func _clear_wave() -> void:
+	for foe in game.enemies.duplicate():
+		game.hit(foe, foe.max_hp * 40.0)
+
+
+func _end(won: bool) -> void:
+	if game.phase == TdGame.Phase.PLAY:
+		game._finish(won)

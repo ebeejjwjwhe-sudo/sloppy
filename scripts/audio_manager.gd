@@ -13,6 +13,7 @@ const KEYS: Array[StringName] = [
 	&"case_hack", &"case_copy", &"case_beam", &"case_gulp", &"case_burp", &"case_birth", &"bit_lock", &"bit_slash", &"bit_shatter", &"bit_rewind",
 	&"bit_saga", &"bit_dread", &"bit_near", &"bit_threat", &"bit_lick", &"bit_splat", &"bit_gift",
 	&"ui_slide", &"ui_open", &"ui_close", &"ui_page", &"ui_sticker", &"ui_equip", &"ui_unequip", &"ui_on", &"ui_off", &"ui_locked", &"ui_broke",
+	&"w2_fan", &"w2_splat", &"w2_print", &"w2_boom", &"w2_horn", &"w2_message", &"w2_wake", &"w2_air", &"w2_bsod",
 ]
 const VARIED: Array[StringName] = [&"hit", &"final", &"squish", &"bit_goof", &"bit_serious", &"ui_click"]
 
@@ -67,6 +68,14 @@ func _ready() -> void:
 	for key: StringName in VARIED:
 		for i in 3:
 			_sounds.get_or_add(key, []).append(load(ROOT + "%s_%d.wav" % [key, i]))
+
+
+const TD_DB := {"fan": -21.0, "splat": -18.0, "print": -17.0, "boom": -14.0, "message": -16.0, "wake": -13.0}
+
+
+## World 2 sesleri: fan, splat, print, boom, horn, message, wake, air, bsod.
+func play_td(cue: String) -> void:
+	_play(StringName("w2_" + cue), TD_DB.get(cue, -10.0), _random.randf_range(0.94, 1.07))
 
 
 ## Arayuz sesi: click, slide, open, close, page, sticker, equip, unequip, on, off, locked, broke.

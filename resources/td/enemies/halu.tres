@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "halu"
+title = "Halüsinasyon"
+sheet = "w2_halu"
+hp = 26.0
+speed = 46.800000000000004
+heat = 6.0
+pay = 4.0
+scrap = 1.4
+radius = 13.0
+zoom = 1.0
+weight = 0.0
+quirk = 2
+power = 3.0
+tip = "Halüsinasyonu vurunca üç uydurma kaynağa bölünür."

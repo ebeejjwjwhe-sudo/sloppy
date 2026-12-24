@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "kubik_ay"
 entry_name = "Kubik Ay"
-flavor_text = "NASA aciklama yapmadi."
+flavor_text = "Unutkan Kup'un gogunden dustu. Bakmayinca yok."
 power_text = "RELIC: Can akisi -%6"
 rarity_tier = "Epic"
 rarity_color = Color(0.80, 0.365, 0.91, 1)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dayi_cift"
+title = "Sağ-Sol Kombinasyon"
+description = "Ayağı üşüyor ama değdi. (Dayı +1 terlik)"
+currency_type = "byte"
+base_cost = 126.0
+cost_multiplier = 3.2
+max_level = 2
+required_upgrade_id = "dayi_hiz"
+effect_type = "ek_dayi"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(-137, 217)

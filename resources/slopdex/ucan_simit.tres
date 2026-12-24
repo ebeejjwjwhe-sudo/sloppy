@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "ucan_simit"
 entry_name = "Ucan Simit"
-flavor_text = "Marti degil simit. Susam yagiyor."
+flavor_text = "Adi Simitino Martilino. Susam yagiyor."
 power_text = "Canta +%15"
 rarity_tier = "Rare"
 rarity_color = Color(0.30, 0.67, 0.97, 1)

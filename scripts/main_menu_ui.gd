@@ -9,6 +9,10 @@ const SPLASHES := [
 	"Bu build'de fazla parmak var.",
 	"Dayı onayladı, gerisi önemli değil.",
 	"Kira bu ay da yok hocam.",
+	"3 saatte kodlanmadı. Maalesef.",
+	"Bu karidesi elimle yaptım.",
+	"Arkanı dönünce menü değişmiyor!",
+	"Önceki hayatında çizerdin, şimdi disketsin.",
 ]
 const WORD := "SLOPPY"
 const TINTS := [Color("e2483d"), Color("f7c331"), Color("4a9be0"), Color("8ed454"), Color("f08bb0"), Color("ef8432")]
@@ -22,6 +26,8 @@ var _board := ColorRect.new()
 var _splash: Label
 var _elapsed := 0.0
 var _was_paused := false
+var _buttons: Array[Button] = []
+var _chapter: Button
 
 
 func _ready() -> void:
@@ -32,9 +38,11 @@ func _ready() -> void:
 	_splash.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_splash.pivot_offset = _splash.size / 2
 	_splash.rotation = -0.03
-	_button("OYNA / DEVAM ET", Rect2(58, 168, 224, 44), _play, GREEN, 17)
-	_button("AYARLAR", Rect2(58, 222, 224, 32), settings_requested.emit, PLAIN, 13)
-	_button("ÇIKIŞ", Rect2(58, 264, 224, 32), get_tree().quit, PLAIN, 13)
+	_buttons.append(_button("OYNA / DEVAM ET", Rect2(58, 168, 224, 44), _play, GREEN, 17))
+	_chapter = _button("BÖLÜM 2: ÇİP HURDALIĞI", Rect2(58, 210, 224, 30), GameManager.open_chapter.bind(GameManager.CHAPTER_2), AMBER, 11)
+	_buttons.append(_button("AYARLAR", Rect2(58, 222, 224, 32), settings_requested.emit, PLAIN, 13))
+	_buttons.append(_button("ÇIKIŞ", Rect2(58, 264, 224, 32), get_tree().quit, PLAIN, 13))
+	GameManager.progress_restored.connect(_arrange)
 	_label("v0.27 - Bölüm 1: " + GameManager.current_world.world_name, Rect2(40, 306, 260, 16), 8, RetroUI.PENCIL)
 	open()
 
@@ -45,7 +53,17 @@ func open() -> void:
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	_splash.text = SPLASHES.pick_random()
+	_arrange()
 	show()
+
+
+# Bölüm 2 düğmesi World 1 bitince görünür, ötekiler ona yer açar.
+func _arrange() -> void:
+	_chapter.visible = GameManager.chapter2_unlocked
+	var rows := [Vector2(168, 36), Vector2(246, 26), Vector2(278, 26)] if _chapter.visible else [Vector2(168, 44), Vector2(222, 32), Vector2(264, 32)]
+	for i in _buttons.size():
+		_buttons[i].position.y = rows[i].x
+		_buttons[i].size.y = rows[i].y
 
 
 func _play() -> void:

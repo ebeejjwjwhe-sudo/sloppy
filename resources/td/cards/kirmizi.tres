@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kirmizi"
+title = "Sunucular Yoğun"
+description = "'Lütfen sonra deneyin.' Denemiyoruz. (Sıcakken +%12 hız)"
+currency_type = "byte"
+base_cost = 558.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "can_2"
+effect_type = "sicak"
+effect_value = 0.12
+min_prestige = 2
+tree_position = Vector2(381, 261)

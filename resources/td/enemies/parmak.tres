@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "parmak"
+title = "Altı Parmak"
+sheet = "w2_parmak"
+hp = 16.0
+speed = 52.0
+heat = 7.0
+pay = 4.0
+scrap = 1.0
+radius = 12.0
+zoom = 1.0
+weight = 0.0
+quirk = 0
+power = 0.0
+tip = "Altı Parmak geldi. Parmağını sayma, sayı değişiyor."

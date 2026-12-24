@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "bacakli_tv"
 entry_name = "Bacakli Televizyon"
-flavor_text = "Kumandadan kaciyor."
+flavor_text = "Adi Televizzo Televizzi. Cocuklar ezbere biliyor."
 power_text = "Turda saniyede biraz Byte uretir"
 rarity_tier = "Rare"
 rarity_color = Color(0.30, 0.67, 0.97, 1)

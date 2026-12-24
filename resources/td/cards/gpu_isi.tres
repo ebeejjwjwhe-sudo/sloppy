@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gpu_isi"
+title = "Sahte Kare Üretimi"
+description = "Üç kareden ikisi uydurma. (RTX ısınma tavanı +%25)"
+currency_type = "byte"
+base_cost = 2970.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "gpu_hasar"
+effect_type = "rampa"
+effect_value = 0.25
+min_prestige = 3
+tree_position = Vector2(-558, 336)

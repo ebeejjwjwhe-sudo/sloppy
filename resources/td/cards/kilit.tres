@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kilit"
+title = "Ben Robot Değilim"
+description = "Robotlar geçemedi. Sen de geçemedin. (İlk 1 kaçak sayılmaz)"
+currency_type = "byte"
+base_cost = 108.0
+cost_multiplier = 2.0
+max_level = 3
+required_upgrade_id = "filtre"
+effect_type = "kilit"
+effect_value = 1.0
+min_prestige = 1
+tree_position = Vector2(403, 136)

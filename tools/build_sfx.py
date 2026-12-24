@@ -434,9 +434,22 @@ def ui_broke(v):
     return mix((dum(95, .09), 0, .8), (tek(520, .05), .01, .6), (kazoo([(0, 233), (.08, 220)], .09), .05, .8), (kazoo([(0, 185), (.16, 155)], .17), .17, 1))
 
 
+# World 2 (audio_manager.gd play_td).
+def w2_fan(v): return [x * math.sin(math.pi * min(1, i / (.2 * RATE))) for i, x in enumerate(soften(noise(.2), .18))]
+def w2_splat(v): return mix((plop(520, 130, .1), 0, 1), (soften(noise(.1), .35), .03, .6))
+def w2_print(v): return mix((crackle(.12, 420, 500, 1700), 0, .7), (tek(560, .05), .1, 1), (plop(300, 900, .05), .12, .6))
+def w2_boom(v): return mix((dum(48, .34, 4), 0, 1.2), (soften(noise(.22), .3), .01, .9), (crackle(.2, 300, 200, 2600), .05, .4))
+def w2_horn(v): return mix((zurna(392, .16), 0, .8), (zurna(392, .1), .2, .8), (zurna(523, .3), .32, .9), (dum(90, .2), 0, .6))
+def w2_message(v): return mix((clink(1175, .16, .5), 0, .8), (clink(1568, .24, .5), .08, .9))
+def w2_wake(v): return mix((boing(260, .2, 16, 1.6), 0, 1), (clink(1760, .18, .5), .1, .6))
+def w2_air(v): return mix(([x * math.exp(-i / (.32 * RATE)) for i, x in enumerate(soften(noise(.75), .75))], 0, 1.1), (plop(900, 200, .2), 0, .7))
+def w2_bsod(v): return mix((dum(60, .3), 0, .9), (pulse(440, .13, .25), .05, .5), (pulse(311, .34, .25), .2, .5), (kazoo([(0, 233), (.25, 196), (.7, 110)], .75), .5, .8))
+
+
 SOUNDS = {f.__name__: (f, 3 if f in (hit, final, squish, bit_goof, bit_serious, ui_click) else 1) for f in (ui_click, ui_slide, ui_open, ui_close, ui_page, ui_sticker, ui_equip, ui_unequip, ui_on, ui_off, ui_locked, ui_broke, hit, thump, slam, final, brk, squish, bite, collect, ram, tick, danger, upgrade, crit, level, connect, disconnect,
     overtime, full, boss_intro, boss_cry, boss_phase, boss_stun, boss_defeat, win_rifki, win_ceo, win_truva, win_agi, evade, charge, parry, ready, rage, nova, kernel_panic, zap, zap_chain, bolt, cmos, bsod, stack, overcharge,
-    segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth, bit_goof, bit_serious, bit_lock, bit_slash, bit_shatter, bit_rewind, bit_saga, bit_dread, bit_near, bit_threat, bit_lick, bit_splat, bit_gift)}
+    segfault, reveal, legend, discovery, epic, mythic, modem, mech, crt, laser, case_hack, case_copy, case_beam, case_gulp, case_burp, case_birth, bit_goof, bit_serious, bit_lock, bit_slash, bit_shatter, bit_rewind, bit_saga, bit_dread, bit_near, bit_threat, bit_lick, bit_splat, bit_gift,
+    w2_fan, w2_splat, w2_print, w2_boom, w2_horn, w2_message, w2_wake, w2_air, w2_bsod)}
 SOUNDS["break"] = (SOUNDS.pop("brk")[0], 1)
 SOUNDS["zip"] = (zipper, 1)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio", "sfx")

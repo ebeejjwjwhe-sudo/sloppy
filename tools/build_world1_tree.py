@@ -17,13 +17,13 @@ finger_7|7. Parmak|AI bir tane daha ekledi. Kimse istemedi. (+8 hasar)|b|380|1.4
 finger_27|27. Parmak|Artik el degil, tarak. (+24 hasar)|b|3300|1.45|7|finger_7|dmg_flat|24|2
 finger_tensor|Parmak Tensoru|4 boyutlu el. Eldiven bulunamadi. (+70 hasar)|b|24000|1.5|6|finger_27|dmg_flat|70|3
 finger_inf|Sonsuz Parmak|Model egitimi durdurulamiyor. (+200 hasar)|b|170000|1.55|5|finger_tensor|dmg_flat|200|4
-prompt_engineer|Prompt Muhendisi|Maasi senden yuksek. 'Daha sert vur' yaziyor. (+%15 hasar)|b|450|1.5|8|finger_7|dmg_pct|0.15|1
+prompt_engineer|Vayb Kodlama|Kodu okumadan kabul et. Sert vuruyor, sebebi bilinmiyor. (+%15 hasar)|b|450|1.5|8|finger_7|dmg_pct|0.15|1
 gpu_loan|Ekran Karti Kredisi|36 ay vadeli hasar. (+%30 hasar)|b|21000|1.6|6|prompt_engineer|dmg_pct|0.30|3
 crit_chance|Chat Gercek mi?|Bazen gercek. O zaman cok aciyor. (+%4 kritik)|b|45|1.55|6|click_damage|crit_chance|0.04|0
 crit_damage|Unreal Prompt|'Ultra realistic, 8K, trending' (+0.30x kritik)|b|110|1.7|5|crit_chance|crit_damage|0.30|0
 big_crit|Bir Dil Modeli Olarak...|Kritikler %6 sansla 4 kat vurup ozur diler.|b|3900|1.8|4|crit_damage|big_crit|0.06|2
-first_strike|Ilk Izlenim|Tam canli hedefe +%35 hasar. LinkedIn onayli.|b|420|1.65|4|crit_chance|first_strike|0.35|1
-execute|Gorevi Sonlandir|Cani %35 alti hedefe +%40 hasar. Yanit vermiyordu zaten.|b|480|1.65|4|first_strike|execute|0.40|1
+first_strike|3 Saatte Ucus Oyunu|Tam canli hedefe +%35 hasar. Yandan ucuyor ama reklami satildi.|b|420|1.65|4|crit_chance|first_strike|0.35|1
+execute|Makarna Testi|Cani %35 alti hedefe +%40 hasar. 2023'te yutamiyordu, artik cigniyor.|b|480|1.65|4|first_strike|execute|0.40|1
 boss_dmg|@Boss Bi Bakar misin|Boss'a +%25 hasar. Toplantiya cagrildi.|b|360|1.7|6|crit_damage|boss_dmg|0.25|1
 jp_rage_unlock|CAPS LOCK|BAGIRINCA HASAR X2, HIZ +%60, CAN AKISI YARIM. [Caps Lock]|j|1||1|click_damage|flag|1|0
 jp_rage_duration|Yapiskan Caps|Tusa kola dokuldu. (+2 sn)|j|1,2,3||3|jp_rage_unlock|flag|1|0
@@ -36,7 +36,7 @@ seo_spam|SEO Spam|En iyi orb kirma siteleri 2026 ucretsiz indir. (+%25 Byte)|b|3
 jp_winrar_omurluk|WinRAR Omurluk|Satin alan ilk insan sensin. (Tum Byte x1.25)|j|3||1|storage_capacity|byte_mult|1.25|0
 bug_bounty|Bug Bounty|Dusmanlar +%30 Byte. Odeme 90 is gunu icinde.|b|75|1.6|6|byte_mult|bounty|0.30|0
 xp_boost|LinkedIn Motivasyonu|'Bugun bir orb kirdim. Iste ogrendigim 7 sey.' (+%20 XP)|b|90|1.65|5|bug_bounty|xp_pct|0.20|0
-slop_farm|Slop Ciftligi|Icerik kalitesi: hayir. Miktar: evet. (+2 orb)|b|35|1.6|6|click_damage|orb_count|2|0
+slop_farm|Karides Ciftligi|31 milyon begeni, 0 karides. (+2 orb)|b|35|1.6|6|click_damage|orb_count|2|0
 orb_respawn|Bir Tane Daha Uret|Begenmedim, tekrar. (Orb gelisi %14 hizli)|b|55|1.7|5|slop_farm|orb_respawn|0.14|0
 orb_split_chance|Fork Bomb|:(){ :|:& };:  (+%9 bolunme sansi)|b|260|1.75|4|orb_respawn|flag|0.09|0
 slop_farm_2|Icerik Fabrikasi|Gunde 400 video, 0 izleyici. (+2 orb)|b|4600|1.8|4|orb_respawn|orb_count|2|2
@@ -56,7 +56,7 @@ orb_kind_sunucu|Garaj Sunucusu|'Bulut' dedikleri bu. (Yeni orb cesidi)|b|4500|1|
 orb_kind_kavanoz|Kavanozda AI|Tursu suyunda egitildi. (Yeni orb cesidi)|b|6000|1|1|orb_kind_sunucu|orb_kind|10|3
 jp_altin_damar|Altin Damar|Yeni orblar %5 sansla altin olur. (Byte x5)|j|2||1|orb_tier_2|golden|0.05|0
 nft_gold|NFT Yaldizi|Sag tiklayip kaydedilemez. (Altin orb +%3 sans)|b|2800|1.8|4|jp_altin_damar|golden|0.03|2
-slop_luck|Algoritma Sansi|Kesfet seni sevdi. Sebebi belirsiz. (Nadir esya sansi +%12)|b|120|1.8|4|slop_farm|slop_luck|0.12|0
+slop_luck|Algoritma Sansi|'Bunu elimle yaptim, kimse begenmedi.' Kesfete dustu. (Nadir esya sansi +%12)|b|120|1.8|4|slop_farm|slop_luck|0.12|0
 gpu_mine|Kripto Madeni|Elektrik faturasi annende. (Turda saniyede +Byte)|b|420|1.6|8|bug_bounty|passive|0.35|1
 pack_modem_selalesi|Modem Selalesi|Biiip-krrrr. 0101 seridi ve Bozuk RAM gelir. (Ac/Kapa)|b|650|1|1|orb_tier_2|unlock_chaos_pack|1|1
 pack_arka_plan_isyani|Arka Plan Isyani|Chrome 47 sekme acti. Kapasitor + Null Pointer. (Ac/Kapa)|b|5200|1|1|pack_modem_selalesi|unlock_chaos_pack|1|2
@@ -88,7 +88,7 @@ jp_guard_push|Megafon|Her 5. atista 'HOP!' diye bagirip herkesi geri iter.|j|2||
 max_hp|Kacak Wi-Fi|Sifre: 12345678. (+20 can)|b|14|1.45|10|click_damage|max_hp|20|0
 max_hp_2|Komsunun Wi-Fi'si|'Baglanma_Virus_Var' agina baglandin. (+60 can)|b|420|1.45|8|max_hp|max_hp|60|1
 max_hp_3|Fiber (Kazi Var)|Mahalle kazildi, internet yok, can var. (+200 can)|b|15000|1.5|7|max_hp_2|max_hp|200|3
-run_duration|Baglanti Suresi|Kimse telefonu kaldirmasin! (Can akisi -%6)|b|30|1.6|6|max_hp|drain|0.06|0
+run_duration|Unutkan Kup Dunyasi|Arkani donunce harita degisiyor. Can akmayi unutuyor. (Can akisi -%6)|b|30|1.6|6|max_hp|drain|0.06|0
 drain_2|Strec Film|Kumandadan arta kalanla sarildi. (Can akisi -%5)|b|2600|1.8|4|run_duration|drain|0.05|2
 heal_kill|Monitor Saplagi|Vurunca duzeliyor. (Dusman ezince +0.8 can)|b|48|1.6|6|run_duration|heal_kill|0.8|0
 heal_kill_2|Teknik Servis Abi|'Buna format atmak lazim.' (Dusman ezince +3 can)|b|3200|1.6|6|heal_kill|heal_kill|3|2
@@ -96,9 +96,9 @@ heal_orb|Slop Suyu|Icindekiler: belirtilmemis. (Orb kirinca +1.5 can)|b|560|1.6|
 max_shield|20 TL Kirilmaz Cam|Kalkan sureyle AKMAZ; isirik ve Boss tepmesini emer. (+15)|b|55|1.5|6|max_hp|max_shield|15|0
 nokia|Nokia 3310 Kasasi|Yer kirildi, telefon saglam. (+70 kalkan)|b|2900|1.6|6|max_shield|max_shield|70|2
 shield_kill|Otomatik Onarim (%0)|Pencereyi kapatmayin. (Dusman ezince +1 kalkan)|b|480|1.7|5|max_shield|shield_kill|1|1
-armor|Cizilmez Kilif|Ilk gun cizildi. (Isirik hasari -%7)|b|80|1.65|5|max_shield|armor|0.07|0
+armor|Davulcu Kutuk|Kolu var, sopasi var, sebebi yok. Onune gecer. (Isirik hasari -%7)|b|80|1.65|5|max_shield|armor|0.07|0
 recoil|Bulasik Eldiveni|Boss'a vururken elin daha az yanar. (Tepme -%11)|b|390|1.65|5|armor|recoil|0.11|1
-swarm_armor_per_enemy|Suru Zirhi|Kalabalikta kimse seni bulamaz. (Dusman basina +%1.2 zirh)|b|2400|1.75|4|armor|flag|0.012|2
+swarm_armor_per_enemy|Ajan Surusu|12 ajan ayni dosyayi duzeltiyor. Kimse seni bulamaz. (Dusman basina +%1.2 zirh)|b|2400|1.75|4|armor|flag|0.012|2
 jp_parry_unlock|Deflect.exe|Mermiye tikla, sahibine iade et. Kargo ucretsiz.|j|1||1|max_shield|flag|1|0
 jp_parry_window|Hitbox Sisirme|'Lag vardi' garantili. (Parry +4 px, +0.04 sn)|j|1,2,3||3|jp_parry_unlock|flag|1|0
 jp_parry_lightning|Simsekli Sekme|Iade edilen mermi 3 hedefe daha seker.|j|3||1|jp_parry_window|flag|3|1

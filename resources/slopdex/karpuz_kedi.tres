@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "karpuz_kedi"
 entry_name = "Karpuz Kedi"
-flavor_text = "Kesince miyavliyor. Kesmeyin."
+flavor_text = "Kesme videosu 90 milyon izlendi. Miyavladi."
 power_text = "Dusmanlardan +%10 Byte"
 rarity_tier = "Common"
 rarity_color = Color(0.69, 0.745, 0.772, 1)

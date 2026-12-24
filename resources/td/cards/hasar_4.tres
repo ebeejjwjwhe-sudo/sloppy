@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hasar_4"
+title = "Mahalle GPT'si"
+description = "Kahvede eğitildi, her şeyi biliyor. (+%90 kule hasarı)"
+currency_type = "byte"
+base_cost = 11900.0
+cost_multiplier = 1.55
+max_level = 7
+required_upgrade_id = "hasar_3"
+effect_type = "hasar"
+effect_value = 0.9
+min_prestige = 4
+tree_position = Vector2(-43, -374)

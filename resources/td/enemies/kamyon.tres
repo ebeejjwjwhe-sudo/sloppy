@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kamyon"
+title = "Slop Kamyonu"
+sheet = "w2_kamyon"
+hp = 130.0
+speed = 40.300000000000004
+heat = 20.0
+pay = 16.0
+scrap = 5.0
+radius = 17.0
+zoom = 1.0
+weight = 0.6
+quirk = 5
+power = 6.0
+tip = "Bu kamyonu tanıyorsun. Patlayınca içinden tokenlar saçılır."

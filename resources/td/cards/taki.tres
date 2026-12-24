@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "taki"
+title = "31 Milyon Beğeni"
+description = "Hepsi aynı teyzeden. (Büyük slop +%60 Hurda)"
+currency_type = "byte"
+base_cost = 81.0
+cost_multiplier = 1.65
+max_level = 5
+required_upgrade_id = "harclik"
+effect_type = "taki"
+effect_value = 0.6
+min_prestige = 1
+tree_position = Vector2(363, -175)

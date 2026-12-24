@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dayi_hiz"
+title = "Çift Vardiya"
+description = "Eve gitmedi. Evi zaten hurdalık. (Dayı +%12 hız)"
+currency_type = "byte"
+base_cost = 11.0
+cost_multiplier = 1.6
+max_level = 5
+required_upgrade_id = "dayi_hasar"
+effect_type = "hiz_dayi"
+effect_value = 0.12
+min_prestige = 0
+tree_position = Vector2(-156, 126)

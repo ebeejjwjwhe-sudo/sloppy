@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "menzil_1"
+title = "Anten Yerine Askı"
+description = "Çamaşır teli daha iyi çekiyor. (Kuleler +%6 menzil)"
+currency_type = "byte"
+base_cost = 18.0
+cost_multiplier = 1.75
+max_level = 5
+required_upgrade_id = "hiz_1"
+effect_type = "menzil"
+effect_value = 0.06
+min_prestige = 0
+tree_position = Vector2(-195, -135)

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "sonsuz_merdiven"
 entry_name = "Sonsuz Merdiven"
-flavor_text = "Cikiyorsun ama iniyorsun ama cikiyorsun."
+flavor_text = "Arkani donunce merdiven degisiyor. Oyunmus."
 power_text = "+15 can"
 rarity_tier = "Common"
 rarity_color = Color(0.69, 0.745, 0.772, 1)

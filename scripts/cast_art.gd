@@ -1,6 +1,6 @@
 class_name CastArt
 extends RefCounted
-## Karakter kare sayfalarının tek kapısı. Sayfaları tools/build_cast.py üretir.
+## Karakter kare sayfalarının tek kapısı. Sayfaları tools/build_cast.py (World 1) ve build_cast2.py (World 2) üretir.
 
 const Art := preload("res://scripts/pixel_art.gd")
 ## Karakterler 2/3 ölçekle basılır: 1920 genişlikte her sprite pikseli tam 2 ekran pikselidir.
@@ -13,6 +13,14 @@ const GRID: Dictionary[String, Vector2i] = {
 	"capacitor": Vector2i(4, 1), "null_pointer": Vector2i(4, 1), "firewall": Vector2i(4, 1),
 	"intern": Vector2i(7, 5), "reply_bot": Vector2i(4, 1), "guard": Vector2i(7, 1),
 	"boss": Vector2i(6, 5), "boss_rage": Vector2i(6, 5), "guardian": Vector2i(4, 10), "boss_item": Vector2i(1, 5), "boss_prop": Vector2i(1, 3), "boss_icon": Vector2i(1, 5), "heart": Vector2i(2, 1),
+	# World 2 (tools/build_cast2.py)
+	"w2_parmak": Vector2i(7, 1), "w2_token": Vector2i(7, 1), "w2_kopekbaligi": Vector2i(7, 1), "w2_yalaka": Vector2i(7, 1), "w2_halu": Vector2i(7, 1),
+	"w2_kaynak": Vector2i(7, 1), "w2_kutuk": Vector2i(7, 1), "w2_filtre": Vector2i(7, 1), "w2_kamyon": Vector2i(7, 1), "w2_timsah": Vector2i(7, 1),
+	"w2_gonderi": Vector2i(5, 1), "w2_disket": Vector2i(5, 1),
+	"w2_makarna": Vector2i(6, 1), "w2_karides": Vector2i(6, 1), "w2_kup": Vector2i(6, 1), "w2_vayb": Vector2i(6, 1), "w2_ana_model": Vector2i(6, 1),
+	# Kulelerde satır = seviye.
+	"w2_dayi": Vector2i(4, 3), "w2_fan": Vector2i(4, 3), "w2_bot": Vector2i(4, 3), "w2_macun": Vector2i(4, 3), "w2_yazici": Vector2i(4, 3), "w2_cayci": Vector2i(4, 3),
+	"w2_psu": Vector2i(4, 3), "w2_gpu": Vector2i(4, 3), "w2_stajyer": Vector2i(7, 3),
 }
 
 
@@ -27,6 +35,7 @@ const HEADS: Dictionary[String, Array] = {
 	"firewall": [Vector2(0, -8), Vector2(0, -2), 34.0],
 	"intern": [Vector2(-1, -19), Vector2(-1, -12), 24.0], "reply_bot": [Vector2(0, -17), Vector2(0, -10), 24.0],
 	"guard": [Vector2(1, -32), Vector2(3, -21), 26.0],
+	"w2_dayi": [Vector2(0, -32), Vector2(0, -13), 32.0], "w2_bot": [Vector2(2, -28), Vector2(2, -9), 38.0], "w2_stajyer": [Vector2(0, -31), Vector2(0, -17), 34.0],
 }
 ## Kendi şapkası olan skinlerde aksesuar bu kadar yukarı biner.
 const LIFTS: Dictionary[String, float] = {
@@ -130,7 +139,7 @@ static func _nod(id: String, frame: int) -> float:
 			return [0.0, -1.0, 0.0, -1.0, -2.0, 2.0, 2.0][frame]
 		"guard":
 			return [0.0, 1.0, 0.0, 1.0, 0.0, -2.0, -2.0][frame]
-		"reply_bot", "clippy", "deepfake", "null_pointer", "firewall":
+		"reply_bot", "w2_dayi", "w2_bot", "w2_stajyer", "clippy", "deepfake", "null_pointer", "firewall":
 			return 0.0
 	return -1.0 if frame in [1, 3] else 0.0
 

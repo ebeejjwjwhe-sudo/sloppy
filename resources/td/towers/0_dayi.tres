@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdTowerData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_tower_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dayi"
+title = "Hurdacı Dayı"
+sheet = "w2_dayi"
+kind = 0
+tint = Color(0.29020, 0.52549, 0.84706, 1)
+role = "Tek hedefe terlik atar."
+attack = 0
+cost = 50
+damage = 10.0
+interval = 0.85
+reach = 98.0
+power = 0.0
+master_text = "Terliğin iki tekini de atar."
+unlock_card = ""

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "filtre"
+title = "Çoraptan Filtre"
+description = "Tek teki. (Gelen ısı -%6)"
+currency_type = "byte"
+base_cost = 11.0
+cost_multiplier = 1.6
+max_level = 6
+required_upgrade_id = "can_1"
+effect_type = "filtre"
+effect_value = 0.06
+min_prestige = 0
+tree_position = Vector2(282, 101)

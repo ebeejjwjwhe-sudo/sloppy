@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "first_strike"
-title = "Ilk Izlenim"
-description = "Tam canli hedefe +%35 hasar. LinkedIn onayli."
+title = "3 Saatte Ucus Oyunu"
+description = "Tam canli hedefe +%35 hasar. Yandan ucuyor ama reklami satildi."
 currency_type = "byte"
 base_cost = 18480.0
 cost_multiplier = 1.65

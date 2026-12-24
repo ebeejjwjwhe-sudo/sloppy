@@ -1,4 +1,5 @@
 extends CanvasLayer
+## Yetenek defteri. World 2'nin ağacı (td/td_tree_ui.gd) bunu miras alır, aşağıdaki "kanca" işlevlerini değiştirir.
 
 const Art := preload("res://scripts/pixel_art.gd")
 const ZOOMS := [0.18, 0.5, 1.0, 1.5]
@@ -31,6 +32,7 @@ const BRANCHES := {
 	"BOTLAR": ["swarm_bots", "guard"],
 	"SAVUNMA": ["max_hp"],
 }
+const TINTS := {"SALDIRI": RetroUI.PEN_RED, "EKONOMI": RetroUI.PEN_GREEN, "BOTLAR": RetroUI.PEN_GOLD, "SAVUNMA": RetroUI.PEN_BLUE}
 
 var _window := Control.new()
 var _canvas := Control.new()
@@ -284,16 +286,15 @@ func _celebrate(data: UpgradeData) -> void:
 	RetroUI.pop_label(_status, 1.12)
 
 
-func _place_regions() -> void:
-	var tints := {"SALDIRI": RetroUI.PEN_RED, "EKONOMI": RetroUI.PEN_GREEN, "BOTLAR": RetroUI.PEN_GOLD, "SAVUNMA": RetroUI.PEN_BLUE}
-	for caption: String in BRANCHES:
+func _place_regions(branches := BRANCHES, tints := TINTS) -> void:
+	for caption: String in branches:
 		var sum := Vector2.ZERO
 		var reach := 0.0
 		for data: UpgradeData in _by_id.values():
 			var head := data
 			while _by_id.has(head.parent_id) and _by_id[head.parent_id] != _root:
 				head = _by_id[head.parent_id]
-			if head.id in BRANCHES[caption]:
+			if head.id in branches[caption]:
 				sum += data.tree_position
 				reach = maxf(reach, data.tree_position.length())
 		_region(caption, sum.normalized() * (reach + 72.0) - Vector2(34, 8), tints[caption])
@@ -460,12 +461,48 @@ func _draw_frame() -> void:
 	_frame.draw_polyline(loop, RetroUI.PEN_RED, 2.0)
 
 
+# ---- Kancalar: ağacın hangi oyuna baktığı yalnızca burada yazar.
+
+func _level_of(id: String) -> int:
+	return GameManager.get_upgrade_level(id)
+
+
+func _can_buy(data: UpgradeData) -> bool:
+	return GameManager.can_buy_upgrade(data)
+
+
+func _is_open(data: UpgradeData) -> bool:
+	return GameManager.is_upgrade_unlocked(data)
+
+
+func _reveal_all() -> bool:
+	return GameManager.debug_reveal_all_upgrades
+
+
+## Henüz açılmamış kartın köşesindeki sürüm yazısı.
+func _stage_mark(data: UpgradeData) -> String:
+	return "v%d" % (data.min_prestige + 1) if GameManager.prestige < data.min_prestige else ""
+
+
+func _price_mark(data: UpgradeData) -> String:
+	return ("%d CK" if data.currency_type == "core" else "%d JP") % GameManager.get_upgrade_cost(data)
+
+
+func _art_of(data: UpgradeData) -> Texture2D:
+	var orb := GameManager.orb_of_card(data)
+	if orb != null:
+		# Orb çizimleri zaten beyaz kesme payıyla gelir.
+		return CastArt.portrait(orb.art)
+	var plain := Icons.texture(data.id)
+	return RetroUI.sticker_texture(plain, maxi(1, plain.get_width() >> 4))
+
+
 # Kart = deftere yapıştırılmış çıkartma. Alınabilen fosforlu kalemle taranır, biten çift çerçevelenir.
 func _draw_card(data: UpgradeData) -> void:
 	var button := _cards[data.id]
-	var level := GameManager.get_upgrade_level(data.id)
+	var level := _level_of(data.id)
 	var left := (CARD.x - ICON) * 0.5
-	if GameManager.can_buy_upgrade(data):
+	if _can_buy(data):
 		var glow := 0.55 + 0.25 * sin(_phase)
 		var marker := Color("fff04d") if data.currency_type == "byte" else (Color("ffb84d") if data.currency_type == "jp" else Color("6fe6e0"))
 		for i in 4:
@@ -489,7 +526,7 @@ func _draw_card(data: UpgradeData) -> void:
 
 # Alınabilen kartın köşesindeki "+" etiketi.
 func _draw_mark(mark: Control, data: UpgradeData) -> void:
-	if not GameManager.can_buy_upgrade(data):
+	if not _can_buy(data):
 		return
 	var lift := Vector2(0, -1.5 * absf(sin(_phase)))
 	mark.draw_circle(Vector2(6, 6) + lift, 7, RetroUI.STICKER)
@@ -506,7 +543,7 @@ func _tint(data: UpgradeData) -> Color:
 			return RetroUI.PEN_GOLD
 		"core":
 			return RetroUI.PEN_TEAL
-	return RetroUI.PEN_BLUE if GameManager.get_upgrade_level(data.id) == 0 else RetroUI.PEN_GREEN
+	return RetroUI.PEN_BLUE if _level_of(data.id) == 0 else RetroUI.PEN_GREEN
 
 
 func _add_card(data: UpgradeData) -> void:
@@ -533,13 +570,7 @@ func _add_card(data: UpgradeData) -> void:
 	_canvas.add_child(button)
 	_cards[data.id] = button
 	var icon := TextureRect.new()
-	var orb := GameManager.orb_of_card(data)
-	if orb != null:
-		# Orb çizimleri zaten beyaz kesme payıyla gelir.
-		_textures[data.id] = CastArt.portrait(orb.art)
-	else:
-		var plain := Icons.texture(data.id)
-		_textures[data.id] = RetroUI.sticker_texture(plain, maxi(1, plain.get_width() >> 4))
+	_textures[data.id] = _art_of(data)
 	icon.texture = _textures[data.id]
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -599,7 +630,7 @@ func _process(delta: float) -> void:
 		var icon := _icons[id]
 		icon.rotation = lerp_angle(icon.rotation, 0.13 * sin(_phase * 2.0) if id == _hover else 0.0, minf(1.0, delta * 12.0))
 	for data: UpgradeData in _by_id.values():
-		if _cards[data.id].visible and GameManager.can_buy_upgrade(data):
+		if _cards[data.id].visible and _can_buy(data):
 			_cards[data.id].queue_redraw()
 
 
@@ -634,10 +665,14 @@ func _refresh() -> void:
 	RetroUI.apply_button(_case, GOLD if keys > 0 else Color.TRANSPARENT)
 	_balance.text = GameManager.format_bytes(GameManager.current_bytes)
 	_count.text = "JP:%d  CEK:%d" % [GameManager.available_jp, GameManager.boss_cores]
+	_refresh_cards()
+
+
+func _refresh_cards() -> void:
 	for data: UpgradeData in _by_id.values():
-		var level := GameManager.get_upgrade_level(data.id)
-		var locked := not GameManager.is_upgrade_unlocked(data)
-		var shown := GameManager.debug_reveal_all_upgrades or level > 0 or not locked
+		var level := _level_of(data.id)
+		var locked := not _is_open(data)
+		var shown := _reveal_all() or level > 0 or not locked
 		# Sis: açık kartların bir sonrası "?" görünür, daha ötesi gizlidir.
 		var hinted := shown or _is_near(data)
 		var button := _cards[data.id]
@@ -652,7 +687,7 @@ func _refresh() -> void:
 		_names[data.id].text = "???" if secret else data.title
 		_names[data.id].modulate = Color.WHITE if shown else Color(1, 1, 1, 0.5)
 		var maxed := level >= data.max_level
-		var state := "%d/%d" % [level, data.max_level] if shown else ("v%d" % (data.min_prestige + 1) if GameManager.prestige < data.min_prestige else "")
+		var state := "%d/%d" % [level, data.max_level] if shown else _stage_mark(data)
 		var color := RetroUI.TEXT_DARK
 		if data.is_toggleable_feature and maxed:
 			var enabled := GameManager.is_feature_enabled(data.id)
@@ -662,9 +697,9 @@ func _refresh() -> void:
 			state = "TAMAM"
 			color = RetroUI.PEN_RED
 		elif shown and data.currency_type != "byte":
-			state = ("%d CK" if data.currency_type == "core" else "%d JP") % GameManager.get_upgrade_cost(data)
+			state = _price_mark(data)
 			color = _tint(data)
-		elif GameManager.can_buy_upgrade(data):
+		elif _can_buy(data):
 			color = RetroUI.PEN_GREEN
 		_levels[data.id].text = state
 		_levels[data.id].add_theme_color_override("font_color", color)
@@ -675,12 +710,12 @@ func _refresh() -> void:
 
 ## Bir önceki kartı alınmış ama sürümü (Boss) yetmeyen kartlar ne olduklarını gösterir.
 func _peek(data: UpgradeData) -> bool:
-	return data.parent_id.is_empty() or GameManager.get_upgrade_level(data.parent_id) > 0
+	return data.parent_id.is_empty() or _level_of(data.parent_id) > 0
 
 
 func _is_near(data: UpgradeData) -> bool:
 	var parent: UpgradeData = _by_id.get(data.parent_id)
-	return parent == null or GameManager.get_upgrade_level(parent.id) > 0 or GameManager.is_upgrade_unlocked(parent)
+	return parent == null or _level_of(parent.id) > 0 or _is_open(parent)
 
 
 func _effect_text(data: UpgradeData, _level: int) -> String:

@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "swarm_armor_per_enemy"
-title = "Suru Zirhi"
-description = "Kalabalikta kimse seni bulamaz. (Dusman basina +%1.2 zirh)"
+title = "Ajan Surusu"
+description = "12 ajan ayni dosyayi duzeltiyor. Kimse seni bulamaz. (Dusman basina +%1.2 zirh)"
 currency_type = "byte"
 base_cost = 360000.0
 cost_multiplier = 1.75

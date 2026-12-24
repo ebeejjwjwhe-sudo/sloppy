@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gpu_menzil"
+title = "Altına Kalem Koy"
+description = "Çöküyordu. Artık çökmüyor. (RTX +%10 menzil)"
+currency_type = "byte"
+base_cost = 2310.0
+cost_multiplier = 1.6
+max_level = 4
+required_upgrade_id = "gpu_hasar"
+effect_type = "menzil_gpu"
+effect_value = 0.1
+min_prestige = 3
+tree_position = Vector2(-650, 286)

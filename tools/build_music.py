@@ -245,6 +245,30 @@ SONGS = {
     "boss_4_2": dict(beat=.155, form="A A~ A- A+", lead=("koro", "zurna"), chord="tel", low="asit", comp="0.000.20", bass="0.000.10", pad=.2, loud=.6,
         drums=["B..K..K.B..K..K.", "....S.......S.SS", "J...h...J...h..."],
         parts={"A": ("Cm Ab Fm G Cm Db G Cm", "C4:3 D4 Eb4:2 G4:2 | Ab4:4 Eb4:4 | F4:3 G4 Ab4:2 C5:2 | B4:4 G4:4 | C5:3 D5 Eb5:4 | F5:3 Eb5 Db5:4 | D5:2 B4:2 G4:2 B4:2 | C5:6 -:2")}),
+    # World 2 turlari: tamirhane tavlasi, dugun salonu 9/8'i, gece vardiyasi.
+    "run_3": dict(beat=.16, form="A A~ B~ A+ B", lead=("saz", "bit"), chord="tel", comp="0.2.1.2.", bass="0..0.1../0..0.01.", loud=.58,
+        drums=["D..T..D.D..T....", "..t.t.t...t.t.t.", "......J.......J."],
+        parts={"A": ("Am Am Dm E Am F E Am", "A4:2 C5 B4 A4:2 E4:2 | A4 B4 C5 D5 E5:4 | F5:2 E5 D5 F5:2 D5:2 | E5:2 D5 B4 G#4:4 | C5:2 B4 A4 E5:2 C5:2 | A4 C5 F5:2 E5:2 C5:2 | B4:2 G#4 B4 D5:2 B4:2 | A4:6 -:2"),
+               "B": ("F C Dm Am F G E E", "A4:2 C5:2 F5:4 | E5:2 G5:2 E5:4 | F5 E5 D5 E5 F5:2 A5:2 | E5:3 D5 C5:4 | F5:2 E5 C5 A4:4 | G5:2 F5 D5 B4:4 | E5 D5 B4 G#4 B4:2 D5:2 | E5:6 -:2")}),
+    "run_4": dict(beat=.145, steps=9, form="A A~ A+ A~", lead=("kazoo", "saz"), chord="tel", comp="0.2.1.2.1", bass="0...1.0..", loud=.58,
+        drums=["D.T.T.D.T", "..t...t.t", "....J...."],
+        parts={"A": ("Dm Gm A Dm Bb C A Dm", "D5:2 C5 Bb4 A4:2 F4:3 | G4:2 A4 Bb4 D5:2 Bb4:3 | C#5:2 D5 E5 C#5:2 A4:3 | D5:4 A4:2 F4:3 | F5:2 E5 D5 Bb4:2 D5:3 | E5:2 D5 C5 G4:2 C5:3 | C#5 E5 G5 E5 C#5:2 A4:3 | D5:6 -:3")}),
+    "run_5": dict(beat=.135, form="A A~ A- A+", lead=("bit", "can"), chord="ince", low="asit", comp="01240124", bass="0.0.0.1.", pad=.08, loud=.52,
+        drums=["K...K...K...K...", "....S.......S...", "..h...h...h...hh"],
+        parts={"A": ("Em C D B Em G C B", "E5:2 B4 E5 G5:2 F#5 E5 | E5:2 C5 E5 G5:4 | F#5:2 D5 F#5 A5:2 G5 F#5 | D#5:4 B4:4 | B5:2 A5 G5 E5:2 G5:2 | D5:2 G5 B5 A5:2 G5:2 | C5 E5 G5 E5 C5:2 E5:2 | D#5:2 F#5:2 B5:4")}),
+    # Akrabalar: dugun halayi ve kavgaya donen hali. Babaanne: mehter, sonra terlik.
+    "boss_5_0": dict(beat=.125, form="A A~ A- A+", lead=("zurna", "kazoo"), chord="tel", comp="0.2.0.2.", bass="0.0.1.0.", loud=.6,
+        drums=["D..DT...D..DT...", "....S.......S...", "..t...t...t.t.t."],
+        parts={"A": ("Gm Gm Cm D Gm F Eb D", "G5 G5 F5 D5 Eb5:2 D5:2 | Bb4 C5 D5 Eb5 D5:4 | C5 C5 Eb5 G5 F5:2 Eb5:2 | D5:2 C5 A4 F#4:4 | G4 Bb4 D5 G5 G5:2 F5:2 | A5:2 G5 F5 C5:4 | G5 F5 Eb5 D5 Eb5:2 G5:2 | F#5:4 D5:4")}),
+    "boss_5_1": dict(beat=.105, form="A A~ A- A+", lead=("zurna", "bit"), chord="ince", low="asit", comp="0.20.20.", bass="00.000.0", loud=.56,
+        drums=["K.K.K.K.K.K.K.K.", "....S.......S.SS", "T.t.T.t.T.t.TtTt"],
+        parts={"A": ("Gm Ab Gm D Gm Cm D D", "G5 D5 G5 Bb5 A5 G5 F5 D5 | Ab5 Eb5 Ab5 C6 Bb5:2 Ab5:2 | G5 F5 Eb5 D5 C5 D5 Eb5 G5 | F#5 A5 D5 F#5 A5:4 | D5 G5 Bb5 G5 D5 G5 Bb5:2 | C5 Eb5 G5 C6 Bb5 G5 Eb5:2 | F#5 G5 F#5 D5 C5 D5 F#5 A5 | D5:4 F#5:4")}),
+    "boss_6_0": dict(beat=.15, form="A A~ A- A+", lead=("koro", "zurna"), chord="saz", comp="0...2.1.", bass="0..00...", pad=.16, loud=.6,
+        drums=["B...D.D.B...D...", "......T.......TT", "J...J...J...J..."],
+        parts={"A": ("Dm Gm A Dm Bb Gm A Dm", "D5:3 E5 F5:2 D5:2 | G5:3 F5 D5:4 | E5:2 C#5:2 A4:4 | D5:6 -:2 | F5:3 G5 Bb5:4 | A5:2 G5:2 D5:4 | C#5 D5 E5 G5 F5:2 E5:2 | D5:4 A4:4")}),
+    "boss_6_1": dict(beat=.108, form="A A~ A- A+", lead=("zurna", "koro"), chord="tel", low="asit", comp="02420242", bass="00000000", pad=.08, loud=.58,
+        drums=["K..KK...K..KK.K.", "....S.......S..S", "J.h.J.h.J.h.J.hh"],
+        parts={"A": ("Dm Eb Dm A Dm Gm A A", "D5 A4 D5 F5 E5 D5 C#5 A4 | Eb5 Bb4 Eb5 G5 F5:2 Eb5:2 | D5 F5 A5 F5 D5 F5 A5:2 | C#5 E5 A5 G5 E5:4 | F5 E5 D5 F5 A5 G5 F5 D5 | G5 F5 D5 Bb4 G4:4 | A4 C#5 E5 G5 F5 E5 C#5 E5 | A5:4 C#5:4")}),
 }
 
 

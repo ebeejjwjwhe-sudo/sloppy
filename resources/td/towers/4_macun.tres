@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdTowerData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_tower_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "macun"
+title = "Termal Macun"
+sheet = "w2_macun"
+kind = 0
+tint = Color(0.83529, 0.85490, 0.90196, 1)
+role = "Yola macun döker: yavaşlatır, yakar."
+attack = 4
+cost = 70
+damage = 8.0
+interval = 2.4
+reach = 104.0
+power = 3.0
+master_text = "Birikinti iki kat geniş."
+unlock_card = "k_macun"

@@ -190,6 +190,10 @@ func _known() -> bool:
 	return "intro" in GameManager.guide_seen
 
 
+func _topic_data(id: String) -> Dictionary:
+	return Lines.TOPICS[id]
+
+
 ## Sahne ona kaldı mı: ağaç açık, üstünde başka pencere yok.
 func _free() -> bool:
 	return GameManager.run_state == GameManager.RunState.HUB and GameManager.is_skill_tree_open and not (
@@ -228,8 +232,8 @@ func present(topic: String, watching := false) -> void:
 	elif topic not in GameManager.guide_seen:
 		GameManager.guide_seen.append(topic)
 		GameManager.save_game()
-	_queue = (Lines.TOPICS[topic].lines as Array).duplicate()
-	_band.text = Lines.TOPICS[topic].band
+	_queue = (_topic_data(topic).lines as Array).duplicate()
+	_band.text = _topic_data(topic).band
 	_mood = "s"
 	_enter = 0.0
 	_locking = 0.0
@@ -305,9 +309,9 @@ func _step() -> void:
 	var last := _queue.is_empty()
 	_next.text = "TAMAM LAN" if last else ("DEVAM ET" if serious else "HE HE DEVAM")
 	_skip.visible = not last
-	_act.visible = last and Lines.TOPICS[_topic].has("action")
+	_act.visible = last and _topic_data(_topic).has("action")
 	if _act.visible:
-		_act.text = Lines.TOPICS[_topic].action[0]
+		_act.text = _topic_data(_topic).action[0]
 
 
 ## Yazı sürüyorsa tamamlar, bittiyse sıradaki satıra geçer.
@@ -339,7 +343,7 @@ func _close() -> void:
 
 
 func _run_action() -> void:
-	var command: String = Lines.TOPICS[_topic].action[1]
+	var command: String = _topic_data(_topic).action[1]
 	_finish()
 	match command:
 		"slopdex":

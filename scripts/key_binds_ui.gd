@@ -4,7 +4,7 @@ extends "res://scripts/menu_ui.gd"
 const TITLES := {
 	&"attack": "Vur / Parry (basili tut)", &"rage": "CAPS LOCK ofkesi", &"finish": "Turu bitir",
 	&"start": "Yeni tur baslat", &"tree": "Yetenek agaci", &"slopdex": "Slopdex",
-	&"case": "Kusturmatik", &"pause": "Duraklat / Ayarlar (+ESC)",
+	&"case": "Kusturmatik", &"spray": "Basincli hava (Bolum 2)", &"pause": "Duraklat / Ayarlar (+ESC)",
 }
 const HINT := "Degistirmek istedigin tusa tikla."
 
@@ -25,10 +25,10 @@ func _ready() -> void:
 	_panel(Rect2(120, 46, 400, 222), RetroUI.make_group_style())
 	var y := 53
 	for action: StringName in TITLES:
-		_label(TITLES[action], Rect2(132, y, 220, 24), 12, INK, false)
-		_buttons[action] = _button("", Rect2(358, y, 150, 23), _listen.bind(action))
+		_label(TITLES[action], Rect2(132, y, 220, 22), 12, INK, false)
+		_buttons[action] = _button("", Rect2(358, y, 150, 21), _listen.bind(action))
 		_buttons[action].focus_mode = Control.FOCUS_NONE
-		y += 26
+		y += 23
 	_status = _label("", Rect2(120, 270, 400, 20), 11, INK)
 	_button("VARSAYILANA DON", Rect2(120, 294, 194, 32), _defaults)
 	_button("TAMAM", Rect2(326, 294, 194, 32), close, GREEN)

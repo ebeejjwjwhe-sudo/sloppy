@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "prompt_engineer"
-title = "Prompt Muhendisi"
-description = "Maasi senden yuksek. 'Daha sert vur' yaziyor. (+%15 hasar)"
+title = "Vayb Kodlama"
+description = "Kodu okumadan kabul et. Sert vuruyor, sebebi bilinmiyor. (+%15 hasar)"
 currency_type = "byte"
 base_cost = 19800.0
 cost_multiplier = 1.5

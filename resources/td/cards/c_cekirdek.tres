@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "c_cekirdek"
+title = "Çift Çekirdek"
+description = "Biri çalışıyor, öbürü izliyor. (Kule hızı x1.35)"
+currency_type = "core"
+base_cost = 5.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "hiz_2"
+effect_type = "hiz"
+effect_value = 0.35
+min_prestige = 3
+tree_position = Vector2(-152, -366)

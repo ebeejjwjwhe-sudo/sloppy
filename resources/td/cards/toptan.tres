@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "toptan"
+title = "Toptan Alana İndirim"
+description = "Aynı kule daha yavaş pahalanır."
+currency_type = "byte"
+base_cost = 99.0
+cost_multiplier = 1.8
+max_level = 4
+required_upgrade_id = "faiz"
+effect_type = "toptan"
+effect_value = 0.03
+min_prestige = 1
+tree_position = Vector2(465, -300)

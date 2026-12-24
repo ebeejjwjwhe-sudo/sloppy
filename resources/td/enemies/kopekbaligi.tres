@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kopekbaligi"
+title = "Terlikli Köpekbalığı"
+sheet = "w2_kopekbaligi"
+hp = 13.0
+speed = 106.60000000000001
+heat = 6.0
+pay = 4.0
+scrap = 1.1
+radius = 13.0
+zoom = 0.95
+weight = 0.1
+quirk = 0
+power = 0.0
+tip = "Üç ayağı, üç spor ayakkabısı var. Çok hızlı. Yavaşlat ya da üfle."

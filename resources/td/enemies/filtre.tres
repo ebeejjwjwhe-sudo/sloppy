@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "filtre"
+title = "Filtreli Selfie"
+sheet = "w2_filtre"
+hp = 24.0
+speed = 57.2
+heat = 8.0
+pay = 6.0
+scrap = 2.0
+radius = 11.0
+zoom = 1.0
+weight = 0.1
+quirk = 4
+power = 5.0
+tip = "Güzellik filtresi ilk 5 vuruşu saymaz. Çok ve sık vur."

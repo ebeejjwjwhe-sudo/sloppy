@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "ucgen_bisiklet"
 entry_name = "Ucgen Tekerlekli Bisiklet"
-flavor_text = "Aerodinamik degil ama ozgun."
+flavor_text = "3 saatte kodlandi. Teker sonraki surumde."
 power_text = "+%6 vurus hizi"
 rarity_tier = "Rare"
 rarity_color = Color(0.30, 0.67, 0.97, 1)

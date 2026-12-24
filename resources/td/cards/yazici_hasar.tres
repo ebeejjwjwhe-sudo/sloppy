@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "yazici_hasar"
+title = "Avukatın Dilekçesi"
+description = "İçindeki altı davanın hiçbiri yok. (Yazıcı +%35 hasar)"
+currency_type = "byte"
+base_cost = 72.0
+cost_multiplier = 1.55
+max_level = 7
+required_upgrade_id = "k_yazici"
+effect_type = "hasar_yazici"
+effect_value = 0.35
+min_prestige = 1
+tree_position = Vector2(-264, 264)
