@@ -748,11 +748,12 @@ func on_roach_killed(was_electric: bool, was_midair: bool, parried := false, spe
 		return
 	var reward := base_reward * reward_scale * bounty * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0)
 	if source != null:
-		reward *= NightRaid.pay(source) * HudCut.bag_pay(source.global_position)
+		reward *= NightRaid.pay(source)
 	if was_electric and source != null and source.get_local_mouse_position().length() > magnet_radius:
+		# Yere saçılan parayı çuval toplarken çarpar; burada da çarpılırsa iki kez sayılır.
 		ByteDrop.scatter(source.get_parent(), source.global_position, reward)
 	else:
-		add_bytes(reward)
+		add_bytes(reward * (HudCut.bag_pay(source.global_position) if source != null else 1.0))
 
 
 func start_boss_fight() -> void:

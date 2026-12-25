@@ -200,3 +200,8 @@
   - Denetim: shots.tscn `cevdet`. Robot numaraları beceri oranında çözer (`_outwit`), `iz` sözcüğü her numarayı yazar. Ekransız koşuda `get_global_mouse_position()` robotun imlecini GÖRMEZ, `act.scripted_hand` verilmeli; yoksa bütün kartlar kaçar ve ölçüm yanlış çıkar.
   - Denge (Boss 1'den Boss 2'ye): beceri 0.7'de 4 tohum ort. 4.2 dk (öncesi 3.7), 0.85'te 4.0 ve 5.0, 0.2'de 6.1 ve bir koşuda 13.9 dk'ya kadar kesemedi. Bütün World 1, 0.7 beceriyle 4 tohum ort. 33.4 dk (30.0-37.8; öncesi 32.1, hedef 28-32): dünya hedefin biraz üstünde.
   - Yapılmadı: yeni ses (eskiler kullanılıyor), öbür Boss'lar (Hasan, Hamam, AGI, W2'nin beşi), insan denemesi.
+- Görev 75 (bug taraması, 25.12.2026): Görev 73'ün iki mekaniğinde üç hata düzeltildi.
+  - Çuval (HudCut `canta`): elektrikle ölen böceğin parası iki kez x1.25 oluyordu. Kural: yere saçılan parayı yalnız çuval toplarken çarpar, doğrudan giren parayı `bag_pay` çarpar; özel düşmanlar da artık `bag_pay` alır.
+  - Çuvala koşan patlayan böcek (CARRIER) oyuncunun canını yakıyordu; hasarı artık çuval yer (`HudCut.absorb`). Prize ulaşmadan patlayan hiçbir böcek ısırmaz.
+  - Gece Baskını: önceki gece kaçamayan böcek sonraki gecede eski kapısına koşuyordu; `kapi` artık ışık her açıldığında silinir.
+  - Denetim: shots.tscn `cuval`.

@@ -212,7 +212,9 @@ func _act(delta: float) -> void:
 			Art.burst(get_parent(), global_position, Color.ORANGE_RED, true)
 			brood.emit(position)
 			queue_free()
-			_bite()
+			# Çuvala koşan orada patlar; prize ulaşmayan patlama oyuncuyu ısırmaz.
+			if not HudCut.absorb(self) and position.distance_to(destination) <= 40.0:
+				_bite()
 			if is_inside_tree():
 				died.emit(position, 0, {})
 		return

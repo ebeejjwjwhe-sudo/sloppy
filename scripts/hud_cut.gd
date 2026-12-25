@@ -193,6 +193,15 @@ func _sack(bug: Cockroach, before: Vector2, delta: float) -> void:
 		_gnaw(maxf(bug.bite_damage, 3.0) * GameManager.pressure * delta)
 
 
+## Çuvala koşan böcek patladı: hasarı oyuncu değil çuval yer. true: bu patlama oyuncuya dokunmaz.
+static func absorb(bug: Cockroach) -> bool:
+	if not bug.has_meta(&"cuval"):
+		return false
+	if one != null and one.part == "canta" and one._landed() and bug.position.distance_to(one.at) <= SACK_REACH:
+		one._gnaw(maxf(bug.bite_damage, 3.0) * GameManager.pressure)
+	return true
+
+
 func _gnaw(amount: float) -> void:
 	wear += amount
 	_hurt = 0.12

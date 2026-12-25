@@ -162,6 +162,8 @@ func _light(late: bool) -> void:
 	_crowd.clear()
 	var talkers := 0
 	for bug: Cockroach in get_tree().get_nodes_in_group(Cockroach.GROUP):
+		# Geçen gece kaçamayan böcek eski kapısına değil, şimdi en yakın olana koşsun.
+		bug.remove_meta(&"kapi")
 		if not bug.can_take_damage():
 			continue
 		_crowd[bug.get_instance_id()] = true

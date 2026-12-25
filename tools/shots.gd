@@ -206,6 +206,69 @@ func _night_and_cut() -> void:
 	print("KONTROL firladi: can payi ", snappedf((hp - boss.hp) / boss.max_hp, 0.01), " sersem ", snappedf(boss.stun, 0.1), " akis x", gm.drain_load)
 
 
+# Cuval ve gece kurallari: para bir kez carpilir, cekilen bocek oyuncuyu degil cuvali yorar, kacis kapisi her gece yeniden secilir.
+func _sack_rules() -> void:
+	var spawner: CockroachSpawner = get_tree().get_first_node_in_group(CockroachSpawner.GROUP)
+	var night := NightRaid.one
+	var cut := HudCut.one
+	gm.debug_freeze_timer = true
+	gm.debug_infinite_storage = true
+	_level("gece", 1)
+	_level("arayuz", 1)
+	gm._recalculate_stats()
+	gm.start_run()
+	await _wait(1.0)
+	spawner.set_process(false)
+	cut.slice("canta")
+	await _wait(0.7)
+	var clear := func() -> void:
+		for bug: Node in get_tree().get_nodes_in_group(Cockroach.GROUP):
+			bug.remove_from_group(Cockroach.GROUP)
+			bug.queue_free()
+	var pays := []
+	for electric: bool in [false, true]:
+		clear.call()
+		spawner._spawn(Cockroach.Type.NORMAL, cut.at + Vector2(30, 0))
+		var bug: Cockroach = get_tree().get_nodes_in_group(Cockroach.GROUP)[-1]
+		bug.position = cut.at + Vector2(30, 0)
+		var before: float = gm.current_bytes
+		gm.on_roach_killed(electric, false, false, 0.0, bug, 1000000.0)
+		await _wait(0.5)
+		pays.append(gm.current_bytes - before)
+	print("KONTROL cuval parayi bir kez carpar: ", absf(pays[1] / pays[0] - 1.0) < 0.05, " oran ", snappedf(pays[1] / pays[0], 0.01))
+	clear.call()
+	var bites := [0]
+	var count := func() -> void: bites[0] += 1
+	gm.screen_bitten.connect(count)
+	spawner._spawn(Cockroach.Type.CARRIER, cut.at + Vector2(60, 0))
+	var bomb: Cockroach = get_tree().get_nodes_in_group(Cockroach.GROUP)[-1]
+	bomb.position = cut.at + Vector2(36, 0)
+	bomb.destination = cut.at
+	bomb.set_meta(&"cuval", true)
+	cut.wear = 0.0
+	for i in 200:
+		if not is_instance_valid(bomb):
+			break
+		await get_tree().process_frame
+	print("KONTROL cuvaldaki patlama oyuncuyu isirmaz: ", bites[0] == 0 and cut.wear > 0.0, " isirik ", bites[0], " yipranma ", snappedf(cut.wear, 0.1))
+	gm.screen_bitten.disconnect(count)
+	cut.restore()
+	clear.call()
+	await _wait(0.1)
+	night.rest = 0.0
+	spawner._spawn(Cockroach.Type.TANK, Vector2(560, 150))
+	var late: Cockroach = get_tree().get_nodes_in_group(Cockroach.GROUP)[-1]
+	late.position = Vector2(560, 150)
+	late.set_meta(&"kapi", Vector2(-22, 150))
+	late.set_meta(&"hiz", 80.0)
+	night.toggle()
+	await _wait(0.3)
+	night.toggle()
+	print("KONTROL kacis kapisi yenilenir: ", not late.has_meta(&"kapi"))
+	spawner.set_process(true)
+	gm.debug_infinite_storage = false
+
+
 # Cevdet Bey: kovma, toplanti, evrak ve oylama. Imlec boss'un yerine sahte olarak yurutulur.
 func _cevdet() -> void:
 	gm.debug_freeze_timer = true
@@ -484,6 +547,8 @@ func _play() -> void:
 		await _cevdet()
 	if _want("gece"):
 		await _night_and_cut()
+	if _want("cuval"):
+		await _sack_rules()
 	if _want("bit_talk"):
 		await _bit_talk(guide)
 	if _want("bit_meet"):

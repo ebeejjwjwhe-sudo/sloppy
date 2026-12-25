@@ -103,7 +103,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	Art.burst(get_parent(), global_position, COLORS[species], true)
 	CastArt.toss_accessory(get_parent(), "acc_enemy", global_position)
 	GameManager.add_xp(14.0 * GameManager.xp_scale)
-	GameManager.on_roach_killed(electric, false, parried, _reward * NightRaid.pay(self))
+	GameManager.on_roach_killed(electric, false, parried, _reward * NightRaid.pay(self) * HudCut.bag_pay(global_position))
 	queue_free()
 
 
