@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "guncelleme"
+title = "GÜNCELLEME YÜKLENİYOR"
+hint = "ERTELE'ye yetiş, prompt güçlensin. Yetişemezsen katların yeri karışır!"
+board = 4
+seconds = 16.0
+tint = Color(0.29020, 0.52549, 0.84706, 1)
+icon = "cip"
+icon_frame = 0

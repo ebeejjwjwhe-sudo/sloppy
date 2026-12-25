@@ -1,6 +1,7 @@
 extends Node
 # Arayuz ve karakterlerin ekran goruntulerini alir. Kaydi ezmemek icin APPDATA'yi gecici klasore yonlendirin:
 #   Godot.exe --audio-driver Dummy --path . res://tools/shots.tscn -- <cikti klasoru> [ad,ad,...]
+# Bittekin bolumleri (bit_*) kaydi sifirlar ve menuye doner: `audio` bolumunu onlarla ayni kosuda verme, ayri surecte calistir.
 
 var gm: Node
 var spawner: CockroachSpawner
@@ -161,33 +162,8 @@ func _boss_keys() -> void:
 	ui.close()
 
 
-func _play() -> void:
-	gm = GameManager
-	if "sloppy_sim" not in OS.get_user_data_dir().replace("\\", "/"):
-		push_error("Guvenlik: APPDATA 'sloppy_sim' iceren gecici bir klasor olmali.")
-		get_tree().quit(1)
-		return
-	gm.reset_save()
-	seed(7)
-	get_tree().root.add_child(load("res://scenes/world_scene.tscn").instantiate())
-	await _wait(0.5)
-	if _want("menu"):
-		await _wait(2.0)
-		await _snap("menu")
-	if _want("opening"):
-		await _opening()
-	else:
-		gm.guide_seen.append("acilis")
-		_find("main_menu_ui.gd")._play()
-	# Bittekin öteki görüntülerin önüne çıkmasın.
-	var guide := _find("bittekin_ui.gd")
-	guide.muted = true
-	var visit := _find("bittekin_visit.gd")
-	visit.muted = true
-	spawner = get_tree().get_first_node_in_group(&"roach_spawners")
-	await _wait(0.3)
-	if _want("tree_new"):
-		await _snap("tree_new")
+# Orta oyun kaydı. Bölümler kaydı sıfırlayabildiği için buna ihtiyaç duyan her bölüm kendisi çağırır.
+func _stock() -> void:
 	for id in ["click_damage", "attack_speed", "storage_capacity", "max_hp", "swarm_bots", "guard", "slop_farm", "finger_7", "crit_chance"]:
 		_level(id, 3)
 	for id in ["electric_bot_count", "max_shield", "jp_rage_unlock", "jp_parry_unlock", "hit_area", "byte_mult"]:
@@ -206,6 +182,70 @@ func _play() -> void:
 	gm.slopdex_changed.emit()
 	gm.upgrades_changed.emit()
 	gm.xp_changed.emit()
+
+
+func _play() -> void:
+	gm = GameManager
+	if "sloppy_sim" not in OS.get_user_data_dir().replace("\\", "/"):
+		push_error("Guvenlik: APPDATA 'sloppy_sim' iceren gecici bir klasor olmali.")
+		get_tree().quit(1)
+		return
+	gm.reset_save()
+	seed(7)
+	get_tree().root.add_child(load("res://scenes/world_scene.tscn").instantiate())
+	await _wait(0.5)
+	if _want("menu"):
+		await _wait(2.0)
+		await _snap("menu")
+		# Bütün bölümler açık menü ve World 1'in son zaferi.
+		var home := _find("main_menu_ui.gd")
+		gm.chapter2_unlocked = true
+		home._arrange()
+		var open_now: bool = home._hunt.visible
+		var state := TdProgress.new()
+		state.cleared = TdProgress.pool("boards").size()
+		state.save()
+		home._arrange()
+		print("KONTROL Bolum 3 World 2 bitince acilir: ", not open_now and home._hunt.visible)
+		await _snap("menu_bolumler")
+		gm.prestige = gm.current_world.boss_goal
+		home.hide()
+		get_tree().paused = false
+		_find("boss_victory_ui.gd")._present(5)
+		await _wait(3.2)
+		await _snap("zafer_son")
+		# Ara zaferlerin hikâyesi de kutusuna sığmalı.
+		var party := _find("boss_victory_ui.gd")
+		var fits := true
+		for level in range(1, 5):
+			gm.prestige = level
+			party._present(5)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			fits = fits and party._story.get_visible_line_count() >= party._story.get_line_count()
+			if level == 3:
+				await _wait(3.2)
+				await _snap("zafer_3")
+		print("KONTROL zafer yazilari sigar: ", fits)
+		_find("boss_victory_ui.gd").hide()
+		get_tree().paused = true
+		home.show()
+		gm.reset_save()
+	if _want("opening"):
+		await _opening()
+	else:
+		gm.guide_seen.append("acilis")
+		_find("main_menu_ui.gd")._play()
+	# Bittekin öteki görüntülerin önüne çıkmasın.
+	var guide := _find("bittekin_ui.gd")
+	guide.muted = true
+	var visit := _find("bittekin_visit.gd")
+	visit.muted = true
+	spawner = get_tree().get_first_node_in_group(&"roach_spawners")
+	await _wait(0.3)
+	if _want("tree_new"):
+		await _snap("tree_new")
+	_stock()
 	await _wait(0.3)
 	if _want("tree"):
 		await _snap("tree")
@@ -241,6 +281,7 @@ func _play() -> void:
 	if _want("bit_ease"):
 		await _bit_ease(guide)
 	if _want("audio"):
+		_stock()
 		await _audio()
 	if _want("dex"):
 		gm.is_slopdex_open = true
@@ -470,11 +511,25 @@ func _play() -> void:
 		admin._damage_boss(0.01)
 		print("KONTROL sonra Boss hasar alir: ", king.hp < left, " panel: ", admin._guards.text)
 		admin._toggle_god()
+		if "world3" in only:
+			gm.is_admin_open = true
+			get_tree().current_scene = spawner.owner
+			admin._travel(gm.CHAPTER_3)
+			await _wait(2.0)
+			var hunt := get_tree().current_scene as W3Game
+			print("KONTROL World 3 acildi: ", hunt != null, " panel kapandi: ", not gm.is_admin_open, " Boss bitti: ", not gm.boss_active)
+			await _snap("admin_world3")
+			_find("w3_admin_ui.gd")._world1()
+			await _wait(1.2)
+			print("KONTROL World 3'ten donuldu: ", get_tree().current_scene != null and not get_tree().current_scene is W3Game, " oyun acik degil: ", not gm.guide_open)
+			await _snap("admin_menu3")
+			get_tree().quit()
+			return
 		if "world2" in only:
 			# Boss savasinin ortasindan, panel acikken gecis ve geri donus.
 			gm.is_admin_open = true
 			get_tree().current_scene = spawner.owner
-			admin._world2()
+			admin._travel(gm.CHAPTER_2)
 			await _wait(1.2)
 			var there := get_tree().current_scene as TdGame
 			print("KONTROL World 2 acildi: ", there != null, " panel kapandi: ", not gm.is_admin_open, " Boss bitti: ", not gm.boss_active)
@@ -873,15 +928,16 @@ func _bit_rampage(visit: Node) -> void:
 	gm.is_admin_open = false
 	var elapsed: float = gm.run_elapsed
 	var alive: int = count.call()
-	for at: float in [0.5, 1.6, 2.6, 3.9, 4.7, 5.8]:
+	for at: float in [0.5, 0.95, 1.2, 1.9, 2.6, 3.3, 3.64, 4.5, 5.3, 6.5, 7.33]:
 		while visit._cut >= 0.0 and visit._cut < at:
 			await get_tree().process_frame
-		await _snap("kiyim%d" % roundi(at * 10))
+		await _snap("kiyim%03d" % roundi(at * 100))
 	print("KONTROL sahnede tur donar: ", gm.run_elapsed == elapsed, " canli: ", alive, " -> ", count.call())
 	while visit._cut >= 0.0:
 		await get_tree().process_frame
 	var orbs := get_tree().get_nodes_in_group(SlopObject.GROUP)
 	await _wait(0.12)
+	await _snap("kiyim_patlar")
 	print("KONTROL dusman kalmaz: ", get_tree().get_node_count_in_group(Cockroach.GROUP), " eski orb: ", orbs.filter(func(orb: Node) -> bool: return is_instance_valid(orb) and orb.can_take_damage()).size(), " tur surer: ", gm.is_gameplay_active())
 	await _wait(0.7)
 	await _snap("kiyim_yalar")
@@ -889,7 +945,10 @@ func _bit_rampage(visit: Node) -> void:
 	await _snap("kiyim_terlik")
 	await _wait(4.6)
 	print("KONTROL gider: ", visit.step == visit.Step.AWAY)
+	print("KONTROL sahneden sonra kilit kalmaz: ", not gm.bit_show and not gm.guide_open and not get_tree().paused and gm.is_gameplay_active())
 	gm.end_run("menu")
+	await _wait(1.0)
+	print("KONTROL katliamdan sonra tur biter, defter acilir: ", gm.is_skill_tree_open)
 
 
 # F2 paneli: acilir, her dugmesi bir sey yapar, sonunda hicbir kilit kalmaz.

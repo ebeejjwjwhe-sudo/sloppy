@@ -1,11 +1,11 @@
 extends CanvasLayer
 
-const STORY := "AGI'yi kapattin ama kapanirken son bir istem yazdi: 'butun sloplari cagir'. Alti parmakli eller, spor ayakkabili kopekbaliklari, makarna yiyen adamlar... Hepsi seni ezen kamyonun geldigi yerden, Cip Hurdaligi'ndan yola cikti. Hurdadan ve cipten kule kur, Disket. En iyi slop kimmis gorsunler! (Bolum 2: Cip Hurdaligi Acildi)"
+const STORY := "AGI'yi kapattın ama kapanırken son bir komut yazdı: 'gereksiz dosyaları temizle'. Sistem seni ilk kez fark etti, çünkü artık tam 1 KB'sın. Seni ve bitleri Geri Dönüşüm Kutusu'na sürüklüyorlar. Silinen her şey orada kendine bir evren kurmuş. Kapağa merdiven yok. Kule dik Disket, yukarı çık!"
 const VERSIONS := [
-	"Bocek patladi ama icinden bir takim elbise cikti. Yonetim kurulu toplandi, yeni CEO atandi: yine bocek. Sen de guncellendin: 7. PARMAK, ANTIVIRUS ve CLIPPY geldi. Clippy'yi once oldur, digerlerini iyilestiriyor.",
-	"CEO istifa etti (patladi). Yerine gelen surucu 'imzali ve guvenli' oldugunu soyluyor. Kapat dedikce cogalan reklamlar da onunla geldi. Yeni kol: OVERCLOCK, NOKIA KASASI, YAZ DONEMI ALIMLARI.",
-	"Truva Bocegi'nin icinden daha kucuk bocekler cikti, onlar da prompt yaziyor. Artik bazi orblar orb DEGIL. Yeni kol: PARMAK TENSORU, FIBER, SWARM IT! ZIRVESI, MAVI EKRAN CEKIRDEGI.",
-	"Prompt Krali son nefesinde 'ignore previous instructions' dedi. Son Boss kendine AGI diyor. 2023'ten beri haftaya geliyordu, bu hafta geldi. Yeni kol: SONSUZ PARMAK ve AGI.",
+	"Böcek patladı ama içinden bir takım elbise çıktı. Yönetim kurulu toplandı, yeni CEO atandı: yine böcek. Sen de güncellendin: 7. PARMAK, ANTİVİRÜS ve CLIPPY geldi. Clippy'yi önce öldür, diğerlerini iyileştiriyor.",
+	"CEO istifa etti (patladı). Yerine gelen sürücü 'imzalı ve güvenli' olduğunu söylüyor. Kapat dedikçe çoğalan reklamlar da onunla geldi. Yeni kol: OVERCLOCK, NOKIA KASASI, YAZ DÖNEMİ ALIMLARI.",
+	"Truva Böceği'nin içinden daha küçük böcekler çıktı, onlar da prompt yazıyor. Artık bazı orblar orb DEĞİL. Yeni kol: PARMAK TENSÖRÜ, FİBER, SWARM IT! ZİRVESİ, MAVİ EKRAN ÇEKİRDEĞİ.",
+	"Prompt Kralı son nefesinde 'ignore previous instructions' dedi. Son Boss kendine AGI diyor. 2023'ten beri haftaya geliyordu, bu hafta geldi. Yeni kol: SONSUZ PARMAK ve AGI.",
 ]
 var _veil := ColorRect.new()
 var _title: Label
@@ -25,7 +25,7 @@ func _ready() -> void:
 	RetroUI.dress_window(window, "MAHALLE GAZETESİ")
 	_panel(Rect2(58, 46, 524, 58), RetroUI.make_inset_style())
 	_title = _label("PROCESS ENDED", 48, 34, 25, RetroUI.ACCENT_GREEN)
-	_subtitle = _label("Cip Hurdaligi yukleniyor...", 81, 18, 11, RetroUI.TEXT_LIGHT)
+	_subtitle = _label("Çöp Kutusu yükleniyor...", 81, 18, 11, RetroUI.TEXT_LIGHT)
 	var box := _panel(Rect2(58, 111, 524, 110), RetroUI.make_inset_style())
 	var margin := MarginContainer.new()
 	box.add_child(margin)
@@ -51,7 +51,7 @@ func _ready() -> void:
 		button.position = Vector2(267 if preview else 58,274)
 		button.size = Vector2(315 if preview else 201,44)
 		button.disabled = preview
-		button.text = "BOLUM 2: CIP HURDALIGI" if preview else "DEVAM ET"
+		button.text = "BÖLÜM 2: ÇÖP KUTUSU" if preview else "DEVAM ET"
 		if preview:
 			_next = button
 			button.pressed.connect(func() -> void: GameManager.open_chapter(GameManager.CHAPTER_2))
@@ -88,13 +88,13 @@ func _present(tokens: int) -> void:
 	show()
 	var level := GameManager.prestige
 	var cleared := level >= GameManager.current_world.boss_goal
-	_title.text = "WORLD 1 TEMIZLENDI" if cleared else "SLOP v%d.0 KURULDU" % (level + 1)
-	_subtitle.text = "Bolum 2 acildi: Cip Hurdaligi" if cleared else "Dusmanlar x3 guclu   •   Oduller x2   •   Yeni yetenekler acildi"
+	_title.text = "WORLD 1 TEMİZLENDİ" if cleared else "SLOP v%d.0 KURULDU" % (level + 1)
+	_subtitle.text = "Bölüm 2 açıldı: Çöp Kutusu" if cleared else "Düşmanlar x3 güçlü   •   Ödüller x2   •   Yeni yetenekler açıldı"
 	_story.text = STORY if cleared else VERSIONS[clampi(level - 1, 0, VERSIONS.size() - 1)]
 	_next.disabled = not cleared
 	RetroUI.apply_button(_next, RetroUI.ACCENT_AMBER if cleared else Color.TRANSPARENT)
-	_next.text = "BOLUM 2: CIP HURDALIGI" if cleared else "World 1:  Boss %d / %d" % [level, GameManager.current_world.boss_goal]
-	_reward.text = "+%d CEKIRDEK%s    NADIR ESYA SANSI +%%%d" % [level + 1, "    +%d ROOT ANAHTARI" % tokens if tokens > 0 else "", roundi(GameManager.LUCK_PER_BOSS * 100)]
+	_next.text = "BÖLÜM 2: ÇÖP KUTUSU" if cleared else "World 1:  Boss %d / %d" % [level, GameManager.current_world.boss_goal]
+	_reward.text = "+%d ÇEKİRDEK%s    NADİR EŞYA ŞANSI +%%%d" % [level + 1, "    +%d ROOT ANAHTARI" % tokens if tokens > 0 else "", roundi(GameManager.LUCK_PER_BOSS * 100)]
 	_veil.modulate.a = 0
 	_story.visible_ratio = 0
 	_reward.modulate.a = 0

@@ -4,10 +4,15 @@ extends "res://scripts/menu_ui.gd"
 const Lines := preload("res://scripts/td/td_lines.gd")
 ## Yanlışlıkla geçilmesin diye tıklama bu kadar bekler.
 const GUARD := 0.5
+## Ana Model silinince önce çöp kutusunun kapağı açılır, pencere sonra iner.
+const LID_TIME := 3.4
+const LID: Texture2D = preload("res://assets/sprites/td/ev_kapak.png")
 
 var game: TdGame
 var _summary := {}
 var _age := 0.0
+## Kapağın açılışında geçen süre; başka diyarlarda LID_TIME'dan başlar.
+var _lid := LID_TIME
 var _screen := Control.new()
 var _go: Button
 var _crash := ""
@@ -27,6 +32,7 @@ func _ready() -> void:
 func _open(summary: Dictionary) -> void:
 	_summary = summary
 	_age = 0.0
+	_lid = 0.0 if summary.won and summary.board == 4 else LID_TIME
 	_crash = Lines.CRASH.pick_random()
 	_tip = Lines.CRASH_TIPS.pick_random()
 	_go.text = "DEFTERE DÖN [%s]" % SettingsManager.key_name(&"start")
@@ -45,12 +51,16 @@ func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed(&"start"):
 		get_viewport().set_input_as_handled()
 		_leave()
+	elif visible and event is InputEventMouseButton and event.pressed and _lid > 0.6:
+		_lid = maxf(_lid, LID_TIME)
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_age += delta
+	if _lid >= LID_TIME:
+		_age += delta
+	_lid += delta
 	_go.visible = _age > GUARD
 	_screen.queue_redraw()
 
@@ -59,7 +69,10 @@ func _paint() -> void:
 	if _summary.is_empty():
 		return
 	if _summary.won:
-		_paint_win()
+		if _summary.board == 4:
+			_paint_lid()
+		if _lid >= LID_TIME:
+			_paint_win()
 	else:
 		_paint_crash()
 
@@ -105,8 +118,45 @@ func _paint_crash() -> void:
 	_write(Vector2(40, 300), "Hurda sende kalır.", 9, Color("9fc0ff"))
 
 
+# Kapak solundan kalkar; aralıktan masaüstü görünür, ışığı kutunun dibine vurur.
+func _paint_lid() -> void:
+	_screen.draw_rect(Rect2(0, 0, 640, 360), Color("0c0a1a", 0.62 * minf(1.0, _lid * 3.0)))
+	var open := ease(clampf((_lid - 0.7) / 1.5, 0.0, 1.0), -2.2)
+	var rattle := Vector2(randf_range(-2, 2), randf_range(-1.5, 1.5)) * float(_lid > 0.25 and _lid < 0.75)
+	if open > 0.0:
+		var sill := 62.0 * open
+		# Masaüstü: gök, tepe, simgeler.
+		_screen.draw_rect(Rect2(0, 0, 640, sill), Color("8fd6ff"))
+		_screen.draw_rect(Rect2(0, sill * 0.62, 640, sill * 0.38), Color("8ed46a"))
+		for i in 7:
+			var spot := Vector2(214.0 + i * 58.0, sill - 40.0)
+			_screen.draw_rect(Rect2(spot, Vector2(22, 16)), RetroUI.INK_BLACK)
+			_screen.draw_rect(Rect2(spot + Vector2(1.5, 1.5), Vector2(19, 13)), Color("ffd45a") if i % 3 != 1 else Color("f4f4fa"))
+			_screen.draw_rect(Rect2(spot + Vector2(1.5, -2), Vector2(9, 4)), Color("e8b030") if i % 3 != 1 else Color("5a8ae0"))
+		_screen.draw_rect(Rect2(0, sill - 3.0, 640, 3), Color("fffbe0"))
+		# Işık demetleri ve içinde uçuşan toz.
+		for i in 5:
+			var from := 90.0 + i * 125.0
+			var sway := 14.0 * sin(_lid * 0.7 + i * 1.9)
+			_screen.draw_colored_polygon(PackedVector2Array([Vector2(from - 26, sill), Vector2(from + 40, sill), Vector2(from + 130 * open + sway, 360), Vector2(from - 90 * open + sway, 360)]), Color("fff0b8", 0.15 * open))
+		_screen.draw_rect(Rect2(0, sill, 640, 360 - sill), Color("fff0b8", 0.12 * open))
+		for i in 44:
+			var mote := Vector2(fposmod(i * 97.0 + 10.0 * sin(_lid + i), 640.0), fposmod(i * 53.0 - _lid * (9.0 + i % 5 * 4.0), 300.0) + 60.0)
+			_screen.draw_rect(Rect2(mote.round(), Vector2.ONE * (1 + i % 3)), Color("fffbe0", 0.7 * open))
+	var size := LID.get_size() * CastArt.PX * Vector2(3.05, 1.7)
+	_screen.draw_set_transform(Vector2(-16, 26) + rattle, -1.15 * open)
+	_screen.draw_texture_rect(LID, Rect2(Vector2(0, -size.y * 0.5), size), false)
+	_screen.draw_set_transform(Vector2.ZERO)
+	if _lid > 1.5 and _lid < LID_TIME:
+		var show_ := minf(1.0, (_lid - 1.5) * 4.0)
+		for part: Array in [["KAPAK AÇILDI", 30, 176.0, Color("fff3b0")], ["İçeri masaüstünün ışığı girdi.", 13, 202.0, Color.WHITE]]:
+			_screen.draw_string_outline(RetroUI.TITLE_FONT, Vector2(0, part[2]), part[0], HORIZONTAL_ALIGNMENT_CENTER, 640, part[1], 7, Color(RetroUI.INK_BLACK, show_))
+			_screen.draw_string(RetroUI.TITLE_FONT, Vector2(0, part[2]), part[0], HORIZONTAL_ALIGNMENT_CENTER, 640, part[1], Color(part[3], show_))
+
+
 func _paint_win() -> void:
-	_screen.draw_rect(Rect2(0, 0, 640, 360), Color(RetroUI.BG_CRT, 0.78 * minf(1.0, _age * 4.0)))
+	# Kapak açıldıysa ışığı pencerenin arkasında kalır.
+	_screen.draw_rect(Rect2(0, 0, 640, 360), Color(RetroUI.BG_CRT, (0.78 if _summary.board != 4 else 0.25) * minf(1.0, _age * 4.0)))
 	var drop := (1.0 - ease(clampf(_age / 0.3, 0.0, 1.0), 0.25)) * -320.0
 	var window := Rect2(90, 34 + drop, 460, 304)
 	_screen.draw_style_box(RetroUI.make_window_style(), window)
@@ -120,7 +170,7 @@ func _paint_win() -> void:
 	_screen.draw_set_transform(Vector2(174, 166 + drop + 3.0 * sin(_age * 4.0)), 0.12 * sin(_age * 3.0))
 	CastArt.stamp(_screen, "w2_" + board.boss, 3, 0, 0.82)
 	_screen.draw_set_transform(Vector2.ZERO)
-	RetroUI.draw_bubble(_screen, Vector2(190, 116 + drop), talk.bye)
+	RetroUI.draw_bubble(_screen, Vector2(172, 116 + drop), talk.bye)
 	var rows := _numbers()
 	for i in rows.size():
 		var y := 116.0 + i * 20.0 + drop

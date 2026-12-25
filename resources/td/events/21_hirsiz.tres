@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hirsiz"
+title = "ALTI PARMAKLI HIRSIZ"
+hint = "Katını kaptı, kaçıyor! Eline vur, bıraksın."
+board = -1
+seconds = 13.0
+tint = Color(0.94118, 0.69020, 0.56471, 1)
+icon = "el"
+icon_frame = 1

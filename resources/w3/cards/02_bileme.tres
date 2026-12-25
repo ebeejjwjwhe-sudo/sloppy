@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bileme"
+title = "Bileği Taşı"
+description = "Bıçak +%20 hasar. Mouse altlığına sürtülerek yapılır."
+currency_type = "tik"
+base_cost = 40.0
+cost_multiplier = 1.9
+max_level = 6
+required_upgrade_id = "klasor"
+effect_type = "hasar"
+effect_value = 0.2
+min_prestige = 0
+tree_position = Vector2(-92, -76)

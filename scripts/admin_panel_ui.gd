@@ -29,8 +29,8 @@ func _ready() -> void:
 	_button("+1 KB", 64, 1, 46, GameManager.add_bytes.bind(1024.0))
 	_button("+10 KB", 114, 1, 50, GameManager.add_bytes.bind(10240.0))
 	_button("Depo Doldur", 168, 1, 76, _fill)
-	var travel := _button("WORLD 2'YE GEC", 10, 2, 115, _world2)
-	travel.add_theme_color_override("font_color", RetroUI.ACCENT_AMBER)
+	for travel: Button in [_button("WORLD 2", 10, 2, 56, _travel.bind(GameManager.CHAPTER_2)), _button("WORLD 3", 69, 2, 56, _travel.bind(GameManager.CHAPTER_3))]:
+		travel.add_theme_color_override("font_color", RetroUI.ACCENT_AMBER)
 	_guards = _button("Gardiyanlari Oldur", 129, 2, 115, _kill_guards)
 	_free = _button("", 10, 3, 234, _toggle_free)
 	_storage = _button("", 10, 4, 115, _toggle_storage)
@@ -163,9 +163,9 @@ func _kill_guards() -> void:
 
 
 # Bölüm 2'yi kalıcı açar (ana menüdeki düğme de gelir) ve hemen geçer.
-func _world2() -> void:
+func _travel(chapter: String) -> void:
 	GameManager.chapter2_unlocked = true
-	GameManager.open_chapter(GameManager.CHAPTER_2)
+	GameManager.open_chapter(chapter)
 
 
 func _token(count := 3) -> void:

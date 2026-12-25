@@ -1,0 +1,260 @@
+extends Node
+## Baştan sona oynayan denge robotu: gerçek oyun adımını (W3Game.tick) sürer, yürür, tırmanır, keser, satın alır, yapıştırır.
+## Ölçer: ilk yapıştırma, kapılar, en uzun "alacak bir şey yok" boşluğu, Boss, toplam süre.
+
+const STEP := 1.0 / 30.0
+const LIMIT := 60.0 * 45.0
+
+var game: W3Game
+var p: W3Progress
+var _marks: Array[String] = []
+var _last_buy := 0.0
+var _gap := 0.0
+var _gap_at := 0.0
+var _spent := 0
+var _losses := 0
+var _pasted := -1.0
+var _goal := {}
+var _goal_age := 0.0
+var _stuck := 0
+
+
+func play() -> int:
+	p = W3Progress.new()
+	p.on_disk = false
+	game = W3Game.new()
+	game.quiet = true
+	game.progress = p
+	game.happened.connect(_on_event)
+	add_child(game)
+	while p.seconds < LIMIT and p.boss_wins == 0:
+		_shop()
+		_think()
+		game.tick(STEP)
+		if OS.has_environment("W3_IZ") and int(p.seconds / 100.0) != int((p.seconds - STEP) / 100.0):
+			print("iz %4d sn hedef=%s/%s/%s yaş=%.0f yer=%s oda=%s cüzdan=%s basamak=%d bacak=%d fiyat=%.0f açık=%d kapı=%.0f" % [int(p.seconds), _goal.get("do"), _goal.get("at"), (_goal.room.data.id if _goal.get("room") != null else "-"), _goal_age, game.player.position.round(), game.here.data.id if game.here != null else "-", p.wallet.map(func(v: float) -> int: return int(v)), p.steps, p.leg(), p.step_price(), p.opened, p.door_cost()])
+		var now := _count()
+		if now != _spent or game.shaft.paying:
+			_spent = now
+			_last_buy = p.seconds
+		elif game.boss == null and p.seconds - _last_buy > _gap:
+			_gap = p.seconds - _last_buy
+			_gap_at = p.seconds
+	print("\n".join(_marks))
+	print("DENGE: bitti=%s süre=%.1f dk | ilk yapıştırma=%.0f sn | en uzun boşluk=%.0f sn (%.1f dk'da) | yenilgi=%d | av=%d | hasar=%.0f | kart=%d | karışım=%d | takılma=%d" % [
+		p.boss_wins > 0, p.seconds / 60.0, _pasted, _gap, _gap_at / 60.0, _losses, p.kills, p.damage(), _sum(p.levels), p.found.size(), _stuck])
+	var ok := p.boss_wins > 0 and _pasted > 0.0 and _pasted <= 120.0 and _gap <= 90.0 and p.seconds >= 1200.0 and p.seconds <= 1800.0
+	print("HEDEF: ", "TUTTU" if ok else "TUTMADI")
+	return 0 if ok else 1
+
+
+func _on_event(event: StringName, detail: Dictionary) -> void:
+	if event in [&"door", &"hatch", &"boss", &"lost", &"won", &"pasted", &"rage"]:
+		if event == &"pasted" and _pasted < 0.0:
+			_pasted = p.seconds
+		if event == &"lost":
+			_losses += 1
+		_marks.append("  %5.1f dk  %s %s" % [p.seconds / 60.0, event, detail])
+
+
+static func _sum(table: Dictionary) -> int:
+	var total := 0
+	for key: String in table:
+		total += table[key]
+	return total
+
+
+func _count() -> int:
+	return p.steps + p.opened + _sum(p.boards) + _sum(p.levels) + p.pups[0] + p.pups[1] + p.pups[2] + p.pups[3] + p.found.size()
+
+
+func _shop() -> void:
+	for card in W3Progress.cards():
+		if game.boss == null and p.can_buy(card):
+			p.buy_card(card)
+
+
+# ---------------------------------------------------------------- karar
+
+func _think() -> void:
+	var me := game.player
+	me.attacking = false
+	me.jump_pressed = false
+	me.jump_held = true
+	me.move = 0.0
+	me.climb = 0.0
+	if game.boss != null:
+		_fight()
+		return
+	_goal_age += STEP
+	if _goal.is_empty() or _goal_age > 25.0 or _done():
+		if _goal_age > 25.0 and _goal.get("do", "") != "hunt":
+			_stuck += 1
+			if OS.has_environment("W3_IZ"):
+				print("TAKILDI %.0f sn %s x=%s y=%s ben=%s hiz=%s yerde=%s tirman=%s iskele=%.0f bacak=%d açık=%d cüzdan=%s fiyat=%.0f kapı=%.0f/%.0f" % [p.seconds, _goal.do, _goal.get("x"), _goal.get("y"), me.position.round(), me.vel.round(), me.grounded, me.climbing, game.shaft.depth, p.leg(), p.opened, p.wallet.map(func(v: float) -> int: return int(v)), p.step_price(), p.door_paid, p.door_cost()])
+		_goal = _choose()
+		_goal_age = 0.0
+	if _goal.do == "hunt" and game.here == _goal.room:
+		_hunt()
+		return
+	if _goal.do == "boss":
+		if _reach(null, W3Arena.ICON.x + 34.0, W3Arena.info().floor_y()):
+			me.aim = Vector2.LEFT
+			me.attacking = true
+		return
+	if _goal.do == "dig":
+		_goal.y = game.shaft.depth
+	if _reach(_goal.room, _goal.x, _goal.y):
+		match _goal.do:
+			"copy":
+				game.copy()
+				_goal = {}
+			"paste":
+				if game.pasted(_goal.room) != "":
+					game.strip()
+				if p.pastes.size() >= p.capacity():
+					p.pastes.erase(p.pastes.keys()[0])
+				game.paste()
+				_goal = {}
+
+
+func _done() -> bool:
+	match _goal.do:
+		"pad":
+			return p.pad_cost(_goal.room.data, _goal.at) > p.wallet[_goal.room.index]
+		"dig":
+			return not p.can_dig() or p.step_price() > p.wallet[p.leg()]
+		"door":
+			return p.opened != _goal.at or p.hatch_open
+		"hunt":
+			return _goal_age > 6.0
+	return false
+
+
+func _choose() -> Dictionary:
+	if p.hatch_open:
+		return {"do": "boss", "room": null}
+	# Kapı ve kapak
+	var coin := p.door_coin()
+	var ready := p.leg() >= p.opened or p.leg() < 0
+	if ready and p.wallet[coin] >= (p.door_cost() - p.door_paid):
+		var next := game.shaft.next_door()
+		if next != null:
+			return {"do": "door", "at": p.opened, "room": null, "x": next.data.side() * 31.0, "y": next.data.floor_y()}
+		return {"do": "door", "at": p.opened, "room": null, "x": 0.0, "y": game.shaft.depth}
+	if p.can_dig() and p.wallet[p.leg()] >= p.step_price() * 1.2:
+		return {"do": "dig", "room": null, "x": 0.0, "y": game.shaft.depth}
+	# Denenmemiş karışım
+	for from in p.opened:
+		for to in p.opened:
+			var rule := game.rooms[from].data.rule
+			if from != to and game.rooms[to].data.id + "+" + rule not in p.found:
+				if p.carried == rule:
+					return {"do": "paste", "room": game.rooms[to], "x": game.rooms[to].data.inward(W3Room.SLOT_AT), "y": game.rooms[to].data.floor_y()}
+				return {"do": "copy", "room": game.rooms[from], "x": game.rooms[from].data.inward(W3Room.FILE_AT), "y": game.rooms[from].data.floor_y()}
+	# Pano: kapıya ayrılan para korunmaz, ucuz olan alınır
+	for i in range(p.opened - 1, -1, -1):
+		for at in 4:
+			var cost := p.pad_cost(game.rooms[i].data, at)
+			if cost <= p.wallet[i] and (i != coin or cost < (p.door_cost() - p.door_paid) * 0.45 or p.opened == 1):
+				return {"do": "pad", "at": at, "room": game.rooms[i], "x": game.rooms[i].pad_x(at), "y": game.rooms[i].data.floor_y()}
+	# Oyuncu aklı: yavrusuz oda bırakmaz; bıçağı yetmiyorsa bıçak parası (TIK) için otlağa döner.
+	var at := p.opened - 1
+	for i in p.opened - 1:
+		if p.pups[i] == 0:
+			at = i
+			break
+	if at == p.opened - 1 and game.rooms[at].base_hp() > game.blade(game.rooms[at]) * 4.0:
+		at = 0
+	return {"do": "hunt", "room": game.rooms[at], "x": game.rooms[at].data.inward(200.0), "y": game.rooms[at].data.floor_y()}
+
+
+# ---------------------------------------------------------------- yürüyüş
+
+## Hedefe yürür/tırmanır; vardıysa true. room null: merdiven boşluğu ya da arena.
+func _reach(room: W3Room, x: float, y: float) -> bool:
+	var me := game.player
+	var inside := game.here
+	if inside != room and not (inside == game.arena and y > 1100.0):
+		if inside != null and inside != game.arena:
+			me.move = -signf(me.position.x)
+			return false
+		if not _level(x, y):
+			return false
+	elif room == null and inside == null and not _level(x, y):
+		return false
+	if absf(me.position.x - x) > 5.0:
+		me.move = signf(x - me.position.x)
+		return false
+	return me.grounded
+
+
+# Boşlukta istenen kata iner/çıkar; sahanlığa oyuncu gibi yana basarak geçer.
+func _level(x: float, y: float) -> bool:
+	var me := game.player
+	if me.grounded and absf(me.position.y - y) < 2.0:
+		return true
+	if me.climbing and absf(me.position.y - y) < 10.0 and absf(x) > 5.0:
+		me.move = signf(x)
+	elif absf(me.position.x) > 5.0 and not me.climbing:
+		me.move = -signf(me.position.x)
+	else:
+		me.climb = signf(y - me.position.y)
+	return false
+
+
+func _hunt() -> void:
+	var me := game.player
+	var best: W3Prey = null
+	var far := 1e9
+	for item in game.here.prey:
+		var gap := item.center().distance_to(me.center()) + (60.0 if item.center().y < me.position.y - 90.0 else 0.0)
+		if not item.gone and gap < far:
+			far = gap
+			best = item
+	var spot := Vector2(game.here.data.inward(260.0), me.position.y)
+	if game.here.ball != null and far > 90.0:
+		spot = game.here.ball.position
+	elif best != null:
+		spot = best.weak_spot().get_center() if best.weak_spot().size.x > 0.0 else best.center()
+	me.aim = (spot - me.center()).normalized()
+	if absf(spot.x - me.position.x) > 26.0:
+		me.move = signf(spot.x - me.position.x)
+	if spot.y < me.position.y - 52.0 and absf(spot.x - me.position.x) < 60.0 and me.grounded:
+		me.jump_pressed = true
+	me.attacking = spot.distance_to(me.center()) < me.reach() + 14.0
+
+
+func _fight() -> void:
+	var me := game.player
+	var boss := game.boss
+	var gap := boss.position.x - me.position.x
+	me.aim = (boss.center() - me.center()).normalized()
+	me.attacking = absf(gap) < 80.0
+	match boss.move:
+		W3Boss.Move.NEXT:
+			# Üstünden zıpla
+			if boss.clock > 0.5 and absf(gap) < 120.0 and me.grounded:
+				me.jump_pressed = true
+			me.move = signf(gap) if not me.grounded else -signf(gap) * 0.4
+		W3Boss.Move.DEAL:
+			var ledge: float = W3Arena.LEDGES[0]
+			for x: float in W3Arena.LEDGES:
+				if absf(x - me.position.x) < absf(ledge - me.position.x) and x != 0.0:
+					ledge = x
+			if absf(ledge - me.position.x) > 12.0:
+				me.move = signf(ledge - me.position.x)
+			elif me.grounded and me.position.y > game.arena.data.floor_y() - 10.0:
+				me.jump_pressed = true
+		_:
+			for bar in boss.bars:
+				if absf(bar.x - me.position.x) < 30.0:
+					me.move = signf(me.position.x - bar.x + 0.01)
+					return
+			for hand in boss.hands:
+				if hand.wait <= 0.0 and absf(hand.at.x - me.position.x) < 60.0 and me.grounded and hand.at.y > game.arena.data.floor_y() - 30.0:
+					me.jump_pressed = true
+			if absf(gap) > 58.0:
+				me.move = signf(gap)
+			elif absf(gap) < 42.0:
+				me.move = -signf(gap)

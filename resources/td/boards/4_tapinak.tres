@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "tapinak"
 title = "Ana Model'in Tapınağı"
-subtitle = "Rakım: bulut. Eski çizimlerin duvarda asılı."
+subtitle = "Rakım: kapağın hemen altı. Çizimlerin duvarda."
 ground = Color(0.22745, 0.18431, 0.36863, 1)
 trace = Color(0.37255, 0.87843, 0.94118, 1)
 favors = 2
@@ -17,5 +17,3 @@ scrap_scale = 1.4
 boss = "ana_model"
 chips = 6
 event = "guncelleme"
-event_title = "GÜNCELLEME YÜKLENİYOR"
-event_text = "Prompt'lar 1.6 kat güçlü ama katların yeri karışıyor!"

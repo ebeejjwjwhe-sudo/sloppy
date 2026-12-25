@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tasma"
+title = "Tasmayı Çöz"
+description = "Yavrular +%30 kazanır, terbiyeleri -%30."
+currency_type = "cerez"
+base_cost = 120.0
+cost_multiplier = 1.9
+max_level = 5
+required_upgrade_id = "mama"
+effect_type = "yavru"
+effect_value = 0.3
+min_prestige = 0
+tree_position = Vector2(226, 116)

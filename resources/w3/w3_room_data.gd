@@ -1,0 +1,57 @@
+class_name W3RoomData
+extends Resource
+## World 3'ün bir odası: yeri, parası, kapısı, duvar panosu ve yavrusu. Üretici tools/build_world3.py.
+
+@export var id: String
+@export var title: String
+## Derinlik göstergesindeki yol.
+@export var path: String
+## Paranın adı ve kare sayfası.
+@export var coin: String
+@export var coin_sheet: String
+@export var coin_tint: Color
+## Odanın kendi kuralı (W3Rules.LIST anahtarı).
+@export var rule: String
+## Odanın içi, dünya koordinatında. Taban = area.end.y.
+@export var area: Rect2
+## Kapının ücreti, bir önceki odanın parasıyla.
+@export var door_cost: float
+## Buradan bir alttaki sahanlığa basamak sayısı ve basamak ücreti.
+@export var steps: int
+@export var step_cost: float
+@export var step_growth: float
+## Bir avın temel değeri ve canı.
+@export var worth: float
+@export var hp: float
+## Karartma ve lamba rengi.
+@export var ambient: Color
+@export var light: Color
+## Pano: ad|açıklama|ücret|büyüme|en çok|değer
+@export var board: PackedStringArray
+@export var pup_cost: float
+@export var pup_growth: float
+## Bir yavrunun saniyede yakaladığı av.
+@export var pup_rate: float
+@export var music: String
+
+
+func side() -> int:
+	return -1 if area.position.x < 0.0 else 1
+
+
+func floor_y() -> float:
+	return area.end.y
+
+
+## Kapıya en yakın iç kenar.
+func door_x() -> float:
+	return area.end.x if side() < 0 else area.position.x
+
+
+## Kapıdan içeri doğru uzaklık -> dünya x.
+func inward(distance: float) -> float:
+	return door_x() + side() * distance
+
+
+func board_row(at: int) -> PackedStringArray:
+	return board[at].split("|")

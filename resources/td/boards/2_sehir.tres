@@ -17,5 +17,3 @@ scrap_scale = 1.1
 boss = "kup"
 chips = 4
 event = "kesinti"
-event_title = "ELEKTRİK KESİLDİ"
-event_text = "Prompt kendiliğinden gelmiyor! Sen tıkla, elle prompt 3 kat güçlü."

@@ -5,6 +5,8 @@ extends Node2D
 
 const Lines := preload("res://scripts/bittekin_lines.gd")
 const Slime := preload("res://scripts/bittekin_slime.gd")
+const Ink := preload("res://scripts/bittekin_ink.gd")
+const Pen := preload("res://scripts/ink_pen.gd")
 const Mug := BittekinArt.Mug
 enum Step { AWAY, ENTER, WAIT, GIVE, AFTER, LEAVE }
 const GIFTS := ["hiz", "guc", "sumuk", "yara", "hapsirik"]
@@ -16,11 +18,15 @@ const AGAIN := Vector2(24, 38)
 const STAY := 7.0
 const ZOOM := 2.0 / 3.0
 const BODY := Rect2(-36, -108, 72, 108)
-## Katliam sahnesinin anları.
+## Katliam sahnesinin anları: sümük, yüz (göz + tarak + portre), av, sessizlik, patlama.
 const FACE := 0.8
-const HUNT := 3.1
-const SHEATHE := 4.9
-const KILL := 6.2
+const DRAW := FACE + 0.75
+const VOW := DRAW + 0.6
+const HUNT := VOW + 1.45
+const SHEATHE := HUNT + 2.1
+const KILL := SHEATHE + 1.7
+## [an, ses]
+const CUES := [[FACE + 0.2, "lock"], [DRAW, "near"], [VOW, "threat"], [HUNT, "slash"], [SHEATHE - 0.12, "slash"], [SHEATHE + 0.5, "near"]]
 
 ## Ekran görüntüsü araçları için: kendiliğinden gelmez.
 var muted := false
@@ -42,6 +48,7 @@ var _said := 0
 var _cut := -1.0
 var _marks: PackedVector2Array = []
 var _hops := 0
+var _cue := 0
 var _layer := CanvasLayer.new()
 var _front := Control.new()
 
@@ -306,6 +313,7 @@ func _draw() -> void:
 func _begin_cut() -> void:
 	_cut = 0.0
 	_hops = 0
+	_cue = 0
 	_marks.clear()
 	GameManager.bit_show = true
 	for group: StringName in [Cockroach.GROUP, CodeBlock.GROUP, SlopObject.GROUP]:
@@ -327,19 +335,19 @@ func _stop_cut() -> void:
 
 
 func _tick_cut(delta: float) -> void:
-	var before := _cut
 	_cut += delta
 	_clock += delta
-	if before < FACE and _cut >= FACE:
-		AudioManager.play_guide("lock")
+	while _cue < CUES.size() and _cut >= float(CUES[_cue][0]):
+		AudioManager.play_guide(CUES[_cue][1])
+		if CUES[_cue][1] == "slash":
+			GameManager.request_screen_shake.emit(7.0, 0.2)
+		_cue += 1
 	if _cut >= HUNT and _cut < SHEATHE:
 		var hop := int(_hunt() * _marks.size())
 		if hop != _hops:
 			_hops = hop
 			if hop % 3 == 1:
 				AudioManager.play_guide("slash")
-	if before < SHEATHE + 0.45 and _cut >= SHEATHE + 0.45:
-		AudioManager.play_guide("near")
 	_front.queue_redraw()
 	if _cut >= KILL:
 		_stop_cut()
@@ -348,8 +356,9 @@ func _tick_cut(delta: float) -> void:
 		_slaughter()
 
 
+# İlk hedefler tek tek, sonrakiler sayılamayacak kadar hızlı.
 func _hunt() -> float:
-	return clampf((_cut - HUNT) / (SHEATHE - HUNT), 0.0, 1.0)
+	return pow(clampf((_cut - HUNT - 0.1) / (SHEATHE - HUNT - 0.22), 0.0, 1.0), 1.9)
 
 
 # Ölenlerin içinden çıkanlar (yavrular, küçük pencereler) da kaçamaz.
@@ -374,84 +383,167 @@ func _slaughter() -> void:
 func _paint() -> void:
 	if _cut < 0.0:
 		_paint_buffs()
-		if step == Step.AFTER and _age < 0.25 and SettingsManager.get_value(&"flash"):
-			_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.85, 0.97, 1.0, 0.7 * (1.0 - _age / 0.25)))
+		if step == Step.AFTER and _age < 1.1 and _gift == "kiyim":
+			_paint_burst(_age / 1.1)
 		return
-	var dark := smoothstep(0.0, FACE, _cut)
-	_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.01, 0.02, 0.06, 0.82 * dark))
+	var words := ""
+	var bar := 38.0 * smoothstep(0.0, FACE, _cut)
 	if _cut < FACE:
+		var dark := _cut / FACE
+		_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.02, 0.06, 0.8 * dark))
 		BittekinArt.draw(_front, Mug.SNORT, position, ZOOM, 0.0, 0.0, Vector2(0.94, 1.0 + 0.08 * dark))
 		RetroUI.draw_bubble(_front, position + Vector2(-_side * 16.0, -100), _line)
+	elif _cut < DRAW:
+		_paint_stare(_cut - FACE)
+		words = "KAŞINTI ALDIM."
+		bar = 100.0 + 8.0 * (_cut - FACE)
+	elif _cut < VOW:
+		_paint_comb((_cut - DRAW) / (VOW - DRAW))
+		words = "KAŞINTI ALDIM."
 	elif _cut < HUNT:
-		_paint_face(_cut - FACE)
+		_paint_vow(_cut - VOW)
+		words = "HİÇBİRİNİZ EVE DÖNMEYECEK."
 	elif _cut < SHEATHE:
 		_paint_hunt()
 	else:
-		_paint_silence()
-	var bar := 38.0 * dark
+		_paint_silence(_cut - SHEATHE)
+		if _cut >= SHEATHE + 0.5:
+			words = "TEMİZ."
 	_front.draw_rect(Rect2(0, 0, 640, bar), Color.BLACK)
 	_front.draw_rect(Rect2(0, 360 - bar, 640, bar), Color.BLACK)
-	if _cut >= FACE:
-		var words := ""
-		if _cut < FACE + 1.3:
-			words = "KAŞINTI ALDIM."
-		elif _cut < HUNT:
-			words = "HİÇBİRİNİZ EVE DÖNMEYECEK."
-		elif _cut >= SHEATHE + 0.45:
-			words = "TEMİZ."
-		_front.draw_string(RetroUI.TITLE_FONT, Vector2(0, 346), words, HORIZONTAL_ALIGNMENT_CENTER, 640, 14, Color("cfefff"))
+	_front.draw_string(RetroUI.TITLE_FONT, Vector2(0, 346), words, HORIZONTAL_ALIGNMENT_CENTER, 640, 14, Color("cfefff"))
 
 
-# Yakın plan: gerçek yüzü.
-func _paint_face(t: float) -> void:
-	var center := Vector2(210, 180)
-	for i in 34:
-		var a := i * TAU / 34.0 + 0.05 * sin(floorf(_clock * 14.0) * 3.7 + i * 5.0)
-		var edge := Vector2.from_angle(a + PI * 0.5) * 4.0
-		var far := center + Vector2.from_angle(a) * 640.0
-		_front.draw_colored_polygon(PackedVector2Array([center + Vector2.from_angle(a) * (150.0 + 30.0 * absf(sin(i * 7.3))), far + edge * 3.0, far - edge * 3.0]), Color(0.6, 0.9, 1.0, 0.16))
-	var slide := 260.0 * pow(1.0 - minf(1.0, t * 4.0), 2.0)
-	var mug := BittekinArt.chatter("l", _clock) if t > 1.3 and t < 2.0 else Mug.LOCK
-	BittekinArt.draw(_front, mug, Vector2(center.x - slide, 494.0 - 6.0 * t), 8.0 / 3.0)
-	if t > 0.25:
-		var zoom := 1.0 + 2.0 * pow(maxf(0.0, 1.0 - (t - 0.25) * 6.0), 2.0)
-		_front.draw_set_transform(Vector2(470, 150), -0.09, Vector2.ONE * zoom)
-		_front.draw_string_outline(RetroUI.TITLE_FONT, Vector2(-200, 18), "LOCK IN", HORIZONTAL_ALIGNMENT_CENTER, 400, 52, 14, Color("0a2036"))
-		_front.draw_string(RetroUI.TITLE_FONT, Vector2(-200, 18), "LOCK IN", HORIZONTAL_ALIGNMENT_CENTER, 400, 52, Color("7fe3ff"))
-		_front.draw_set_transform(Vector2.ZERO)
+# Kapalı gözler bir anda açılır.
+func _paint_stare(t: float) -> void:
+	var awake := t > 0.2
+	var hit := pow(maxf(0.0, 1.0 - (t - 0.2) * 5.0), 2.0) if awake else 0.0
+	var zoom := 3.1 + 0.25 * t + 0.5 * hit
+	var at := Vector2(320, 180 + 6.0 * zoom) + Vector2(randf_range(-6, 6), randf_range(-4, 4)) * hit
+	_front.draw_rect(Rect2(0, 0, 640, 360), Color("0e1c28"))
+	Ink.portrait(_front, at, zoom, "kapali" if awake else "sus", _clock, Color.WHITE, false)
+	if awake:
+		Ink.glint(_front, at, zoom, maxf(hit, 0.25))
 
 
-# Hedeften hedefe seker; bir anlığına eski hali görünür.
-func _paint_hunt() -> void:
-	var run := _hunt() * _marks.size()
-	for i in _marks.size():
-		if i < int(run):
-			_paint_wound(i, 1.0)
-		else:
-			_front.draw_arc(_marks[i], 13.0 + 2.0 * sin(_clock * 9.0 + i), 0, TAU, 20, Color(1, 0.35, 0.3, 0.75), 1.0)
-	var last := mini(int(run), _marks.size() - 1)
-	for back in 5:
-		var i := last - back
-		if i < 1:
-			break
-		var side := _marks[i - 1].direction_to(_marks[i]).orthogonal() * (5.0 - back)
-		_front.draw_colored_polygon(PackedVector2Array([_marks[i - 1], _marks[i] + side + Vector2(0.1, 0), _marks[i] - side]), Color(0.75, 0.96, 1.0, 0.9 - 0.17 * back))
-	_front.draw_set_transform(_marks[last] + Vector2(0, -20), 0.0, Vector2(1.0 if last % 2 else -1.0, 1.0))
-	BittekinArt.stamp(_front, "bittekin_kahraman", 1, Vector2.ZERO, Color(0.45, 0.9, 1.0, 0.85))
+# Tarak çekilir, ışık dişlerin üstünden geçer.
+func _paint_comb(on: float) -> void:
+	_front.draw_rect(Rect2(0, 0, 640, 360), Color("0b2233"))
+	var hand := Vector2(250, 392)
+	var turn := lerpf(-1.5, 0.42, 1.0 - pow(1.0 - minf(1.0, on * 1.7), 3.0))
+	_front.draw_circle(Vector2(360, 170), 190.0, Color("174a66"))
+	_front.draw_circle(Vector2(370, 160), 140.0, Color("2f7fa3"))
+	Ink.rays(_front, Vector2(360, 170), 200.0, Color(0.75, 0.95, 1.0, 0.3), 44, _clock)
+	for back in 3:
+		Ink.stamp(_front, "tarak:pembe", Transform2D(turn - 0.16 * back * (1.0 - on), Vector2.ONE * 1.95, 0.0, hand), _clock, Color(1, 1, 1, [1.0, 0.25, 0.12][back]))
+	Ink.stamp(_front, "yumruk", Transform2D(turn, Vector2.ONE * 2.2, 0.0, hand + Vector2.from_angle(turn - PI * 0.5) * 34.0), _clock)
+	var run := clampf((on - 0.45) / 0.5, 0.0, 1.0)
+	if run > 0.02 and run < 0.98:
+		var head := Transform2D(turn, Vector2.ONE * 1.95, 0.0, hand)
+		var spot := head * Vector2(lerpf(-70.0, 70.0, run), -122.0)
+		for i in 4:
+			var ray := Vector2.from_angle(i * PI * 0.5 + 0.3) * (64.0 if i % 2 else 34.0) * sin(PI * run)
+			_front.draw_colored_polygon(PackedVector2Array([spot + ray, spot + ray.orthogonal() * 0.08, spot - ray.orthogonal() * 0.08]), Color.WHITE)
+
+
+func _paint_vow(t: float) -> void:
+	var punch := pow(maxf(0.0, 1.0 - t * 4.0), 2.0)
+	var at := Vector2(446, 158) + Vector2(randf_range(-5, 5), randf_range(-4, 4)) * punch
+	_front.draw_rect(Rect2(0, 0, 640, 360), Color("0b1722"))
+	_front.draw_circle(at, 176.0 + 40.0 * punch, Color("17405e"))
+	_front.draw_circle(at + Vector2(12, -8), 140.0 + 30.0 * punch, Color("2f7fa3"))
+	Ink.rays(_front, at, 166.0, Color(0.7, 0.93, 1.0, 0.26), 46, _clock)
+	Ink.stamp(_front, "tarak:pembe", Transform2D(0.2, Vector2.ONE * 1.25, 0.0, at + Vector2(136, 176)), _clock)
+	Ink.portrait(_front, at, 1.22 + 0.6 * punch + 0.05 * t, "nefret" if t > 0.75 else ("konus" if fmod(_clock, 0.24) > 0.12 else "kapali"), _clock, Color.WHITE, false)
+	Ink.glint(_front, at, 1.22 + 0.05 * t, maxf(punch, maxf(0.0, 1.0 - absf(t - 0.8) * 6.0)))
+	var zoom := 1.0 + 2.4 * pow(maxf(0.0, 1.0 - t * 6.0), 2.0)
+	_front.draw_set_transform(Vector2(164, 168), -0.1, Vector2.ONE * zoom)
+	Ink.slash(_front, Vector2(-190, 44), Vector2(190, 34), 16.0, 0.3, Pen.BLOOD, 0.0)
+	_front.draw_set_transform(Vector2(164, 168), -0.1, Vector2.ONE * zoom)
+	_front.draw_string_outline(RetroUI.TITLE_FONT, Vector2(-200, 18), "LOCK IN", HORIZONTAL_ALIGNMENT_CENTER, 400, 58, 18, Pen.NIGHT)
+	_front.draw_string(RetroUI.TITLE_FONT, Vector2(-200, 18), "LOCK IN", HORIZONTAL_ALIGNMENT_CENTER, 400, 58, Pen.BONE)
 	_front.draw_set_transform(Vector2.ZERO)
 
 
-func _paint_wound(i: int, alpha: float) -> void:
-	var way := Vector2.from_angle(-0.7 + 0.9 * sin(i * 3.1)) * 24.0
-	_front.draw_line(_marks[i] - way, _marks[i] + way, Color(1, 1, 1, alpha), 1.5)
+## i'nci hedefin yarası: yönü ve boyu hep aynıdır, sonunda oradan patlar.
+func _wound(i: int, long: float) -> Vector2:
+	return Vector2.from_angle(-0.7 + 0.95 * sin(i * 3.1)) * long
 
 
-func _paint_silence() -> void:
+# Hedeften hedefe seker; bir anlığına eski hali görünür. İlk ve son darbe düz siyah beyazdır.
+func _paint_hunt() -> void:
+	var run := _hunt() * _marks.size()
+	var last := mini(int(run), _marks.size() - 1)
+	var at := _marks[last]
+	var flip := last % 2 == 1
+	var first := _cut < HUNT + 0.1
+	if (first or _cut > SHEATHE - 0.12) and SettingsManager.get_value(&"flash"):
+		_front.draw_rect(Rect2(0, 0, 640, 360), Pen.BONE)
+		var stage := Vector2(300 if first else 340, 306)
+		Ink.rays(_front, stage + Vector2(60 if first else -60, -120), 120.0, Pen.NIGHT, 50, _clock)
+		_figure(stage, 1.75, not first, Color(0.03, 0.02, 0.04))
+		Ink.slash(_front, Vector2(-60, 330 if first else 30), Vector2(700, 40 if first else 330), 34.0, 0.3, Pen.BLOOD, 0.06)
+		return
+	_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.03, 0.09, 0.66))
 	for i in _marks.size():
-		_paint_wound(i, 0.55 + 0.3 * sin(_clock * 30.0 + i))
-	# Tarağı ağır ağır indirir.
-	var low := smoothstep(SHEATHE, SHEATHE + 0.9, _cut)
-	BittekinArt.draw(_front, Mug.LOCK, Vector2(320, 336), 4.0 / 3.0, lerpf(-1.1, 0.0, low))
+		if i < int(run):
+			var way := _wound(i, 46.0)
+			_front.draw_line(_marks[i] - way, _marks[i] + way, Color(0.7, 0.94, 1.0, 0.35), 4.0)
+			_front.draw_line(_marks[i] - way, _marks[i] + way, Color.WHITE, 1.6)
+		else:
+			var hole := 13.0 + 2.0 * sin(_clock * 9.0 + i)
+			for k in 4:
+				_front.draw_arc(_marks[i], hole, k * PI * 0.5 + _clock * 2.0, k * PI * 0.5 + _clock * 2.0 + 0.9, 6, Color(1, 0.3, 0.25, 0.9), 1.6)
+	for back in 6:
+		var i := last - back
+		if i >= 1:
+			Ink.slash(_front, _marks[i - 1], _marks[i], 12.0 - back * 1.4, 0.18 + 0.13 * back, Color(0.8, 0.97, 1.0, 0.95), 0.22 if i % 2 else -0.22)
+	for back in [2, 1]:
+		if last - back >= 0:
+			_figure(_marks[last - back] + Vector2(0, 34), 0.8, (last - back) % 2 == 1, Color(0.4, 0.85, 1.0, 0.16 * (3 - back)))
+	_front.draw_circle(at, 46.0, Color(0.5, 0.88, 1.0, 0.16))
+	_figure(at + Vector2(0, 34), 0.8, flip, Color.WHITE)
+
+
+# Eski hali, bugünkü pembe tarağıyla.
+func _figure(feet: Vector2, zoom: float, flip: bool, tint: Color) -> void:
+	var stand := Transform2D(0.0, Vector2(-zoom if flip else zoom, zoom), 0.0, feet - Vector2((-24.0 if flip else 24.0) * zoom, 0))
+	Ink.stamp(_front, "pelerin:kes", stand, _clock, tint)
+	Ink.stamp(_front, "tarak:pembe", stand * Transform2D(1.2 + 0.9 * sin(_clock * 30.0), Vector2.ONE * 0.5, 0.0, Vector2(82, -72)), _clock, tint)
+	Ink.stamp(_front, "tekin:kes", stand, _clock, tint)
+
+
+# Sessizlik: gözünü kapatır, tarağı ağır ağır indirir. İzler havada asılı kalır.
+func _paint_silence(t: float) -> void:
+	_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.03, 0.05, 0.1, 0.94))
+	_front.draw_circle(Vector2(320, 172), 146.0, Color("173a52"))
+	_front.draw_circle(Vector2(328, 166), 122.0, Color("dcebf0"))
+	var low := smoothstep(0.1, 1.0, t)
+	var at := Vector2(320, 176 + 3.0 * t)
+	Ink.stamp(_front, "tarak:pembe", Transform2D(lerpf(1.15, 0.1, low), Vector2.ONE * 1.08, 0.0, Vector2(462, 316)), _clock)
+	Ink.portrait(_front, at, 0.96, "kapali" if t > 1.45 else "sus", _clock * 0.6, Color.WHITE, false)
+	if t > 1.45:
+		Ink.glint(_front, at, 0.96, 1.0 - (t - 1.45) * 2.0)
+	for i in _marks.size():
+		var way := _wound(i, 46.0 + 30.0 * smoothstep(1.2, 1.7, t))
+		_front.draw_line(_marks[i] - way, _marks[i] + way, Color(0.75, 0.96, 1.0, 0.3 + 0.25 * sin(_clock * 24.0 + i)), 1.4)
+
+
+# Bütün izler aynı anda açılır; geriye sıfırlar ve birler kalır.
+func _paint_burst(on: float) -> void:
+	if on < 0.2 and SettingsManager.get_value(&"flash"):
+		_front.draw_rect(Rect2(0, 0, 640, 360), Color(0.85, 0.97, 1.0, 0.75 * (1.0 - on / 0.2)))
+	for i in _marks.size():
+		var way := _wound(i, 150.0)
+		Ink.slash(_front, _marks[i] - way, _marks[i] + way, 15.0, clampf(on * 1.6, 0.01, 1.0), Color.WHITE, 0.03)
+		for k in 7:
+			var a := i * 1.9 + k * 0.9
+			var far := (24.0 + 60.0 * fmod(k * 0.618 + i * 0.3, 1.0)) * (1.0 - pow(1.0 - on, 3.0))
+			var spot := _marks[i] + Vector2.from_angle(a) * far + Vector2(0, 90.0 * on * on)
+			if k % 3 == 0:
+				_front.draw_string(RetroUI.TITLE_FONT, spot, str((i + k) % 2), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.8, 0.97, 1.0, 1.0 - on))
+			else:
+				_front.draw_circle(spot, (5.0 - k * 0.5) * (1.0 - on), Pen.NIGHT if k % 2 else Pen.BLOOD)
 
 
 # Süren hediyeler: CAPS LOCK tuşunun altında.

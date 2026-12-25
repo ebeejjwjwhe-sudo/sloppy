@@ -1,9 +1,11 @@
-# World 2: Buluta Çıkan Kule
+# World 2: Çöp Kutusu (Kapağa Çıkan Kule)
 
 Klasik kule savunma değildir: yol, soket ve menzil yoktur. Ortada tek bir ucube kule vardır, oyuncu onu yarım ucubelerden yapıştırarak diker. Neden böyle olduğu: `docs/research/yeni_mekanik/OZET.md`.
 
 ## Hikâye
-Oyuncunun kim olduğunu World 1'in açılış filmi anlatır (scripts/opening_film.gd); World 2 yalnızca hatırlatır. World 1'in son Boss'u AGI kapanırken "bütün slop'ları çağır" yazdı. Çağrılanların başı **Ana Model** bulutta oturur. Buluta merdiven yok, kule lazım.
+Oyuncunun kim olduğunu World 1'in açılış filmi anlatır (scripts/opening_film.gd); World 2 yalnızca hatırlatır. World 1'in son Boss'u AGI kapanırken "gereksiz dosyaları temizle" yazdı; 1 KB olan Disket bitlerle birlikte **GERİ DÖNÜŞÜM KUTUSU**'na atıldı. Silinen her şey burada kilobayt kilobayt kaynar. Kapağın önünde **Ana Model** oturur, "KUTUYU BOŞALT" düğmesi onundur. Kapağa merdiven yok, kule lazım. Ana Model silinince kapak açılır, içeri masaüstünün ışığı girer (td_result_ui.gd `_paint_lid`). Bütün hikâye: `docs/lore.md`.
+
+İlk konuşmadan önce "temizlik" filmi oynar (scripts/bridge_film.gd).
 
 **Anlatıcı: HALİS NASYON, sürüm 0.1.** Ana Model'in çöpe atılmış ilk sürümü. Alnındaki sıcaklık düğmesi kırmızıyken kendinden çok emin biçimde yanlış konuşur, düğme sıfıra inince buz keser ve doğruyu söyler. Çok dürtülürse özür yağmuru başlatır. Kısa filmi SÜRÜM NOTLARI üçüncü diyardan önce oynar. Son diyarda onunla Ana Model'in fişi aynıdır. Bittekin yalnızca en sonda, kapıyı kırarak konuk gelir ve kırk yıldır aradığı terliği bulur.
 
@@ -41,16 +43,40 @@ Kule tırmandıkça manzara da aşağı kayar; her diyarın dibi ve tepesi ayrı
 Bazı iki kat üst üste gelince denk düşer (Çaycı üstüne Dayı = Çay Molası) ve prompt aradan geçerken %20 daha büyür. 14 ikili vardır, ters sıra sayılmaz. Bulunmamış olan "DENK: ???" diye görünür; ilk bulunuş Hurda verir.
 
 ## Diyar olayları
-4. ve 7. dalgada 14 saniyeliğine kural değişir.
+Turda üç olay olur: 3., 6. ve 8. dalgada (`TdGame.EVENT_WAVES`). Önce 2.4 sn afiş iner (ad ve ne yapılacağı), sonra olay oynanır, sonunda fiş "ne kazandın" der: HARİKA, İDARE EDER ya da OLMADI. Kule olay boyunca çalışır.
 
-| Diyar | Olay | Ne olur |
+**Seçim (torba):** Diyara ilk girişte önce kendi olayı (tabloda ilk sıradaki) gelir. Turda aynı olay iki kez gelmez, tam bir tanesi ortak havuzdandır. Son turun üç olayı elenir, kalanlardan en uzun süredir görülmeyen seçilir. Geçmiş kayıttadır (`TdProgress.events`).
+
+| Diyar | Olay | Oyuncu ne yapar |
 |---|---|---|
-| 1 | Hurda Yağıyor | İmleçle toplanan Hurda düşer |
-| 2 | Çamur Kabardı | Sloplar yavaşlar, en alttaki kat erir ama çökmez |
-| 3 | Elektrik Kesildi | Prompt kendiliğinden gelmez, elle prompt 3 kat güçlüdür |
-| 4 | Kum Fırtınası | Prompt sıklaşır, Disket ısınır |
-| 5 | Güncelleme Yükleniyor | Prompt 1.6 kat güçlüdür, katların yeri karışır |
+| 1 | HURDA YAĞIYOR | İmleçle topla, kaçırmadıkça katlanır. Küflü tosta değme! |
+| 1 | ÇÖP KAMYONU DÖKTÜ | Torbalara tıkla, yırt. Birinde altın var, birinde slop. |
+| 1 | MIKNATIS ÇILDIRDI | Tıkla, arabayı bıraksın. Slopların tepesine, kulenin değil! |
+| 1 | ZEMİN KAYIYOR | Kule eğildikçe prompt coşar. Devrilmesin: öbür yana tıkla! |
+| 2 | ÇAMUR KABARDI | Baloncukları patlat, çamur insin. Azı slopu yavaşlatır, çoğu katını yer. |
+| 2 | LEHİM DAMLIYOR | Kovayla yakala. Dolunca tıkla: slopa dök donsun, kuleye dök onarsın. |
+| 2 | KÜTÜK KONSERİ | Halka davula oturunca tıkla. Ritim tutarsa sloplar oynamaya başlar. |
+| 2 | KARİDES AVI | Tıkla, kanca çamura insin. Altın karidesi çek, altı parmağa dokunma! |
+| 3 | ELEKTRİK KESİLDİ | Elle prompt 3 kat güçlü. Fenerle 3 sigortayı bul, ışık gelsin. |
+| 3 | MÜŞTERİ REVİZYON İSTİYOR | Katı söküp müşterinin istediği yere tak. Süre dolmadan! |
+| 3 | BUL ÇİPİ AL PARAYI | Altın çip hangi bardakta? Gözünü ayırma, durunca tıkla. |
+| 3 | ZİNCİR MESAJ | Halka yeşilken tıkla, üst kata ilet. Tepeye varırsa slopların başına düşer. |
+| 4 | KUM FIRTINASI | Kumlanan katın üstünü imleçle sil. Temiz kule rüzgarla uçar! |
+| 4 | SLOPCOIN FIRLADI | Çıktıkça para artar. Çakılmadan SAT'a bas! |
+| 4 | HEPSİNİ KABUL ET | Her basış prompt'u katlar, bir de hata getirir. Nerede duracaksın? |
+| 4 | TİMSAH HAVA YOLLARI | Düşen bombaya tıkla, sektir. Kulenin yerine sloplar yesin. |
+| 5 | GÜNCELLEME YÜKLENİYOR | ERTELE'ye yetiş, prompt güçlensin. Yetişemezsen katların yeri karışır! |
+| 5 | ANA MODEL BAKIYOR | Göz kapalıyken tıkla: 4 kat güçlü. Göz açıkken sakın kıpırdama! |
+| 5 | HANGİSİ İNSAN? | İkisi de "insanım" diyor. İnsan olanı tıkla. |
+| 5 | ÇİZİMLERİN ÇALINIYOR | Ana Model eğitim verisi topluyor. Pençelere tıkla, çizimlerini bıraksın! |
+| ortak | KUTUYU BOŞALT! | Ana Model kapağı indiriyor. Sayaç bitmeden düğmeyi tıkla, kır! |
+| ortak | ALTI PARMAKLI HIRSIZ | Katını kaptı, kaçıyor! Eline vur, bıraksın. |
+| ortak | REKLAM ARASI | Açık kaldıkça para akar ama kule durur. Bıkınca kaçan X'i yakala! |
+| ortak | EFSANE CUMA | Kutulardan birini tıkla, al. Adı bozuk yazılan SAHTE! |
+| ortak | BEN ROBOT DEĞİLİM | İçinde karides olan kareleri tıkla. Olmayana değme! |
+| ortak | YAPAY MAHKEME | Haklı bulduğun kata tıkla: iki kat güçlenir. Öbürü küser. |
 
+**Yeni olay eklemek:** 1) `tools/build_world2.py` EVENTS tablosuna satır, 2) `scripts/td/events/` altına `TdEvent`'ten türeyen sınıf (`_begin`, `_tick`, `click`, `robot`, `back/front/over`), 3) `TdEvents.KINDS`'e kayıt, 4) çizim gerekiyorsa `tools/build_events2.py`. `td_check -- test` her olayı üç biçimde (dokunmayan, oynayan, yarıda bırakan) dener: etkisi olmalı, temiz bitmeli, kuleyi değiştirmemeli. `td_check -- olay 20` sonuç dağılımını, `td_shots -- <klasör> olaylar <ad,ad>` görüntülerini verir.
 ## Boss numaraları
 Canı yarıya inince Boss her iki hamleden birinde kuleye karşı özel numarasını yapar.
 

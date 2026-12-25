@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bardak"
+title = "BUL ÇİPİ AL PARAYI"
+hint = "Altın çip hangi bardakta? Gözünü ayırma, durunca tıkla."
+board = 2
+seconds = 15.0
+tint = Color(0.90980, 0.34510, 0.29020, 1)
+icon = "bardak"
+icon_frame = 1

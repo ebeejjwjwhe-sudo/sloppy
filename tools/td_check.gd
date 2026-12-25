@@ -1,6 +1,7 @@
 extends Node
-## World 2 denetimi. Ekransız:  godot --headless --path . res://tools/td_check.tscn -- [test | denge <tohum> <en çok tur> | sira <diyar> <harcanan Hurda>]
+## World 2 denetimi. Ekransız:  godot --headless --path . res://tools/td_check.tscn -- [test | denge <tohum> <en çok tur> | sira <diyar> <harcanan Hurda> | olay <deneme>]
 ## test: kural denetimleri. denge: kendi kendine oynayan bir oyuncu World 2'yi baştan bitirir, her turu bir satır yazar.
+## olay: her diyar olayını vasat bir oyuncuyla oynatır; ne sıklıkta HARİKA / İDARE EDER / OLMADI çıktığını ve ortalama ödülünü yazar.
 ## sira: aynı kartlarla iyi ve rastgele kat sırasını karşılaştırır; sıranın ne kadar işe yaradığı böyle ölçülür.
 ## Sayı denemek için: hp=1,7,40,220,1500 (diyar başına can), artis=... (dalga başına can katı), hurda=... (diyar başına ödül), fiyat=1,1,1,1,1 (diyar başına fiyat çarpanı).
 
@@ -26,6 +27,8 @@ func _ready() -> void:
 		_test()
 		await _lost_targets()
 		print("BİTTİ, hata: ", _failed)
+	elif words[0] == "olay":
+		_odds(int(words[1]) if words.size() > 1 else 20)
 	elif words[0] == "sira":
 		_order(int(words[1]), float(words[2]))
 	else:
@@ -115,6 +118,55 @@ func _order(at: int, purse: float) -> void:
 		print("%s sıra: ortalama dalga %.1f  |%s" % ["rastgele" if _scatter else "iyi     ", sum / 8.0, line])
 
 
+# Olay başına sonuç dağılımı. Ödül, bir dalganın bitiş ödülünün katıdır.
+func _odds(tries: int) -> void:
+	game = _new_game(TdProgress.new())
+	game.progress.cleared = 5
+	# Yedi katlık kule tavana sığsın; sığmazsa taşınan kat aşağı atılır ve ölçüm yanılır.
+	for card: UpgradeData in TdProgress.pool("cards"):
+		if card.effect_type == "kat":
+			game.progress.levels[card.id] = card.max_level
+	game.progress.recount()
+	print("olay         harika idare olmadı   ödül  çöken")
+	for item: TdEventData in TdProgress.pool("events"):
+		var grades := [0, 0, 0]
+		var sum := 0.0
+		var fell := 0
+		for i in tries:
+			seed(i + 1)
+			_random.seed = i + 1
+			game.select_board(maxi(0, item.board))
+			game.start_run()
+			game._auto_wait = INF
+			game.drop_hand()
+			for id: String in ["token", "fan", "cayci", "stajyer", "bot", "yazici"]:
+				game.insert(game.floors.size(), TdProgress.floor_of(id), 2)
+			for k in 60:
+				game._tick_floors(0.05)
+			game.heat_max = 1.0e9
+			game.wave = 4
+			game.wait_left = INF
+			var tall := game.floors.size()
+			game.start_event(item.id)
+			var event := game.event
+			var think := 0.0
+			while game.event == event:
+				game.tick(0.05)
+				game.wait_left = INF
+				if _random.randf() < 0.05 and game.enemies.size() < 9:
+					game.add_enemy(TdProgress.enemy("parmak"), -1 if _random.randf() < 0.5 else 1).max_hp *= 3.0
+				think -= 0.05
+				if think <= 0.0 and event.is_live():
+					think = THINK
+					event.robot(_random)
+			grades[event.grade] += 1
+			sum += event.scrap / game.event_pay(1.0) if event.scrap > 0.0 else 0.0
+			fell += maxi(0, tall - game.floors.size())
+			game.give_up()
+			game.return_to_hub()
+		print("%-12s %%%-5d %%%-5d %%%-6d  %.2f   %d" % [item.id, 100 * grades[2] / tries, 100 * grades[1] / tries, 100 * grades[0] / tries, sum / tries, fell])
+
+
 func _override() -> void:
 	for word in OS.get_cmdline_user_args():
 		var values := word.get_slice("=", 1).split_floats(",")
@@ -160,6 +212,8 @@ func _play() -> void:
 		if think <= 0.0:
 			think = THINK
 			_act(early)
+			if game.event != null and game.event.is_live():
+				game.event.robot(_random)
 		tall = game.floors.size()
 	if game.phase == TdGame.Phase.PLAY:
 		_failed += 1
@@ -397,38 +451,7 @@ func _test() -> void:
 	_check(p.runs == 1 and p.cleared == 0, "kaybedince tur sayılır, diyar açılmaz")
 	game.return_to_hub()
 
-	# Diyar olayları.
-	game.start_run()
-	game._auto_wait = INF
-	game.drop_hand()
-	game.wait_left = INF
-	_put("fan", 1)
-	game.wait_left = INF
-	var calm := game.tempo()
-	for board: TdBoardData in TdProgress.pool("boards"):
-		game.gifts.clear()
-		game.start_event(board.event)
-		var beat := game._beat
-		game.tick(0.05)
-		match board.event:
-			"yagmur":
-				_check(game.gifts.size() == 1, "yağmur hurda düşürür")
-			"camur":
-				_check(game.walk_pace() < 0.7 and game.floors[0].hp < game.floors[0].max_hp, "çamur yavaşlatır, dibi yer")
-			"kesinti":
-				_check(game._beat == beat, "kesintide prompt kendiliğinden gelmez")
-			"kum":
-				_check(game.tempo() > calm * 1.3 and game.heat > 0.0, "kum hızlandırır, ısıtır")
-			"guncelleme":
-				game.pulses.clear()
-				game.launch(1.0, false)
-				_check(is_equal_approx(game.pulses[0].charge, game.base_charge() * 1.6), "güncellemede prompt güçlenir")
-		for i in 300:
-			game.tick(0.05)
-		_check(game.event.is_empty(), "olay biter: " + board.event)
-	_check(game.floors.size() == 2, "olaylar kat yıkmaz")
-	game.give_up()
-	game.return_to_hub()
+	_events(p)
 
 	# Boss numaraları: kat kaybolmaz, sıra geri gelir.
 	game.start_run()
@@ -458,7 +481,7 @@ func _test() -> void:
 	game.boss_cast(chief, "yayin")
 	_check(fan.shield == 3 and chief.shield == 0, "canlı yayın yanındakilere kalkan verir")
 	game.boss_cast(chief, "cokus")
-	_check(game.event == "kesinti" and game.event_left <= 6.0, "sunucu çöküşü kısa elektrik kesintisidir")
+	_check(game.event != null and game.event.data.id == "kesinti" and game.event.is_live() and game.event.left <= 6.0, "sunucu çöküşü kısa elektrik kesintisidir")
 	game.give_up()
 	game.return_to_hub()
 
@@ -493,9 +516,121 @@ func _test() -> void:
 			game.give_up()
 		game.return_to_hub()
 	var again := TdProgress.new()
-	again.restore(JSON.parse_string(JSON.stringify({"scrap": 12.5, "chips": 3, "cleared": 2, "levels": {"tornavida": 99, "hava": 1, "olmayan": 4}, "layouts": {"0": [[1, "dayi"]]}, "met": ["parmak"], "combos": ["dayi+fan", "fan+dayi", 4]})))
+	again.restore(JSON.parse_string(JSON.stringify({"scrap": 12.5, "chips": 3, "cleared": 2, "levels": {"tornavida": 99, "hava": 1, "olmayan": 4}, "layouts": {"0": [[1, "dayi"]]}, "met": ["parmak"], "combos": ["dayi+fan", "fan+dayi", 4], "events": ["kum", "yok", 3, "kum", "goz"]})))
 	_check(again.combos == ["dayi+fan"], "bulunan ikililer kayıttan gelir, bozuk olan atlanır")
+	_check(again.events == ["kum", "goz"], "görülen olaylar kayıttan gelir, bozuk olan atlanır")
 	_check(again.level_of("tornavida") == 10 and not again.levels.has("olmayan") and not again.levels.has("hava") and again.cleared == 2, "eski kayıt okunur, bozuk ve kalkmış kartlar atlanır")
+
+
+# Her diyar olayı: başlar, etkisi olur, temiz biter; kat yıkmaz, kalıcı silmez, turu tek başına bitirmez.
+func _events(p: TdProgress) -> void:
+	var pool := TdProgress.pool("events")
+	_check(pool.size() == TdEvents.KINDS.size() and pool.all(func(item: TdEventData) -> bool: return TdEvents.KINDS.has(item.id) and TdEvent.SHEETS.has(item.icon)), "%d olayın verisi, sınıfı ve simgesi var" % pool.size())
+	for board in 5:
+		_check(pool.filter(func(item: TdEventData) -> bool: return item.board == board).size() >= 4, "%d. diyarın en az 4 olayı var" % (board + 1))
+	for sheet: String in TdEvent.SHEETS:
+		if not ResourceLoader.exists(TdEvent.FOLDER % sheet):
+			_check(false, "olay çizimi " + sheet)
+	game.select_board(0)
+	# 0: hiç dokunmayan, 1: oynayan oyuncu, 2: yarıda biten tur.
+	for item: TdEventData in pool:
+		var notes := []
+		for mode in 3:
+			seed(11 + mode)
+			_random.seed = 5 + mode
+			game.start_run()
+			game._auto_wait = INF
+			game.drop_hand()
+			game.picks = 0
+			game.offers.clear()
+			for id: String in ["fan", "cayci", "stajyer", "bot"]:
+				_put(id, game.floors.size())
+			for i in 60:
+				game._tick_floors(0.05)
+			game.wait_left = INF
+			var tower := game.floors.map(func(floor_: TdFloor) -> String: return floor_.data.id + str(floor_.level))
+			tower.sort()
+			for i in 8:
+				var foe := game.add_enemy(TdProgress.enemy("kopekbaligi"), -1 if i % 2 == 0 else 1, Vector2(150 + i * 45 + (60 if i > 3 else 0), 270))
+				foe.max_hp = 1.0e7
+				foe.hp = foe.max_hp
+				foe.stun_left = 99.0
+			var started := [_mark(), game.tempo(), game.walk_pace(), p.scrap]
+			game.heat = game.heat_max * 0.8
+			game.start_event(item.id)
+			var event := game.event
+			var touched := false
+			var steps := 0
+			var think := 0.0
+			while game.event == event and steps < 800:
+				steps += 1
+				game.tick(0.05)
+				game.wait_left = INF
+				touched = touched or (event.is_live() and (_mark() != started[0] or not is_equal_approx(game.tempo(), started[1]) or not is_equal_approx(game.walk_pace(), started[2]) or event.charge(true) != 1.0 or event.holds_prompt()))
+				think -= 0.05
+				if mode > 0 and think <= 0.0 and event.is_live():
+					think = 0.5
+					event.robot(_random)
+				if mode == 2 and event.is_live() and event.age > 4.0:
+					game.give_up()
+			if game.phase == TdGame.Phase.PLAY and not game.hand.is_empty():
+				game.drop_hand()
+			var after := game.floors.map(func(floor_: TdFloor) -> String: return floor_.data.id + str(floor_.level))
+			after.sort()
+			if mode == 1 and not touched and p.scrap <= started[3]:
+				notes.append("etkisi yok")
+			if game.event != null or steps >= 800:
+				notes.append("bitmiyor")
+			if game.lean != 0.0 or (game.phase == TdGame.Phase.PLAY and (game.tempo() != started[1] or game.walk_pace() != started[2])):
+				notes.append("iz bırakıyor")
+			if after != tower:
+				notes.append("kule değişti: %s" % [after])
+			if mode < 2 and game.phase != TdGame.Phase.PLAY:
+				notes.append("turu bitirdi")
+			if mode < 2 and (game.receipt.is_empty() or (game.receipt.words as String).is_empty()):
+				notes.append("fiş yok")
+			if game.phase == TdGame.Phase.PLAY:
+				game.give_up()
+			game.return_to_hub()
+		_check(notes.is_empty(), "olay: %s%s" % [item.id, "" if notes.is_empty() else "  -> %s" % [notes]])
+
+	# Torba: turda tekrar yok, ilk giriş kendi olayı, arka arkaya turlarda aynısı gelmez, ortak olay turda bir tane.
+	p.events.clear()
+	var clean := true
+	var first := ""
+	var last: Array = []
+	var repeats := 0
+	var seen := {}
+	for turn in 12:
+		game.start_run()
+		game._auto_wait = INF
+		for id: String in ["fan", "cayci", "stajyer", "bot"]:
+			game.insert(game.floors.size(), TdProgress.floor_of(id), 1)
+		for wave: int in TdGame.EVENT_WAVES:
+			game.start_event(TdEvents.pick(game))
+		var ids: Array = game.run.events.duplicate()
+		if turn == 0:
+			first = ids[0]
+		var guests := ids.filter(func(id: String) -> bool: return TdEvents.about(id).board < 0).size()
+		clean = clean and ids.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2] and guests == 1
+		clean = clean and ids.all(func(id: String) -> bool: return TdEvents.about(id).board in [-1, 0])
+		repeats += ids.filter(func(id: String) -> bool: return id in last).size()
+		last = ids
+		for id: String in ids:
+			seen[id] = true
+		game.give_up()
+		game.return_to_hub()
+	_check(clean and first == "yagmur", "turda 3 ayrı olay, biri ortak; ilk giriş diyarın kendi olayı")
+	_check(repeats == 0 and seen.size() == 10, "12 turda art arda tekrar yok (%d), hepsi görülür (%d/10)" % [repeats, seen.size()])
+	p.events.clear()
+
+
+# Olayın değiştirebileceği her şey tek yazıda.
+func _mark() -> String:
+	var line := "%d %.3f %d %d " % [game.enemies.size(), game.heat, game.bodies.size(), int(game.topple >= 0.0)]
+	for floor_ in game.floors:
+		line += "%s%.2f%d%d " % [floor_.data.id, floor_.hp, int(floor_.mute > 0.0), int(floor_.bless > 0.0)]
+	return line
 
 
 ## Ölen düşman bellekten ancak kare bitince silinir: her adımdan sonra gerçekten bir kare beklenir,

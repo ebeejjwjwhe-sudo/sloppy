@@ -15,6 +15,7 @@ var game: TdGame
 var _board_name := Label.new()
 var _back := Button.new()
 var _forth := Button.new()
+var _exit := Button.new()
 
 
 # World 1'in _ready'si GameManager'a bağlanır, burada yalnızca görüntü kurucuları kullanılır.
@@ -54,6 +55,17 @@ func _ready() -> void:
 	_build_start()
 	_start_button.pressed.disconnect(GameManager.request_run)
 	_start_button.pressed.connect(game.start_run)
+	# Kapak açıldıysa World 3'ün yolu buradadır.
+	RetroUI.apply_button(_exit, RetroUI.ACCENT_AMBER)
+	_exit.text = "MASAÜSTÜNE ÇIK"
+	_exit.add_theme_font_size_override("font_size", 11)
+	_exit.focus_mode = Control.FOCUS_NONE
+	_exit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_exit.z_index = 3
+	_exit.position = Vector2(474, 230)
+	_exit.size = Vector2(150, 24)
+	_exit.pressed.connect(GameManager.open_chapter.bind(GameManager.CHAPTER_3))
+	_panel.add_child(_exit)
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
 	_window.mouse_exited.connect(_set_hover.bind(""))
@@ -76,8 +88,14 @@ func _ready() -> void:
 	_zoom_at(0, _window.size / 2)
 	game.phase_changed.connect(func(phase: TdGame.Phase) -> void: _set_open(phase == TdGame.Phase.HUB))
 	game.changed.connect(_refresh)
+	game.changed.connect(_show_exit)
+	_show_exit()
 	game.finished.connect(_note_run)
 	_set_open(game.phase == TdGame.Phase.HUB)
+
+
+func _show_exit() -> void:
+	_exit.visible = game.progress.cleared >= TdProgress.pool("boards").size() and ResourceLoader.exists(GameManager.CHAPTER_3)
 
 
 func _exit_tree() -> void:
@@ -139,7 +157,7 @@ func _refresh() -> void:
 		return
 	var p := game.progress
 	var boards := TdProgress.pool("boards").size()
-	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   ÇİP HURDALIĞI   /   Büyük slop %d/%d%s" % [p.cleared, boards, _last_run])
+	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   ÇÖP KUTUSU   /   Büyük slop %d/%d%s" % [p.cleared, boards, _last_run])
 	_balance.text = TdProgress.short(p.scrap) + " HURDA"
 	_count.text = "%d ÇİP" % p.chips
 	_board_name.text = "FAZLA MESAİ   (en iyi: %d. dalga)" % p.best_overtime if p.is_overtime(p.board) else "%d. %s%s   [%s]" % [p.board + 1, TdProgress.board_data(p.board).title, " (temiz)" if p.board < p.cleared else "", ["Hurda katlar+", "Çip katlar+", "Hepsi+"][TdProgress.board_data(p.board).favors]]

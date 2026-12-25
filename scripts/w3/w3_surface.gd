@@ -1,0 +1,131 @@
+class_name W3Surface
+extends Node2D
+## Masaüstü ve boşluk: çöp kutusu, Buldok'un yeri, kapılar, basamak ve kapı fiyatları, Boss simgesi.
+
+const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
+const DOG_AT := Vector2(132, 0)
+const BIN_AT := Vector2(-190, 0)
+
+var game: W3Game
+var dog := W3Art.sprite("buldok_k")
+var lid := 0.0
+var _bin := W3Art.sprite("cop")
+var _signs := Node2D.new()
+var _clock := 0.0
+var _sun: PointLight2D
+
+
+func setup(to_game: W3Game) -> void:
+	game = to_game
+	z_index = 9
+	dog.position = DOG_AT + Vector2(0, -25)
+	add_child(dog)
+	_bin.position = BIN_AT + Vector2(0, -40)
+	add_child(_bin)
+	_sun = W3Art.lamp(Color("fff0c8"), 300.0, 0.5)
+	_sun.position = Vector2(60, -120)
+	add_child(_sun)
+
+
+func _ready() -> void:
+	_signs.material = W3Art.bright()
+	_signs.z_index = 40
+	_signs.z_as_relative = false
+	_signs.draw.connect(_draw_signs)
+	# Yazılar yüzeyle birlikte gizlenmez.
+	get_parent().add_child.call_deferred(_signs)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if visible:
+		dog.scale.x = W3Art.PX * (1.0 if game.player.position.x > DOG_AT.x else -1.0)
+		var talking: bool = game.has_meta(&"dog_talks") and game.get_meta(&"dog_talks")
+		W3Art.show_frame(dog, 2 if talking and int(_clock * 7.0) % 2 == 0 else (3 if fmod(_clock, 9.0) > 7.4 else int(_clock * 1.6) % 2))
+		W3Art.show_frame(_bin, int(lid > 0.5))
+	_signs.queue_redraw()
+
+
+func _draw_signs() -> void:
+	_draw_doors()
+	_draw_steps()
+	_draw_boss_things()
+
+
+func _draw_doors() -> void:
+	for room in game.rooms:
+		var y := room.data.floor_y()
+		var side := room.data.side()
+		if y > game.shaft.depth + 1.0 and room.index != game.progress.opened:
+			continue
+		var x := side * (W3Shaft.HALF + 4.0)
+		if room.is_open():
+			_name_plate(Vector2(side * 24.0, y - W3Shaft.DOOR - 6.0), room.data.title.to_upper(), room.data.coin_tint)
+			continue
+		if room.index != game.progress.opened or y > game.shaft.depth + 1.0:
+			continue
+		var top := y - W3Shaft.DOOR
+		var share := game.progress.door_paid / game.progress.door_cost()
+		_signs.draw_rect(Rect2(x - 4, top, 8, W3Shaft.DOOR), RetroUI.INK_BLACK)
+		_signs.draw_rect(Rect2(x - 3, top + 1, 6, W3Shaft.DOOR - 2), RetroUI.CHIP)
+		_signs.draw_rect(Rect2(x - 3, y - 1 - (W3Shaft.DOOR - 2) * share, 6, (W3Shaft.DOOR - 2) * share), RetroUI.ACCENT_GREEN)
+		_price(Vector2(side * 22.0, top - 12.0 + sin(_clock * 3.0)), game.progress.door_cost() - game.progress.door_paid, game.progress.door_coin(), "KAPI")
+
+
+func _draw_steps() -> void:
+	if game.progress.hatch_open:
+		return
+	var at := Vector2(0, game.shaft.depth + 24.0)
+	if game.progress.can_dig():
+		_price(at, game.progress.step_price(), game.progress.leg(), "BASAMAK")
+	elif game.shaft.at_hatch() or game.progress.leg() < 0:
+		if game.progress.opened >= game.rooms.size():
+			_price(at, game.progress.door_cost() - game.progress.door_paid, 3, "KAPAK")
+
+
+func _price(at: Vector2, cost: float, coin: int, caption: String) -> void:
+	var data := game.rooms[coin].data
+	var words := W3Progress.short(ceilf(cost))
+	var wide := FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 20.0
+	wide = maxf(wide, FONT.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0)
+	var area := Rect2((at - Vector2(wide * 0.5, 10)).round(), Vector2(wide, 24))
+	var rich := game.progress.wallet[coin] >= cost
+	_signs.draw_rect(area.grow(1.0), RetroUI.INK_BLACK)
+	_signs.draw_rect(area, RetroUI.HEADER_DARK)
+	_signs.draw_rect(Rect2(area.position, Vector2(wide, 1)), RetroUI.ACCENT_GREEN if rich else RetroUI.CHIP)
+	_signs.draw_string(FONT, area.position + Vector2(4, 9), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, RetroUI.TEXT_DIM)
+	W3Art.stamp(_signs, data.coin_sheet, 0, area.position + Vector2(9, 17), W3Art.PX * 0.75)
+	_signs.draw_string(FONT, area.position + Vector2(17, 21), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, RetroUI.ACCENT_GREEN if rich else RetroUI.TEXT_LIGHT)
+
+
+func _name_plate(at: Vector2, words: String, tint: Color) -> void:
+	if absf(game.player.position.y - at.y) > 70.0 or game.here != null:
+		return
+	var wide := FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var spot := (at - Vector2(wide * 0.5, 0)).round()
+	_signs.draw_string_outline(FONT, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, RetroUI.INK_BLACK)
+	_signs.draw_string(FONT, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, tint)
+
+
+func _draw_boss_things() -> void:
+	if game.here != game.arena:
+		return
+	var floor_y := game.arena.data.floor_y()
+	if game.boss == null and game.arena.after < 0.0:
+		var icon := game.arena.icon_box()
+		var bob := 2.0 * sin(_clock * 2.4)
+		W3Art.stamp(_signs, "exe", 0, icon.get_center() + Vector2(0, bob - 4.0))
+		var words := "KURULUM.EXE" if game.progress.boss_wins == 0 else "ONAR (tekrar dövüş)"
+		_plate(Vector2(icon.get_center().x, floor_y - 66.0 + bob), words, "KESEREK ÇİFT TIKLA")
+	if game.progress.boss_wins > 0 and game.boss == null:
+		_plate(Vector2(W3Arena.DOOR_X - 12.0, floor_y - 82.0), "C:\\Resimlerim", "DEVAMI YAKINDA")
+
+
+func _plate(at: Vector2, words: String, under: String) -> void:
+	for i in 2:
+		var line: String = [words, under][i]
+		var size: int = [10, 8][i]
+		var wide := FONT.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var spot := (at + Vector2(-wide * 0.5, i * 10.0)).round()
+		_signs.draw_string_outline(FONT, spot, line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, RetroUI.INK_BLACK)
+		_signs.draw_string(FONT, spot, line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, [RetroUI.TEXT_LIGHT, RetroUI.ACCENT_AMBER][i])

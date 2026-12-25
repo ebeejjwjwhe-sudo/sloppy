@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "olta"
+title = "KARİDES AVI"
+hint = "Tıkla, kanca çamura insin. Altın karidesi çek, altı parmağa dokunma!"
+board = 1
+seconds = 16.0
+tint = Color(1.00000, 0.56078, 0.41569, 1)
+icon = "av"
+icon_frame = 2

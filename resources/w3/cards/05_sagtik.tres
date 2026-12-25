@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sagtik"
+title = "Sağ Tık"
+description = "Her kesişte +%5 ihtimalle x2.5 hasar. Menüsü de var."
+currency_type = "cerez"
+base_cost = 50.0
+cost_multiplier = 1.8
+max_level = 5
+required_upgrade_id = "cifttik"
+effect_type = "kritik"
+effect_value = 0.05
+min_prestige = 0
+tree_position = Vector2(-280, -238)

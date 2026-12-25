@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "zemin"
+title = "ZEMİN KAYIYOR"
+hint = "Kule eğildikçe prompt coşar. Devrilmesin: öbür yana tıkla!"
+board = 0
+seconds = 14.0
+tint = Color(0.78824, 0.54118, 0.35294, 1)
+icon = "terazi"
+icon_frame = 0

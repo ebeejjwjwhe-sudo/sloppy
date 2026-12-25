@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kardes"
+title = "Kardeşi de Gelsin"
+description = "Açık her odada bir bedava yavru daha."
+currency_type = "tohum"
+base_cost = 110.0
+cost_multiplier = 4.0
+max_level = 2
+required_upgrade_id = "tasma"
+effect_type = "kardes"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(378, 101)

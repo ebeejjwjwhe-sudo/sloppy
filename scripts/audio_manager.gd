@@ -326,7 +326,7 @@ func play_level_up() -> void:
 
 
 func play_base_warning() -> void:
-	_play(&"danger", -21.0)
+	_play(&"danger", -15.0)
 
 
 func play_crit() -> void:

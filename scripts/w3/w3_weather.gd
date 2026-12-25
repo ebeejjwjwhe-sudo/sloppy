@@ -1,0 +1,47 @@
+class_name W3Weather
+extends Node2D
+## Odanın havası: otlakta polen, bahçede kırıntı, şelalede akan baytlar, mağarada toz, arenada kıvılcım. Yalnız görüntü.
+
+const KINDS: Dictionary[String, Dictionary] = {
+	"otlak": {"count": 26, "tint": Color("fff2b0"), "vel": Vector2(9, -4), "size": 1.2},
+	"bahce": {"count": 22, "tint": Color("ffc0dc"), "vel": Vector2(-7, 12), "size": 1.6},
+	"selale": {"count": 90, "tint": Color("bfe8ff"), "vel": Vector2(0, 150), "size": 1.4},
+	"zip": {"count": 24, "tint": Color("9a8cd0"), "vel": Vector2(3, 5), "size": 1.1},
+	"kurulum": {"count": 34, "tint": Color("a9b4ff"), "vel": Vector2(0, -22), "size": 1.4},
+}
+
+var _spots: Array[Vector2] = []
+var _look: Dictionary
+var _area := Vector2.ZERO
+var _tone := Color.TRANSPARENT
+var _clock := 0.0
+var _fall := false
+
+
+func setup(room: W3Room) -> void:
+	material = W3Art.bright()
+	_look = KINDS.get(room.data.id, KINDS["zip"])
+	_area = room.data.area.size
+	_fall = room.data.id == "selale"
+	for i in _look.count:
+		_spots.append(Vector2(randf(), randf()) * _area)
+
+
+func tick(delta: float, tone: Color) -> void:
+	_clock += delta
+	_tone = tone
+	for i in _spots.size():
+		var speed := 0.5 + 0.5 * fmod(i * 0.377, 1.0)
+		_spots[i] += (_look.vel as Vector2) * speed * delta + (Vector2.ZERO if _fall else Vector2(sin(_clock + i), cos(_clock * 0.8 + i * 1.7)) * 4.0 * delta)
+		_spots[i] = _spots[i].posmodv(_area)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var tint: Color = (_look.tint as Color).lerp(Color(_tone, 1.0), _tone.a * 0.7)
+	for i in _spots.size():
+		var size: float = _look.size * (0.6 + 0.8 * fmod(i * 0.61, 1.0))
+		if _fall:
+			draw_rect(Rect2(_spots[i], Vector2(1, 5.0 + 9.0 * fmod(i * 0.37, 1.0))), Color(tint, 0.28))
+		else:
+			draw_rect(Rect2(_spots[i], Vector2.ONE * size), Color(tint, 0.35 + 0.3 * sin(_clock * 2.0 + i)))

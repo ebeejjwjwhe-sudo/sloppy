@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "parlak"
+title = "Ekran Parlaklığı"
+description = "Fenerin +%15 uzağı görür, bütün gelir +%8."
+currency_type = "dis"
+base_cost = 35.0
+cost_multiplier = 1.9
+max_level = 4
+required_upgrade_id = "toptan"
+effect_type = "isik"
+effect_value = 0.15
+min_prestige = 0
+tree_position = Vector2(-482, 185)

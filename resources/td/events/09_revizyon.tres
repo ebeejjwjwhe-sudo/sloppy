@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "revizyon"
+title = "MÜŞTERİ REVİZYON İSTİYOR"
+hint = "Katı söküp müşterinin istediği yere tak. Süre dolmadan!"
+board = 2
+seconds = 17.0
+tint = Color(0.41569, 0.54118, 0.90980, 1)
+icon = "musteri"
+icon_frame = 2

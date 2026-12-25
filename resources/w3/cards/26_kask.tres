@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kask"
+title = "Sektör Kalkanı"
+description = "Boss dövüşünde bir can daha."
+currency_type = "dis"
+base_cost = 40.0
+cost_multiplier = 1.9
+max_level = 3
+required_upgrade_id = "yedek"
+effect_type = "can"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(-218, 408)

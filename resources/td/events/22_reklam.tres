@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "reklam"
+title = "REKLAM ARASI"
+hint = "Açık kaldıkça para akar ama kule durur. Bıkınca kaçan X'i yakala!"
+board = -1
+seconds = 14.0
+tint = Color(0.69020, 0.41569, 0.87451, 1)
+icon = "carpi"
+icon_frame = 0

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sinirsiz"
+title = "Sınırsız Büyüme"
+description = "BÜYÜME %15 daha ileri gider."
+currency_type = "cerez"
+base_cost = 200.0
+cost_multiplier = 2.0
+max_level = 4
+required_upgrade_id = "kalite"
+effect_type = "buyume"
+effect_value = 0.15
+min_prestige = 0
+tree_position = Vector2(204, -318)

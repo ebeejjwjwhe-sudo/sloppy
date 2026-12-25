@@ -1,0 +1,59 @@
+class_name W3Audio
+extends Node
+## World 3'ün sesleri. Ortak sesler AudioManager'dan, yenileri tools/build_sfx3.py üretiminden (assets/audio/sfx/w3_*.wav) gelir.
+
+const ROOT := "res://assets/audio/sfx/w3_%s.wav"
+const DB: Dictionary[String, float] = {
+	"kes_0": -19.0, "kes_1": -19.0, "kes_2": -18.0, "et_0": -14.0, "et_1": -14.0, "et_2": -14.0, "ol": -13.0, "zipla": -18.0, "kon": -16.0, "adim": -20.0, "basamak": -10.0, "kapi": -6.0,
+	"kopya": -8.0, "yapis": -6.0, "sok": -9.0, "karisim": -5.0, "para": -25.0, "al": -11.0, "top": -9.0, "hayalet": -14.0, "bulas": -13.0, "sis": -14.0, "patla": -7.0,
+	"me": -20.0, "mo": -16.0, "pencere": -15.0, "carpi": -9.0, "balik": -16.0, "yarasa": -14.0, "zipac": -11.0, "hav": -12.0, "sihir": -8.0, "ileri": -9.0, "yuzde": -8.0, "ofke": -5.0,
+	"kay": -20.0, "vur": -8.0, "buldok_0": -13.0, "buldok_1": -13.0, "buldok_2": -13.0, "kilit": -6.0, "siper": -7.0, "ret": -13.0, "atil": -12.0,
+}
+
+var quiet := false
+var _pool: Array[AudioStreamPlayer] = []
+var _streams: Dictionary[String, AudioStream] = {}
+var _last: Dictionary[String, int] = {}
+var _next := 0
+var _coins := 0
+
+
+func _ready() -> void:
+	for i in 10:
+		var player := AudioStreamPlayer.new()
+		player.bus = &"SFX" if AudioServer.get_bus_index(&"SFX") >= 0 else &"Master"
+		add_child(player)
+		_pool.append(player)
+
+
+## gap: aynı sesin iki çalışı arasındaki en kısa süre (ms).
+func play(cue: String, pitch := 1.0, gap := 45, db := 0.0) -> void:
+	if quiet:
+		return
+	var now := Time.get_ticks_msec()
+	if now - _last.get(cue, -10000) < gap:
+		return
+	_last[cue] = now
+	if not _streams.has(cue):
+		var path := ROOT % cue
+		_streams[cue] = load(path) if ResourceLoader.exists(path) else null
+	if _streams[cue] == null:
+		return
+	var player := _pool[_next]
+	_next = (_next + 1) % _pool.size()
+	player.stream = _streams[cue]
+	player.volume_db = DB.get(cue, -12.0) + db
+	player.pitch_scale = pitch
+	player.play()
+
+
+## Aynı sesin üç çeşidinden biri.
+func vary(cue: String, pitch := 1.0) -> void:
+	play("%s_%d" % [cue, randi() % 3], pitch * randf_range(0.94, 1.07), 30)
+
+
+## Arka arkaya gelen paralar tizleşir.
+func coin() -> void:
+	var now := Time.get_ticks_msec()
+	_coins = _coins + 1 if now - _last.get("para", -10000) < 260 else 0
+	play("para", 1.0 + minf(_coins, 10) * 0.03, 34)

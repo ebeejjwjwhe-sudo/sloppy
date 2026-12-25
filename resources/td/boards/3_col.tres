@@ -17,5 +17,3 @@ scrap_scale = 1.1
 boss = "vayb"
 chips = 5
 event = "kum"
-event_title = "KUM FIRTINASI"
-event_text = "Rüzgar prompt'u hızlandırıyor ama Disket'i ısıtıyor."

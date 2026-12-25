@@ -1,0 +1,131 @@
+class_name W3Art
+extends RefCounted
+## World 3 çizimlerinin tek kapısı. Karakterler tools/build_cast3.py, manzaralar tools/build_world3.py üretimidir.
+## Her karakterin üç sayfası olabilir: renk, yüzey yönü (_n) ve ışıyan yerleri (_e). Işık bunlarla gerçek zamanlıdır.
+
+const ROOT := "res://assets/sprites/w3/"
+## 1920 genişlikte her sprite pikseli tam 2 ekran pikselidir.
+const PX := 2.0 / 3.0
+## Sayfadaki kare sayısı (hepsi tek sıra).
+const FRAMES: Dictionary[String, int] = {
+	"disket": 26, "disket_el": 3, "disket_bicak": 3,
+	"koyun": 7, "koyun_pembe": 7, "koyun_altin": 7, "inek": 7,
+	"tebrik": 4, "yalniz": 4, "virus": 4, "carpi": 2, "saksi": 2,
+	"mp3": 7, "film": 7, "korsan": 7, "yarasa": 7, "cikti": 5, "yavru": 9, "cubuk": 5,
+	"tik": 4, "cerez": 4, "tohum": 4, "dis": 4, "dosya": 5, "buldok": 8, "buldok_k": 4,
+	"sihirbaz": 8, "sihirbaz_el": 4, "cop": 2,
+}
+
+static var _plain: Dictionary[String, Texture2D] = {}
+static var _lit: Dictionary[String, Texture2D] = {}
+static var _glow: CanvasItemMaterial
+static var _halo: GradientTexture2D
+
+
+static func texture(name: String) -> Texture2D:
+	if not _plain.has(name):
+		var path := ROOT + name + ".png"
+		_plain[name] = load(path) if ResourceLoader.exists(path) else null
+	return _plain[name]
+
+
+## Yüzey yönü sayfası da varsa ışıkla uyumlu doku.
+static func lit(name: String) -> Texture2D:
+	if not _lit.has(name):
+		var normal := texture(name + "_n")
+		if normal == null:
+			_lit[name] = texture(name)
+		else:
+			var both := CanvasTexture.new()
+			both.diffuse_texture = texture(name)
+			both.normal_texture = normal
+			_lit[name] = both
+	return _lit[name]
+
+
+## Karanlıktan etkilenmeyen malzeme.
+static func bright() -> CanvasItemMaterial:
+	if _glow == null:
+		_glow = CanvasItemMaterial.new()
+		_glow.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _glow
+
+
+static func sprite(name: String) -> Sprite2D:
+	var body := Sprite2D.new()
+	dress(body, name)
+	return body
+
+
+## Var olan sprite'a başka bir sayfa giydirir.
+static func dress(body: Sprite2D, name: String) -> void:
+	body.texture = lit(name)
+	body.hframes = FRAMES.get(name, 1)
+	body.frame = 0
+	body.scale = Vector2.ONE * PX
+	var spark: Sprite2D = body.get_node_or_null("glow")
+	var shine := texture(name + "_e")
+	if shine == null:
+		if spark != null:
+			spark.free()
+		return
+	if spark == null:
+		spark = Sprite2D.new()
+		spark.name = "glow"
+		spark.material = bright()
+		body.add_child(spark)
+	spark.texture = shine
+	spark.hframes = body.hframes
+
+
+static func show_frame(body: Sprite2D, at: int) -> void:
+	if body.frame == at:
+		return
+	body.frame = at
+	if body.get_child_count() > 0:
+		var spark := body.get_node_or_null("glow") as Sprite2D
+		if spark != null:
+			spark.frame = at
+
+
+## Bir karenin sayfadaki yeri.
+static func cell(name: String, at: int) -> Rect2:
+	var page := texture(name)
+	var wide := page.get_width() / float(FRAMES.get(name, 1))
+	return Rect2(wide * at, 0, wide, page.get_height())
+
+
+## Kareyi ortası verilen noktada çizer.
+static func stamp(canvas: CanvasItem, name: String, at: int, where: Vector2, size := PX, tint := Color.WHITE) -> void:
+	var page := texture(name)
+	if page == null:
+		return
+	var from := cell(name, at)
+	canvas.draw_texture_rect_region(page, Rect2(where - from.size * size * 0.5, from.size * size), from, tint)
+
+
+# ---------------------------------------------------------------- ışık
+
+static func halo() -> Texture2D:
+	if _halo == null:
+		_halo = GradientTexture2D.new()
+		_halo.width = 128
+		_halo.height = 128
+		_halo.fill = GradientTexture2D.FILL_RADIAL
+		_halo.fill_from = Vector2(0.5, 0.5)
+		_halo.fill_to = Vector2(0.5, 0.0)
+		_halo.gradient = Gradient.new()
+		_halo.gradient.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+		_halo.gradient.colors = PackedColorArray([Color.WHITE, Color(0.62, 0.62, 0.62), Color(0.18, 0.18, 0.18), Color.BLACK])
+	return _halo
+
+
+## reach: ışığın yarıçapı (mantık pikseli).
+static func lamp(tint: Color, reach: float, power := 1.0, height := 26.0) -> PointLight2D:
+	var light := PointLight2D.new()
+	light.texture = halo()
+	light.texture_scale = reach / 64.0
+	light.color = tint
+	light.energy = power
+	light.height = height
+	return light

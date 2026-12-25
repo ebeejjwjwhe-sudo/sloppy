@@ -58,7 +58,7 @@ const TOPICS := {
 	]},
 	"boss_5": {"band": "WORLD 1 BİTTİ", "lines": [
 		"s|BİTTİ LAN BİTTİ! Bittekin bitti dedi hehehe. Anladın mı? BİT-ti. Neyse.",
-		"l|World 1'i temizledin. Bölüm 2, Çip Hurdalığı açıldı; ana menüden girersin. Buradaki Boss'lar da geri gelmeye ve güçlenmeye devam edecek.",
+		"l|World 1'i temizledin. AGI giderken seni çöpe attı: Bölüm 2, Çöp Kutusu açıldı, ana menüden girersin. Buradaki Boss'lar da geri gelmeye ve güçlenmeye devam edecek.",
 		"f:fall|",
 		"l|Terliği bulursan haber ver. Seninle gurur duyuyorum.",
 		"s|Bunu bi daha söylemem ha. Dilimi kurutuyo.",

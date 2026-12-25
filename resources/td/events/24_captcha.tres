@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "captcha"
+title = "BEN ROBOT DEĞİLİM"
+hint = "İçinde karides olan kareleri tıkla. Olmayana değme!"
+board = -1
+seconds = 15.0
+tint = Color(0.37255, 0.65882, 0.84706, 1)
+icon = "karo"
+icon_frame = 3

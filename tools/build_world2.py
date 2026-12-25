@@ -1,6 +1,6 @@
 # World 2'nin butun verisini uretir:  python -X utf8 tools/build_world2.py
-# Kule katlari, sloplar, diyarlar ve yetenek agaci -> resources/td/{floors,enemies,boards,cards}/*.tres
-# Manzaralari tools/build_sky.py, karakterleri tools/build_cast2.py cizer.
+# Kule katlari, sloplar, diyarlar, olaylar ve yetenek agaci -> resources/td/{floors,enemies,boards,events,cards}/*.tres
+# Manzaralari tools/build_sky.py, karakterleri tools/build_cast2.py, olay esyalarini tools/build_events2.py cizer.
 # Denge ayari icin once buradaki sayilari degistir, sonra tools/td_check.tscn ile olc.
 import collections
 import glob
@@ -79,10 +79,10 @@ ana_model|Ana Model|520|20|15|60|26|0.9|1|BOSS|0|
 """.strip().splitlines()
 
 # ---------------------------------------------------------------- diyarlar
-# Kule bir asansorun ustunde buluta tirmanir; her diyar bir kat yuksektedir.
+# Kule cop kutusunun icinde bir asansorun ustunde KAPAGA tirmanir; her diyar bir kat yuksektedir.
 # favors: bu diyarda guclu olan kat sinifi. Dalga: "slop*adet@saniye araligi", gruplar sirayla, sloplar bir soldan bir sagdan gelir.
 BOARDS = [
-    dict(id="hurdalik", title="Hurdalık Kapısı", subtitle="Rakım 0. Atılan her şey burada uyanır.", ground="7a5a44", trace="d8a066", favors="hurda",
+    dict(id="hurdalik", title="Hurdalık Kapısı", subtitle="Kutunun dibi. Atılan her şey burada uyanır.", ground="7a5a44", trace="d8a066", favors="hurda",
          boss="makarna", chips=2, hp=2.8, growth=1.5, scrap=0.5, waves="""
 parmak*6@1.2
 parmak*9@.9
@@ -130,7 +130,7 @@ filtre*20@.4 yalaka*4@1
 timsah*14@.4 kamyon*5@1.6
 kutuk*10@.9 halu*14@.5 yalaka*4@1
 filtre*10@.5 vayb*1@4 timsah*10@.7 kopekbaligi*16@.6"""),
-    dict(id="tapinak", title="Ana Model'in Tapınağı", subtitle="Rakım: bulut. Eski çizimlerin duvarda asılı.", ground="3a2f5e", trace="5fe0f0", favors="ikisi",
+    dict(id="tapinak", title="Ana Model'in Tapınağı", subtitle="Rakım: kapağın hemen altı. Çizimlerin duvarda.", ground="3a2f5e", trace="5fe0f0", favors="ikisi",
          boss="ana_model", chips=6, hp=75000, growth=1.95, scrap=1.4, waves="""
 parmak*18@.4 kopekbaligi*10@.4
 filtre*16@.45 timsah*8@.6
@@ -144,15 +144,37 @@ yalaka*8@.7 kamyon*8@1 filtre*20@.3 kutuk*8@.7
 kopekbaligi*20@.3 ana_model*1@6 timsah*12@.8 kutuk*10@1.2 kamyon*6@2"""),
 ]
 
-# Diyarin olayi: turda iki kez gelir, kurali kisa sure degistirir. kimlik | ad | ne yapmali
+# ---------------------------------------------------------------- diyar olaylari
+# kimlik | diyar (-1: her yerde) | ad | ne yapmali | saniye | hava rengi | simge sayfasi:kare       Isleyisi scripts/td/events/ altindadir.
+# Her diyarin ilk satiri kendi olayidir: o diyara ilk giriste once o gelir.
 EVENTS = """
-yagmur|HURDA YAĞIYOR|Gökten hurda yağıyor! İmleci üstünden geçir, topla.
-camur|ÇAMUR KABARDI|Çamur slopları yavaşlatıyor ama en alttaki katını da yiyor.
-kesinti|ELEKTRİK KESİLDİ|Prompt kendiliğinden gelmiyor! Sen tıkla, elle prompt 3 kat güçlü.
-kum|KUM FIRTINASI|Rüzgar prompt'u hızlandırıyor ama Disket'i ısıtıyor.
-guncelleme|GÜNCELLEME YÜKLENİYOR|Prompt'lar 1.6 kat güçlü ama katların yeri karışıyor!
+yagmur|0|HURDA YAĞIYOR|İmleçle topla, kaçırmadıkça katlanır. Küflü tosta değme!|15|d8a066|hurda:4
+kamyon|0|ÇÖP KAMYONU DÖKTÜ|Torbalara tıkla, yırt. Birinde altın var, birinde slop.|15|e8a23a|torba:1
+miknatis|0|MIKNATIS ÇILDIRDI|Tıkla, arabayı bıraksın. Slopların tepesine, kulenin değil!|15|5fb8d8|miknatis:1
+zemin|0|ZEMİN KAYIYOR|Kule eğildikçe prompt coşar. Devrilmesin: öbür yana tıkla!|14|c98a5a|terazi:0
+camur|1|ÇAMUR KABARDI|Baloncukları patlat, çamur insin. Azı slopu yavaşlatır, çoğu katını yer.|15|8ed46a|baloncuk:2
+lehim|1|LEHİM DAMLIYOR|Kovayla yakala. Dolunca tıkla: slopa dök donsun, kuleye dök onarsın.|16|bcd0ff|kova:4
+davul|1|KÜTÜK KONSERİ|Halka davula oturunca tıkla. Ritim tutarsa sloplar oynamaya başlar.|14|f7a34a|davul:1
+olta|1|KARİDES AVI|Tıkla, kanca çamura insin. Altın karidesi çek, altı parmağa dokunma!|16|ff8f6a|av:2
+kesinti|2|ELEKTRİK KESİLDİ|Elle prompt 3 kat güçlü. Fenerle 3 sigortayı bul, ışık gelsin.|16|3a4a9a|sigorta:0
+revizyon|2|MÜŞTERİ REVİZYON İSTİYOR|Katı söküp müşterinin istediği yere tak. Süre dolmadan!|17|6a8ae8|musteri:2
+bardak|2|BUL ÇİPİ AL PARAYI|Altın çip hangi bardakta? Gözünü ayırma, durunca tıkla.|15|e8584a|bardak:1
+zincir|2|ZİNCİR MESAJ|Halka yeşilken tıkla, üst kata ilet. Tepeye varırsa slopların başına düşer.|15|b48aff|mesaj:1
+kum|3|KUM FIRTINASI|Kumlanan katın üstünü imleçle sil. Temiz kule rüzgarla uçar!|15|e0a050|kum:0
+slopcoin|3|SLOPCOIN FIRLADI|Çıktıkça para artar. Çakılmadan SAT'a bas!|15|f4bf3a|coin:1
+kabul|3|HEPSİNİ KABUL ET|Her basış prompt'u katlar, bir de hata getirir. Nerede duracaksın?|15|8ed454|dugme:0
+bomba|3|TİMSAH HAVA YOLLARI|Düşen bombaya tıkla, sektir. Kulenin yerine sloplar yesin.|15|ff8a5a|bomba:1
+guncelleme|4|GÜNCELLEME YÜKLENİYOR|ERTELE'ye yetiş, prompt güçlensin. Yetişemezsen katların yeri karışır!|16|4a86d8|cip:0
+goz|4|ANA MODEL BAKIYOR|Göz kapalıyken tıkla: 4 kat güçlü. Göz açıkken sakın kıpırdama!|15|ff5a7a|goz:2
+turing|4|HANGİSİ İNSAN?|İkisi de "insanım" diyor. İnsan olanı tıkla.|17|b48aff|kisi:0
+cizim|4|ÇİZİMLERİN ÇALINIYOR|Ana Model eğitim verisi topluyor. Pençelere tıkla, çizimlerini bıraksın!|15|c77dff|cizim:0
+bosalt|-1|KUTUYU BOŞALT!|Ana Model kapağı indiriyor. Sayaç bitmeden düğmeyi tıkla, kır!|12|e2483d|bosalt:2
+hirsiz|-1|ALTI PARMAKLI HIRSIZ|Katını kaptı, kaçıyor! Eline vur, bıraksın.|13|f0b090|el:1
+reklam|-1|REKLAM ARASI|Açık kaldıkça para akar ama kule durur. Bıkınca kaçan X'i yakala!|14|b06adf|carpi:0
+indirim|-1|EFSANE CUMA|Kutulardan birini tıkla, al. Adı bozuk yazılan SAHTE!|13|e2483d|etiket:0
+captcha|-1|BEN ROBOT DEĞİLİM|İçinde karides olan kareleri tıkla. Olmayana değme!|15|5fa8d8|karo:3
+mahkeme|-1|YAPAY MAHKEME|Haklı bulduğun kata tıkla: iki kat güçlenir. Öbürü küser.|14|c98f3a|hakim:1
 """.strip().splitlines()
-
 # ---------------------------------------------------------------- yetenek agaci
 # id | baslik | aciklama | para (h=Hurda, c=Cip) | fiyat | carpan | seviye | ebeveyn | etki | deger | diyar | (bos)
 CARDS = """
@@ -273,7 +295,7 @@ c_agi|AGI (Bu Hafta Geldi)|Geldi, çay istedi. (Cevapların %20'si 3.5 kat vurur
 """.strip().splitlines()
 
 # Diyara gore Hurda fiyat carpani: denge ayari icin tek kol budur.
-PRICE = [1.2, 14.5, 110.0, 660.0, 3400.0]
+PRICE = [1.1, 12.6, 95.0, 570.0, 2950.0]
 
 
 def esc(text):
@@ -282,7 +304,7 @@ def esc(text):
 
 def write(folder, name, script, fields):
     lines = [f'[gd_resource type="Resource" script_class="{script[1]}" format=3]', "",
-             f'[ext_resource type="Script" path="res://resources/{script[0]}" id="1"]', "", "[resource]", 'script = ExtResource("1")']
+             f'[ext_resource type="Script" path="res://{script[0] if script[0].startswith("scripts/") else "resources/" + script[0]}" id="1"]', "", "[resource]", 'script = ExtResource("1")']
     lines += [f"{key} = {value}" for key, value in fields]
     with open(os.path.join(ROOT, folder, name + ".tres"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
@@ -296,7 +318,7 @@ def color(code):
     return "Color(%s, 1)" % ", ".join("%.5f" % (int(code[i:i + 2], 16) / 255) for i in (0, 2, 4))
 
 
-for folder in ("floors", "enemies", "boards", "cards", "combos"):
+for folder in ("floors", "enemies", "boards", "cards", "combos", "events"):
     os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
     for old in glob.glob(os.path.join(ROOT, folder, "*.tres")):
         os.remove(old)
@@ -331,8 +353,15 @@ for order, b in enumerate(BOARDS):
             assert re.fullmatch(r"(\w+)\*\d+@[\d.]+", group) and group.split("*")[0] in enemy_ids, group
     write("boards", "%d_%s" % (order, b["id"]), ("td/td_board_data.gd", "TdBoardData"), [("id", text(b["id"])), ("title", text(b["title"])), ("subtitle", text(b["subtitle"])),
         ("ground", color(b["ground"])), ("trace", color(b["trace"])), ("favors", ["hurda", "cip", "ikisi"].index(b["favors"])), ("waves", "PackedStringArray(%s)" % ", ".join(map(text, waves))),
-        ("hp_scale", float(b["hp"])), ("growth", b["growth"]), ("scrap_scale", float(b["scrap"])), ("boss", text(b["boss"])), ("chips", b["chips"])] +
-        list(zip(["event", "event_title", "event_text"], map(text, EVENTS[order].split("|")))))
+        ("hp_scale", float(b["hp"])), ("growth", b["growth"]), ("scrap_scale", float(b["scrap"])), ("boss", text(b["boss"])), ("chips", b["chips"]),
+        ("event", text(next(row for row in EVENTS if row.split("|")[1] == str(order)).split("|")[0]))])
+
+for order, row in enumerate(EVENTS):
+    v = row.split("|")
+    assert len(v) == 7 and len(v[3]) <= 80 and -1 <= int(v[1]) < len(BOARDS), row
+    icon, frame = v[6].split(":")
+    write("events", "%02d_%s" % (order, v[0]), ("scripts/td/td_event_data.gd", "TdEventData"), [("id", text(v[0])), ("title", text(v[2])), ("hint", text(v[3])), ("board", int(v[1])), ("seconds", float(v[4])),
+        ("tint", color(v[5])), ("icon", text(icon)), ("icon_frame", int(frame))])
 
 # ---------------------------------------------------------------- agac yerlesimi (build_world1_tree.py ile ayni yontem)
 KEYS = "id title desc cur cost mult max parent effect value ring icon".split()

@@ -4,7 +4,7 @@ extends "res://scripts/bittekin_ui.gd"
 
 const Talk := preload("res://scripts/td/td_lines.gd")
 const Sorry := preload("res://scripts/td/td_sorry.gd")
-const Films := preload("res://scripts/td/td_flashback.gd")
+const Films := preload("res://scripts/bridge_film.gd")
 
 var game: TdGame
 ## Son konuda kapıyı kırıp giren Bittekin konuşuyor.

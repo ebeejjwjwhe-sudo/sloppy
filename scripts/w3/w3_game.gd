@@ -1,0 +1,623 @@
+class_name W3Game
+extends Node2D
+## World 3, "Masaüstü Avı". Ekran bilgisayarın kesitidir: ortada merdiven boşluğu, iki yanında klasör odaları.
+## Avcı Disket iner, dosyaların arasındaki slopları keser, odanın kuralını kopyalayıp başka odaya yapıştırır (FARKLI KAYDET).
+## Bu dosya yalnız ev sahibidir: kurar, adımlar, olayları dağıtır. Para W3Progress, kurallar W3Rules, görünüş W3Stage'dedir.
+## Oyunun adımı tick()'tir; tools/w3_check.gd aynı adımı ekransız sürer (quiet).
+
+signal changed
+## Anlatıcıya haber: Buldok ne diyeceğine kendi karar verir.
+signal happened(event: StringName, detail: Dictionary)
+
+const WORLD_EDGE := 392.0
+const SAVE_EVERY := 15.0
+const DROP_SHARE := 0.05
+
+var progress: W3Progress
+var rules: W3Rules
+var fx := W3Fx.new()
+var audio := W3Audio.new()
+var player := W3Player.new()
+var shaft := W3Shaft.new()
+var stage: W3Stage
+var rooms: Array[W3Room] = []
+var arena: W3Arena
+var boss: W3Boss
+## Oyuncunun içinde olduğu oda; boşluk ve masaüstünde null.
+var here: W3Room
+var quiet := false
+## Giriş filmi, menü gibi şeyler oynarken adım durur.
+var held := false
+var time := 0.0
+var view := Rect2(-320, -180, 640, 360)
+## Son saniyelerin gelir ölçümü (oda başına).
+var rate: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _recent: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _solids: Array[Rect2] = []
+var _shelves: Array[Rect2] = []
+var _camera := Camera2D.new()
+var _look := Vector2.ZERO
+var _freeze := 0.0
+var _shake := 0.0
+var _shake_left := 0.0
+var _shake_full := 1.0
+var _save_left := SAVE_EVERY
+var _leaving := false
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if progress == null:
+		progress = W3Progress.load_or_new()
+	rules = W3Rules.new(self)
+	fx.game = self
+	player.game = self
+	audio.quiet = quiet
+	add_child(audio)
+	for i in W3Progress.rooms().size():
+		_add_room(_room_script(W3Progress.rooms()[i].id), i, W3Progress.rooms()[i])
+	arena = W3Arena.new()
+	arena.setup(self, 4, W3Arena.info())
+	add_child(arena)
+	shaft.setup(self)
+	add_child(shaft)
+	add_child(player)
+	add_child(fx)
+	player.position = Vector2(-150, 0) if progress.seconds < 1.0 else Vector2(0, 0)
+	rebuild()
+	if quiet:
+		return
+	# Dosya hemen oluşur: _on_save_wiped kaydın silindiğini dosyanın yokluğundan anlar.
+	progress.save()
+	W3Input.install()
+	stage = W3Stage.new()
+	stage.setup(self)
+	add_child(stage)
+	move_child(stage, 0)
+	add_child(_camera)
+	_camera.make_current()
+	_look = _aim_camera()
+	_move_camera(0.0)
+	GameManager.current_world = load("res://resources/w3/chapter_3.tres")
+	GameManager.progress_restored.connect(_on_save_wiped)
+	GameManager.request_screen_shake.connect(jolt)
+	W3Menus.build(self)
+	_music()
+
+
+func _room_script(id: String) -> W3Room:
+	match id:
+		"otlak":
+			return W3Otlak.new()
+		"bahce":
+			return W3Bahce.new()
+		"selale":
+			return W3Selale.new()
+		"zip":
+			return W3Zip.new()
+	return W3Room.new()
+
+
+func _add_room(room: W3Room, at: int, data: W3RoomData) -> void:
+	room.setup(self, at, data)
+	rooms.append(room)
+	add_child(room)
+
+
+func _exit_tree() -> void:
+	if quiet:
+		return
+	GameManager.current_world = load("res://resources/worlds/chapter_1.tres")
+	AudioManager.music.order = ""
+	progress.save()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and progress != null and not quiet:
+		progress.save()
+
+
+# Ayarlardan kayıt silinirse World 3'ün ilerlemesi de gider: ana menüye dönülür.
+func _on_save_wiped() -> void:
+	if _leaving or FileAccess.file_exists(W3Progress.PATH):
+		return
+	_leaving = true
+	progress.on_disk = false
+	GameManager.open_chapter.call_deferred(GameManager.CHAPTER_1)
+
+
+# ---------------------------------------------------------------- adım
+
+func _process(delta: float) -> void:
+	if quiet:
+		return
+	delta = minf(delta, 1.0 / 20.0)
+	if not held:
+		_read_input()
+		if _freeze > 0.0:
+			_freeze -= delta
+			fx.tick(delta * 0.15)
+		else:
+			tick(delta)
+	_move_camera(delta)
+
+
+func _read_input() -> void:
+	if GameManager.is_admin_open:
+		player.move = 0.0
+		player.climb = 0.0
+		player.attacking = false
+		return
+	player.move = Input.get_axis(&"w3_left", &"w3_right")
+	player.climb = Input.get_axis(&"w3_up", &"w3_down")
+	player.jump_held = Input.is_action_pressed(&"w3_jump")
+	if Input.is_action_just_pressed(&"w3_jump"):
+		player.jump_pressed = true
+	if Input.is_action_just_pressed(&"w3_dash"):
+		player.dash_pressed = true
+	player.attacking = Input.is_action_pressed(&"attack")
+	var way := get_global_mouse_position() - player.center()
+	if way.length() > 4.0:
+		player.aim = way.normalized()
+	if Input.is_action_just_pressed(&"w3_copy"):
+		copy()
+	if Input.is_action_just_pressed(&"w3_paste"):
+		paste()
+	if Input.is_action_just_pressed(&"w3_strip"):
+		strip()
+
+
+func tick(delta: float) -> void:
+	time += delta
+	progress.seconds += delta
+	player.tick(delta)
+	_find_room()
+	shaft.tick(delta)
+	for room in rooms:
+		if room == here or (not quiet and room.data.area.intersects(view.grow(20.0))):
+			room.tick(delta)
+	arena.tick(delta)
+	for i in W3Progress.COINS:
+		var income := progress.passive(i) * delta
+		if income > 0.0:
+			progress.gain(i, income)
+			_recent[i] += income
+		rate[i] = lerpf(rate[i], _recent[i] / delta, 1.0 - exp(-delta * 0.35))
+		_recent[i] = 0.0
+	if not quiet:
+		fx.tick(delta)
+	_save_left -= delta
+	if _save_left <= 0.0:
+		_save_left = SAVE_EVERY
+		progress.save()
+
+
+func _find_room() -> void:
+	var before := here
+	here = null
+	var spot := player.center()
+	for room in rooms:
+		if room.is_open() and room.data.area.grow_individual(2, 0, 2, 4).has_point(spot):
+			here = room
+	if arena.data.area.has_point(spot):
+		here = arena
+	if here != before:
+		if here != null:
+			tell(&"room", {"id": here.data.id})
+		_music()
+		changed.emit()
+
+
+func _music() -> void:
+	if quiet:
+		return
+	var order: String = AudioManager.music.order
+	if boss != null:
+		order = "boss_2_%d" % int(boss.rage)
+	elif here != null:
+		order = here.data.music
+	elif player.position.y < 40.0:
+		order = "tree"
+	elif not order.begins_with("run_"):
+		order = "run_0"
+	AudioManager.music.order = order
+
+
+func tell(event: StringName, detail := {}) -> void:
+	happened.emit(event, detail)
+
+
+# ---------------------------------------------------------------- dünyanın katı yerleri
+
+## Kapı açılınca, basamak inince yeniden kurulur.
+func rebuild() -> void:
+	_solids.clear()
+	_shelves.clear()
+	var half := W3Shaft.HALF
+	var wall := W3Shaft.WALL
+	for side: float in [-1.0, 1.0]:
+		_solids.append(Rect2(-520.0 if side < 0.0 else half, 0, 520.0 - half, 16))
+		_solids.append(Rect2(side * (WORLD_EDGE + 10.0) - 10.0, -400, 20, 400))
+		# Boşluğun duvarı, kapı aralarıyla
+		var x := half if side > 0.0 else -half - wall
+		var from := 16.0
+		for room in rooms:
+			if room.data.side() != int(side):
+				continue
+			var top := room.data.floor_y() - W3Shaft.DOOR
+			_solids.append(Rect2(x, from, wall, top - from))
+			if not room.is_open():
+				_solids.append(Rect2(x, top, wall, W3Shaft.DOOR))
+			from = room.data.floor_y()
+		_solids.append(Rect2(x, from, wall, arena.data.area.position.y - from))
+	for room in rooms:
+		_box_in(room.data.area, room.data.side())
+		var y := room.data.floor_y()
+		_shelves.append(Rect2(10.0 if room.data.side() > 0 else -half, y, half - 10.0, 4))
+		_shelves.append_array(room.ledges())
+	var pit := arena.data.area
+	_solids.append(Rect2(pit.position.x - 20, pit.end.y, pit.size.x + 40, 24))
+	for side: float in [-1.0, 1.0]:
+		_solids.append(Rect2(pit.position.x - 20 if side < 0.0 else pit.end.x, pit.position.y - 20, 20, pit.size.y + 20))
+		_solids.append(Rect2(pit.position.x if side < 0.0 else half, pit.position.y - 20, pit.size.x * 0.5 - half, 34))
+	if not progress.hatch_open:
+		_solids.append(Rect2(-half, shaft.depth, half * 2.0, 10))
+	elif boss != null:
+		_solids.append(Rect2(-half, W3Progress.HATCH_Y, half * 2.0, 10))
+	_shelves.append_array(arena.ledges())
+	_shelves.append(Rect2(-half, 0, half * 2.0, 4))
+
+
+func _box_in(area: Rect2, side: int) -> void:
+	_solids.append(Rect2(area.position.x - 8, area.end.y, area.size.x + 16, 16))
+	_solids.append(Rect2(area.position.x, area.position.y - 8, area.size.x, 22))
+	_solids.append(Rect2(area.end.x if side > 0 else area.position.x - 8, area.position.y, 8, area.size.y))
+
+
+func solids(near: Rect2) -> Array[Rect2]:
+	return _solids.filter(func(item: Rect2) -> bool: return item.intersects(near))
+
+
+func shelves(near: Rect2) -> Array[Rect2]:
+	return _shelves.filter(func(item: Rect2) -> bool: return item.intersects(near))
+
+
+func on_shelf(spot: Vector2) -> bool:
+	for item in _shelves:
+		if absf(item.position.y - spot.y) < 1.5 and spot.x > item.position.x - 6.0 and spot.x < item.end.x + 6.0:
+			return true
+	return false
+
+
+## Verilen yükseklikte, o yandaki sahanlık (yoksa INF).
+func landing(y: float, side: float) -> float:
+	for room in rooms:
+		var deck := room.data.floor_y()
+		if room.data.side() == int(side) and deck <= shaft.depth + 1.0 and absf(y - deck) < W3Player.CATCH:
+			return deck
+	return INF
+
+
+func ladder_top() -> float:
+	return 0.0
+
+
+func ladder_bottom() -> float:
+	if progress.hatch_open and boss == null:
+		return arena.data.floor_y()
+	return W3Progress.HATCH_Y if progress.hatch_open else shaft.depth
+
+
+func on_ladder(spot: Vector2, half: float) -> bool:
+	return absf(spot.x) < half and spot.y > ladder_top() - 1.0 and spot.y < ladder_bottom() + 2.0
+
+
+func ladder_below(spot: Vector2) -> bool:
+	return absf(spot.x) < W3Player.LADDER_HALF and spot.y < ladder_bottom() - 4.0
+
+
+# ---------------------------------------------------------------- av
+
+func blade(room: W3Room) -> float:
+	var extra := 1.0
+	if room != null and room.data.id == "zip":
+		extra += progress.board_gain("zip", 2)
+	return progress.damage() * extra
+
+
+## Bir kesişin alanındaki herkesi keser; struck bu kesişte zaten yenenlerdir.
+func strike(from: Vector2, angle: float, far: float, spread: float, amount: float, power: float, struck: Array) -> int:
+	if here == null:
+		return 0
+	var landed := 0
+	var way := Vector2.from_angle(angle)
+	var room := here
+	for item: W3Prey in room.prey.duplicate():
+		if item.gone or item in struck or not _in_arc(item.box(), from, angle, far, spread):
+			continue
+		struck.append(item)
+		landed += 1
+		_cut(item, from, way, angle, far, amount, power)
+	if room.ball != null and room.ball not in struck and _in_arc(room.ball.box(), from, angle, far, spread):
+		struck.append(room.ball)
+		landed += 1
+		room.ball.kick(way, power)
+	# Boss'un simgesi: iki kesiş çift tıklamadır.
+	if here == arena and boss == null and arena not in struck and _in_arc(arena.icon_box(), from, angle, far, spread):
+		struck.append(arena)
+		landed += 1
+		arena.poke()
+	if boss != null and boss not in struck and _in_arc(boss.box(), from, angle, far, spread):
+		struck.append(boss)
+		landed += 1
+		var crit := _crits()
+		var hurt := amount * (2.5 if crit else 1.0)
+		_impact(boss.touch_point(from), hurt * boss.softness(), crit, false)
+		boss.hurt(hurt, way)
+	return landed
+
+
+func _cut(item: W3Prey, from: Vector2, way: Vector2, angle: float, far: float, amount: float, power: float) -> void:
+	var weak := item.weak_spot()
+	var bull := weak.size.x > 0.0 and _in_arc(weak, from, angle, far, 0.62)
+	var crit := _crits()
+	var hurt := amount * (2.5 if crit else 1.0) * (item.weak_bonus() if bull else 1.0)
+	if item is W3Yarasa and (item as W3Yarasa).soft():
+		hurt *= 2.0
+		crit = true
+	_impact(weak.get_center() if bull else item.center() - way * 8.0, hurt, crit, bull)
+	if bull:
+		item.worth *= 1.12
+		fx.ring(weak.get_center(), RetroUI.ACCENT_RED, 22.0, 0.2)
+		audio.play("carpi", randf_range(0.95, 1.1), 40)
+	var lift := way if way.y < 0.2 else Vector2(way.x, way.y * 0.4)
+	item.hurt(hurt, (lift + Vector2(0, -0.35)).normalized(), power)
+
+
+func _crits() -> bool:
+	return randf() < progress.total("kritik")
+
+
+func _impact(at: Vector2, amount: float, crit: bool, bull: bool) -> void:
+	if quiet:
+		return
+	audio.vary("et", 0.85 if crit else 1.0)
+	freeze(0.075 if crit or bull else 0.04)
+	jolt(2.6 if crit or bull else 1.4, 0.1)
+	fx.burst(at, Color("ff9a8a") if bull else Color("fff3c0"), 8 if crit or bull else 5, 170.0)
+	fx.word(at - Vector2(0, 10), W3Progress.short(maxf(1.0, amount)) + ("!" if crit or bull else ""), RetroUI.ACCENT_RED if bull else (RetroUI.ACCENT_AMBER if crit else Color.WHITE), 13 if crit or bull else 9)
+
+
+static func _in_arc(target: Rect2, from: Vector2, angle: float, far: float, spread: float) -> bool:
+	var gap := from.clamp(target.position, target.end) - from
+	if gap.length() > far:
+		return false
+	if gap.length() < 9.0:
+		return true
+	return absf(angle_difference(gap.angle(), angle)) < spread or absf(angle_difference((target.get_center() - from).angle(), angle)) < spread
+
+
+## Sürükle ve Bırak: yere iniş dalgası.
+func quake(at: Vector2) -> void:
+	fx.ring(at, Color("ffe08a"), 74.0, 0.3)
+	fx.dust(at, 0.0, 12)
+	jolt(4.0, 0.2)
+	audio.play("patla", 0.8)
+	if here == null:
+		return
+	for item: W3Prey in here.prey.duplicate():
+		if not item.gone and item.center().distance_to(at) < 74.0:
+			item.hurt(blade(here) * 1.5, Vector2(signf(item.position.x - at.x) * 0.4, -1.0).normalized(), 1.8)
+	if boss != null and boss.center().distance_to(at) < 90.0:
+		boss.hurt(progress.damage() * 1.5, Vector2.UP)
+
+
+func killed(item: W3Prey) -> void:
+	freeze(0.05 if item.worth < 4.0 else 0.11)
+	tell(&"kill", {"kind": item.kind})
+
+
+## Av çarptı: savurur, cebinden biraz para döker. Boss dövüşünde can yakar.
+func shove(from: Vector2, power: float) -> void:
+	if player.safe > 0.0:
+		return
+	player.throw(from, power)
+	audio.play("vur")
+	jolt(4.0, 0.18)
+	freeze(0.06)
+	if boss != null:
+		boss.player_hit()
+		return
+	if here == null or here.index >= W3Progress.COINS:
+		return
+	tell(&"shoved")
+	var lost := progress.wallet[here.index] * DROP_SHARE
+	if lost >= 1.0 and not progress.has("yedek"):
+		progress.wallet[here.index] -= lost
+		fx.word(player.center() - Vector2(0, 22), "-" + W3Progress.short(lost), RetroUI.ACCENT_RED, 11)
+		fx.burst(player.center(), here.data.coin_tint, 9, 150.0)
+
+
+func earn(at: int, value: float) -> float:
+	var purse := mini(at, W3Progress.COINS - 1)
+	var amount := value * progress.unit(purse)
+	progress.gain(purse, amount)
+	_recent[purse] += amount
+	return amount
+
+
+func lantern_reach() -> float:
+	var base := 105.0
+	if here != null and here.data.id == "zip":
+		base += 13.0 * progress.board_level("zip", 0)
+	return base * (1.0 + progress.total("isik"))
+
+
+# ---------------------------------------------------------------- satın alma olayları
+
+func bought(room: W3Room, at: int) -> void:
+	audio.play("al", 1.0 + 0.04 * mini(12, progress.pups[room.index] if at == 3 else progress.board_level(room.data.id, at)), 30)
+	fx.ring(Vector2(room.pad_x(at), room.data.floor_y() - 2.0), room.data.coin_tint, 20.0, 0.22)
+	tell(&"bought", {"id": room.data.id, "at": at})
+	changed.emit()
+
+
+func stepped() -> void:
+	audio.play("basamak", randf_range(0.92, 1.08), 30)
+	jolt(1.4, 0.09)
+	fx.dust(Vector2(-30, shaft.depth), -0.4, 4)
+	fx.dust(Vector2(30, shaft.depth), 0.4, 4)
+	tell(&"step", {"leg": progress.leg()})
+	changed.emit()
+
+
+## room null ise Boss kapağı açıldı.
+func opened_door(room: W3Room) -> void:
+	audio.play("kapi")
+	jolt(6.0, 0.4)
+	freeze(0.12)
+	if room != null:
+		var at := Vector2(room.data.side() * 48.0, room.data.floor_y() - 22.0)
+		fx.burst(at, Color("cfe6ff"), 46, 240.0, Vector2(room.data.side() * 90.0, -40.0))
+		fx.ring(at, room.data.light, 90.0, 0.5)
+		tell(&"door", {"id": room.data.id})
+	else:
+		fx.burst(Vector2(0, W3Progress.HATCH_Y), Color("cfe6ff"), 40, 240.0)
+		tell(&"hatch")
+	rebuild()
+	progress.save()
+	changed.emit()
+
+
+# ---------------------------------------------------------------- FARKLI KAYDET
+
+## Duvardaki dosyanın yanında mı? (yalnız kendi kuralı olan odalar)
+func near_file() -> bool:
+	return here != null and not here.data.rule.is_empty() and absf(player.position.x - here.data.inward(W3Room.FILE_AT)) < 29.0
+
+
+func near_slot() -> bool:
+	return here != null and absf(player.position.x - here.data.inward(W3Room.SLOT_AT)) < 31.0
+
+
+## Odaya yapıştırılmış kural ("" yok).
+func pasted(room: W3Room) -> String:
+	return arena.rule if room == arena else progress.pastes.get(room.data.id, "")
+
+
+func copy() -> void:
+	if near_file():
+		_take(here.data.rule, here.data.inward(W3Room.FILE_AT))
+	elif near_slot() and pasted(here) != "":
+		_take(pasted(here), here.data.inward(W3Room.SLOT_AT))
+	else:
+		_deny("Kopyalamak için duvardaki dosyanın önünde dur.")
+
+
+func _take(rule: String, x: float) -> void:
+	if progress.carried == rule:
+		_deny("Bu kural zaten panonda.")
+		return
+	progress.carried = rule
+	player.act(0)
+	audio.play("kopya")
+	var at := Vector2(x, here.data.floor_y() - W3Room.WALL_Y)
+	fx.ring(at, W3Rules.tint(rule), 40.0, 0.35)
+	fx.burst(at, W3Rules.tint(rule), 18, 120.0, Vector2(0, -20), 60.0)
+	fx.word(at - Vector2(0, 26), "%s KOPYALANDI" % W3Rules.LIST[rule].name, W3Rules.tint(rule), 12, 1.0)
+	tell(&"copied", {"rule": rule})
+	changed.emit()
+
+
+func paste() -> void:
+	if not near_slot():
+		_deny("Yapıştırmak için boş yuvanın önünde dur." if here != null else "Burada yapıştırılacak yuva yok.")
+		return
+	if here == arena:
+		if progress.carried.is_empty():
+			_deny("Panon boş. Önce bir odadan kural kopyala.")
+			return
+		arena.set_rule(progress.carried)
+	else:
+		var why := progress.paste(here.data.id)
+		if why != "":
+			_deny(why)
+			return
+		here.refresh_rules()
+	_show_paste(progress.carried)
+
+
+func _show_paste(rule: String) -> void:
+	var at := Vector2(here.data.inward(W3Room.SLOT_AT), here.data.floor_y() - W3Room.WALL_Y)
+	player.act(1)
+	audio.play("yapis")
+	jolt(6.0, 0.35)
+	freeze(0.14)
+	fx.ring(at, W3Rules.tint(rule), 130.0, 0.6)
+	fx.ring(at, Color.WHITE, 70.0, 0.4)
+	fx.burst(at, W3Rules.tint(rule), 50, 260.0, Vector2.ZERO, 120.0)
+	var fresh := progress.note_mix(here.data.id, rule)
+	if fresh:
+		# İlk bulunuş: 25 avlık para, bir de kalıcı +%5 (W3Progress.global_gain).
+		earn(here.index, 25.0 * (1.0 + progress.total("kasif")))
+		audio.play("karisim")
+	tell(&"pasted", {"id": here.data.id, "rule": rule, "fresh": fresh})
+	progress.save()
+	changed.emit()
+
+
+func strip() -> void:
+	if not near_slot() or pasted(here).is_empty():
+		_deny("Sökecek bir şey yok.")
+		return
+	var rule := pasted(here)
+	if here == arena:
+		arena.set_rule("")
+	else:
+		progress.pastes.erase(here.data.id)
+		here.refresh_rules()
+	player.act(0)
+	audio.play("sok")
+	fx.burst(Vector2(here.data.inward(W3Room.SLOT_AT), here.data.floor_y() - W3Room.WALL_Y), Color("fbf3df"), 22, 160.0)
+	tell(&"stripped", {"id": here.data.id, "rule": rule})
+	changed.emit()
+
+
+func _deny(why: String) -> void:
+	audio.play("ret", 1.0, 300)
+	tell(&"denied", {"why": why})
+
+
+# ---------------------------------------------------------------- kamera ve darbe hissi
+
+func freeze(seconds: float) -> void:
+	if not quiet:
+		_freeze = maxf(_freeze, seconds)
+
+
+func jolt(strength: float, seconds: float) -> void:
+	if quiet or not SettingsManager.get_value(&"shake") or strength < _shake * _shake_left / _shake_full:
+		return
+	_shake = strength
+	_shake_left = seconds
+	_shake_full = maxf(0.01, seconds)
+
+
+func _aim_camera() -> Vector2:
+	var spot := player.position + Vector2(player.face * 26.0, -34.0 + clampf(player.vel.y * 0.16, -20.0, 46.0))
+	if here == arena:
+		return Vector2(clampf(spot.x * 0.35, -26.0, 26.0), arena.data.area.get_center().y - 8.0 + (spot.y - arena.data.floor_y()) * 0.06)
+	if here != null:
+		var middle := here.data.area.get_center()
+		return Vector2(lerpf(spot.x, middle.x - here.data.side() * 24.0, 0.45), lerpf(spot.y, middle.y + 6.0, 0.62))
+	if player.position.y <= 0.5:
+		return Vector2(clampf(spot.x * 0.6, -90.0, 90.0), minf(-92.0, spot.y - 30.0))
+	return Vector2(spot.x * 0.4, spot.y + 24.0)
+
+
+func _move_camera(delta: float) -> void:
+	_look = _look.lerp(_aim_camera(), 1.0 - exp(-6.5 * delta))
+	_shake_left = maxf(0.0, _shake_left - delta)
+	var push := Vector2.from_angle(randf() * TAU) * _shake * _shake_left / _shake_full if _shake_left > 0.0 else Vector2.ZERO
+	_camera.position = ((_look + push) * 3.0).round() / 3.0
+	view = Rect2(_camera.position - Vector2(320, 180), Vector2(640, 360))

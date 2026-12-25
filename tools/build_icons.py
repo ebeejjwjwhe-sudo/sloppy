@@ -3,9 +3,11 @@
 #   R x y w h renk   dikdortgen      E x1 y1 x2 y2 renk  elips      L x1 y1 x2 y2 renk  cizgi
 #   P x y x y ... renk  cokgen       D x y [x y ...] renk  nokta    O x1 y1 x2 y2 renk  ici bos elips
 # Ust kenarlar otomatik aydinlanir, alt kenarlar koyulasir.
-# World 2 ikonlari ayni komutlarla yazilir ama 32x32 cizilir: her sekil pixel_lab ile hacim, isik ve golge kazanir.
+# Yalniz bir takim icin klasorunu ver: python -X utf8 tools/build_icons.py w3/icons
+# World 2 ve World 3 ikonlari ayni komutlarla yazilir ama 32x32 cizilir: her sekil pixel_lab ile hacim, isik ve golge kazanir.
 import math
 import os
+import sys
 from PIL import Image, ImageDraw
 from pixel_lab import Lab, mix
 
@@ -315,9 +317,41 @@ def render2(code):
     return s.finish()
 
 
+# World 3 kartlari (tools/build_world3.py CARDS kimlikleri).
+TREE3 = {
+"klasor": "P 1 2 6 2 8 4 14 4 14 13 1 13 y;R 1 6 14 8 o;R 7 7 2 6 w;R 5 9 6 2 w",
+"bileme": "E 1 5 10 14 g;E 4 8 7 11 d;P 8 9 13 1 14 3 10 10 c;D 12 9 14 7 13 12 3 3 y",
+"uzun": "P 1 1 9 8 6 9 8 13 6 14 4 10 1 12 w;R 11 1 4 14 y;D 11 3 11 5 12 5 11 7 11 9 12 9 11 11 11 13 k",
+"cifttik": "E 4 4 11 14 u;R 4 5 3 4 r;R 7 4 1 5 k;L 2 6 1 4 y;L 4 3 3 1 y;L 11 3 12 1 y;L 13 6 14 4 y",
+"sagtik": "E 1 2 8 14 u;R 5 3 3 5 r;R 4 3 1 5 k;R 8 6 7 8 w;R 9 7 5 1 d;R 9 9 5 2 r;R 9 12 4 1 d",
+"ucuncu": "L 1 9 4 4 c;L 4 12 8 4 c;P 7 14 12 1 14 2 11 14 r;D 2 2 5 1 14 12 y",
+"surukle": "P 5 1 10 1 10 5 13 5 8 11 2 5 5 5 c;R 1 12 14 2 t;D 2 10 13 10 1 8 14 8 y",
+"kesctrl": "R 1 3 7 8 w;R 2 4 5 5 u;R 9 3 6 8 r;L 10 5 13 8 w;L 13 5 10 8 w;L 1 13 10 13 c;P 10 11 14 13 10 14 c",
+"ram": "R 1 3 14 8 e;R 2 5 3 4 k;R 6 5 3 4 k;R 10 5 3 4 k;R 1 11 6 3 y;R 8 11 7 3 y",
+"kalite": "P 4 2 11 2 14 6 8 14 1 6 c;P 4 2 6 6 8 14 1 6 b;L 5 3 10 3 w;D 13 1 2 12 14 12 1 2 y",
+"kasif": "R 1 1 8 10 w;R 3 3 4 1 d;R 3 5 4 1 d;E 5 5 12 12 c;O 5 5 12 12 d;L 12 12 14 14 a;D 7 7 w",
+"cig": "E 2 2 13 13 w;D 5 6 9 6 k;L 5 9 10 9 r;D 3 9 11 4 7 11 c;D 1 1 14 2 1 13 c",
+"sinirsiz": "O 1 7 7 13 e;O 8 7 14 13 e;P 7 8 2 1 8 3 l;P 8 8 14 1 9 2 l",
+"yanki": "E 1 4 6 13 n;E 4 3 9 13 p;E 7 2 14 11 m;R 7 7 8 6 m;D 9 6 12 6 9 7 12 7 k;D 10 9 11 9 w",
+"salgin": "L 7 1 7 14 e;L 1 7 14 7 e;L 3 3 12 12 e;L 12 3 3 12 e;E 3 3 12 12 l;E 5 5 7 7 e;E 9 8 10 9 e;D 9 5 6 10 r",
+"mama": "E 2 3 13 10 a;D 4 5 7 4 10 5 6 6 11 6 o;P 1 7 14 7 12 14 3 14 r;R 5 9 6 3 w",
+"tasma": "O 2 1 13 10 r;L 11 2 14 1 g;D 3 4 3 7 12 7 5 9 10 9 w;E 5 9 10 14 y;D 7 11 8 11 k",
+"kardes": "P 1 3 4 5 1 9 a;P 14 3 11 5 14 9 d;E 1 4 7 11 o;E 8 4 14 11 u;D 3 7 5 7 10 7 12 7 k;D 4 9 11 9 r;R 3 11 3 3 o;R 10 11 3 3 u",
+"iz": "E 4 7 11 14 y;E 1 5 4 9 y;E 4 1 6 5 y;E 9 1 11 5 y;E 11 5 14 9 y;D 6 9 w",
+"kemik": "L 5 10 10 5 w;E 2 8 5 11 w;E 4 10 7 13 w;E 8 2 11 5 w;E 10 4 13 7 w;R 1 11 14 3 a;D 3 12 8 13 12 12 t",
+"yagli": "L 2 1 2 14 y;L 8 1 8 14 y;L 2 4 8 4 o;L 2 8 8 8 o;L 2 12 8 12 o;P 12 4 14 10 10 10 l;E 10 8 14 13 l;D 11 10 w",
+"geri": "O 3 4 13 14 c;P 1 7 7 1 7 10 b;D 10 6 11 7 w",
+"kacak": "E 2 2 13 12 y;R 1 8 14 3 o;R 6 1 3 7 o;L 2 13 9 13 a;R 9 11 5 4 g",
+"toptan": "R 4 1 7 7 a;R 7 1 1 7 u;R 1 8 6 6 t;R 3 8 2 6 u;R 8 8 6 6 t;R 10 8 2 6 u;E 10 1 14 5 r;D 12 3 w",
+"yedek": "R 1 1 12 12 b;R 4 1 6 4 g;R 3 7 8 6 w;E 7 7 14 14 e;L 9 11 10 12 w;L 10 12 12 9 w",
+"kask": "P 1 2 8 1 14 2 13 9 8 14 2 9 b;P 8 1 14 2 13 9 8 14 c;R 7 4 2 7 w;R 5 6 6 2 w",
+"parlak": "L 7 1 7 14 o;L 1 7 14 7 o;L 3 3 12 12 o;L 12 3 3 12 o;E 3 3 12 12 y;E 5 5 8 8 w",
+}
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sprites")
-for folder, table in (("upgrades", TREE), ("upgrades", {"w2_" + k: v for k, v in TREE2.items()}), ("slopdex", DEX)):
+for folder, table in (("w3/icons", TREE3), ("upgrades", TREE), ("upgrades", {"w2_" + k: v for k, v in TREE2.items()}), ("slopdex", DEX)):
+    if sys.argv[1:] and folder not in sys.argv[1:]: continue
     os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
     for name, code in table.items():
-        (render2 if name.startswith("w2_") else render)(code).save(os.path.join(ROOT, folder, name + ".png"))
-print(len(TREE) + len(TREE2), "yetenek,", len(DEX), "slopdex ikonu")
+        (render2 if name.startswith("w2_") or folder.startswith("w3") else render)(code).save(os.path.join(ROOT, folder, name + ".png"))
+print(len(TREE) + len(TREE2) + len(TREE3), "yetenek,", len(DEX), "slopdex ikonu")

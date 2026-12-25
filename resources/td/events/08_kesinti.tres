@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kesinti"
+title = "ELEKTRİK KESİLDİ"
+hint = "Elle prompt 3 kat güçlü. Fenerle 3 sigortayı bul, ışık gelsin."
+board = 2
+seconds = 16.0
+tint = Color(0.22745, 0.29020, 0.60392, 1)
+icon = "sigorta"
+icon_frame = 0

@@ -212,6 +212,50 @@ def zurna(f, sec):
     return reed([(0, f * .94), (.03, f), (9, f)], sec, release=.02)
 
 
+# Ucuz 90'lar ses karti (Gorev 60): Boss'lar ve yeni muzikler bunlari kullanir.
+def fm(f, sec, ratio=1.0, top=4.0, keep=1.0, fall=8.0, fade=2.0, scoop=0.0, vib=0.0, attack=.008, release=.04):
+    """Iki dalgali FM: `top`tan `keep`e inen parlaklik, `scoop` kadar alttan kayarak girer."""
+    phase, out = 0.0, []
+    for i in frames(sec):
+        t = i / RATE
+        phase += TAU * f * (1 - scoop * math.exp(-t * 26)) * (1 + vib * math.sin(TAU * 5.5 * t) * min(1, t * 5)) / RATE
+        out.append(math.sin(phase + (keep + (top - keep) * math.exp(-t * fall)) * math.sin(phase * ratio)) * math.exp(-t * fade) * edges(t, sec, attack, release))
+    return out
+
+
+def brass(f, sec): return soften(fm(f, sec, 1, 3.6, 1.9, 7, .7, .05, .006, .014), .7)
+
+
+def tuba(f, sec):
+    """Gazi kacan tuba."""
+    return [v * (1 + .55 * math.sin(TAU * f * .5 * i / RATE)) for i, v in enumerate(fm(f, sec, 1, 3.2, 1.5, 10, 1.2, .16, .01, .018))]
+
+
+def growl_low(f, sec):
+    """Hirlayan bas: tehlike buradan gelir."""
+    out = []
+    for i in frames(sec):
+        t = i / RATE
+        out.append(math.tanh(2.6 * math.sin(TAU * f * t) + 1.5 * math.sin(TAU * 2.01 * f * t + math.sin(TAU * 5 * t))) * (.8 + .2 * math.sin(TAU * 27 * t)) * edges(t, sec, .005, .03))
+    return soften(out, .35)
+
+
+def crush(buf, hold=3, levels=10):
+    """Bit ezme: gercek kayit gibi durmasin."""
+    top = max(map(abs, buf)) or 1
+    return [round(buf[i - i % hold] / top * levels) / levels * top for i in range(len(buf))]
+
+
+def blast(sec, start, end, fall):
+    """Patlama hisirtisi: `start`tan `end`e kararir."""
+    y, out = 0.0, []
+    for i in frames(sec):
+        t = i / RATE / sec
+        y += (random.uniform(-1, 1) - y) * (start * (1 - t) ** 2 + end)
+        out.append(y * math.exp(-i / RATE * fall) * min(1, i / 8, (1 - t) * 12))
+    return out
+
+
 # ---------------------------------------------------------------- sesler
 
 def hit(v):
@@ -240,7 +284,9 @@ def bite(v): return mix((crackle(.12, 90, 60, 1300, 700), 0, 1), (dum(110, .13),
 def collect(v): return clink(1175, .13, .8)
 def ram(v): return mix((clink(880, .12, .5), 0, 1), (clink(1320, .14, .5), .06, 1))
 def tick(v): return tek(1650, .035)
-def danger(v): return mix((tek(620, .07), 0, 1), (tek(760, .06), .09, .7))
+def danger(v):
+    """Alarm: 'dii-daa dii-daa'. Kisik calsa da vuruslarin ustunden duyulur."""
+    return mix(*[(soften(pulse(f, .1, .4), .6), .11 * n, 1) for n, f in enumerate((932, 659, 932, 659))], (dum(75, .16, 2.4), 0, .8), (dum(75, .16, 2.4), .22, .8))
 
 
 def upgrade(v):
@@ -248,7 +294,9 @@ def upgrade(v):
     return mix((dum(85, .13, 2.5), 0, 1), (soften(noise(.04), .4), 0, .7), (tek(480, .05), .055, .4), (clink(2093, .16, .6), .1, .5), (clink(2637, .3, .6), .16, .6))
 
 
-def crit(v): return mix((jingle(.17), 0, 1.3), (tek(1300, .06), 0, .8), (boing(330, .17, 20, 2.0), .01, .6))
+def crit(v):
+    """Agir yumruk, sac levha ve yirtilan bant."""
+    return mix((tek(520, .05), 0, 1), (blast(.05, .9, .3, 30), 0, 1.2), (dum(46, .46, 6), .035, 2.1), (blast(.34, .8, .06, 9), .035, 1.7), (crackle(.16, 520, 120, 1700), .05, .5), (soften(pulse(988, .07, .25), .6), .05, .3), (soften(pulse(1319, .2, .25), .6), .11, .3))
 def level(v): return mix((tune([(note("G4"), 1), (note("G4"), .5), (note("C5"), 1), (note("E5"), 2)], .085, lambda f, d: kazoo([(0, f), (1, f)], d), .92), 0, 1), (jingle(.2), .21, .5), (clink(2093, .3), .23, .4))
 def connect(v): return mix((shutter(.36, 12, True), 0, .8), (dum(95, .18), .36, 1), (tek(950, .07), .48, .9), (tek(1050, .07), .56, .7))
 def disconnect(v): return mix((tune([(note("E4"), 1), (note("Eb4"), 1), (note("D4"), 2.4)], .15, lambda f, d: kazoo([(0, f * 1.02), (d, f * .93)], d), .95), 0, 1), (shutter(.24, 8, False), .42, .6), (dum(70, .25), .66, .9))
@@ -257,8 +305,11 @@ def full(v): return voice([(0, 105), (.08, 128), (.2, 84), (.27, 70)], .27, "o",
 
 
 def boss_intro(v):
-    roll = [(dum(100, .1) if n % 3 == 0 else tek(800 + 20 * n, .06), .055 * n, .35 + .04 * n) for n in range(12)]
-    return mix(*roll, (reed([(0, 300), (.35, 587), (.75, 587), (.95, 440)], .95, vibrato=.035, rate=7), .12, .8), (dum(60, .4, 3), .68, 1.2), (jingle(.3), .68, .5))
+    """Gazi kacan bando: 'pa pa pa PAAA', sonuncusu yanlis nota."""
+    parts = []
+    for at, hold, names in ((0, .13, ("C3", "G3")), (.17, .13, ("C3", "G3")), (.34, .13, ("C3", "G3")), (.52, .82, ("F#2", "C3", "F#3", "A3"))):
+        parts += [(brass(note(n), hold), at, .6) for n in names] + [(dum(55, .3, 4), at, 1.1)]
+    return mix(*parts, (tuba(note("F#2"), .82), .52, .7), (blast(.6, .5, .06, 6), .52, .8))
 
 
 def boss_cry(v):
@@ -266,7 +317,11 @@ def boss_cry(v):
     return mix(*[(voice([(0, 205 - 14 * n), (.07, 150 - 9 * n)], .095, "e" if n % 2 else "a", .25), .115 * n, 1 - .08 * n) for n in range(5)])
 
 
-def boss_phase(v): return mix((tune([(note("D5"), 1), (note("Eb5"), .5), (note("D5"), .5), (note("C#5"), .5), (note("D5"), 1.6)], .105, zurna), 0, .8), (dum(70, .3, 3), 0, 1), (tek(900, .07), .21, .8), (dum(80, .3), .26, 1))
+def boss_phase(v):
+    """Ofke: kabaran homurtu, siren, sonra tokmak."""
+    roar = [math.tanh(3 * x) for x in voice([(0, 62), (.35, 120), (.75, 92), (.95, 58)], .95, "a", .9, .05, .2)]
+    roar = crush(roar, 4, 6)
+    return mix((roar, 0, .8), (growl_low(46, .95), 0, .7), (soften(pulse(311, .3, .3), .3), .1, .35), (soften(pulse(440, .4, .3), .3), .4, .4), (dum(44, .5, 5), .42, 1.6), (blast(.45, .6, .06, 8), .42, 1.1))
 def boss_stun(v): return mix((whistle([(0, 1500), (.34, 420)], .36), 0, .7), (boing(150, .3, 11, .7), .3, 1), *[(clink(1976 + 260 * (n % 2), .12, .4), .36 + .075 * n, .35) for n in range(4)])
 
 
@@ -345,11 +400,18 @@ def win_agi(v):
 
 
 def evade(v): return mix((whistle([(0, 620), (.1, 1650)], .12), 0, .7), (plop(400, 1300, .05), .09, .8))
-def charge(v): return whistle([(0, 520), (.45, 1500), (.55, 1580)], .56, .35)
+def charge(v):
+    """Silah doluyor: sikliga binen vizilti ve titresim; komik islik degil, uyari."""
+    out, phase = [], 0.0
+    for i in frames(.56):
+        t = i / RATE / .56
+        phase = (phase + (150 + 520 * t * t) / RATE) % 1
+        out.append((1 if phase < .35 else -.55) * (.45 + .55 * (math.sin(TAU * (9 + 22 * t) * i / RATE) > 0)) * (.35 + .65 * t) * min(1, (1 - t) * 30))
+    return mix((soften(out, .4), 0, 1), *[(tek(1400 + 90 * n, .03), .56 * (1 - .8 ** n) * 1.15, .35) for n in range(7)])
 def parry(v): return mix(([sum(g * math.sin(TAU * f * i / RATE) * math.exp(-i / RATE * d) for f, g, d in ((523, 1, 9), (1187, .8, 11), (1890, .55, 14), (2960, .3, 20))) for i in frames(.36)], 0, 1), (tek(1500, .05), 0, .8))
 def ready(v): return mix((clink(1319, .22), 0, .8), (clink(1047, .32), .12, .8), (jingle(.2), .12, .4))
 def rage(v): return mix((voice([(0, 150), (.1, 260), (.34, 300), (.42, 190)], .42, "a", .4), 0, 1), (dum(80, .25, 3), 0, .8), (jingle(.25), .05, .4))
-def nova(v): return mix((dum(55, .6, 4), 0, 1.2), (shutter(.4, 14, False), .03, .5), (jingle(.4), 0, .7), (soften(noise(.3), .15), 0, .5))
+def nova(v): return mix((dum(40, .8, 6), 0, 1.7), (blast(.75, .85, .04, 5), 0, 1.6), (dum(70, .3, 4), .05, .8), (clink(392, .7, 1.2), .02, .35), (jingle(.3), .02, .4))
 def kernel_panic(v): return mix((saz(110, .4, .9), 0, .8), (saz(116.5, .4, .9), .01, .8), (saz(155.6, .4, .9), .02, .8), (dum(60, .3, 3), 0, 1))
 def zap(v): return mix((reed([(0, 190), (.12, 240)], .12, 6, ((2100, 300), (3400, 400)), .2, 41), 0, .9), (tek(1900, .03), 0, .5))
 
@@ -361,11 +423,19 @@ def zap_chain(v):
 
 def bolt(v): return mix((saz(392, .11, .8), 0, 1), (tek(1200, .03), 0, .4))
 def cmos(v): return mix(([.6 * math.tanh(3 * math.sin(TAU * 988 * i / RATE)) * edges(i / RATE, .05) for i in frames(.05)], 0, 1), ([.6 * math.tanh(3 * math.sin(TAU * 1318 * i / RATE)) * edges(i / RATE, .07) for i in frames(.07)], .07, 1))
-def bsod(v): return mix((reed([(0, 175), (.2, 98)], .22, 2.5, ((420, 200), (900, 260)), .03), 0, .9), (dum(80, .16), 0, .8))
+def bsod(v):
+    """Hata akoru cokerek patlar."""
+    fall = [(soften(pulse(f, .07, .5), .5), .05 * n, .7) for n, f in enumerate((494, 370, 247))]
+    return mix(*fall, (dum(60, .28, 4.5), .1, 1.5), (blast(.24, .7, .08, 14), .1, 1.3))
 def zipper(v): return mix((crackle(.2, 90, 520, 2600), 0, 1), (plop(300, 1300, .06), .2, 1), (clink(1760, .16, .6), .23, .4))
 def stack(v): return mix(*[(clink(f, .16, .6), .055 * n, .8) for n, f in enumerate((880, 988, 1175, 1319, 1760))])
 def overcharge(v): return mix((boing(260, .24, 24, 2.6), 0, 1), (jingle(.14), .08, .5))
-def segfault(v): return mix((voice([(0, 240), (.04, 420)], .06, "u", .2, .004, .015), 0, 1), (plop(700, 260, .05), .07, .8), (voice([(0, 260), (.05, 520)], .07, "u", .2, .004, .015), .16, 1))
+def segfault(v):
+    """Takilan kayit: ayni parca uc kez, sonra bozuk veri dokulur."""
+    chunk = [round(3 * x) / 3 for x in mix((soften(pulse(330, .035, .3), .7), 0, 1), (soften(pulse(466, .02, .3), .7), .015, 1))]
+    junk = []
+    for k in range(9): junk += [(1 if (i * random.choice((180, 260, 700, 1100)) / RATE) % 1 < .5 else -1) * (1 - k / 10) for i in range(int(.014 * RATE))]
+    return mix(*[(chunk, .042 * n, 1) for n in range(3)], (soften(junk, .55), .126, .9), (dum(90, .14, 3), .126, 1))
 def reveal(v): return mix((crackle(.18, 420, 200, 2100), 0, .8), (clink(1319, .25), .17, .7), (saz(330, .3), .17, .7))
 def legend(v): return mix(*[(saz(note(n), .6, .8), .075 * k, .8) for k, n in enumerate(("A3", "E4", "A4", "C#5", "E5", "A5"))], (jingle(.4), .42, .9), (kazoo([(0, 880), (.3, 880)], .32), .45, .5), (dum(80, .3, 3), .42, .8))
 def discovery(v): return mix((crackle(.1, 480, 260, 2300), 0, .7), (clink(1319, .16), .1, .7), (clink(1760, .24), .18, .7))
@@ -386,7 +456,11 @@ def case_burp(v): return mix((voice([(0, 130), (.1, 95), (.34, 118), (.55, 58)],
 # Bittekin: salak mirildanma, ciddi ses, sumuk cekip kilitlenme, tarak darbesi, ekranin kirilmasi ve geri sarilmasi.
 def bit_goof(v): return voice([[(0, 190), (.05, 290), (.1, 170)], [(0, 250), (.05, 150), (.11, 230)], [(0, 150), (.04, 320), (.1, 210)]][v], .11, "oeu"[v], .3, .006, .02)
 def bit_serious(v): return voice([(0, [84, 76, 92][v]), (.08, [78, 72, 82][v])], .085, "oae"[v], .1, .006, .02)
-def bit_lock(v): return mix((voice([(0, 90), (.3, 260)], .32, "u", 1.6), 0, .8), (whistle([(0, 300), (.3, 1500)], .3, .5), 0, .4), (dum(48, .7, 4), .36, 1.4), (clink(1319, .7, 1.4), .36, .4), (reed([(0, 73), (.6, 73)], .6, 4, ((300, 160), (700, 220)), 0), .36, .6))
+def bit_lock(v):
+    """Kilitlenme: icine ceken hava, bir an bosluk, tok darbe ve soguk cinlama."""
+    pull = [x * (i / RATE / .34) ** 2.4 for i, x in enumerate(soften(noise(.34), .3))]
+    cold = [(.5 * math.sin(TAU * 110 * t) + .35 * math.sin(TAU * 164.8 * t) + .2 * math.sin(TAU * 220.6 * t)) * min(1, t * 30) * math.exp(-t * 3) for t in (i / RATE for i in frames(.8))]
+    return mix((crush(pull, 4, 8), 0, 1.4), (dum(44, .7, 5), .38, 1.7), (tek(300, .09), .38, .8), (crush(cold, 5, 7), .38, 1), (soften(pulse(110, .5, .5), .25), .38, .5))
 def bit_slash(v): return mix((whistle([(0, 700), (.12, 2600)], .14, .6), 0, .8), (clink(2349, .5, 1.6), .1, .7), (soften(noise(.1), .7), .08, .5))
 def bit_shatter(v): return mix((dum(50, .5, 4), 0, 1.3), (soften(noise(.18), .8), 0, .7), *[(clink(random.uniform(1500, 4200), random.uniform(.12, .5), 1.5), random.uniform(0, .75) ** 1.4, random.uniform(.2, .6)) for _ in range(34)])
 def bit_rewind(v): return mix((bit_shatter(0)[::-1], 0, .8), (whistle([(0, 300), (.9, 2200)], .95, .2), .2, .4), (plop(300, 1200, .06), 1.2, .9))
@@ -483,9 +557,19 @@ def film_lullaby(v):
         parts.append((clink(note(name) * .992, 1.5, .3), at, .9 - .06 * k)); at += hold
     return mix(*parts)
 def film_rain(v):
+    """Yagmur: arkada cok kisik bir ugultu, onde tek tek duyulan damlalar. Hisirti one cikarsa televizyon karincasi gibi olur."""
     sec = 9.0
-    air = [x * min(1, i / RATE / .4, (sec - i / RATE) / .8) for i, x in enumerate(soften(noise(sec), .42))]
-    return mix((air, 0, .5), *[(plop(random.uniform(500, 1100), random.uniform(1400, 2600), random.uniform(.02, .045)), random.uniform(.2, sec - .4), random.uniform(.1, .34)) for _ in range(120)])
+    deep = soften(soften(noise(sec), .1), .3)
+    out = [1.1 * x * min(1, i / RATE / .4, (sec - i / RATE) / .8) for i, x in enumerate(deep)]
+    drops = []
+    for _ in range(40):
+        f = random.choice((520, 700, 900, 1200, 1600))
+        drops.append(resonate([random.uniform(-1, 1) * math.exp(-i / 14) for i in range(420)], f, 260))
+    for _ in range(620):
+        at, gain = int(random.uniform(.05, sec - .3) * RATE), random.random() ** 2.5 * 1.5 + .12
+        for i, x in enumerate(random.choice(drops)):
+            out[at + i] += x * gain
+    return out
 def scratch(sec, f=3000):
     """Kursun kalemin tek cizgisi."""
     raw = noise(sec); n = len(raw)
@@ -496,7 +580,10 @@ def film_pencil(v):
     while at < 2.7:
         sec = random.choice((.07, .09, .12, .2, .3)); parts.append((scratch(sec, random.uniform(2500, 3600)), at, random.uniform(.5, 1))); at += sec + random.choice((.02, .04, .05, .14))
     return mix(*parts)
-def film_erase(v): return mix(*[(scratch(.075, 1500 + 160 * (n % 2)), n * .052, 1) for n in range(8)])
+def film_erase(v):
+    """Silgi: kagitta gidip gelen yumusak lastik."""
+    def rub(sec, f): return [x * math.sin(math.pi * i / (sec * RATE)) ** 1.3 for i, x in enumerate(resonate(soften(noise(sec), .35), f, 500))][:int(sec * RATE)]
+    return mix(*[(rub(.115, 620 + 210 * (n % 2)), n * .098, 1 - .06 * n) for n in range(6)], *[(dum(150, .05, .3), n * .098, .05) for n in range(6)])
 def film_tick(v): return mix((tek(1250, .05), 0, 1), (clink(1760, .1, .3), .004, .3))
 def film_ding(v): return mix((clink(1568, .5, .4), 0, .9), (clink(2093, .8, .4), .09, .9), (saz(note("C5"), .6, .4), .09, .4))
 def film_slap(v): return mix((tek(620, .06), 0, 1), (soften(noise(.05), .6), 0, 1), (dum(130, .16), 0, 1), (boing(240, .3, 18, 1.5), .05, .6))
@@ -529,10 +616,19 @@ def film_papers(v):
     return mix(*[(leaf(random.uniform(.3, .8), random.uniform(9, 17)), random.uniform(0, 1.0) ** 1.3, random.uniform(.4, 1)) for _ in range(9)])
 def film_stamp(v): return mix((dum(70, .26, 3.4), 0, 1.4), (soften(noise(.07), .45), 0, 1), (tek(330, .08), .004, .9), (tek(480, .06), .13, .3))
 def film_steps(v):
-    """Islak adimlar."""
+    """Islak adimlar: 'plaf' diye basar, su kenara acilir, damlalar geri duser. Son adimin suyu da duyulur."""
+    def splash():
+        sec = .42
+        raw = noise(sec); y1 = y2 = 0.0; body = []
+        for i, x in enumerate(raw):
+            t = i / RATE; f = 420 + 1500 * min(1, t / .13) - 500 * max(0, t - .13)
+            r = math.exp(-math.pi * 420 / RATE); y = x * (1 - r) + 2 * r * math.cos(TAU * f / RATE) * y1 - r * r * y2
+            y2, y1 = y1, y; body.append(y * min(1, t / .02) * math.exp(-max(0, t - .05) * 11))
+        drops = [(plop(random.uniform(380, 620), random.uniform(900, 1500), random.uniform(.03, .05)), random.uniform(.1, .36), random.uniform(.12, .3)) for _ in range(7)]
+        return mix((body, 0, 2.4), *drops)
     parts = []
-    for n in range(7): parts += [(soften(noise(.11), .3), .29 + n * .582, .8), (plop(260, 640, .07), .31 + n * .582, .5), (dum(100, .08), .29 + n * .582, .7)]
-    return mix(*parts)
+    for n in range(7): parts += [(splash(), .27 + n * .582, 1 if n % 2 else .8), (dum([88, 74][n % 2], .07, 1), .27 + n * .582, .22)]
+    return mix(*parts, ([0.0] * int(.05 * RATE), 4.15, 1))
 def film_motor(v):
     """Yaklasan kamyon."""
     sec = 2.3; out = reed([(0, 46), (1.6, 58), (2.3, 84)], sec, 5, ((180, 120), (520, 260)), .05, 21)

@@ -68,7 +68,7 @@ def lift():
         s.flat()
     s.box(-204, -14, 72, 19, "e0d8c8", 2, 2).cut().text(-168, -8, "34 HURDA", INK).flat()
     s.poly([(64, -15), (130, -17), (131, 3), (65, 6)], "d8ccb0", 1).cut().text(98, -10, "MAX 1 TON", "9a3030").flat()
-    s.fl(68, -6, 128, -8, "9a3030", 2).flat().text(214, -10, "BULUTA", "d8e8d8").text(214, 0, "ÇIKAR", "d8e8d8").flat()
+    s.fl(68, -6, 128, -8, "9a3030", 2).flat().text(214, -10, "KAPAĞA", "d8e8d8").text(214, 0, "ÇIKAR", "d8e8d8").flat()
     # Koli bandi carpi
     for q in (((-296, -24), (-282, -25), (-262, 14), (-276, 16)), ((-262, -25), (-276, -24), (-296, 14), (-282, 16))): s.poly(list(q), "c0a878", 1).cut(False)
     # Lastik tamponlar

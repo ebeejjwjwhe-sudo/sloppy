@@ -6,6 +6,7 @@ extends CanvasLayer
 const Lines := preload("res://scripts/bittekin_lines.gd")
 const Flashback := preload("res://scripts/bittekin_flashback.gd")
 const Shatter := preload("res://scripts/screen_shatter.gd")
+const Ink := preload("res://scripts/bittekin_ink.gd")
 const Mug := BittekinArt.Mug
 const SPEED := 46.0
 ## Ağaç çerçevesinin alt kenarı; kahramanımız bunun arkasından uzanır.
@@ -99,7 +100,26 @@ func _captions() -> PackedStringArray:
 
 
 func _paint_hero(canvas: CanvasItem, mug: int, feet: Vector2, size: float, swing: float, tilt: float, squash: Vector2) -> void:
+	if canvas == _stage and mug in [Mug.LOCK, Mug.LOCK_TALK]:
+		_paint_lock(mug == Mug.LOCK_TALK)
+		return
 	BittekinArt.draw(canvas, mug as BittekinArt.Mug, feet, size, swing, tilt, squash)
+
+
+# Kilitlenince çıkartma gider, mürekkep portresi gelir.
+func _paint_lock(open: bool) -> void:
+	var age := 9.0 if _locking <= 0.0 else 0.9 - _locking
+	var punch := pow(maxf(0.0, 1.0 - age * 4.0), 2.0)
+	var at := Vector2(134, 168) + Vector2(randf_range(-4, 4), randf_range(-3, 3)) * punch
+	var zoom := 0.98 + 0.5 * punch
+	_stage.draw_circle(at, 128.0 + 4.0 * sin(_clock * 3.0), Color("17405e"))
+	_stage.draw_circle(at + Vector2(10, -4), 104.0, Color("2a6d92"))
+	Ink.rays(_stage, at, 122.0, Color(0.7, 0.93, 1.0, 0.2), 38, _clock)
+	Ink.portrait(_stage, at, zoom, ("nefret" if "!" in _text.text else "konus") if open else "kapali", _clock)
+	Ink.glint(_stage, at, zoom, maxf(punch, maxf(0.0, 1.0 - absf(fmod(_clock, 3.4) - 0.3) * 5.0)))
+	for i in 14:
+		var up := fmod(_clock * (0.25 + 0.05 * (i % 3)) + i * 0.137, 1.0)
+		_stage.draw_circle(Vector2(fmod(i * 47.0, 250.0) + 6.0 * sin(_clock + i), 330.0 - 300.0 * up), 1.0 + 0.6 * (i % 3), Color(0.7, 0.95, 1.0, 0.6 * sin(PI * up)))
 
 
 func _idle_mug() -> int:
@@ -505,6 +525,8 @@ func _forgive() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if not muted:
+		Ink.warm()
 	_poked = maxf(0.0, _poked - delta)
 	_broke_wait = maxf(0.0, _broke_wait - delta)
 	if _stage.visible:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bomba"
+title = "TİMSAH HAVA YOLLARI"
+hint = "Düşen bombaya tıkla, sektir. Kulenin yerine sloplar yesin."
+board = 3
+seconds = 15.0
+tint = Color(1.00000, 0.54118, 0.35294, 1)
+icon = "bomba"
+icon_frame = 1

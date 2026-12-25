@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "hurdalik"
 title = "Hurdalık Kapısı"
-subtitle = "Rakım 0. Atılan her şey burada uyanır."
+subtitle = "Kutunun dibi. Atılan her şey burada uyanır."
 ground = Color(0.47843, 0.35294, 0.26667, 1)
 trace = Color(0.84706, 0.62745, 0.40000, 1)
 favors = 0
@@ -17,5 +17,3 @@ scrap_scale = 0.5
 boss = "makarna"
 chips = 2
 event = "yagmur"
-event_title = "HURDA YAĞIYOR"
-event_text = "Gökten hurda yağıyor! İmleci üstünden geçir, topla."

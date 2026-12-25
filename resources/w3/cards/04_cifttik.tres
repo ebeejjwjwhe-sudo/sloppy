@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cifttik"
+title = "Çift Tık"
+description = "%8 daha hızlı kes. İşletim sistemi yetişmeye çalışıyor."
+currency_type = "cerez"
+base_cost = 24.0
+cost_multiplier = 1.8
+max_level = 5
+required_upgrade_id = "bileme"
+effect_type = "hiz"
+effect_value = 0.08
+min_prestige = 0
+tree_position = Vector2(-137, -192)

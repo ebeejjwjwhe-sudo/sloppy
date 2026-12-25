@@ -30,6 +30,7 @@ var _elapsed := 0.0
 var _was_paused := false
 var _buttons: Array[Button] = []
 var _chapter: Button
+var _hunt: Button
 var _replay: Button
 
 
@@ -42,11 +43,12 @@ func _ready() -> void:
 	_splash.pivot_offset = _splash.size / 2
 	_splash.rotation = -0.03
 	_buttons.append(_button("OYNA / DEVAM ET", Rect2(58, 168, 224, 44), _play, GREEN, 17))
-	_chapter = _button("BÖLÜM 2: ÇİP HURDALIĞI", Rect2(58, 210, 224, 30), GameManager.open_chapter.bind(GameManager.CHAPTER_2), AMBER, 11)
+	_chapter = _button("BÖLÜM 2: ÇÖP KUTUSU", Rect2(58, 210, 224, 30), GameManager.open_chapter.bind(GameManager.CHAPTER_2), AMBER, 11)
+	_hunt = _button("BÖLÜM 3: MASAÜSTÜ AVI", Rect2(58, 236, 224, 24), GameManager.open_chapter.bind(GameManager.CHAPTER_3), Color("e2684a"), 11)
 	_buttons.append(_button("AYARLAR", Rect2(58, 222, 224, 32), settings_requested.emit, PLAIN, 13))
 	_buttons.append(_button("ÇIKIŞ", Rect2(58, 264, 224, 32), get_tree().quit, PLAIN, 13))
 	GameManager.progress_restored.connect(_arrange)
-	_label("v0.28 - Bölüm 1: " + GameManager.current_world.world_name, Rect2(40, 306, 260, 16), 8, RetroUI.PENCIL)
+	_label("v0.29 - Bölüm 1: " + GameManager.current_world.world_name, Rect2(40, 306, 260, 16), 8, RetroUI.PENCIL)
 	_replay = _button("AÇILIŞI İZLE", Rect2(116, 323, 108, 17), _watch, PLAIN, 8)
 	open()
 
@@ -61,11 +63,17 @@ func open() -> void:
 	show()
 
 
-# Bölüm 2 düğmesi World 1 bitince görünür, ötekiler ona yer açar.
+# Bölüm düğmeleri bir önceki dünya bitince görünür, ötekiler onlara yer açar.
 func _arrange() -> void:
 	_chapter.visible = GameManager.chapter2_unlocked
+	_hunt.visible = GameManager.is_chapter3_open()
 	_replay.visible = OPENING in GameManager.guide_seen
 	var rows := [Vector2(168, 36), Vector2(246, 26), Vector2(278, 26)] if _chapter.visible else [Vector2(168, 44), Vector2(222, 32), Vector2(264, 32)]
+	if _hunt.visible:
+		rows = [Vector2(166, 34), Vector2(258, 22), Vector2(283, 22)]
+	_chapter.position.y = 203.0 if _hunt.visible else 210.0
+	_chapter.size.y = 24.0 if _hunt.visible else 30.0
+	_hunt.position.y = 230.0
 	for i in _buttons.size():
 		_buttons[i].position.y = rows[i].x
 		_buttons[i].size.y = rows[i].y

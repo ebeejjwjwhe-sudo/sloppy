@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kamyon"
+title = "ÇÖP KAMYONU DÖKTÜ"
+hint = "Torbalara tıkla, yırt. Birinde altın var, birinde slop."
+board = 0
+seconds = 15.0
+tint = Color(0.90980, 0.63529, 0.22745, 1)
+icon = "torba"
+icon_frame = 1

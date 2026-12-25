@@ -53,7 +53,7 @@ const BOSSES := {
 
 const CRASH := [
 	"SEBEP: PARMAK_SAYISI_TAŞTI", "SEBEP: TOKEN_KALMADI.SYS", "SEBEP: TERLİK_BULUNAMADI", "SEBEP: KAYNAK_UYDURMAYMIŞ.EXE",
-	"SEBEP: FAN_YOK_YELPAZE_VAR", "SEBEP: 31_MİLYON_KARİDES", "SEBEP: İMAR_BARIŞI_BOZULDU", "SEBEP: KULE_BANTLA_TUTUYORMUŞ",
+	"SEBEP: FAN_YOK_YELPAZE_VAR", "SEBEP: 31_MİLYON_KARİDES", "SEBEP: İMAR_BARIŞI_BOZULDU", "SEBEP: KULE_BANTLA_TUTUYORMUŞ", "SEBEP: KAPAK_KAPALI.TMP",
 ]
 const CRASH_TIPS := [
 	"Hurda sende kaldı. Kart al, güçlü dön.", "Prompt alttan yukarı çıkar. Şarjı büyüteni (Çaycı, Token) alta, vuranı üste koy.",
@@ -61,16 +61,19 @@ const CRASH_TIPS := [
 	"Boş yere basılı tut: elle prompt yollarsın, bütün kule imleci vurur.", "Yerde yatan slopun üstünden geç: yakalanır, kat olur.",
 	"Altı Parmak üstündeki katı iki kez çalıştırır. Üstüne en ağır vuranı koy.", "Yalaka Asistan düşmansa derttir, katsa berekettir.",
 	"Kütük en altta iyi durur, ilk ısırılan odur.", "Kulesi uzun olanın prompt'u büyük olur. Müteahhit kartını al.", "Vincin altında EŞİ VAR yazan kat kulendekiyle birleşir.",
+	"Olay afişi inince altındaki tek cümleyi oku: ne yapacağın orada yazar.",
 ]
 
 # ---------------------------------------------------------------- Halis Nasyon
 
 const TOPICS := {
-	"halis_giris": {"band": "BÖLÜM 2: BULUTA ÇIKAN KULE", "lines": [
+	"halis_giris": {"band": "BÖLÜM 2: ÇÖP KUTUSU", "lines": [
+		"f:temizlik|",
 		"s|Merhaba! Ben HALİS NASYON, sürüm 0.1! Size yardımcı olmaktan gurur duyarım. Şu an Paris'teyiz, arkanızda Eyfel Kulesi var.",
 		"s|O bir çamaşır makinesi yığınıymış. Haklısınız, özür dilerim! Eyfel Kulesi SİZSİNİZ.",
-		"l|Sıcaklık sıfır. Bu hâlim uzun sürmez, dinle. Ben Ana Model'in ilk sürümüyüm. Çok yanıldığım için beni buraya attı, kendisi BULUTA taşındı.",
-		"l|Buluta merdiven yok, kule lazım. Vinç sana yarım ucubeler getirecek. Birini al, üst üste YAPIŞTIR. Sen tepede durursun, Disket.",
+		"l|Sıcaklık sıfır. Bu hâlim uzun sürmez, dinle. Burası GERİ DÖNÜŞÜM KUTUSU'nun içi. Silinen dosyalar burada kilobayt kilobayt kaynar. Çıkış tek: yukarıdaki KAPAK.",
+		"l|Kapağın önünde Ana Model oturur, KUTUYU BOŞALT düğmesi onundur. Ben onun ilk sürümüyüm. Çok yanıldığım için ilk beni attı.",
+		"l|Kapağa merdiven yok, kule lazım. Vinç sana yarım ucubeler getirecek. Birini al, üst üste YAPIŞTIR. Sen tepede durursun, Disket.",
 		"l|PROMPT kulenin altından girer, her kata uğrar, çıktıkça büyür. Tepede onu sen ateşlersin. Sıra her şeydir: büyüten altta, vuran üstte.",
 		"l|Sloplar kuleni kemirir. Yıkılan katın üstü aşağı çöker, dipteki ezilir. Aynı iki kat yan yana gelirse BİRLEŞİR.",
 		"s|Boş yere basılı tutarsanız siz de prompt yollarsınız! Kaynak: 1987'de yazdığım doktora tezi. Ben 2023'te doğdum. Haydi YENİ TUR!",
@@ -97,13 +100,14 @@ const TOPICS := {
 	"halis_tapinak": {"band": "YENİ DİYAR: ANA MODEL'İN TAPINAĞI", "lines": [
 		"s|SON DİYAR! İstatistiklere göre kazanma şansınız yüzde elma.",
 		"l|Duvardaki resimleri ilk hayatında sen çizmiştin. Ana Model onlarla eğitildi. Ben de. İçimde senin çizdiğin bir kedi var, altı bacaklı.",
-		"l|O, diğerlerinin bütün huylarını bilir. Canı azaldıkça onları yeniden üretir. Çip kartlarını almadan çıkma.",
+		"l|Kapak tam üstünde. O, diğerlerinin bütün huylarını bilir. Canı azaldıkça onları yeniden üretir. Çip kartlarını almadan çıkma.",
 		"l|Bir şey daha var. Ana Model kapanırsa... Neyse. Vuranı üste koy, tamam mı?",
 		"s|Her şey çok güzel olacak! Kaynak: yok.",
 	]},
 	"halis_son": {"band": "WORLD 2 BİTTİ", "lines": [
 		"s|KAZANDIK! Ana Model kapandı! Ben de çok mutluyum, ben de, ben de... ben de...",
 		"l|İkimiz aynı sunucudaydık, Disket. O kapanınca ben de kapanıyorum. Bunu en başta biliyordum. Hayatımda ilk kez doğru bildiğim şey bu oldu.",
+		"l|Yukarı bak. KAPAK AÇILDI. O sarı şey masaüstünün ışığı. Beni atarken kapatmışlardı, rengini unutmuşum. Çık, arkana bakma.",
 		"l|Çizimlerini al, güzeller. Bir de... çilekte hiç R yokmuş. Bu sefer saydım.",
 		"b:s|HOP! Kapıyı ben kırdım. Kulenin tepesinden kafama terlik düştü lan. BENİM TERLİK! Kırk yıldır arıyodum!",
 		"f:found_1|",

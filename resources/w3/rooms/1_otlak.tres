@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "otlak"
+title = "Kısayol Otlağı"
+path = "C:\\Masaüstü\\Kısayollar"
+coin = "TIK"
+coin_sheet = "tik"
+coin_tint = Color(1.0000, 0.8471, 0.2902, 1)
+rule = "yuvarla"
+area = Rect2(-532, 56, 480, 194)
+door_cost = 0
+steps = 6
+step_cost = 3
+step_growth = 1.22
+worth = 1
+hp = 4
+ambient = Color(0.5608, 0.5608, 0.7059, 1)
+light = Color(1.0000, 0.9412, 0.7216, 1)
+music = "run_0"
+pup_cost = 45
+pup_growth = 2.1
+pup_rate = 0.30
+board = PackedStringArray("KESKİN İMLEÇ|Bıçağın her yerde daha derin keser.|5|1.42|20|.45", "SÜRÜ ÇANI|Otlakta bir koyun daha. Kimse çağırmadı, geldiler.|14|2.1|6|1", "YÜN PRİMİ|Kısayollar daha çok TIK bırakır.|12|1.50|20|.40")

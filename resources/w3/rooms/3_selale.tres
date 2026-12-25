@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "selale"
+title = "İndirme Şelalesi"
+path = "C:\\İndirilenler"
+coin = "TOHUM"
+coin_sheet = "tohum"
+coin_tint = Color(0.4941, 0.8784, 0.3529, 1)
+rule = "tekrar"
+area = Rect2(-532, 420, 480, 260)
+door_cost = 70
+steps = 9
+step_cost = 10
+step_growth = 1.24
+worth = 1
+hp = 22
+ambient = Color(0.4353, 0.5255, 0.7216, 1)
+light = Color(0.7490, 0.9098, 1.0000, 1)
+music = "run_2"
+pup_cost = 90
+pup_growth = 2.1
+pup_rate = 0.24
+board = PackedStringArray("BANT GENİŞLİĞİ|Saniyede daha çok dosya düşer.|18|1.65|12|.16", "SABIR BONUSU|Son anda kesilen indirme daha değerli.|22|1.52|15|.35", "DALGAKIRAN|Dosyalar daha yavaş iner, kesmeye vakit kalır.|30|1.8|6|.10")

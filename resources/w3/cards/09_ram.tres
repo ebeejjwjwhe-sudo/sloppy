@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ram"
+title = "Ek RAM"
+description = "Bir kopya daha yapıştırırsın (+64 KB). Tarayıcı fark etmesin."
+currency_type = "cerez"
+base_cost = 60.0
+cost_multiplier = 7.0
+max_level = 2
+required_upgrade_id = "klasor"
+effect_type = "ram"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(92, -76)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "turing"
+title = "HANGİSİ İNSAN?"
+hint = "İkisi de \"insanım\" diyor. İnsan olanı tıkla."
+board = 4
+seconds = 17.0
+tint = Color(0.70588, 0.54118, 1.00000, 1)
+icon = "kisi"
+icon_frame = 0

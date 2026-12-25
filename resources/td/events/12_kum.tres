@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kum"
+title = "KUM FIRTINASI"
+hint = "Kumlanan katın üstünü imleçle sil. Temiz kule rüzgarla uçar!"
+board = 3
+seconds = 15.0
+tint = Color(0.87843, 0.62745, 0.31373, 1)
+icon = "kum"
+icon_frame = 0

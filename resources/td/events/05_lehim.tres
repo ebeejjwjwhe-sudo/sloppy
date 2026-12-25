@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lehim"
+title = "LEHİM DAMLIYOR"
+hint = "Kovayla yakala. Dolunca tıkla: slopa dök donsun, kuleye dök onarsın."
+board = 1
+seconds = 16.0
+tint = Color(0.73725, 0.81569, 1.00000, 1)
+icon = "kova"
+icon_frame = 4

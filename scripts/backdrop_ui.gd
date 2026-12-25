@@ -27,8 +27,13 @@ func _ready() -> void:
 	_hint = _label("", Rect2(20, 316, 260, 24), 11, INK, false)
 	_button("TAMAM", Rect2(460, 314, 156, 28), close, GREEN)
 	_shuffle = _button("", Rect2(290, 314, 162, 28), _toggle_shuffle, PLAIN, 10)
-	GameManager.run_started.connect(Backdrop.shuffle.bind(1))
+	GameManager.run_started.connect(_new_run)
 	_build_toast()
+
+
+# Örnek yöntemi olmalı: statik bağlantı sahne değişince silinmez, her dönüşte çoğalırdı.
+func _new_run() -> void:
+	Backdrop.shuffle(1)
 
 
 func _build_toast() -> void:

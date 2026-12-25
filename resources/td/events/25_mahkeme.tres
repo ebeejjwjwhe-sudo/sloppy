@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mahkeme"
+title = "YAPAY MAHKEME"
+hint = "Haklı bulduğun kata tıkla: iki kat güçlenir. Öbürü küser."
+board = -1
+seconds = 14.0
+tint = Color(0.78824, 0.56078, 0.22745, 1)
+icon = "hakim"
+icon_frame = 1

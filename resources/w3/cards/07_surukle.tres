@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "surukle"
+title = "Sürükle ve Bırak"
+description = "Aşağı keserek yere inersen çevredekiler havaya uçar."
+currency_type = "tohum"
+base_cost = 40.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "ucuncu"
+effect_type = "dalis"
+effect_value = 1.0
+min_prestige = 0
+tree_position = Vector2(-159, -427)

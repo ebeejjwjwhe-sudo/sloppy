@@ -20,6 +20,11 @@ var speed := 0.0
 var tall := 24.0
 var asleep := 0.0
 var shield := 0
+## Küsen kat: prompt içinden geçer ama iş yapmaz. Diyar olayları verir, kendiliğinden geçer.
+var mute := 0.0
+var grudge := ""
+## Mahkemede haklı çıkan kat bu süre iki kat vurur (TdChain'in tahminine girmez, geçicidir).
+var bless := 0.0
 var count := 0
 ## Işının ısısı ve son baktığı düşman.
 var heat := 0.0
@@ -36,6 +41,12 @@ func setup(from: TdFloorData, at_level: int) -> void:
 	level = at_level
 	tall = (data.cut.y - data.cut.x) * CastArt.PX * data.zoom
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## why: katın yanında yazan söz.
+func sulk(seconds: float, why: String) -> void:
+	mute = maxf(mute, seconds)
+	grudge = why
 
 
 ## Vuruş gücü katı.
@@ -113,10 +124,10 @@ static func stars(canvas: CanvasItem, at_level: int, at: Vector2) -> void:
 func _frame() -> int:
 	var columns := CastArt.grid(data.sheet).x
 	if data.is_slop():
-		return columns - 1 if hurt > 0.05 or asleep > 0.0 else int(_clock * 4.0) % 2
+		return columns - 1 if hurt > 0.05 or asleep > 0.0 or mute > 0.0 else int(_clock * 4.0) % 2
 	if data.act == TdFloorData.Act.SMASH:
-		return 6 if asleep > 0.0 else (5 if swing > 0.4 else 4)
-	return 3 if asleep > 0.0 else (2 if swing > 0.4 else int(_clock * 2.4) % 2)
+		return 6 if asleep > 0.0 or mute > 0.0 else (5 if swing > 0.4 else 4)
+	return 3 if asleep > 0.0 or mute > 0.0 else (2 if swing > 0.4 else int(_clock * 2.4) % 2)
 
 
 func _draw() -> void:
@@ -129,8 +140,10 @@ func _draw() -> void:
 	var tint := Color.WHITE
 	if hurt > 0.06:
 		tint = Color(1.7, 1.2, 1.2)
-	elif asleep > 0.0:
+	elif asleep > 0.0 or mute > 0.0:
 		tint = Color(0.72, 0.72, 0.82)
+	elif bless > 0.0:
+		tint = Color(1.25, 1.18, 0.9)
 	elif swing > 0.55:
 		tint = Color(1.25, 1.2, 1.1)
 	stamp(self, data, level, _frame(), 1.0, tint)
@@ -148,6 +161,16 @@ func _draw() -> void:
 		draw_rect(Rect2(24, -tall + 2, 4, tall - 6), RetroUI.INK_BLACK)
 		var share := (tall - 8) * hp / max_hp
 		draw_rect(Rect2(25, -5 - share, 2, share), RetroUI.ACCENT_GREEN if wounded < 0.55 else RetroUI.ACCENT_RED)
+	if bless > 0.0 and (bless > 3.0 or fmod(bless, 0.4) < 0.25):
+		draw_rect(Rect2(-28, -tall - 1, 56, tall + 1), Color(RetroUI.ACCENT_AMBER, 0.7 + 0.3 * sin(_clock * 7.0)), false, 2.0)
+		draw_string_outline(RetroUI.TITLE_FONT, Vector2(-54, -tall * 0.5 + 4), "x2", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 5, RetroUI.INK_BLACK)
+		draw_string(RetroUI.TITLE_FONT, Vector2(-54, -tall * 0.5 + 4), "x2", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, RetroUI.ACCENT_AMBER)
+	if mute > 0.0 and not grudge.is_empty():
+		var width := RetroUI.TITLE_FONT.get_string_size(grudge, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
+		var tag := Rect2(-30.0 - width, -tall * 0.5 - 6.0 + sin(_clock * 3.0), width, 12)
+		draw_rect(tag.grow(1.0), RetroUI.INK_BLACK)
+		draw_rect(tag, Color("9aa0c8"))
+		draw_string(RetroUI.TITLE_FONT, tag.position + Vector2(4, 9), grudge, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, RetroUI.INK_BLACK)
 	if asleep > 0.0:
 		_draw_noodles()
 		var bob := 2.0 * sin(_clock * 5.0)

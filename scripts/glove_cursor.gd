@@ -125,7 +125,9 @@ func _sync() -> void:
 	_fire.emitting = _focused and GameManager.is_rage_active
 	visible = _focused and not _dialog_open and _body.texture != null
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if visible else Input.MOUSE_MODE_VISIBLE
-	_pivot.position = get_viewport().get_mouse_position()
+	# Bölüm değişirken eski sahne ağaçtan çıkmış olabilir.
+	if is_inside_tree():
+		_pivot.position = get_viewport().get_mouse_position()
 
 
 func _process(delta: float) -> void:

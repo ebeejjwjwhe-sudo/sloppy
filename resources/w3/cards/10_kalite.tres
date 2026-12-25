@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kalite"
+title = "Yüksek Kalite"
+description = "Yapıştırdığın kurallar %15 daha güçlü."
+currency_type = "cerez"
+base_cost = 80.0
+cost_multiplier = 1.9
+max_level = 5
+required_upgrade_id = "ram"
+effect_type = "kural"
+effect_value = 0.15
+min_prestige = 0
+tree_position = Vector2(158, -179)

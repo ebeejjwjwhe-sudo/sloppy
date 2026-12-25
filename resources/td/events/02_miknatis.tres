@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "miknatis"
+title = "MIKNATIS ÇILDIRDI"
+hint = "Tıkla, arabayı bıraksın. Slopların tepesine, kulenin değil!"
+board = 0
+seconds = 15.0
+tint = Color(0.37255, 0.72157, 0.84706, 1)
+icon = "miknatis"
+icon_frame = 1

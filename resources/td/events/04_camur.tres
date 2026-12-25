@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "camur"
+title = "ÇAMUR KABARDI"
+hint = "Baloncukları patlat, çamur insin. Azı slopu yavaşlatır, çoğu katını yer."
+board = 1
+seconds = 15.0
+tint = Color(0.55686, 0.83137, 0.41569, 1)
+icon = "baloncuk"
+icon_frame = 2

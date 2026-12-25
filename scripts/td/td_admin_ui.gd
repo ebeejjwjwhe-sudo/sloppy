@@ -5,6 +5,8 @@ const Lock := preload("res://scripts/admin_lock_ui.gd")
 
 var game: TdGame
 var _stats: Label
+## OLAY BAŞLAT'ın açtığı pencere: bütün diyar olayları.
+var _events: Array[CanvasItem] = []
 
 
 func _ready() -> void:
@@ -26,8 +28,10 @@ func _ready() -> void:
 		_button(actions[i][0], Rect2(162 + (i % 2) * 160, 84 + (i / 2) * 28, 154, 25), func() -> void:
 			action.call()
 			game.refresh()
-			_sync(), PLAIN, 10)
+			if action != _event:
+				_sync(), PLAIN, 10)
 	_stats = _label("", Rect2(162, 284, 316, 28), 9, INK)
+	_build_events()
 
 
 func _input(event: InputEvent) -> void:
@@ -42,6 +46,7 @@ func _input(event: InputEvent) -> void:
 
 
 func close() -> void:
+	_show_events(false)
 	hide()
 	GameManager.is_admin_open = false
 	game.progress.save()
@@ -58,9 +63,33 @@ func _world1() -> void:
 	GameManager.open_chapter.call_deferred(GameManager.CHAPTER_1)
 
 
+# Tur dışında olay başlamaz: önce tur açılır.
 func _event() -> void:
-	if game.phase == TdGame.Phase.PLAY:
-		game.start_event(game.data.event)
+	if game.phase != TdGame.Phase.PLAY:
+		_stats.text = "Önce bir tur başlat, sonra olay seç."
+		return
+	_show_events(true)
+
+
+func _build_events() -> void:
+	var from := get_child_count()
+	var bar := RetroUI.dress_window(_panel(Rect2(96, 34, 448, 292), RetroUI.make_window_style()), "OLAY SEÇ", true)
+	RetroUI.close_button(bar).pressed.connect(_show_events.bind(false))
+	var pool := TdProgress.pool("events")
+	for i in pool.size():
+		var about: TdEventData = pool[i]
+		var button := _button("%s %s" % ["*" if about.board < 0 else str(about.board + 1), about.title], Rect2(106 + (i % 3) * 144, 60 + (i / 3) * 28, 140, 25), func() -> void:
+			close()
+			game.start_event(about.id), PLAIN, 8)
+		button.clip_text = true
+	for i in range(from, get_child_count()):
+		_events.append(get_child(i))
+	_show_events(false)
+
+
+func _show_events(on: bool) -> void:
+	for item in _events:
+		item.visible = on
 
 
 func _open_board() -> void:

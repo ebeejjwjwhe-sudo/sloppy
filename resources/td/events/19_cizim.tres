@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cizim"
+title = "ÇİZİMLERİN ÇALINIYOR"
+hint = "Ana Model eğitim verisi topluyor. Pençelere tıkla, çizimlerini bıraksın!"
+board = 4
+seconds = 15.0
+tint = Color(0.78039, 0.49020, 1.00000, 1)
+icon = "cizim"
+icon_frame = 0

@@ -28,6 +28,8 @@ var peak := 0.0
 var met: Array[String] = []
 ## Bulunan denk katlar: "alt+üst".
 var combos: Array[String] = []
+## Son görülen diyar olayları, en yenisi sonda: aynı olay art arda gelmesin (TdEvents.pick).
+var events: Array[String] = []
 ## Denetim aracı diske yazmaz.
 var on_disk := true
 
@@ -37,7 +39,7 @@ var _product: Dictionary[String, float] = {}
 
 # ---------------------------------------------------------------- veri
 
-## floors, enemies, boards ya da cards klasöründeki kayıtlar, dosya adı sırasıyla.
+## floors, enemies, boards, events ya da cards klasöründeki kayıtlar, dosya adı sırasıyla.
 static func pool(folder: String) -> Array:
 	if not _pools.has(folder):
 		var found := []
@@ -134,6 +136,12 @@ func restore(state: Dictionary) -> void:
 			var ids := str(id).split("+")
 			if ids.size() == 2 and combo(ids[0], ids[1]) != null and str(id) not in combos:
 				combos.append(str(id))
+	events.clear()
+	var played: Variant = state.get("events")
+	if played is Array:
+		for id: Variant in played:
+			if TdEvents.KINDS.has(str(id)):
+				remember(str(id))
 	recount()
 
 
@@ -150,10 +158,16 @@ func save() -> void:
 		push_warning("World 2 kaydı yazılamadı.")
 		return
 	file.store_string(JSON.stringify({"scrap": scrap, "chips": chips, "levels": levels, "cleared": cleared, "runs": runs, "kills": kills,
-		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met, "combos": combos}))
+		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met, "combos": combos, "events": events}))
 	file.close()
 	if DirAccess.rename_absolute(PATH + ".tmp", PATH) != OK:
 		push_warning("World 2 kaydı yazılamadı.")
+
+
+## Görülen olayı sona yazar.
+func remember(id: String) -> void:
+	events.erase(id)
+	events.append(id)
 
 
 # ---------------------------------------------------------------- diyarlar

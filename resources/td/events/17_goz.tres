@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "goz"
+title = "ANA MODEL BAKIYOR"
+hint = "Göz kapalıyken tıkla: 4 kat güçlü. Göz açıkken sakın kıpırdama!"
+board = 4
+seconds = 15.0
+tint = Color(1.00000, 0.35294, 0.47843, 1)
+icon = "goz"
+icon_frame = 2

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TdEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/td/td_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "zincir"
+title = "ZİNCİR MESAJ"
+hint = "Halka yeşilken tıkla, üst kata ilet. Tepeye varırsa slopların başına düşer."
+board = 2
+seconds = 15.0
+tint = Color(0.70588, 0.54118, 1.00000, 1)
+icon = "mesaj"
+icon_frame = 1
