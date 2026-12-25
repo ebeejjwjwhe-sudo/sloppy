@@ -140,6 +140,20 @@ func _make(kind: String) -> W3Prey:
 			return W3Cikti.new()
 		"cubuk":
 			return W3Cubuk.new()
+		"portre":
+			return W3Portre.new()
+		"alti_parmak", "altin_kedi":
+			return W3El.new()
+		"taslak":
+			return W3Taslak.new()
+		"silgi":
+			return W3Silgi.new()
+		"kova":
+			return W3Kova.new()
+		"paket", "beta_paket":
+			return W3Paket.new()
+		"antivirus", "hizlandirici":
+			return W3Dovus.new()
 	return W3Prey.new()
 
 

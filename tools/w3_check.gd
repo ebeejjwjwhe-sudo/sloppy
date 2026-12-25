@@ -1,6 +1,7 @@
 extends Node
 ## World 3 denetimi (ekransız). Kendi APPDATA kopyasında çalışır (yolu "sloppy_sim" içermeli).
 ##   ... --headless res://tools/w3_check.tscn -- test            kurallar, odalar, kayıt, Boss
+##   ... --headless res://tools/w3_check.tscn -- test 0/4        denetimlerin dörtte biri (parçalar aynı anda, ayrı APPDATA ile koşar)
 ##   ... --headless res://tools/w3_check.tscn -- denge [tohum]   baştan sona oynayan robot
 
 const STEP := 1.0 / 60.0
@@ -22,11 +23,16 @@ func _ready() -> void:
 			seed(int(args[1]))
 		var bot: Node = preload("res://tools/w3_check_bot.gd").new()
 		add_child(bot)
+		bot.deep = args.has("dip")
 		get_tree().quit(bot.play())
 		return
-	for method: Dictionary in get_method_list():
-		if str(method.name).begins_with("_test_"):
-			call(method.name)
+	var part := args[1].split("/") if args.size() > 1 else PackedStringArray(["0", "1"])
+	var names := get_method_list().map(func(method: Dictionary) -> String: return method.name).filter(func(id: String) -> bool: return id.begins_with("_test_"))
+	for i in names.size():
+		if i % int(part[1]) == int(part[0]):
+			var from := Time.get_ticks_msec()
+			call(names[i])
+			print("%s %.1f sn" % [names[i], (Time.get_ticks_msec() - from) / 1000.0])
 	print("SONUÇ: %d geçti, %d kaldı" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -45,8 +51,11 @@ func fresh(rooms := 1) -> W3Game:
 	var p := W3Progress.new()
 	p.on_disk = false
 	p.opened = rooms
-	for i in rooms - 1:
-		p.steps += W3Progress.rooms()[i].steps
+	# İkinci kuyunun odaları ancak Boss yenilince vardır.
+	if rooms > W3Progress.HATCH_ROOMS:
+		p.hatch_open = true
+		p.boss_wins = 1
+	p.steps = W3Progress.steps_above(rooms - 1)
 	game = W3Game.new()
 	game.quiet = true
 	game.progress = p
@@ -143,7 +152,7 @@ func _test_slash() -> void:
 # ---------------------------------------------------------------- odalar
 
 func _test_rooms() -> void:
-	for i in 4:
+	for i in W3Progress.COINS:
 		fresh(i + 1)
 		put(i, 260.0)
 		var room := game.rooms[i]
@@ -159,6 +168,162 @@ func _test_rooms() -> void:
 				item.hurt(item.max_hp * 2.0, Vector2.LEFT)
 		check(game.progress.wallet[i] > 0.0, room.data.id + ": kendi parasını verir")
 		run(6.0)
+
+
+func _test_gallery() -> void:
+	fresh(5)
+	put(4, 250.0)
+	var room := game.rooms[4] as W3Galeri
+	run(5.0)
+	for item: W3Prey in room.prey.duplicate():
+		room.lose(item)
+	room._spawn_left = 99.0
+	for hook in room.hooks:
+		hook.wait = 99.0
+	var art := room.add_prey("portre", game.player.position + Vector2(-90, -100)) as W3Portre
+	game.player.face = -1
+	run(1.0)
+	check(art.lean < 0.1, "bakılan portre poz verir")
+	game.player.face = 1
+	run(1.6)
+	check(is_instance_valid(art) and art.lean > 0.5 or game.player.stun > 0.0, "sırtını dönünce sarkar: %.2f" % art.lean)
+	game.progress.boards["galeri:0"] = 1
+	put(4, 440.0)
+	var hand := room.add_prey("alti_parmak", Vector2(room.data.inward(W3Galeri.TRAPS[0]), room.data.floor_y()))
+	var before := hand.worth
+	run(0.1)
+	check(is_instance_valid(hand) and hand.worth > before * 1.9, "çerçeve tuzağı iki kat eder")
+
+
+func _test_canvas() -> void:
+	fresh(6)
+	put(5, 60.0)
+	game.player.safe = 1e6
+	var room := game.rooms[5] as W3Tuval
+	room._spawn_left = 999.0
+	room._erasers_left = 999.0
+	var far := room.data.inward(430.0)
+	var man := room.add_prey("taslak", Vector2(far, room.data.floor_y())) as W3Taslak
+	var before := man.value()
+	run(9.5)
+	check(is_instance_valid(man) and man.value() > before * 3.0, "taslak kendini tamamlar")
+	var foe := room.add_prey("silgi", Vector2(far, room.data.floor_y())) as W3Silgi
+	var poor := foe.worth
+	run(12.0)
+	check((not is_instance_valid(man) or man.gone) and foe.worth > poor, "silgi taslağı yer, değerlenir")
+	game.progress.boards["tuval:0"] = 1
+	run(1.5)
+	check(room.count(["kova"]) == 1, "kova asılır")
+	man = room.add_prey("taslak", foe.position) as W3Taslak
+	for item: W3Prey in room.prey.duplicate():
+		if item.kind == "kova":
+			man.position = item.position + Vector2(20, 40)
+			before = man.worth
+			item.hurt(1e6, Vector2.UP)
+	check(not is_instance_valid(man) or man.gone or man.worth > before * 1.4, "kova boyar")
+
+
+func _test_belt() -> void:
+	fresh(7)
+	put(6, 60.0)
+	game.player.safe = 1e6
+	var room := game.rooms[6] as W3Bant
+	room._spawn_left = 999.0
+	for item: W3Prey in room.prey.duplicate():
+		room.lose(item)
+	for i in 6:
+		room.add_prey("paket", Vector2(room.data.inward(300.0 + i * 20.0), room.data.floor_y()))
+	var line: Array = room.prey.duplicate()
+	for i in 3:
+		line[i].hurt(1e6, Vector2.UP)
+	check(room.chain == 3 and is_equal_approx(room.bonus(), 1.36), "sırayla kesince zincir: %d" % room.chain)
+	line[5].hurt(1e6, Vector2.UP)
+	check(room.chain == 0, "sıra bozulunca kopar")
+	game.progress.boards["bant:0"] = 1
+	line[3].position.x = room.data.inward(W3Bant.EXIT)
+	run(0.05)
+	check(is_instance_valid(line[3]) and not line[3].gone and line[3].bounces == 1, "ertelenen paket geri seker")
+	run(20.0)
+	check(room.prey.is_empty(), "kaçan paket düşer: %d" % room.prey.size())
+
+
+func _test_brawl() -> void:
+	fresh(8)
+	put(7, 60.0)
+	game.player.safe = 1e6
+	var room := game.rooms[7] as W3Cakisma
+	room._spawn_left = 999.0
+	for item: W3Prey in room.prey.duplicate():
+		room.lose(item)
+	var x := room.data.inward(440.0)
+	var one := room.add_prey("antivirus", Vector2(x, room.data.floor_y())) as W3Dovus
+	var two := room.add_prey("hizlandirici", Vector2(x - 60.0 * room.data.side(), room.data.floor_y())) as W3Dovus
+	run(12.0)
+	check(room.prey.size() == 1, "kavgadan biri çıkar: %d" % room.prey.size())
+	var left := room.prey[0] as W3Dovus
+	check(left.wins == 1 and left.worth > 2.5, "kazanan ganimeti yutar: %.1f" % left.worth)
+	game.progress.boards["cakisma:1"] = 1
+	one = room.add_prey("antivirus", Vector2(x, room.data.floor_y())) as W3Dovus
+	two = room.add_prey("hizlandirici", Vector2(x + 10.0, room.data.floor_y())) as W3Dovus
+	one._rival = two
+	two._rival = one
+	game.player.position = Vector2(x, room.data.floor_y())
+	game._find_room()
+	game.player._diving = true
+	var before := game.progress.wallet[7]
+	room.tick(1.0 / 60.0)
+	check((not is_instance_valid(one) or one.gone) and (not is_instance_valid(two) or two.gone) and game.progress.wallet[7] > before, "düdük ikisini de atar")
+
+
+## İkinci kuyu: Boss'tan sonra zemin açılır, merdiven aşağı sürer, kapılar oradadır.
+func _test_below() -> void:
+	fresh(4)
+	var p := game.progress
+	p.steps = W3Progress.steps_above(4)
+	p.hatch_open = true
+	run(0.1)
+	check(not p.below_open() and game.shaft.next_door() == null and p.door_cost() == INF, "Boss yenilmeden alt kuyu kapalı")
+	check(game.ladder_bottom() == game.arena.data.floor_y(), "merdiven arenada biter")
+	p.boss_wins = 1
+	game.rebuild()
+	run(0.1)
+	var gallery := game.rooms[4].data
+	check(is_equal_approx(game.shaft.depth, gallery.floor_y()), "iskele galeri hizasına kurulur: %.0f" % game.shaft.depth)
+	game.player.position = Vector2(-60, game.arena.data.floor_y())
+	game.player.move = 1.0
+	run(1.0)
+	check(absf(game.player.position.y - game.arena.data.floor_y()) < 1.0 and game.player.position.x > 44.0, "deliğin üstünden yürünür: %s" % game.player.position)
+	game.player.move = 0.0
+	game.player.position = Vector2(0, game.arena.data.floor_y())
+	game.player.climb = 1.0
+	run(4.0)
+	game.player.climb = 0.0
+	check(absf(game.player.position.y - gallery.floor_y()) < 1.0, "merdivenle iskeleye iner: %s" % game.player.position)
+	p.wallet[3] = 1e6
+	game.player.move = -1.0
+	run(3.0)
+	check(p.opened == 5 and game.here == game.rooms[4], "galerinin kapısı DİŞ ile açılır: açık=%d yer=%s" % [p.opened, game.player.position])
+	game.player.move = 0.0
+	game.player.position = Vector2(0, gallery.floor_y())
+	p.wallet[4] = 1e6
+	p.laps[4] = 1
+	p.best[4] = 40.0
+	run(9.0)
+	check(p.steps == W3Progress.steps_above(5) and is_equal_approx(game.shaft.depth, game.rooms[5].data.floor_y()), "galeri bacağı kazılır: %.0f" % game.shaft.depth)
+	game.player.move = 1.0
+	run(3.0)
+	game.player.move = 0.0
+	check(p.opened == 6, "tuval kapısı açılır")
+	game.player.position = Vector2(0, game.rooms[5].data.floor_y())
+	game.player.climb = -1.0
+	run(9.0)
+	game.player.climb = 0.0
+	check(game.player.position.y < game.arena.data.floor_y() - 100.0, "yukarı da çıkılır: %s" % game.player.position)
+	# Tekrar dövüş: zemin kapanır.
+	game.player.position = Vector2(-60, game.arena.data.floor_y())
+	run(0.1)
+	game.arena.start()
+	check(not game.pit_open(), "dövüşte zemin kapalı")
 
 
 func _test_bats() -> void:
@@ -351,7 +516,7 @@ func _test_lap() -> void:
 
 func _test_goals() -> void:
 	check(W3Tracks.LIST.size() == W3Progress.rooms().size(), "her odanın parkuru var")
-	for i in 4:
+	for i in W3Tracks.LIST.size():
 		var data := W3Tracks.data(i)
 		check(data.times[0] > data.times[1] and W3Tracks.medal(i, data.times[1]) == 2 and W3Tracks.medal(i, 999.0) == 0, "madalya süreleri: " + data.name)
 		check(W3Tracks.parts(i, "kayit").size() >= 2 and W3Tracks.parts(i, "son").size() == 1 and W3Tracks.parts(i, "altin").size() == 1, "kayıt noktası, bitiş, altın: " + data.name)
@@ -405,15 +570,19 @@ func _test_rules() -> void:
 
 
 func _test_mixes() -> void:
-	check(W3Rules.MIXES.size() == 12, "12 karışım tanımlı")
+	var wanted := 0
+	for room in W3Progress.rooms():
+		for rule: String in W3Rules.LIST:
+			wanted += int(room.rule != rule)
+	check(W3Rules.MIXES.size() == wanted, "%d karışım tanımlı" % wanted)
 	var names := {}
 	for id: String in W3Rules.MIXES:
 		names[W3Rules.MIXES[id].name] = true
-	check(names.size() == 12, "adlar farklı")
-	for i in 4:
+	check(names.size() == wanted, "adlar farklı")
+	for i in W3Progress.COINS:
 		for rule: String in W3Rules.LIST:
 			var room := W3Progress.rooms()[i]
-			fresh(4)
+			fresh(maxi(4, i + 1))
 			put(i, W3Room.SLOT_AT)
 			game.progress.carried = rule
 			game.paste()
@@ -485,6 +654,8 @@ func _test_save() -> void:
 	p.clones[0] = 2
 	p.prizes[0] = 1
 	p.golds[0] = true
+	p.skin = W3Skins.all[1].id
+	p.trail = W3Iz.NAMES.keys()[0]
 	p.recount()
 	p.save()
 	var back := W3Progress.load_or_new()
@@ -495,8 +666,14 @@ func _test_save() -> void:
 		file.store_string(broken)
 		file.close()
 		var safe := W3Progress.load_or_new()
-		check(safe.opened >= 1 and safe.opened <= 4 and safe.steps >= 0 and safe.wallet.size() == 4 and is_finite(safe.wallet[0]) and not safe.pastes.has("otlak") and safe.level_of("klasor") <= 1
-				and safe.copies(0) <= W3Tracks.MOST_COPIES and safe.tapes.size() == 4 and is_finite(safe.passive(0)), "bozuk kayıt: " + broken.left(24))
+		check(safe.opened >= 1 and safe.opened <= W3Progress.HATCH_ROOMS and safe.steps >= 0 and safe.wallet.size() == W3Progress.COINS and is_finite(safe.wallet[0]) and not safe.pastes.has("otlak") and safe.level_of("klasor") <= 1
+				and safe.copies(0) <= W3Tracks.MOST_COPIES and safe.tapes.size() == W3Progress.COINS and is_finite(safe.passive(0)), "bozuk kayıt: " + broken.left(24))
+	# Dört odalı eski kayıt: hiçbir şey eksilmeden açılır, Boss'u yenmişse alt kuyu hazırdır.
+	var old := FileAccess.open(W3Progress.PATH, FileAccess.WRITE)
+	old.store_string('{"wallet":[10,20,30,40],"earned":[100,200,300,400],"pups":[1,2,3,4],"laps":[1,1,1,1],"best":[30,20,30,26],"tapes":[[],[],[],[]],"clones":[1,0,0,0],"prizes":[0,0,0,0],"golds":[true,false,false,false],"opened":4,"steps":24,"hatch_open":true,"boss_wins":2}')
+	old.close()
+	var veteran := W3Progress.load_or_new()
+	check(veteran.wallet[3] == 40.0 and veteran.wallet[4] == 0.0 and veteran.pups[3] == 4 and veteran.golds[0] and veteran.steps == 24 and veteran.below_open() and veteran.door_cost() == W3Progress.rooms()[4].door_cost, "dört odalı eski kayıt açılır")
 	DirAccess.remove_absolute(W3Progress.PATH)
 	p.on_disk = false
 
@@ -507,7 +684,7 @@ func _test_cards() -> void:
 	fresh(4)
 	var p := game.progress
 	check(W3Progress.cards().size() >= 20, "en az 20 kart: %d" % W3Progress.cards().size())
-	for i in 4:
+	for i in W3Progress.COINS:
 		p.wallet[i] = 1e12
 	for turn in 12:
 		for card in W3Progress.cards():
@@ -519,14 +696,39 @@ func _test_cards() -> void:
 	game.player.attacking = true
 	game.player.dash_pressed = true
 	run(4.0)
-	check(p.capacity() == 3, "RAM kartı")
+	check(p.capacity() == 4, "RAM kartları: %d" % p.capacity())
+	# Alt katların kartları gerçekten iş yapar.
+	fresh(5)
+	p = game.progress
+	put(4, 250.0)
+	var room := game.rooms[4]
+	room._spawn_left = 999.0
+	var base := p.damage()
+	p.levels = {"katmaniz": 1, "gorevyon": 1, "karsivurus": 1, "imza_bicagi": 1, "altin_kopru": 1}
+	p.found.assign(W3Rules.MIXES.keys().slice(0, 10))
+	p.recount()
+	check(is_equal_approx(p.damage(), base * 1.1), "imza: karışım başına hasar")
+	var hand := room.add_prey("alti_parmak", Vector2(room.data.inward(440.0), room.data.floor_y()))
+	hand.hurt(hand.max_hp * 0.92, Vector2.RIGHT)
+	check(hand.gone, "görev yöneticisi bitirir")
+	hand = room.add_prey("alti_parmak", game.player.position + Vector2(60, 0))
+	game.player.sore = 1.0
+	game.slashed(game.player.center(), PI, 40.0, 0.5, 10.0)
+	check(hand.max_hp - hand.hp >= 14.9 and game.echoes.size() == 1, "geri al: şok dalgası")
+	game.echoes[0].angle = 0.0
+	game.echoes[0].far = 90.0
+	var before := hand.hp
+	hand.position = game.player.position + Vector2(50, 0)
+	game._find_room()
+	game._tick_echoes(0.5)
+	check(hand.hp < before and game.echoes.is_empty(), "hayalet katman bir daha keser")
 
 
 # ---------------------------------------------------------------- Boss
 
 func _open_boss() -> void:
 	fresh(4)
-	game.progress.steps = W3Progress.all_steps()
+	game.progress.steps = W3Progress.steps_above(W3Progress.HATCH_ROOMS)
 	game.progress.hatch_open = true
 	game.shaft.depth = game.shaft.target()
 	game.rebuild()

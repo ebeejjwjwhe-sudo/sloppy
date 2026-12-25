@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sanalram"
+title = "Sanal Bellek"
+description = "Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var."
+currency_type = "leke"
+base_cost = 2100.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "yanki"
+effect_type = "ram"
+effect_value = 1.0
+min_prestige = 6
+tree_position = Vector2(378, -325)

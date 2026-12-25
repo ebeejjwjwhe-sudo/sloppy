@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "altin_kopru"
+title = "Altın Kısayol Ağı"
+description = "Bulduğun her gizli altın kısayol yavrulara +%6 kazandırır."
+currency_type = "yaldiz"
+base_cost = 1080.0
+cost_multiplier = 1.7
+max_level = 4
+required_upgrade_id = "iz"
+effect_type = "kopru_altin"
+effect_value = 0.06
+min_prestige = 5
+tree_position = Vector2(119, 320)

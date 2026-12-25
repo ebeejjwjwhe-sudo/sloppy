@@ -13,8 +13,13 @@ const GOODS: Dictionary[String, Array] = {
 	"bahce:0": ["SAKSI", "saksi", 0, 0.5, "Saksı", "+"], "bahce:1": ["GÜBRE", "tebrik", 0, 0.3, "Av ödülü", "x"], "bahce:2": ["ÇARPI", "carpi", 0, 0.85, "Çarpı vuruşu", "x"],
 	"selale:0": ["BANT", "mp3", 0, 0.32, "Düşen dosya", "x"], "selale:1": ["SABIR", "film", 0, 0.32, "Son an ödülü", "x"], "selale:2": ["YAVAŞ", "cubuk", 0, 0.45, "Yavaşlama", "%"],
 	"zip:0": ["FENER", "dis", 0, 1.1, "Işık ve ödül", "x"], "zip:1": ["BOL ZIP", "cikti", 0, 0.8, "Dökülen dosya", "+"], "zip:2": ["FERMUAR", "disket_bicak", 0, 0.4, "Mağara hasarı", "x"],
+	"galeri:0": ["ÇERÇEVE", "portre", 0, 0.5, "Tuzak", "+"], "galeri:1": ["PARMAK", "alti_parmak", 0, 0.45, "Fazla parmak", "+"], "galeri:2": ["FLAŞ", "yaldiz", 0, 1.1, "Av ödülü", "x"],
+	"tuval:0": ["KOVA", "boya_damla", 1, 0.6, "Kova", "+"], "tuval:1": ["LASTİK", "taslak", 0, 0.42, "Sekme yarası", "%"], "tuval:2": ["PALET", "leke", 0, 1.1, "Av ödülü", "x"],
+	"bant:0": ["ERTELE", "paket", 0, 0.55, "Geri sekme", "+"], "bant:1": ["BETA", "beta_paket", 0, 0.55, "Beta şansı", "+"], "bant:2": ["FİBER", "yama", 0, 1.1, "Av ödülü", "x"],
+	"cakisma:0": ["KAFES", "antivirus", 0, 0.5, "Kafes boyu", "+"], "cakisma:1": ["DÜDÜK", "hizlandirici", 0, 0.5, "Düdük alanı", "+"], "cakisma:2": ["GÜNLÜK", "hata", 0, 1.1, "Av ödülü", "x"],
 	"3": ["YAVRU", "yavru", 0, 0.52, "Sen yokken", "/sn"], "4": ["KOPYA", "disket", 0, 0.3, "Kopyalardan", "/sn"], "5": ["ÖDÜL", "", 0, 1.0, "Tur ödülü", ""],
 }
+## "+" biçiminde ilk sayı (yoksa 0).
 const BASE := {"otlak:1": 4, "bahce:0": 3, "zip:1": 2}
 
 var game: W3Game
@@ -97,7 +102,8 @@ func change(at: int) -> Array[String]:
 	var step := float(room.data.board_row(at)[5])
 	match str(GOODS[key][5]):
 		"+":
-			return [str(int(BASE[key]) + level), str(int(BASE[key]) + level + 1)]
+			var base := int(BASE.get(key, 0))
+			return [str(base + level), str(base + level + 1)]
 		"%":
 			return ["%%%d" % roundi(step * level * 100.0), "%%%d" % roundi(step * (level + 1) * 100.0)]
 	return ["x%.1f" % (1.0 + step * level), "x%.1f" % (1.0 + step * (level + 1))]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "copcu"
+title = "Çöpçü Yavru"
+description = "Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar."
+currency_type = "yama"
+base_cost = 1080.0
+cost_multiplier = 1.8
+max_level = 5
+required_upgrade_id = "kemik"
+effect_type = "yavru"
+effect_value = 0.35
+min_prestige = 7
+tree_position = Vector2(374, 317)

@@ -3,13 +3,18 @@
 Tasarım: docs/world3_tasarim.md. Kod: scripts/w3/, sahne: scenes/world3.tscn, veri: resources/w3/ (üretici tools/build_world3.py veri), manzara: tools/build_world3.py resim, karakter: tools/build_cast3.py.
 
 ## Oynanan
+Boss'tan sonra ikinci kuyu: Altı Parmak Galerisi, Boş Tuval, Güncelleme Bandı, Çakışma Arenası (4 yeni oda, para, parkur, hareket; 16 yeni karışım, 8 yeni kart). Gardırop: 12 kostüm, 8 iz (defterde KILIK). Odaların ön paralaks katmanı ve 3. kat parkur sesleri var.
+
+İlk kuyu: 
 Film ve Buldok'un tanıtımı, merdiven, 4 oda ve avları, her odanın parkuru (4 pist, 4 hareket, kopyalar, madalya, gizli altın), basmalı tezgâhlar, yavru, kapılar, FARKLI KAYDET (4 kural, 12 karışım, defter [I]), 27 kart [TAB], Boss (5 hamle, yarıda öfke, yenilgi, zafer ödülü), sesler, kart simgeleri, SİNEMA (film ve konuşmaları yeniden izleme), ayrı kayıt, F1, ESC.
 
 ## Kalan
-- Parkurun kendi sesleri yok, var olan w3_ seslerini kullanır.
-- Odaların ön (yakın) paralaks katmanı oda_<id>_on.png yok, kod hazır. Manzaraların yüzey yönü (_n) sayfası yok.
-- "Devamı" kapısı yalnız Buldok'u konuşturur; 3. kat yok.
-- Denge yalnız robotla ölçüldü (27.5-29.5 dk). Parkurların zorluğunu insan denemedi: robot hepsini bitiriyor ama eli titremez.
+- İlk 4 parkurun ve 4. katın kendi sesleri yok, var olan w3_ seslerini kullanır.
+- 3. katın Boss'u BAŞYAPIT: resmi ve sesleri hazır, dövüş kodu yok.
+- Yeni dört odanın kendi yapıştırma kuralı yok. Taslaktaki 36 karttan 8'i sadeleştirilip kodlandı.
+- Manzaraların yüzey yönü (_n) sayfası yok.
+- Arenanın sağ kapısı süstür, yol merdivenin altındadır. Çakışma Arenası şimdilik en diptir.
+- Denge yalnız robotla ölçüldü (Boss'a kadar 26-28 dk, alt dört oda 25-27 dk). Parkurların zorluğunu insan denemedi: robot hepsini bitiriyor ama eli titremez.
 
 ## Deneme
 - F6: res://scenes/world3.tscn

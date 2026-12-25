@@ -13,12 +13,14 @@ signal happened(event: StringName, detail: Dictionary)
 const WORLD_EDGE := 392.0
 const SAVE_EVERY := 15.0
 const DROP_SHARE := 0.05
+## Arena para basmaz: sırası hiçbir odayla çakışmaz.
+const ARENA_INDEX := 99
 
 var progress: W3Progress
 var rules: W3Rules
 var fx := W3Fx.new()
 var audio := W3Audio.new()
-var player := W3Player.new()
+var player: W3Player = W3PlayerKat4.new()
 var shaft := W3Shaft.new()
 var stage: W3Stage
 var rooms: Array[W3Room] = []
@@ -35,8 +37,8 @@ var held := false
 var time := 0.0
 var view := Rect2(-320, -180, 640, 360)
 ## Son saniyelerin gelir ölçümü (oda başına).
-var rate: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var _recent: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var rate: Array[float] = []
+var _recent: Array[float] = []
 var _solids: Array[Rect2] = []
 var _shelves: Array[Rect2] = []
 var _camera := Camera2D.new()
@@ -53,6 +55,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if progress == null:
 		progress = W3Progress.load_or_new()
+	for i in W3Progress.COINS:
+		rate.append(0.0)
+		_recent.append(0.0)
 	rules = W3Rules.new(self)
 	fx.game = self
 	player.game = self
@@ -60,12 +65,12 @@ func _ready() -> void:
 	add_child(audio)
 	for i in W3Progress.rooms().size():
 		_add_room(_room_script(W3Progress.rooms()[i].id), i, W3Progress.rooms()[i])
-		var track := W3Track.new()
+		var track := _track_script(i)
 		track.setup(self, rooms[i])
 		lanes.append(track)
 		add_child(track)
 	arena = W3Arena.new()
-	arena.setup(self, 4, W3Arena.info())
+	arena.setup(self, ARENA_INDEX, W3Arena.info())
 	add_child(arena)
 	shaft.setup(self)
 	add_child(shaft)
@@ -103,7 +108,22 @@ func _room_script(id: String) -> W3Room:
 			return W3Selale.new()
 		"zip":
 			return W3Zip.new()
+		"galeri":
+			return W3Galeri.new()
+		"tuval":
+			return W3Tuval.new()
+		"bant":
+			return W3Bant.new()
+		"cakisma":
+			return W3Cakisma.new()
 	return W3Room.new()
+
+
+# Her katın parkurunun kendi tuzakları vardır.
+func _track_script(at: int) -> W3Track:
+	if at >= 6:
+		return W3TrackKat4.new()
+	return W3TrackKat3.new() if at >= W3Progress.HATCH_ROOMS else W3Track.new()
 
 
 func _add_room(room: W3Room, at: int, data: W3RoomData) -> void:
@@ -175,8 +195,42 @@ func _read_input() -> void:
 		strip()
 
 
+## Hayalet Katman kartı: havada asılı kesişler {from, angle, far, spread, amount, left}.
+var echoes: Array[Dictionary] = []
+const ECHO_WAIT := 0.4
+const REVENGE := 110.0
+
+
+## Oyuncu bıçağını savurdu: kartların kesişe eklediği her şey burada.
+func slashed(from: Vector2, angle: float, far: float, spread: float, amount: float) -> void:
+	if lane != null or here == null:
+		return
+	if progress.has("katmaniz"):
+		echoes.append({"from": from, "angle": angle, "far": far, "spread": spread, "amount": amount * progress.total("katmaniz"), "left": ECHO_WAIT})
+	if player.sore > 0.0 and progress.has("karsivurus"):
+		player.sore = 0.0
+		fx.ring(from, RetroUI.SHIELD_BLUE, REVENGE, 0.35)
+		fx.word(from - Vector2(0, 40), "GERİ ALINDI!", RetroUI.SHIELD_BLUE, 13)
+		audio.play("sok")
+		for item: W3Prey in here.prey.duplicate():
+			if not item.gone and item.center().distance_to(from) < REVENGE:
+				item.hurt(amount * 1.5 * progress.total("karsivurus"), (item.center() - from).normalized(), 1.6)
+
+
+func _tick_echoes(delta: float) -> void:
+	for echo: Dictionary in echoes.duplicate():
+		echo.left -= delta
+		if echo.left <= 0.0:
+			echoes.erase(echo)
+			if lane == null and here != null:
+				strike(echo.from, echo.angle, echo.far, echo.spread, echo.amount, 0.2, [])
+				if not quiet:
+					fx.slash(echo.from, echo.angle, echo.far, 1, Color(RetroUI.SHIELD_BLUE, 0.6), 0.2)
+
+
 func tick(delta: float) -> void:
 	time += delta
+	_tick_echoes(delta)
 	progress.seconds += delta
 	if lane != null:
 		lane.move(delta)
@@ -263,38 +317,55 @@ func rebuild() -> void:
 	_solids.clear()
 	_shelves.clear()
 	var half := W3Shaft.HALF
-	var wall := W3Shaft.WALL
+
 	for side: float in [-1.0, 1.0]:
 		_solids.append(Rect2(-520.0 if side < 0.0 else half, 0, 520.0 - half, 16))
 		_solids.append(Rect2(side * (WORLD_EDGE + 10.0) - 10.0, -4000, 20, 4000))
 		# Boşluğun duvarı, kapı aralarıyla
-		var x := half if side > 0.0 else -half - wall
-		var from := 16.0
-		for room in rooms:
-			if room.data.side() != int(side):
-				continue
-			var top := room.data.floor_y() - W3Shaft.DOOR
-			_solids.append(Rect2(x, from, wall, top - from))
-			if not room.is_open():
-				_solids.append(Rect2(x, top, wall, W3Shaft.DOOR))
-			from = room.data.floor_y()
-		_solids.append(Rect2(x, from, wall, arena.data.area.position.y - from))
+		_shaft_wall(side, 16.0, arena.data.area.position.y, 0, W3Progress.HATCH_ROOMS)
+		_shaft_wall(side, arena.data.area.end.y + 24.0, rooms[-1].data.floor_y() + 30.0, W3Progress.HATCH_ROOMS, rooms.size())
 	for room in rooms:
 		_box_in(room.data.area, room.data.side(), room.is_open())
 		var y := room.data.floor_y()
 		_shelves.append(Rect2(10.0 if room.data.side() > 0 else -half, y, half - 10.0, 4))
 		_shelves.append_array(room.ledges())
 	var pit := arena.data.area
-	_solids.append(Rect2(pit.position.x - 20, pit.end.y, pit.size.x + 40, 24))
+	if pit_open():
+		# Zemin ortasından delik: merdiven alttaki kuyuya iner, üstünden yürünür.
+		_solids.append(Rect2(pit.position.x - 20, pit.end.y, pit.size.x * 0.5 + 20 - half, 24))
+		_solids.append(Rect2(half, pit.end.y, pit.size.x * 0.5 + 20 - half, 24))
+		_shelves.append(Rect2(-half, pit.end.y, half * 2.0, 4))
+	else:
+		_solids.append(Rect2(pit.position.x - 20, pit.end.y, pit.size.x + 40, 24))
 	for side: float in [-1.0, 1.0]:
 		_solids.append(Rect2(pit.position.x - 20 if side < 0.0 else pit.end.x, pit.position.y - 20, 20, pit.size.y + 20))
 		_solids.append(Rect2(pit.position.x if side < 0.0 else half, pit.position.y - 20, pit.size.x * 0.5 - half, 34))
-	if not progress.hatch_open:
+	if shaft.has_deck():
 		_solids.append(Rect2(-half, shaft.depth, half * 2.0, 10))
-	elif boss != null:
+	if progress.hatch_open and boss != null:
 		_solids.append(Rect2(-half, W3Progress.HATCH_Y, half * 2.0, 10))
 	_shelves.append_array(arena.ledges())
 	_shelves.append(Rect2(-half, 0, half * 2.0, 4))
+
+
+# Boşluğun bir yan duvarı, kapı aralarıyla.
+func _shaft_wall(side: float, from: float, to: float, first: int, last: int) -> void:
+	var x := W3Shaft.HALF if side > 0.0 else -W3Shaft.HALF - W3Shaft.WALL
+	for i in range(first, last):
+		var room := rooms[i]
+		if room.data.side() != int(side):
+			continue
+		var top := room.data.floor_y() - W3Shaft.DOOR
+		_solids.append(Rect2(x, from, W3Shaft.WALL, top - from))
+		if not room.is_open():
+			_solids.append(Rect2(x, top, W3Shaft.WALL, W3Shaft.DOOR))
+		from = room.data.floor_y()
+	_solids.append(Rect2(x, from, W3Shaft.WALL, to - from))
+
+
+## Arenanın zemini delik mi? Boss dövüşü sürerken kapanır.
+func pit_open() -> bool:
+	return progress.below_open() and boss == null
 
 
 # Açık odanın uzak duvarında parkur kapısı vardır.
@@ -341,6 +412,8 @@ func landing(y: float, side: float) -> float:
 		var deck := room.data.floor_y()
 		if room.data.side() == int(side) and deck <= shaft.depth + 1.0 and absf(y - deck) < W3Player.CATCH:
 			return deck
+	if pit_open() and absf(y - arena.data.floor_y()) < W3Player.CATCH:
+		return arena.data.floor_y()
 	return INF
 
 
@@ -349,6 +422,8 @@ func ladder_top() -> float:
 
 
 func ladder_bottom() -> float:
+	if pit_open():
+		return shaft.depth
 	if progress.hatch_open and boss == null:
 		return arena.data.floor_y()
 	return W3Progress.HATCH_Y if progress.hatch_open else shaft.depth
@@ -470,6 +545,7 @@ func shove(from: Vector2, power: float) -> void:
 	if player.safe > 0.0:
 		return
 	player.throw(from, power)
+	player.sore = 1.0
 	audio.play("vur")
 	jolt(4.0, 0.18)
 	freeze(0.06)

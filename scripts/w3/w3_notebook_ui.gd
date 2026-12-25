@@ -1,12 +1,16 @@
 extends "res://scripts/menu_ui.gd"
 ## KARIŞIM DEFTERİ [I]: oda x kural tablosu. Bulunan karışımın adı ve şakası yazılır, bulunmayan "???" kalır.
 
-const CELL := Vector2(116, 50)
+const WIDE := 116.0
+## Bütün oda satırlarının toplam boyu.
+const TALL := 204.0
 const ORIGIN := Vector2(142, 84)
 
 var game: W3Game
 var _sheet := Control.new()
 var _hover := Vector2i(-1, -1)
+## Bir hücre: oda arttıkça satır kısalır.
+var _cell := Vector2(WIDE, TALL / W3Progress.COINS)
 
 
 func _ready() -> void:
@@ -41,9 +45,9 @@ func toggle() -> void:
 
 func _on_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var spot: Vector2 = (event.position - ORIGIN) / CELL
+		var spot: Vector2 = (event.position - ORIGIN) / _cell
 		var cell := Vector2i(spot.floor())
-		if spot.x < 0 or spot.y < 0 or cell.x > 3 or cell.y > 3:
+		if spot.x < 0 or spot.y < 0 or cell.x >= W3Rules.LIST.size() or cell.y >= W3Progress.COINS:
 			cell = Vector2i(-1, -1)
 		if cell != _hover:
 			_hover = cell
@@ -55,14 +59,14 @@ func _draw_sheet() -> void:
 	var ids := W3Rules.LIST.keys()
 	for x in 4:
 		var rule: Dictionary = W3Rules.LIST[ids[x]]
-		W3Art.stamp(_sheet, "dosya", rule.icon, ORIGIN + Vector2(x * CELL.x + 16, -20), 0.45)
-		_sheet.draw_string(bold, ORIGIN + Vector2(x * CELL.x + 30, -14), rule.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, (rule.tint as Color).darkened(0.45))
-	for y in 4:
+		W3Art.stamp(_sheet, "dosya", rule.icon, ORIGIN + Vector2(x * WIDE + 16, -20), 0.45)
+		_sheet.draw_string(bold, ORIGIN + Vector2(x * WIDE + 30, -14), rule.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, (rule.tint as Color).darkened(0.45))
+	for y in W3Progress.COINS:
 		var data := W3Progress.rooms()[y]
 		var open := y < game.progress.opened
-		_sheet.draw_multiline_string(bold, ORIGIN + Vector2(-112, y * CELL.y + 22), data.title if open else "???", HORIZONTAL_ALIGNMENT_LEFT, 106, 11, 2, RetroUI.TEXT_DARK)
+		_sheet.draw_multiline_string(bold, ORIGIN + Vector2(-112, y * _cell.y + 14), data.title if open else "???", HORIZONTAL_ALIGNMENT_LEFT, 106, 10, 2, RetroUI.TEXT_DARK)
 		for x in 4:
-			_draw_cell(data, ids[x], Rect2(ORIGIN + Vector2(x, y) * CELL + Vector2(2, 2), CELL - Vector2(4, 4)), Vector2i(x, y) == _hover)
+			_draw_cell(data, ids[x], Rect2(ORIGIN + Vector2(x, y) * _cell + Vector2(1, 1), _cell - Vector2(3, 3)), Vector2i(x, y) == _hover)
 	var line := "Bir odanın dosyasını [C] ile kopyala, başka odanın boş yuvasına [V] ile yapıştır. Her karışım bir kez ödül, sonra hep +%5 verir."
 	if _hover.x >= 0:
 		var id := W3Progress.rooms()[_hover.y].id + "+" + str(ids[_hover.x])
@@ -84,7 +88,7 @@ func _draw_cell(data: W3RoomData, rule: String, area: Rect2, lit: bool) -> void:
 	elif id in game.progress.found:
 		_sheet.draw_rect(area, RetroUI.STICKER)
 		_sheet.draw_rect(Rect2(area.position, Vector2(4, area.size.y)), tint)
-		_center(area, W3Rules.MIXES[id].name, 10, RetroUI.TEXT_DARK)
+		_center(area, W3Rules.MIXES[id].name, 10 if area.size.y > 34.0 else 8, RetroUI.TEXT_DARK)
 	else:
 		_sheet.draw_rect(area, RetroUI.BEVEL_DARK.lerp(RetroUI.PANEL_BEIGE, 0.55))
 		_center(area, "???", 13, RetroUI.PENCIL)
@@ -96,4 +100,4 @@ func _draw_cell(data: W3RoomData, rule: String, area: Rect2, lit: bool) -> void:
 func _center(area: Rect2, words: String, size: int, tint: Color) -> void:
 	var font := RetroUI.TITLE_FONT
 	var tall := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 10, size).y
-	_sheet.draw_multiline_string(font, area.position + Vector2(6, (area.size.y - tall) * 0.5 + size * 0.9), words, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 10, size, 3, tint)
+	_sheet.draw_multiline_string(font, area.position + Vector2(6, (area.size.y - tall) * 0.5 + size * 0.9), words, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 10, size, 2, tint)

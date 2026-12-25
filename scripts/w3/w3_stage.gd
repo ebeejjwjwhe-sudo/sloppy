@@ -3,8 +3,9 @@ extends Node2D
 ## Dünyanın görünen yanı: kesit toprağı, masaüstü, oda manzaraları, ışık, buğulu cam. Oyun kuralı içermez.
 ## Resimler tools/build_world3.py üretimidir; derinlik, katmanların kameraya göre kaymasından gelir.
 
-const EARTH := Rect2(-760, 0, 1520, 1300)
-const TILES := Vector2i(6, 5)
+## Toprağın genişliği ve bir karosu. Karo satırı sayısı resmin boyundan çıkar (build_world3.py earth).
+const EARTH := Rect2(-760, 0, 1520, 260)
+const COLUMNS := 6
 const SHAFT_DARK := Color("6d6690")
 const TOP_LIGHT := Color("d9d4f0")
 
@@ -46,9 +47,10 @@ func _build_earth() -> void:
 	var page := W3Art.texture("kesit")
 	if page == null:
 		return
-	var step := page.get_size() / Vector2(TILES)
-	for y in TILES.y:
-		for x in TILES.x:
+	var rows := roundi(page.get_height() * W3Art.PX / EARTH.size.y)
+	var step := page.get_size() / Vector2(COLUMNS, rows)
+	for y in rows:
+		for x in COLUMNS:
 			var part := Sprite2D.new()
 			part.texture = page
 			part.centered = false
@@ -62,7 +64,7 @@ func _build_earth() -> void:
 	var strip := 200.0
 	for side: int in [-1, 1]:
 		for i in 11:
-			for y in TILES.y:
+			for y in rows:
 				var part := Sprite2D.new()
 				part.texture = page
 				part.centered = false

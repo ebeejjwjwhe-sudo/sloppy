@@ -63,7 +63,7 @@ func _times() -> void:
 func _steps_to(rooms: int) -> void:
 	var count := 0
 	for i in rooms:
-		count += W3Progress.rooms()[i].steps
+		count += W3Progress.leg_steps(i)
 	game.progress.steps = maxi(game.progress.steps, count)
 
 
@@ -79,11 +79,20 @@ func _next_door() -> void:
 func _all_rooms() -> void:
 	while game.shaft.next_door() != null:
 		_next_door()
+	# İkinci kuyu Boss yenilmiş sayılarak açılır.
+	if game.progress.hatch_next():
+		_steps_to(W3Progress.HATCH_ROOMS)
+		game.progress.hatch_open = true
+	if game.progress.boss_wins == 0:
+		game.progress.boss_wins = 1
+	while game.shaft.next_door() != null:
+		_next_door()
 
 
 func _hatch() -> void:
-	_all_rooms()
-	_steps_to(4)
+	while game.progress.opened < W3Progress.HATCH_ROOMS:
+		_next_door()
+	_steps_to(W3Progress.HATCH_ROOMS)
 	game.progress.hatch_open = true
 	game.rebuild()
 	game.player.position = Vector2(-160, W3Arena.info().floor_y())

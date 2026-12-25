@@ -46,8 +46,20 @@ const TALKS: Dictionary[String, Array] = {
 	"takildi": ["s|%99'da takıldı! ŞİMDİ! Yumuşadı! Isır! Yani kes!"],
 	"ofke": ["l|Yeniden başlatıyor. Artık oyun oynamıyor. Sen de oynama."],
 	"kaybetti": ["s|Seni kaldırdım. Aslında başka bir şeyi arıyordum ama sen çıktın.", "s|Sözleşme gelince yüksek yere çık. İLERİ derken zıpla. %99'da vur. Sırayla. Ben sırayı karıştırırım, sen karıştırma."],
-	"zafer": ["l|Bitti. Temiz iş.", "l|Ama şu kapıya bak. Arkasından gelen koku seninki.", "s|YÖNETİCİ İZNİ kazandın! Gelir iki katı, bir kopya daha. Ben izin almadan da giriyordum gerçi."],
-	"devami": ["l|C:\\Resimlerim. İçeride senin bir kopyan var. Adı 'SEN - Kopya (2)'.", "s|Kapı henüz yüklenmedi. %3'te. Ben burada beklerim, sen otlağa dön."],
+	"zafer": ["l|Bitti. Temiz iş.", "l|Ama yere bak. Arenanın altı boşmuş. Oradan gelen koku seninki.", "s|YÖNETİCİ İZNİ kazandın! Gelir iki katı, bir kopya daha. Ben izin almadan da giriyordum gerçi.", "s|Merdiven aşağı DEVAM ediyor! [w3_down] bas, in. Usta kapağı takmayı unutmuş. Zaten hiç takmamış."],
+	"devami": ["s|Bu kapı SÜSMÜŞ! Kolunu bile çizmişler. Isırdım, boya. Asıl yol ortada, merdivenin altında."],
+	"kapi_galeri": ["s|C:\\Resimlerim! Her tabloda altı parmak var. Bende dört pati var, acaba hangimiz bozuk?", "l|Ellerine bak. Sana benzemeye çalışmışlar ama parmak saymayı becerememişler."],
+	"galeri": ["s|Portreler sen bakınca POZ veriyor. Sırtını dön, sarksınlar, sonra ŞAK diye dön! Ben dönünce başım dönüyor, sen dön."],
+	"hareket_cirt": ["s|CIRT CIRT! Tavana yapışıyorsun! [w3_up] basılı tut. Ben de yapıştım bir kere. Sakızmış."],
+	"kapi_tuval": ["l|Dur. Bu boyanın kokusu senin eski defterinden geliyor.", "s|Öbür odanın duvarı bembeyaz! Ben değdim, artık değil."],
+	"tuval": ["s|Taslaklar kendi kendini çiziyor! Bırakırsan bitiyorlar, iki kat ediyorlar. Ama şu SİLGİ hepsini yiyor. Silgiyi de sen ye. Yani kes."],
+	"hareket_cetvel": ["s|CETVEL! Havada [w3_dash] bas, [w3_jump] tut: dümdüz gidiyorsun! Hayatımda ilk defa düz bir şey gördüm."],
+	"kapi_bant": ["s|Aşağıdan tıkır tıkır makine sesi geliyor. Ya fabrika var ya da biri sabaha kadar güncelleme kuruyor.", "l|C:\\Program Dosyaları. Burası sistemin dişlisi. Durursan öğütülürsün."],
+	"bant": ["s|Güncelleme Bandı! SARI numaralıyı kes, sonra sıradakini. Sırayı bozma, zincir kopuyor. Ben üçe kadar sayabiliyorum.", "s|Parkurda kırık .DLL kartları var. Topla, havadayken [w3_down] ile SİL. Silince uçuyorsun. Bilgisayar da öyle."],
+	"hareket_kaydir": ["s|KAYDIRMA! Atılırken [w3_jump] bas, hızın kesilmesin. Ben karnımın üstünde kaydım. Göbeğim parladı."],
+	"kapi_cakisma": ["s|Bu kapının arkasından kavga sesi geliyor. İki program aynı sandalyeye oturmaya çalışmış."],
+	"cakisma": ["s|Çakışma Arenası! Antivirüsle hızlandırıcı birbirini dövüyor. Bekle, çekirdek getireyim.", "l|Bırak birbirlerini yesinler. Ayakta kalan en ağır ganimeti taşır."],
+	"hareket_gorev": ["s|GÖREV YÖNETİCİSİ! Duvardan zıplayınca atılman yenileniyor. Artık hiç yere inmesen de olur. İn ama, özlüyorum."],
 	"yavru": ["s|YAVRU ALDIN! Benim yeğen! Ya da kardeşim! Sen yokken de avlanır, mamasını kendi bulur."],
 	"kart": ["s|[tree] ile defteri aç, orada kart var. Veresiye yazıyorlar. Ödeyen yok, bilgin olsun."],
 	"carpti": ["s|Çarpınca cebinden para döktün. Topladım. Yedim. Metalmiş."],
@@ -61,7 +73,7 @@ const TITLES: Dictionary[String, String] = {
 	"hareket_duvar": "DUVAR ZIPLAMASI", "hareket_cift": "ÇİFT ZIPLAMA", "hareket_atil": "ATILMA", "hareket_turbo": "TURBO TUŞU", "kopya_kafa": "KENDİ KAFANA BASTIN", "altin_yol": "GİZLİ ALTIN KISAYOL",
 	"altin_madalya": "ALTIN SÜRE", "kazi_kapali": "PRENSİPLİ YEĞEN", "basamak": "İSKELE", "kapi_bahce": "FARKLI KAYDET", "bahce": "PENCERE BAHÇESİ", "kopya": "KOPYALADIN", "ilk_yapis": "İLK YAPIŞTIRMA",
 	"kapi_selale": "SU SESİ", "selale": "İNDİRME ŞELALESİ", "kapi_zip": "SOĞUK ODA", "zip": "ZIP MAĞARASI", "kapak": "BEDAVA KOKUSU", "boss": "KURULUM SİHİRBAZI", "takildi": "%99", "ofke": "YENİDEN BAŞLATIYOR",
-	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SEN - KOPYA (2)", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
+	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "kapi_galeri": "ALTI PARMAK", "galeri": "POZ VERENLER", "hareket_cirt": "CIRT", "kapi_tuval": "ESKİ DEFTERİN KOKUSU", "tuval": "BOŞ TUVAL", "hareket_cetvel": "CETVEL", "kapi_bant": "MAKİNE SESİ", "bant": "SIRAYI BOZMA", "hareket_kaydir": "KAYDIRMA", "kapi_cakisma": "KAPIDAKİ KAVGA", "cakisma": "ÇAKIŞMA ARENASI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
 }
 ## Buldok'a masaüstünde yaklaşınca.
 const IDLE: Array[String] = [
@@ -73,7 +85,7 @@ const IDLE: Array[String] = [
 
 static func fill(words: String) -> String:
 	var result := words
-	for action: String in ["w3_jump", "w3_dash", "w3_down", "w3_copy", "w3_paste", "w3_strip", "attack", "tree", "slopdex"]:
+	for action: String in ["w3_jump", "w3_dash", "w3_up", "w3_down", "w3_copy", "w3_paste", "w3_strip", "attack", "tree", "slopdex"]:
 		result = result.replace("[%s]" % action, "[%s]" % key_name(action))
 	return result
 

@@ -73,16 +73,17 @@ func _draw_doors() -> void:
 
 
 func _draw_steps() -> void:
-	if game.progress.hatch_open:
+	if not game.shaft.has_deck():
 		return
 	var at := Vector2(0, game.shaft.depth + 24.0)
 	if game.progress.can_dig():
 		_price(at, game.progress.step_price(), game.progress.leg(), "BASAMAK")
 	elif game.progress.dig_block() >= 0:
 		_plate(at + Vector2(0, 2), "ÖNCE PARKUR", str(W3Tracks.data(game.progress.dig_block()).name) + " bitsin")
-	elif game.shaft.at_hatch() or game.progress.leg() < 0:
-		if game.progress.opened >= game.rooms.size():
-			_price(at, game.progress.door_cost() - game.progress.door_paid, 3, "KAPAK")
+	elif game.progress.hatch_next() and game.progress.at_hatch_depth():
+		_price(at, game.progress.door_cost() - game.progress.door_paid, game.progress.door_coin(), "KAPAK")
+	elif game.progress.opened >= game.rooms.size() and game.progress.leg() < 0:
+		_plate(at + Vector2(0, 2), "EN DİP", "usta izinde")
 
 
 func _price(at: Vector2, cost: float, coin: int, caption: String) -> void:
@@ -120,7 +121,8 @@ func _draw_boss_things() -> void:
 		var words := "KURULUM.EXE" if game.progress.boss_wins == 0 else "ONAR (tekrar dövüş)"
 		_plate(Vector2(icon.get_center().x, floor_y - 66.0 + bob), words, "KESEREK ÇİFT TIKLA")
 	if game.progress.boss_wins > 0 and game.boss == null:
-		_plate(Vector2(W3Arena.DOOR_X - 12.0, floor_y - 82.0), "C:\\Resimlerim", "DEVAMI YAKINDA")
+		_plate(Vector2(W3Arena.DOOR_X - 12.0, floor_y - 82.0), "C:\\Resimlerim", "KAPI SÜS, YOL AŞAĞIDA")
+		_plate(Vector2(0, floor_y - 58.0), "AŞAĞISI AÇIK", "[%s] ile in" % W3Lines.key_name("w3_down"))
 
 
 func _plate(at: Vector2, words: String, under: String) -> void:

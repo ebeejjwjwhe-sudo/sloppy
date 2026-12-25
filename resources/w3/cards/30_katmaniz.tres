@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "katmaniz"
+title = "Hayalet Katman"
+description = "Kesişin havada asılı kalır, az sonra bir daha keser (+%25 hasarla)."
+currency_type = "leke"
+base_cost = 960.0
+cost_multiplier = 1.9
+max_level = 3
+required_upgrade_id = "surukle"
+effect_type = "katmaniz"
+effect_value = 0.25
+min_prestige = 6
+tree_position = Vector2(-199, -534)

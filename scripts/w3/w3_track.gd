@@ -308,7 +308,7 @@ func touch(delta: float) -> void:
 
 func _gather(at: Vector2) -> void:
 	game.earn(index, 0.5)
-	game.audio.coin()
+	game.audio.coin(room.data.id)
 	game.fx.burst(at, room.data.coin_tint, 4, 70.0)
 
 

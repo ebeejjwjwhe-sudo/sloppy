@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tuval"
+title = "Boş Tuval"
+path = "C:\\Resimlerim\\adsiz_katman.png"
+coin = "LEKE"
+coin_sheet = "leke"
+coin_tint = Color(1.0000, 0.5608, 0.7529, 1)
+rule = ""
+area = Rect2(52, 1440, 500, 260)
+door_cost = 5400
+steps = 9
+step_cost = 450
+step_growth = 1.24
+worth = 1
+hp = 225
+ambient = Color(0.4314, 0.5176, 0.6118, 1)
+light = Color(0.9020, 1.0000, 0.9765, 1)
+music = "run_1"
+pup_cost = 1800
+pup_growth = 2.0
+pup_rate = 0.20
+board = PackedStringArray("BOYA KOVASI|Tavana kova asar. Kes, patlasın: boyanan av değerlenir.|312|2.25|3|1", "LASTİK ÇERÇEVE|Savurduğun taslak duvardan seker, her sekişte yaralanır.|432|1.85|5|.30", "CMYK PALETİ|Her av daha çok LEKE. Dolunca biten taslak YALDIZ da verir.|360|1.42|10|.35")

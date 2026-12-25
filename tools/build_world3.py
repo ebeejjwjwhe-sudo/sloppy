@@ -17,6 +17,10 @@ otlak|Kısayol Otlağı|C:\\Masaüstü\\Kısayollar|TIK|tik|ffd84a|yuvarla|-532,
 bahce|Pencere Bahçesi|C:\\Masaüstü\\Açılır Pencereler|ÇEREZ|cerez|e8a45a|buyume|52,206,480,224|14|6|6|1.20|1|10|8a80b0|ffd0e6|run_1|70|2.1|.24
 selale|İndirme Şelalesi|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,420,480,260|60|6|10|1.22|1|22|6f86b8|bfe8ff|run_2|90|2.1|.24
 zip|Zip Mağarası|C:\\İndirilenler\\yeni klasör (4)|DİŞ|dis|8fdcff|bulasma|52,626,500,224|200|6|30|1.32|1|46|7468ac|ffd07a|run_1|110|2.1|.18
+galeri|Altı Parmak Galerisi|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a||-552,1240,500,240|6800|9|360|1.24|1|140|7c6896|ffd8ec|run_0|1560|2.0|.22
+tuval|Boş Tuval|C:\\Resimlerim\\adsiz_katman.png|LEKE|leke|ff8fc0||52,1440,500,260|5400|9|450|1.24|1|225|6e849c|e6fff9|run_1|1800|2.0|.20
+bant|Güncelleme Bandı|C:\\Program Dosyaları\\Güncelleme|YAMA|yama|ffa94d||-552,1860,500,240|7200|10|540|1.25|1|360|5c6c90|ffe2b8|run_2|2100|2.0|.20
+cakisma|Çakışma Arenası|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c||52,2090,500,260|9600|10|660|1.25|1|570|6a4868|ffc8c8|run_1|2400|2.0|.18
 """
 
 # oda|ad|aciklama|ucret|buyume|en cok|deger
@@ -33,6 +37,18 @@ selale|DALGAKIRAN|Dosyalar daha yavaş iner, kesmeye vakit kalır.|30|1.8|6|.10
 zip|FENER PİLİ|Işığın büyür, karanlıkta para görünür.|22|1.55|12|.25
 zip|SIKIŞTIRMA|Her zip'ten bir dosya daha dökülür.|40|2.1|5|1
 zip|FERMUAR DİŞLİSİ|Mağarada bıçağın daha derin keser.|26|1.52|15|.40
+galeri|ÇERÇEVE TUZAĞI|Yere altın çerçeve kurar. İçinden geçen bekçi donar, iki kat eder.|264|2.25|3|1
+galeri|YEDİNCİ PARMAK|Fazladan parmak çıkarırlar. Her kesişte biraz YALDIZ sızar.|456|2.05|4|1
+galeri|FLAŞLI ÇEKİM|Her av daha çok YALDIZ. Dolunca her 5. avda flaş patlar.|312|1.42|10|.35
+tuval|BOYA KOVASI|Tavana kova asar. Kes, patlasın: boyanan av değerlenir.|312|2.25|3|1
+tuval|LASTİK ÇERÇEVE|Savurduğun taslak duvardan seker, her sekişte yaralanır.|432|1.85|5|.30
+tuval|CMYK PALETİ|Her av daha çok LEKE. Dolunca biten taslak YALDIZ da verir.|360|1.42|10|.35
+bant|15 DK ERTELE|Kaçan paket düşmez, bandın başına geri seker.|360|2.25|3|1
+bant|BETA KANALI|Üç kat eden beta paketleri gelir. Zinciri iki uzatırlar.|528|2.00|4|1
+bant|FİBER YAMA|Her av daha çok YAMA. Dolunca her 15 zincirde BÜYÜK SÜRÜM patlar.|408|1.42|10|.32
+cakisma|SİSTEM KAFESİ|Ortaya elektrikli kafes kurar. İçinde kazanan iki kat ganimet yutar.|408|2.20|3|1
+cakisma|MAVİ EKRAN DÜDÜĞÜ|Kavganın üstüne dalarsan ikisi de diskalifiye olur, bir buçuk kat öder.|576|1.95|4|1
+cakisma|HATA GÜNLÜĞÜ|Her av daha çok HATA. Dolunca nakavt olan da öder.|432|1.40|10|.35
 """
 
 # id|ad|aciklama|para|ucret|buyume|en cok|onceki|etki|deger|kac oda acik
@@ -64,6 +80,14 @@ toptan|Toptan Alım|Basmalı av tezgâhları %6 ucuz.|cerez|110|1.9|5|kacak|pano
 yedek|Yedek Al|Avlar çarpınca artık para düşürmezsin.|tohum|60|1|1|geri|yedek|1|0
 kask|Sektör Kalkanı|Boss dövüşünde bir can daha.|dis|40|1.9|3|yedek|can|1|0
 parlak|Ekran Parlaklığı|Fenerin +%15 uzağı görür, bütün gelir +%8.|dis|35|1.9|4|toptan|isik|.15|0
+varak|Altın Varak|Bıçağı yaldıza batırdın, +%25 hasar. Çerçeveci hâlâ arıyor.|yaldiz|720|1.8|5|uzun|hasar|.25|5
+altin_kopru|Altın Kısayol Ağı|Bulduğun her gizli altın kısayol yavrulara +%6 kazandırır.|yaldiz|1080|1.7|4|iz|kopru_altin|.06|5
+katmaniz|Hayalet Katman|Kesişin havada asılı kalır, az sonra bir daha keser (+%25 hasarla).|leke|960|1.9|3|surukle|katmaniz|.25|6
+sanalram|Sanal Bellek|Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var.|leke|2100|1|1|yanki|ram|1|6
+gorevyon|Görev Yöneticisi|Canı azalan avın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten.|yama|1440|1.9|2|kesctrl|infaz|.10|7
+copcu|Çöpçü Yavru|Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar.|yama|1080|1.8|5|kemik|yavru|.35|7
+karsivurus|Hızlı Geri Al|Darbe yedikten sonra 1 sn içinde kesersen şok dalgası yayılır.|hata|720|2.1|2|yedek|karsivurus|1|8
+imza_bicagi|Sanatçının İmzası|Keşfettiğin her karışım bıçağa +%1 hasar katar.|hata|1320|1.7|5|varak|kopru_karisim|.01|8
 """
 
 BRANCHES = ["bileme", "ram", "mama", "yagli"]
@@ -165,6 +189,8 @@ AREAS["kurulum"], TITLES["kurulum"] = (-330, 950, 660, 230), "ÜCRETSİZ_FULL_KU
 # cubuk rengi, zemin ustu, zemin alti
 LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "zip": ("5a3f9a", "6a5a86", "352a52"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}
 # Raflar oyundakiyle ayni: iceri uzaklik, genislik, yukseklik
+## Bu odalarin resimleri tools/build_kat3_oda.py'dedir; bant ve cakisma tools/build_kat4.py'dedir. Burada yalniz kesitteki delikleri acilir.
+ELSEWHERE = ("galeri", "tuval", "bant", "cakisma")
 LEDGES = {"otlak": [(372, 84, 52)], "bahce": [(322, 68, 54)], "selale": [(182, 54, 54), (268, 104, 56), (354, 58, 54), (430, 112, 60), (346, 160, 50)],
           "zip": [(212, 52, 52), (300, 100, 60), (392, 56, 50), (456, 104, 48)], "kurulum": [(125, 56, 76), (330, 84, 76), (535, 56, 76)]}
 
@@ -295,9 +321,11 @@ def frame(key):
 
 def earth():
     """Kesit: ustte gorev cubugu, altta dosya katmanlari; odalarin yeri delik, boslugun ici dolu."""
-    W, H, ox = 2280, 1950, 1140
+    # Boy karo karo buyur (karo 260 mantik pikseli): en alttaki odanin tabanindan biraz asagi iner.
+    last = max(y + h for x, y, w, h in AREAS.values())
+    W, H, ox = 2280, P(260 * math.ceil((last + 200) / 260)), 1140
     rng = random.Random(3)
-    im = Scene(W, H, 5).sky([(0, "8a6f86"), (620, "5f5f9c"), (1300, "4d4a80"), (H, "3a3360")], 60, 10, 3).im
+    im = Scene(W, H, 5).sky([(0, "8a6f86"), (620, "5f5f9c"), (1300, "4d4a80"), (1950, "3a3360"), (H, "2c2450")], 60, 10, 3).im
     d = ImageDraw.Draw(im); y = 40
     while y < H:
         thick, x = rng.choice((3, 4, 6, 9)), -rng.randrange(80)
@@ -306,13 +334,14 @@ def earth():
             if rng.random() < .82: d.rectangle([x, v, x + w - 2, v + thick - 1], fill=c); d.line([x, v, x + w - 2, v], fill=mix(c, "ffffff", .14)); d.line([x, v + thick, x + w - 2, v + thick], fill=mix(c, INK, .5))
             x += w
         y += thick + rng.choice((1, 2, 5))
-    for i, c in enumerate(("c8503c", "3f8fc0", "d0a038", "5fae5a", "8a5ac0", "3f8fc0")):  # kablolar
+    wires = ("c8503c", "3f8fc0", "d0a038", "5fae5a", "8a5ac0", "3f8fc0")
+    for i, c in enumerate((wires * 4)[:H // 325]):  # kablolar
         pts = [(a, 200 + i * 290 + 60 * math.sin(a * .004 + i * 2) + 18 * math.sin(a * .017 + i)) for a in range(0, W + 20, 12)]
         for size, k in ((12, 0), (8, 1), (3, 3)): d.line(pts, fill=mix(ramp(c)[k], "50406a", .3), width=size, joint="curve")
     im.paste(rgb("241a38"), (0, 0), steps(field(W, H, 40, 13, 3, 1.6).point([int(max(0, min(1, (v / 255 - .5) * 3)) * 130) for v in range(256)]), 5))
     holes, tunnel = Image.new("L", (W, H)), Image.new("L", (W, H))
     for x, y, w, h in AREAS.values(): ImageDraw.Draw(holes).rectangle([ox + P(x), P(y), ox + P(x + w) - 1, P(y + h) - 1], fill=255)
-    t = ImageDraw.Draw(tunnel); t.rectangle([ox - 66, 0, ox + 65, P(950) - 1], fill=255)
+    t = ImageDraw.Draw(tunnel); t.rectangle([ox - 66, 0, ox + 65, P(950) - 1], fill=255); t.rectangle([ox - 66, P(1180), ox + 65, P(last + 26)], fill=255)
     for key, (x, y, w, h) in AREAS.items():
         if key != "kurulum": a, b = (44, 52) if x > 0 else (-52, -44); t.rectangle([ox + P(a), P(y + h - 46), ox + P(b) - 1, P(y + h) - 1], fill=255)
     solid = ImageChops.lighter(holes, tunnel)
@@ -320,10 +349,10 @@ def earth():
     im.paste(rgb("140d26"), (0, 0), steps(near.point([int(max(0, .66 - v / 255 * 1.9) * 255) for v in range(256)]), 12))
     im.paste(rgb("1a1030"), (0, 0), ImageChops.subtract(solid.filter(ImageFilter.MaxFilter(7)), solid))
     wall = Image.new("RGB", (W, H), rgb("2f2a52")); d = ImageDraw.Draw(wall)
-    for row in range(0, P(950), 18):
+    for row in range(0, P(last + 40), 18):
         for k in range(5): x = ox - 90 + k * 44 + (row // 18 % 2) * 22; slab(d, x, row, x + 43, row + 17, ("4a4478", "544c80", "3f3a68")[(k * 7 + row // 18 * 5) % 3])
-    for v in range(100, 950, 100): write_on(wall, ox + 40, P(v) - 4, str(v), "a99ad8")
-    for v, words in ((140, "AŞAĞIDA SLOP VAR"), (330, "DÜŞEN DİZİN"), (530, "İTMEYİNİZ ÇEKİNİZ"), (740, "WIFI ÇEKMİYOR"), (880, "BEDAVA! BEDAVA!")):
+    for v in [*range(100, 950, 100), *range(1300, last, 100)]: write_on(wall, ox + 40, P(v) - 4, str(v), "a99ad8")
+    for v, words in ((140, "AŞAĞIDA SLOP VAR"), (330, "DÜŞEN DİZİN"), (530, "İTMEYİNİZ ÇEKİNİZ"), (740, "WIFI ÇEKMİYOR"), (880, "BEDAVA! BEDAVA!"), (1230, "BURASI PLANDA YOKTU"), (1420, "BOYA KOKUYOR"), (1640, "PARMAK SAYMAYINIZ"), (1860, "FİŞİ ÇEKMEYİN"), (2150, "GÜNCELLEME VAR"), (2260, "KAVGA SESİ GELİYOR")):
         for i, word in enumerate(words.split(" ")): write_on(wall, ox - 34, P(v) + i * 11, word, "a99ad8")
     im.paste(wall, (0, 0), tunnel)
     out = im.convert("RGBA"); d = ImageDraw.Draw(out)
@@ -374,7 +403,8 @@ def bits():
 
 
 JOBS = {"kesit": earth, "masaustu": desk, "parca": bits}
-for _key in AREAS: JOBS["arka_" + _key], JOBS["orta_" + _key], JOBS["cerceve_" + _key] = (functools.partial(f, _key) for f in (back, middle, frame))
+for _key in AREAS:
+    if _key not in ELSEWHERE: JOBS["arka_" + _key], JOBS["orta_" + _key], JOBS["cerceve_" + _key] = (functools.partial(f, _key) for f in (back, middle, frame))
 
 
 def paint(name):

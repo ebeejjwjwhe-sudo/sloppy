@@ -48,6 +48,8 @@ var swing_angle := 0.0
 var combo := 0
 var stun := 0.0
 var safe := 0.0
+## Darbe yedikten sonra karşı vuruş süresi (Hızlı Geri Al kartı).
+var sore := 0.0
 ## Bu adımda yere değme hızı (tezgâh düğmesine üstünden atlayan hemen alır).
 var landed := 0.0
 ## Yaslandığı duvarın yönü (-1, 0, 1).
@@ -175,6 +177,7 @@ func tick(delta: float) -> void:
 	_age += delta
 	landed = 0.0
 	stun = maxf(0.0, stun - delta)
+	sore = maxf(0.0, sore - delta)
 	safe = maxf(0.0, safe - delta)
 	_cool -= delta
 	_dash_rest -= delta
@@ -454,6 +457,7 @@ func _start_swing() -> void:
 		_diving = true
 	if grounded and absf(move) < 0.1:
 		vel.x += cos(swing_angle) * 46.0
+	game.slashed(center(), swing_angle, reach(), SPREAD, game.blade(game.here))
 	var hue := Color("ffe08a") if _heavy else Color("8fdcff")
 	if not game.progress.carried.is_empty():
 		hue = hue.lerp(W3Rules.tint(game.progress.carried), 0.55)

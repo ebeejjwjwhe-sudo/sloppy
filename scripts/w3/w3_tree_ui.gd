@@ -1,5 +1,5 @@
 extends "res://scripts/skill_tree_ui.gd"
-## World 3'ün yetenek defteri [TAB]. Çizimi ve gezinmesi World 1 ağacıdır; kartları ve dört ayrı parası W3Progress'ten gelir.
+## World 3'ün yetenek defteri [TAB]. Çizimi ve gezinmesi World 1 ağacıdır; kartları ve oda başına bir parası W3Progress'ten gelir.
 
 const W3_BRANCHES := {"BIÇAK": ["bileme"], "FARKLI KAYDET": ["ram"], "YAVRU": ["mama"], "MERDİVEN": ["yagli"]}
 const W3_TINTS := {"BIÇAK": RetroUI.PEN_RED, "FARKLI KAYDET": RetroUI.PEN_BLUE, "YAVRU": RetroUI.PEN_GOLD, "MERDİVEN": RetroUI.PEN_GREEN}
@@ -26,16 +26,24 @@ func _ready() -> void:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 	for i in W3Progress.COINS:
 		var purse := Label.new()
+		var wide := 412.0 / W3Progress.COINS
 		RetroUI.apply_panel(purse, RetroUI.make_inset_style())
-		purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label(_top, purse, Vector2(i * 108, 0), Vector2(104, 22), 10)
+		purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_label(_top, purse, Vector2(i * wide, 0), Vector2(wide - 4.0, 22), 9)
+		purse.tooltip_text = W3Progress.rooms()[i].coin
+		purse.mouse_filter = Control.MOUSE_FILTER_PASS
+		var coin := Sprite2D.new()
+		W3Art.dress(coin, W3Progress.rooms()[i].coin_sheet)
+		coin.position = Vector2(11, 11)
+		purse.add_child(coin)
 		purse.add_theme_color_override("font_color", W3Progress.rooms()[i].coin_tint)
 		_purses.append(purse)
 	RetroUI.apply_panel(_zoom_label, RetroUI.make_inset_style())
 	_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_nav(_top, Button.new(), "-", 446, 26, _zoom_center.bind(-1))
-	_label(_top, _zoom_label, Vector2(476, 0), Vector2(76, 22), 9)
-	_nav(_top, Button.new(), "+", 556, 26, _zoom_center.bind(1))
+	_nav(_top, Button.new(), "-", 420, 26, _zoom_center.bind(-1))
+	_label(_top, _zoom_label, Vector2(449, 0), Vector2(74, 22), 9)
+	_nav(_top, Button.new(), "+", 526, 26, _zoom_center.bind(1))
+	_nav(_top, Button.new(), "KILIK", 556, 54, _open_wardrobe)
 	_window.position = Vector2(10, 48)
 	_window.size = Vector2(620, 254)
 	_window.clip_contents = true
@@ -98,6 +106,11 @@ func toggle() -> void:
 		game.tell(&"tree")
 
 
+func _open_wardrobe() -> void:
+	toggle()
+	(game.get_node("Gardirop") as W3GardiropUI).open()
+
+
 # ---------------------------------------------------------------- kancalar
 
 func _level_of(id: String) -> int:
@@ -130,7 +143,7 @@ func _price_mark(data: UpgradeData) -> String:
 
 # Kalem rengi hangi parayla alındığını söyler.
 func _tint(data: UpgradeData) -> Color:
-	return {"tik": RetroUI.PEN_GOLD, "cerez": Color("a04a1e"), "tohum": RetroUI.PEN_GREEN, "dis": RetroUI.PEN_BLUE}.get(data.currency_type, RetroUI.PEN_BLUE)
+	return {"tik": RetroUI.PEN_GOLD, "cerez": Color("a04a1e"), "tohum": RetroUI.PEN_GREEN, "dis": RetroUI.PEN_BLUE, "yaldiz": RetroUI.PEN_GOLD, "leke": RetroUI.PEN_RED, "yama": RetroUI.PEN_GOLD, "hata": RetroUI.PEN_RED}.get(data.currency_type, RetroUI.PEN_BLUE)
 
 
 func _art_of(data: UpgradeData) -> Texture2D:
@@ -144,9 +157,9 @@ func _refresh() -> void:
 	if not visible:
 		return
 	var p := game.progress
-	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/12" % p.found.size())
+	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.MIXES.size()])
 	for i in W3Progress.COINS:
-		_purses[i].text = "%s %s" % [W3Progress.short(p.wallet[i]), W3Progress.rooms()[i].coin] if i < p.opened else "???"
+		_purses[i].text = W3Progress.short(p.wallet[i]) if i < p.opened else "???"
 	_refresh_cards()
 
 

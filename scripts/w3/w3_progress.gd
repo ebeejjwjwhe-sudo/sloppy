@@ -5,21 +5,24 @@ extends RefCounted
 
 const PATH := "user://sloppy_world3.json"
 const ROOT := "res://resources/w3/"
-const COINS := 4
+## Para sayısı = oda sayısı (resources/w3/rooms).
+const COINS := 8
 ## Bir kopyanın boyu (KB).
 const COPY_KB := 64
 const MOST_PUPS := 8
 ## Hatch: son basamağın indiği yer (Boss odasının kapağı).
 const HATCH_Y := 930.0
 const HATCH_COST := 3500.0
+## İlk kuyunun oda sayısı. Bunların altında Boss kapağı vardır; sonraki odalar arenanın altındaki ikinci kuyudadır.
+const HATCH_ROOMS := 4
 ## Boss ödülü: YÖNETİCİ İZNİ.
 const ADMIN_GAIN := 2.0
 
 static var _rooms: Array[W3RoomData] = []
 static var _cards: Array[UpgradeData] = []
 
-var wallet: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var earned: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var wallet: Array[float] = []
+var earned: Array[float] = []
 ## Satın alınan toplam basamak.
 var steps := 0
 ## Kaç oda açık (ilki baştan açıktır) ve sıradaki kapıya ödenen.
@@ -28,7 +31,7 @@ var door_paid := 0.0
 var hatch_open := false
 ## "oda:sıra" -> seviye
 var boards: Dictionary[String, int] = {}
-var pups: Array[int] = [0, 0, 0, 0]
+var pups: Array[int] = []
 var levels: Dictionary[String, int] = {}
 ## oda -> yapıştırılmış kural
 var pastes: Dictionary[String, String] = {}
@@ -37,20 +40,36 @@ var carried := ""
 ## Bulunan karışımlar: "oda+kural"
 var found: Array[String] = []
 ## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, satın alınan kopya ve ödül, bulunan gizli altın.
-var laps: Array[int] = [0, 0, 0, 0]
-var best: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var tapes: Array[Array] = [[], [], [], []]
-var clones: Array[int] = [0, 0, 0, 0]
-var prizes: Array[int] = [0, 0, 0, 0]
-var golds: Array[bool] = [false, false, false, false]
+var laps: Array[int] = []
+var best: Array[float] = []
+var tapes: Array[Array] = []
+var clones: Array[int] = []
+var prizes: Array[int] = []
+var golds: Array[bool] = []
 var boss_wins := 0
 var kills := 0
 var seconds := 0.0
 ## Bir kez söylenen sözler.
 var seen: Array[String] = []
+## Dolap: giyilen kılık ve iz ("" = sade).
+var skin := ""
+var trail := ""
 var on_disk := true
 
 var _sum: Dictionary[String, float] = {}
+
+
+func _init() -> void:
+	for i in COINS:
+		wallet.append(0.0)
+		earned.append(0.0)
+		best.append(0.0)
+		pups.append(0)
+		laps.append(0)
+		clones.append(0)
+		prizes.append(0)
+		golds.append(false)
+		tapes.append([])
 
 
 # ---------------------------------------------------------------- veri
@@ -120,15 +139,16 @@ func restore(state: Dictionary) -> void:
 		earned[i] = maxf(wallet[i], _clean(total_in[i])) if i < total_in.size() else wallet[i]
 		pups[i] = clampi(int(_clean(dogs[i])), 0, MOST_PUPS) if i < dogs.size() else 0
 	steps = clampi(int(_number(state, "steps")), 0, all_steps())
-	opened = clampi(int(_number(state, "opened")), 1, rooms().size())
+	hatch_open = state.get("hatch_open") == true
+	boss_wins = maxi(0, int(_number(state, "boss_wins")))
+	# İkinci kuyuya Boss'u yenmeden inilmez.
+	opened = clampi(int(_number(state, "opened")), 1, rooms().size() if below_open() else HATCH_ROOMS)
 	# İskele, kapısı açılmamış odanın altına inmiş olamaz (basamak sayısı değişen eski kayıtlar).
 	var deepest := 0
 	for i in opened:
-		deepest += rooms()[i].steps
+		deepest += leg_steps(i)
 	steps = mini(steps, deepest)
 	door_paid = maxf(0.0, _number(state, "door_paid"))
-	hatch_open = state.get("hatch_open") == true
-	boss_wins = maxi(0, int(_number(state, "boss_wins")))
 	kills = maxi(0, int(_number(state, "kills")))
 	seconds = maxf(0.0, _number(state, "seconds"))
 	boards.clear()
@@ -159,6 +179,10 @@ func restore(state: Dictionary) -> void:
 	if not W3Rules.LIST.has(carried):
 		carried = ""
 	_restore_tracks(state)
+	skin = W3Skins.by_id(str(state.get("skin", ""))).id
+	trail = str(state.get("trail", ""))
+	if not W3Iz.NAMES.has(trail):
+		trail = ""
 	seen.clear()
 	for id: Variant in _list(state, "seen"):
 		seen.append(str(id))
@@ -212,7 +236,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 func state() -> Dictionary:
 	return {"wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
-		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds}
+		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds, "skin": skin, "trail": trail}
 
 
 func save() -> void:
@@ -346,7 +370,8 @@ func buy_pad(data: W3RoomData, at: int) -> bool:
 
 ## Parkur ödülü olan hareket açık mı? "" her zaman açıktır.
 func can_move(id: String) -> bool:
-	return id.is_empty() or laps[W3Tracks.giver(id)] > 0
+	var giver := W3Tracks.giver(id)
+	return id.is_empty() or giver >= 0 and laps[giver] > 0
 
 
 ## İlk tur bir kopya doğurur, gerisi satın alınır.
@@ -423,32 +448,59 @@ func _worth_rate(room: int) -> float:
 
 # ---------------------------------------------------------------- merdiven
 
+## Odanın altındaki basamak sayısı. En alttaki odanın altı şimdilik kazılmaz: orada gidecek yer yok.
+static func leg_steps(at: int) -> int:
+	return 0 if at >= HATCH_ROOMS and at == rooms().size() - 1 else rooms()[at].steps
+
+
+## İlk "count" odanın toplam basamağı.
+static func steps_above(count: int) -> int:
+	var sum := 0
+	for i in mini(count, rooms().size()):
+		sum += leg_steps(i)
+	return sum
+
+
 static func all_steps() -> int:
-	var count := 0
-	for data in rooms():
-		count += data.steps
-	return count
+	return steps_above(rooms().size())
 
 
-## Verilen basamak sayısında iskelenin yüksekliği.
-static func depth_at(count: int) -> float:
-	for i in rooms().size():
-		var here := rooms()[i].floor_y()
-		var below := rooms()[i + 1].floor_y() if i + 1 < rooms().size() else HATCH_Y
-		if count <= rooms()[i].steps:
-			return lerpf(here, below, float(count) / rooms()[i].steps)
-		count -= rooms()[i].steps
-	return HATCH_Y
+## İkinci kuyu: Boss yenilince arenanın altı açılır.
+func below_open() -> bool:
+	return hatch_open and boss_wins > 0 and rooms().size() > HATCH_ROOMS
+
+
+## Verilen basamak sayısında iskelenin yüksekliği. below: ikinci kuyu açık mı?
+static func depth_at(count: int, below := false) -> float:
+	var first := steps_above(HATCH_ROOMS)
+	if count <= first and not below:
+		for i in HATCH_ROOMS:
+			if count <= leg_steps(i):
+				return lerpf(rooms()[i].floor_y(), rooms()[i + 1].floor_y() if i + 1 < HATCH_ROOMS else HATCH_Y, float(count) / leg_steps(i))
+			count -= leg_steps(i)
+	if not below:
+		return HATCH_Y
+	count = maxi(0, count - first)
+	for i in range(HATCH_ROOMS, rooms().size() - 1):
+		if count <= leg_steps(i):
+			return lerpf(rooms()[i].floor_y(), rooms()[i + 1].floor_y(), float(count) / leg_steps(i))
+		count -= leg_steps(i)
+	return rooms()[-1].floor_y()
 
 
 ## Sıradaki basamak hangi bacakta; hepsi bittiyse -1.
 func leg() -> int:
 	var count := steps
 	for i in rooms().size():
-		if count < rooms()[i].steps:
+		if count < leg_steps(i):
 			return i
-		count -= rooms()[i].steps
+		count -= leg_steps(i)
 	return -1
+
+
+## Boss kapağına kadar inildi mi?
+func at_hatch_depth() -> bool:
+	return steps >= steps_above(HATCH_ROOMS)
 
 
 ## Kapısı açılmamış ya da parkuru bitirilmemiş odanın altına inilmez.
@@ -467,7 +519,7 @@ func step_price() -> float:
 		return INF
 	var count := steps
 	for i in at:
-		count -= rooms()[i].steps
+		count -= leg_steps(i)
 	return ceilf(rooms()[at].step_cost * pow(rooms()[at].step_growth, count) * (1.0 - minf(0.6, total("basamak"))))
 
 
@@ -479,9 +531,18 @@ func buy_step() -> bool:
 	return true
 
 
-## Sıradaki kapının ücreti; hangi parayla: bir önceki oda. Kapı yoksa kapak.
+## Sıradaki satın alınacak Boss kapağı mı?
+func hatch_next() -> bool:
+	return opened == HATCH_ROOMS and not hatch_open
+
+
+## Sıradaki kapının ücreti; hangi parayla: bir önceki oda. Dört odadan sonra kapak, Boss'tan sonra ikinci kuyunun kapıları.
 func door_cost() -> float:
-	return rooms()[opened].door_cost if opened < rooms().size() else (INF if hatch_open else HATCH_COST)
+	if hatch_next():
+		return HATCH_COST
+	if opened >= rooms().size() or (opened >= HATCH_ROOMS and not below_open()):
+		return INF
+	return rooms()[opened].door_cost
 
 
 func door_coin() -> int:
@@ -496,10 +557,10 @@ func pay_door(amount: float) -> bool:
 	if door_paid < door_cost() - 0.001:
 		return false
 	door_paid = 0.0
-	if opened < rooms().size():
-		opened += 1
-	else:
+	if hatch_next():
 		hatch_open = true
+	else:
+		opened += 1
 	return true
 
 
@@ -512,7 +573,7 @@ func capacity() -> int:
 func room_rules(room: String) -> Array[String]:
 	var result: Array[String] = []
 	var at := room_index(room)
-	if at >= 0:
+	if at >= 0 and not rooms()[at].rule.is_empty():
 		result.append(rooms()[at].rule)
 	if pastes.has(room):
 		result.append(pastes[room])
@@ -568,6 +629,14 @@ func room_gain(at: int) -> float:
 			return 1.0 + 0.6 * board_gain("selale", 1) + board_gain("selale", 2)
 		"zip":
 			return 1.0 + board_gain("zip", 0) + 0.12 * board_level("zip", 1)
+		"galeri":
+			return 1.0 + board_gain("galeri", 2) + 0.12 * board_level("galeri", 0)
+		"tuval":
+			return 1.0 + board_gain("tuval", 2) + 0.12 * board_level("tuval", 0)
+		"bant":
+			return 1.0 + board_gain("bant", 2)
+		"cakisma":
+			return 1.0 + board_gain("cakisma", 2)
 	return 1.0
 
 
@@ -595,7 +664,7 @@ func pup_income(at: int) -> float:
 	var count := dogs(at)
 	if count == 0:
 		return 0.0
-	var bonus := 1.0 + total("yavru")
+	var bonus := (1.0 + total("yavru")) * (1.0 + total("kopru_altin") * golds.count(true))
 	var id := rooms()[at].id
 	if pastes.has(id):
 		bonus += W3Rules.auto_bonus(id, pastes[id]) * (1.0 + total("kural"))
@@ -604,7 +673,7 @@ func pup_income(at: int) -> float:
 
 ## Bıçağın hasarı.
 func damage() -> float:
-	return 2.0 * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar"))
+	return 2.0 * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * found.size())
 
 
 func rule_power() -> float:

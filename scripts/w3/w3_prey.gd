@@ -17,6 +17,16 @@ const LOOKS: Dictionary[String, Dictionary] = {
 	"korsan": {"sheet": "korsan", "size": Vector2(44, 28), "hp": 1.6, "worth": 3.0, "weight": 1.2, "spill": Color("8a5ad0"), "fly": true},
 	"yarasa": {"sheet": "yarasa", "size": Vector2(34, 30), "hp": 1.0, "worth": 1.0, "weight": 1.4, "spill": Color("e8b83e"), "fly": true},
 	"cikti": {"sheet": "cikti", "size": Vector2(16, 20), "hp": 0.22, "worth": 0.42, "weight": 0.6, "spill": Color("f4ecdc")},
+	"portre": {"sheet": "portre", "size": Vector2(38, 42), "hp": 1.0, "worth": 1.0, "weight": 3.0, "spill": Color("ffc45a"), "fly": true},
+	"alti_parmak": {"sheet": "alti_parmak", "size": Vector2(42, 37), "hp": 1.3, "worth": 1.4, "weight": 1.2, "spill": Color("f2a07c")},
+	"altin_kedi": {"sheet": "altin_kedi", "size": Vector2(52, 41), "hp": 2.4, "worth": 14.0, "weight": 1.4, "spill": Color("ffd84a")},
+	"taslak": {"sheet": "taslak", "size": Vector2(34, 48), "hp": 1.0, "worth": 1.0, "weight": 1.0, "spill": Color("f4ecdc")},
+	"silgi": {"sheet": "silgi", "size": Vector2(48, 37), "hp": 3.2, "worth": 2.4, "weight": 2.6, "spill": Color("ff9ab8"), "swell": 0.6},
+	"kova": {"sheet": "boya_damla", "size": Vector2(28, 28), "hp": 0.3, "worth": 0.4, "weight": 2.0, "spill": Color("6fb8ff"), "fly": true},
+	"paket": {"sheet": "paket", "size": Vector2(28, 35), "hp": 1.0, "worth": 1.0, "weight": 1.6, "spill": Color("8fd0ff")},
+	"beta_paket": {"sheet": "beta_paket", "size": Vector2(28, 35), "hp": 1.3, "worth": 3.0, "weight": 1.3, "spill": Color("d09cff")},
+	"antivirus": {"sheet": "antivirus", "size": Vector2(32, 35), "hp": 1.4, "worth": 1.5, "weight": 1.8, "spill": Color("8ff0b0")},
+	"hizlandirici": {"sheet": "hizlandirici", "size": Vector2(32, 35), "hp": 1.2, "worth": 1.5, "weight": 1.4, "spill": Color("ffc07a")},
 	"cubuk": {"sheet": "cubuk", "size": Vector2(38, 18), "hp": 1.0, "worth": 0.0, "weight": 1.0, "spill": Color("c4cbe4")},
 }
 const GRAVITY := 900.0
@@ -162,6 +172,11 @@ func hurt(amount: float, way: Vector2, power := 1.0) -> void:
 	_squash = 1.0
 	vel += way * 150.0 * power / (look.weight * bulk())
 	_on_hurt(amount, way)
+	# Görev Yöneticisi: canı eşiğin altına inenin görevi sonlanır.
+	if hp > 0.0 and hp <= max_hp * game.progress.total("infaz"):
+		hp = 0.0
+		if room.has_player():
+			game.fx.word(center() - Vector2(0, 20), "SONLANDIRILDI", RetroUI.PENCIL, 8, 0.5)
 	room.fire("hurt", self, amount)
 	if hp <= 0.0:
 		die(way)

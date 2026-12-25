@@ -5,6 +5,9 @@ extends Node
 const ROOT := "res://assets/audio/sfx/w3_%s.wav"
 const DB: Dictionary[String, float] = {
 	"kes_0": -19.0, "kes_1": -19.0, "kes_2": -18.0, "et_0": -14.0, "et_1": -14.0, "et_2": -14.0, "ol": -13.0, "zipla": -18.0, "kon": -16.0, "adim": -20.0, "basamak": -10.0, "kapi": -6.0,
+	"tirnak": -13.0, "tavan_cek": -21.0, "avuc": -12.0, "birak": -9.0, "cit": -8.0, "firca_yukari": -17.0, "firca_asagi": -17.0, "cetvel": -12.0, "silgi": -11.0, "islak_boya": -9.0, "cirt": -11.0,
+	"el_yuru": -21.0, "el_vur": -14.0, "el_ol": -12.0, "portre_homur": -15.0, "portre_ol": -11.0, "taslak_vur": -15.0, "taslak_ol": -13.0, "silgi_vur": -14.0, "silgi_ol": -12.0,
+	"kedi_miyav": -13.0, "kedi_ol": -9.0, "para_galeri": -24.0, "para_tuval": -24.0, "basyapit_giris": -6.0, "basyapit_firca": -8.0, "basyapit_ofke": -5.0, "basyapit_darbe": -13.0, "basyapit_olum": -5.0,
 	"kopya": -8.0, "yapis": -6.0, "sok": -9.0, "karisim": -5.0, "para": -25.0, "al": -11.0, "top": -9.0, "hayalet": -14.0, "bulas": -13.0, "sis": -14.0, "patla": -7.0,
 	"me": -20.0, "mo": -16.0, "pencere": -15.0, "carpi": -9.0, "balik": -16.0, "yarasa": -14.0, "zipac": -11.0, "hav": -12.0, "sihir": -8.0, "ileri": -9.0, "yuzde": -8.0, "ofke": -5.0,
 	"kay": -20.0, "vur": -8.0, "buldok_0": -13.0, "buldok_1": -13.0, "buldok_2": -13.0, "kilit": -6.0, "siper": -7.0, "ret": -13.0, "atil": -12.0,
@@ -53,7 +56,8 @@ func vary(cue: String, pitch := 1.0) -> void:
 
 
 ## Arka arkaya gelen paralar tizleşir.
-func coin() -> void:
+## Odanın kendi para sesi varsa onu çalar.
+func coin(room := "") -> void:
 	var now := Time.get_ticks_msec()
 	_coins = _coins + 1 if now - _last.get("para", -10000) < 260 else 0
-	play("para", 1.0 + minf(_coins, 10) * 0.03, 34)
+	play("para_" + room if DB.has("para_" + room) else "para", 1.0 + minf(_coins, 10) * 0.03, 34)

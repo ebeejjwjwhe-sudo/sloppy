@@ -1,6 +1,7 @@
 class_name W3Shaft
 extends Node2D
 ## Merdiven boşluğu: basamak satın alma, kapılar, Boss kapağı. Ödeme hep "üstünde dur" ile yapılır.
+## Kuyu ikidir: masaüstünden Boss kapağına, Boss yenilince arenanın altından Resimlerim'e.
 
 const HALF := 44.0
 const WALL := 8.0
@@ -20,6 +21,8 @@ var _tell := 0.0
 var _clock := 0.0
 var _lamp: PointLight2D
 var _swing := 0.0
+## Arena zemininin deliği: pencere çerçevesinin üstüne çizilir.
+var _pit := Node2D.new()
 
 
 func setup(to_game: W3Game) -> void:
@@ -29,20 +32,32 @@ func setup(to_game: W3Game) -> void:
 	if not game.quiet:
 		_lamp = W3Art.lamp(Color("ffcf7a"), 120.0, 0.9)
 		add_child(_lamp)
+		_pit.z_as_relative = false
+		_pit.z_index = 10
+		_pit.draw.connect(_draw_pit)
+		add_child(_pit)
 
 
 func target() -> float:
-	return W3Progress.depth_at(game.progress.steps)
+	return W3Progress.depth_at(game.progress.steps, game.progress.below_open())
+
+
+## İskele kapak açılınca kalkar, ikinci kuyuda yeniden kurulur.
+func has_deck() -> bool:
+	return not game.progress.hatch_open or game.progress.below_open()
 
 
 ## Oyuncu iskelede mi?
 func aboard() -> bool:
-	return game.player.grounded and absf(game.player.position.y - depth) < 2.0 and absf(game.player.position.x) < 34.0 and not game.progress.hatch_open
+	return game.player.grounded and absf(game.player.position.y - depth) < 2.0 and absf(game.player.position.x) < 34.0 and has_deck()
 
 
 ## Sıradaki kapının odası (yoksa null).
 func next_door() -> W3Room:
-	return game.rooms[game.progress.opened] if game.progress.opened < game.rooms.size() else null
+	var at := game.progress.opened
+	if at >= game.rooms.size() or (at >= W3Progress.HATCH_ROOMS and not game.progress.below_open()):
+		return null
+	return game.rooms[at]
 
 
 func at_door(room: W3Room) -> bool:
@@ -50,7 +65,7 @@ func at_door(room: W3Room) -> bool:
 
 
 func at_hatch() -> bool:
-	return aboard() and game.progress.leg() < 0 and game.progress.opened >= game.rooms.size()
+	return aboard() and game.progress.hatch_next() and game.progress.at_hatch_depth()
 
 
 func tick(delta: float) -> void:
@@ -58,7 +73,11 @@ func tick(delta: float) -> void:
 	_tell -= delta
 	_swing = lerpf(_swing, 0.0, minf(1.0, delta * 3.0))
 	var goal := target()
-	if depth < goal:
+	if goal > W3Progress.HATCH_Y and depth <= W3Progress.HATCH_Y:
+		# Boss yenildi: iskele arenanın altındaki kuyuya kurulur, kimseyi taşımaz.
+		depth = goal
+		game.rebuild()
+	elif depth < goal:
 		var before := depth
 		depth = minf(goal, depth + 170.0 * delta)
 		# Üstündeki de birlikte iner.
@@ -75,7 +94,9 @@ func tick(delta: float) -> void:
 	if _lamp != null:
 		_lamp.position = Vector2(22, depth - 26)
 		_lamp.energy = 0.85 + 0.08 * sin(_clock * 7.0) + 0.04 * sin(_clock * 17.0)
-		_lamp.visible = not game.progress.hatch_open
+		_lamp.visible = has_deck()
+		_pit.visible = game.pit_open()
+		_pit.queue_redraw()
 		queue_redraw()
 
 
@@ -103,7 +124,7 @@ func _tick_door(delta: float) -> void:
 	if room != null:
 		on_it = depth >= room.data.floor_y() - 0.5 and at_door(room)
 	else:
-		on_it = at_hatch() and not game.progress.hatch_open
+		on_it = at_hatch()
 	if not on_it or game.progress.wallet[game.progress.door_coin()] <= 0.0:
 		return
 	var cost := game.progress.door_cost()
@@ -137,8 +158,22 @@ func _draw() -> void:
 			draw_rect(Rect2(-9, i * 10 + 4, 18, 2), Color("c98a4e"))
 	for room in game.rooms:
 		_draw_landing(room)
-	if not game.progress.hatch_open:
+	if has_deck():
 		_draw_scaffold()
+
+
+# Boss gidince zeminin ortası düşer, merdiven aşağıda sürer.
+func _draw_pit() -> void:
+	var top := game.arena.data.floor_y()
+	var hole := Rect2(-HALF, top, HALF * 2.0, 24)
+	_pit.draw_rect(hole.grow_individual(3, 0, 3, 0), RetroUI.INK_BLACK)
+	_pit.draw_rect(hole, RetroUI.HEADER_DARK)
+	var rail := W3Art.texture("merdiven")
+	if rail != null:
+		var wide := rail.get_width() * W3Art.PX
+		_pit.draw_texture_rect_region(rail, Rect2(-wide * 0.5, top, wide, 24), Rect2(0, 0, rail.get_width(), 24.0 / W3Art.PX))
+	for i in 8:
+		_pit.draw_rect(Rect2(-HALF + i * 11.0, top, 11, 3), RetroUI.ACCENT_AMBER if i % 2 == 0 else RetroUI.INK_BLACK)
 
 
 func _draw_landing(room: W3Room) -> void:

@@ -25,6 +25,22 @@ const MIXES: Dictionary[String, Dictionary] = {
 	"zip+yuvarla": {"name": "ZIP İÇİNDE ZIP", "joke": "İçinden zip çıktı. Onun içinden de.", "auto": 0.9},
 	"zip+buyume": {"name": "ZIP BOMBASI", "joke": "42 KB. Açma. AÇMA DEDİM.", "auto": 1.1},
 	"zip+tekrar": {"name": "SON (2) GERÇEK SON.ZIP", "joke": "Bu son. Gerçekten. Bundan sonra yok.", "auto": 1.4},
+	"galeri+yuvarla": {"name": "KOLAJ TOPAĞI", "joke": "İçinde yirmi el, üç burun ve bir at ayağı var.", "auto": 1.3},
+	"galeri+buyume": {"name": "YÜKSEK ÇÖZÜNÜRLÜK (8K)", "joke": "Detay arttıkça korku da artıyor.", "auto": 1.4},
+	"galeri+tekrar": {"name": "SÜRÜM (2) SON_DUZELTME.JPG", "joke": "Her kayıtta biraz daha çamurlaştı.", "auto": 1.3},
+	"galeri+bulasma": {"name": "STİL KOPYALAMA", "joke": "Aynı komutla kırk resim çizmişler.", "auto": 1.4},
+	"tuval+yuvarla": {"name": "BOYA KÜRESİ", "joke": "Kova devrildi. Kova da topa girdi.", "auto": 1.4},
+	"tuval+buyume": {"name": "FIRÇA BOYUTU: 999 PX", "joke": "Yanlışlıkla Ctrl+Artı'ya bastın.", "auto": 1.5},
+	"tuval+tekrar": {"name": "KATMAN KOPYASI (17)", "joke": "Hangi katmana çizdiğini kimse bilmiyor.", "auto": 1.4},
+	"tuval+bulasma": {"name": "BOYA KOVASI DOLDURMA", "joke": "Çizgiyi 1 piksel açık bırakmışsın, her yer kırmızı oldu.", "auto": 1.6},
+	"bant+yuvarla": {"name": "TOPLU GÜNCELLEME PAKETİ", "joke": "47 güncelleme tek pakette. Bilgisayarı kapatmayın.", "auto": 1.5},
+	"bant+buyume": {"name": "İLK GÜN YAMASI", "joke": "Oyunun kendisi 4 GB, yaması 140 GB.", "auto": 1.6},
+	"bant+tekrar": {"name": "BAŞARISIZ, GERİ ALINIYOR", "joke": "Lütfen bekleyin. %35... %34... %33...", "auto": 1.6},
+	"bant+bulasma": {"name": "ZORUNLU BAĞIMLILIK", "joke": "Bunu kurmak için 14 başka şey daha lazım.", "auto": 1.5},
+	"cakisma+yuvarla": {"name": "KAVGA YUMAĞI", "joke": "İçeriden tekme, kol ve 'DLL eksik' sesleri geliyor.", "auto": 1.6},
+	"cakisma+buyume": {"name": "BELLEK SIZINTISI", "joke": "Boşta dururken 32 GB RAM yiyor.", "auto": 1.7},
+	"cakisma+tekrar": {"name": "SONSUZ DÖNGÜ", "joke": "Döngüyü yazmış, çıkışı unutmuş.", "auto": 1.7},
+	"cakisma+bulasma": {"name": "ZİNCİRLEME ÇÖKÜŞ", "joke": "Bir program çöktü, görev çubuğu da gitti.", "auto": 1.6},
 }
 ## Arenada (Boss) aynı kuralın adı.
 const ARENA: Dictionary[String, String] = {

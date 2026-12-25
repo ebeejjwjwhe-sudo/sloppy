@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "karsivurus"
+title = "Hızlı Geri Al"
+description = "Darbe yedikten sonra 1 sn içinde kesersen şok dalgası yayılır."
+currency_type = "hata"
+base_cost = 720.0
+cost_multiplier = 2.1
+max_level = 2
+required_upgrade_id = "yedek"
+effect_type = "karsivurus"
+effect_value = 1.0
+min_prestige = 8
+tree_position = Vector2(-374, 317)

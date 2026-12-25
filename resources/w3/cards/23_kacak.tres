@@ -15,4 +15,4 @@ required_upgrade_id = "yagli"
 effect_type = "basamak"
 effect_value = 0.08
 min_prestige = 0
-tree_position = Vector2(-241, 92)
+tree_position = Vector2(-252, 67)

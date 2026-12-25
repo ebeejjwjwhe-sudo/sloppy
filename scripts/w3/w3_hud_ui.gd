@@ -7,8 +7,8 @@ const STAMP := 3.4
 
 var game: W3Game
 var _view := Control.new()
-var _shown: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var _pop: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _shown: Array[float] = []
+var _pop: Array[float] = []
 var _note := ""
 var _note_left := 0.0
 var _stamp := {}
@@ -23,7 +23,8 @@ func _ready() -> void:
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.draw.connect(_draw_view)
 	for i in W3Progress.COINS:
-		_shown[i] = game.progress.wallet[i]
+		_shown.append(game.progress.wallet[i])
+		_pop.append(0.0)
 	game.happened.connect(_on_event)
 
 
@@ -34,7 +35,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			_note_left = 2.2
 		&"pasted":
 			if detail.fresh:
-				_stamp = {"name": W3Rules.MIXES[detail.id + "+" + detail.rule].name, "joke": W3Rules.MIXES[detail.id + "+" + detail.rule].joke, "tint": W3Rules.tint(detail.rule), "top": "YENİ KARIŞIM  %d/12" % game.progress.found.size()}
+				_stamp = {"name": W3Rules.MIXES[detail.id + "+" + detail.rule].name, "joke": W3Rules.MIXES[detail.id + "+" + detail.rule].joke, "tint": W3Rules.tint(detail.rule), "top": "YENİ KARIŞIM  %d/%d" % [game.progress.found.size(), W3Rules.MIXES.size()]}
 				_stamp_age = 0.0
 			elif detail.id == "kurulum":
 				_stamp = {"name": W3Rules.ARENA[detail.rule], "joke": "Kural arenada da geçerli.", "tint": W3Rules.tint(detail.rule), "top": "ARENAYA YAPIŞTI"}
@@ -52,7 +53,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 				_note = "%s   en iyi %.1f" % [medal, game.progress.best[detail.at]]
 				_note_left = 2.6
 		&"gold":
-			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/4" % detail.count}
+			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Progress.COINS]}
 			_stamp_age = 0.0
 
 
@@ -144,11 +145,16 @@ func _draw_depth() -> void:
 	const X := 626.0
 	const TOP := 34.0
 	const TALL := 236.0
-	var full := W3Arena.info().floor_y()
+	# İkinci kuyu açılana dek dipte Boss görünür.
+	var below := game.progress.below_open()
+	var pit := W3Arena.info().floor_y()
+	var full := game.rooms[-1].data.floor_y() if below else pit
 	_view.draw_rect(Rect2(X - 2, TOP - 2, 6, TALL + 4), Color(RetroUI.INK_BLACK, 0.7))
 	_view.draw_rect(Rect2(X, TOP, 2, TALL), RetroUI.CHIP)
 	_view.draw_rect(Rect2(X, TOP, 2, TALL * minf(1.0, game.ladder_bottom() / full)), RetroUI.ACCENT_GREEN)
 	for room in game.rooms:
+		if room.index >= W3Progress.HATCH_ROOMS and not below:
+			continue
 		var y := TOP + TALL * room.data.floor_y() / full
 		var known := room.index <= game.progress.opened
 		_view.draw_rect(Rect2(X - 3, y - 3, 8, 6), RetroUI.INK_BLACK)
@@ -156,7 +162,7 @@ func _draw_depth() -> void:
 		var glued := game.pasted(room)
 		if glued != "":
 			_view.draw_circle(Vector2(X + 9, y), 2.5, W3Rules.tint(glued))
-	_view.draw_rect(Rect2(X - 3, TOP + TALL - 4, 8, 8), RetroUI.ACCENT_RED if game.progress.boss_wins == 0 else RetroUI.ACCENT_GREEN)
+	_view.draw_rect(Rect2(X - 3, TOP + TALL * pit / full - 4, 8, 8), RetroUI.ACCENT_RED if game.progress.boss_wins == 0 else RetroUI.ACCENT_GREEN)
 	var me := TOP + TALL * clampf(game.player.position.y / full, 0.0, 1.0)
 	_view.draw_colored_polygon(PackedVector2Array([Vector2(X - 5, me), Vector2(X - 12, me - 4), Vector2(X - 12, me + 4)]), RetroUI.ACCENT_AMBER)
 
@@ -229,7 +235,7 @@ func _draw_keys() -> void:
 		tint = RetroUI.ACCENT_GREEN.lerp(Color.WHITE, 0.3 + 0.3 * sin(_clock * 5.0))
 	_plate(Rect2(494, 318, 138, 34), 0.7)
 	_text(Vector2(500, 331), words, tint, 8)
-	_text(Vector2(500, 345), "[%s] KARIŞIM  %d/12" % [SettingsManager.key_name(&"slopdex"), game.progress.found.size()], RetroUI.TEXT_DIM, 8)
+	_text(Vector2(500, 345), "[%s] KARIŞIM  %d/%d" % [SettingsManager.key_name(&"slopdex"), game.progress.found.size(), W3Rules.MIXES.size()], RetroUI.TEXT_DIM, 8)
 
 
 func _draw_boss() -> void:

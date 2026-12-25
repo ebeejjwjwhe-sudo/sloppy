@@ -30,12 +30,18 @@ const MEDAL_PAY: Array[float] = [1.0, 1.5, 2.0]
 const MEDALS: Array[String] = ["BRONZ", "GÜMÜŞ", "ALTIN"]
 const MEDAL_TINTS: Array[Color] = [Color("e08a4a"), Color("d5dfe8"), Color("f7c331")]
 
+## 3. ve 4. katın parkurları kendi dosyalarındadır; tuzakları W3TrackKat3 ve W3TrackKat4 kurar.
+const KAT3 := preload("res://scripts/w3/w3_tracks_kat3.gd")
+const KAT4 := preload("res://scripts/w3/w3_tracks_kat4.gd")
+
 ## Tur bitirince kazanılan hareketler.
 const MOVES: Dictionary[String, Dictionary] = {
 	"duvar": {"name": "DUVAR ZIPLAMASI", "text": "Duvara yaslan, bir daha zıpla."},
 	"cift": {"name": "ÇİFT ZIPLAMA", "text": "Havada bir kez daha zıpla."},
 	"atil": {"name": "ATILMA  [Shift]", "text": "İleri fırlarsın. Ateşten bile geçersin."},
 	"turbo": {"name": "TURBO TUŞU", "text": "Bacaklar %15 hızlandı. Fan sesi normal."},
+	"cirt": KAT3.MOVES.cirt, "cetvel": KAT3.MOVES.cetvel,
+	"kaydir": KAT4.MOVES.kaydir, "gorev": KAT4.MOVES.gorev,
 }
 
 ## Yapıştırılan kuralın kopyalara ettiği: ad, gelir payı.
@@ -115,6 +121,8 @@ const LIST: Array[Dictionary] = [
 		["blok", 318, 226, 76, 12], ["cember", 356, 244, 11, 0, 44, 2.0],
 		["blok", -60, 180, 310, 12], ["bit", 60, 202, 6, 22, 0], ["son", -10, 180],
 	], "way": [[70, 0], [310, 0], [462, 0], [550, 0], [640, 0], [735, 0], [826, 8], [912, 22], [1010, 20], [1112, 20], [1072, 250], [980, 232], [830, 232], [720, 232], [630, 240], [500, 232], [380, 226], [220, 180], [-10, 180]]},
+	KAT3.LIST[0], KAT3.LIST[1],
+	KAT4.LIST[0], KAT4.LIST[1],
 ]
 
 
