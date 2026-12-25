@@ -205,3 +205,6 @@
   - Çuvala koşan patlayan böcek (CARRIER) oyuncunun canını yakıyordu; hasarı artık çuval yer (`HudCut.absorb`). Prize ulaşmadan patlayan hiçbir böcek ısırmaz.
   - Gece Baskını: önceki gece kaçamayan böcek sonraki gecede eski kapısına koşuyordu; `kapi` artık ışık her açıldığında silinir.
   - Denetim: shots.tscn `cuval`.
+- Geri dönüş (25.12.2026): kullanıcı isteğiyle oyun `4e0cd5e` (bugfix) haline döndü. Görev 76-78 (Midebayt, Soliter, Kule Acıktı) bu sürümde YOK; hepsi git stash'te durur: "YEDEK 25.12.2026: Midebayt + Soliter + Kule Acikti". Kullanıcı istemeden stash'i silme ya da geri yükleme.
+  - Geri yüklemek: önce AGENTS.md değişikliğini kaydet ya da geri al, sonra `git stash apply` (`pop` değil, yedek kalsın).
+  - World 3'ün ilk Boss'u bu sürümde var. En dipteki Boss BAŞYAPIT `main`'de yok, `origin/duet` dalında bitmiş hali var (e100e30); birleştirme w3_lines.gd, w3_progress.gd, w3_shots.gd ve iki notta çakışır.
