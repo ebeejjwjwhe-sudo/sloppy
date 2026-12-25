@@ -15,4 +15,4 @@ required_upgrade_id = "yedek"
 effect_type = "karsivurus"
 effect_value = 1.0
 min_prestige = 8
-tree_position = Vector2(-374, 317)
+tree_position = Vector2(-471, 203)

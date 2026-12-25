@@ -104,6 +104,26 @@ const TOPICS := {
 		"l|Bir şey daha var. Ana Model kapanırsa... Neyse. Vuranı üste koy, tamam mı?",
 		"s|Her şey çok güzel olacak! Kaynak: yok.",
 	]},
+	"halis_denk": {"band": "YENİ: DENK KATLAR", "lines": [
+		"s|İki kat birbirine göz kırptı! Buna fotosentez denir.",
+		"l|Hayır. Buna DENK denir. Bazı ikililer üst üste gelince prompt aralarından geçerken yüzde 20 büyür. Hangisinin altta durduğu önemli.",
+		"l|On dört denk var. Her birini ilk buluşunda Hurda alırsın. Katların yerini değiştir, dene.",
+		"s|Benim dengim bir tost makinesiydi. Sürüm farkından ayrıldık.",
+	]},
+	"halis_bodrum": {"band": "YENİ: KAÇAK BODRUM", "lines": [
+		"s|TEBRİKLER! Bir yer altı sarayı aldınız! Deniz manzaralı.",
+		"l|Bodrum aldın. En az iki dalga ayakta kalmış bir kat ısırıkla yıkılırsa artık ölmez, kulenin altına kök olur. En çok üç kök.",
+		"l|Prompt önce köklerden geçer, her birinde yüzde 10 büyüyerek kuleye girer. Yani yıkılan eski katın hâlâ işe yarar.",
+		"l|Kule iki kata inerse kökler bir kez yukarı çıkar ve seni kurtarır. Buna TERS KULE denir.",
+		"s|Bodrumda rutubet yoktur, ben oradayım. Terledim yalnızca.",
+	]},
+	"halis_kablo": {"band": "YENİ: SONSUZ DÖNGÜ", "lines": [
+		"s|Uzatma kablosu! Kendi kendine takınca bedava elektrik üretir. Bunu NASA'ya yazdım.",
+		"l|Üretmez. Turda sağ alttaki MAKARAYA tıkla, sonra iki kata tıkla. Sıradaki prompt o iki kat arasında dönmeye başlar.",
+		"l|Her tur onu büyütür, kuleyi de ısıtır. Kabloya tıklayınca fişi çekersin: biriken güç tek CEVAP olur, ısı geri iner.",
+		"l|Sekizinci turda SİGORTA atar: büyük patlar ama aradaki katlar uyur, ısı da sende kalır. Açgözlü olma.",
+		"s|Ben bir kere sonsuz döngüye girdim. Ben bir kere sonsuz döngüye girdim. Ben bir kere",
+	]},
 	"halis_son": {"band": "WORLD 2 BİTTİ", "lines": [
 		"s|KAZANDIK! Ana Model kapandı! Ben de çok mutluyum, ben de, ben de... ben de...",
 		"l|İkimiz aynı sunucudaydık, Disket. O kapanınca ben de kapanıyorum. Bunu en başta biliyordum. Hayatımda ilk kez doğru bildiğim şey bu oldu.",

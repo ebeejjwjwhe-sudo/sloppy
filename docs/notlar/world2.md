@@ -31,6 +31,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 ## Kaçak bodrum ve sonsuz döngü (Görev 73)
 
+- Halis üç mekaniği de açılınca anlatır (td_lines.gd `halis_denk`, `halis_bodrum`, `halis_kablo`; koşullar td_guide_ui.gd `_pending`). Yeni mekanik = TOPICS konusu + oradaki listeye bir satır.
 - Görev 73: W2 KAÇAK BODRUM (`TdCellar`, td_cellar.gd; kart `bodrum`): yıkılan kat kök olur, prompt kuleye girmeden onlardan geçer. `TdChain.power_of` aynı sırayı ayrıca hesaplar, ikisi birlikte değişmeli.
 - Görev 73: W2 SONSUZ DÖNGÜ (`TdLoop`, td_loop.gd; kart `kablo`): iki kat arasına kablo; prompt döner, büyür, ısıtır; fiş çekilince tek CEVAP, 8. turda SİGORTA. Isı kulenin CANIDIR: kablonun ısısı ödünçtür (`_lent`), zamanında çekince geri iner. Kalıcı yapılırsa kart zarar verir (W2 59 yerine 68 dk sürüyordu). Döngü öbür prompt'ları durdurmaz.
 - Denetim: td_shots.tscn `kablo`, td_check `test`. Ölçüm: td_check `denge <tohum> 60 sade` yeni özellikleri kapatıp karşılaştırır.

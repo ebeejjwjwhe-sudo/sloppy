@@ -42,7 +42,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 - Görev 62 (mürekkep motoru, filmler, lock in): Kural: salak hal piksel çıkartma, ciddi hal ve geçmiş mürekkep çizimdir (yapay zekâ görseli DEĞİL, hepsi koddur).
   - ink_pen.gd (`form` dolgu+dış çizgi, `flat`, `brush`, `feather`, `write`); parçalar `_<ad>(p)` fonksiyonudur, `Ink.piece("ad:varyant", 0|1)` ile bir kez kurulup saklanır, iki tohum titreşim verir. bittekin_ink.gd (portre, bitler), bittekin_sets.gd (`s_*` mekânlar), avci_ink.gd (`a_*`: Disket, Avcı, Buldok ve `portrait(canvas, at, zoom, mood, clock, tint)`). Sonra çizilen `form` alttakini örter, sıra önemlidir. 0 alanlı çokgen çizme (ışıltı/kılıç izi 0'a inerken `return`), Godot "triangulation failed" basar.
-  - Film zinciri: bittekin_flashback.gd -> td/td_flashback.gd (`OWN`, Halis) -> bridge_film.gd (`LINKS`: "temizlik" World 1->2, "kapak" World 2->3). Yeni film oynatan yer bridge_film.gd kullanır: `play(ad)`, bitince `finished`.
+  - Film zinciri: bittekin_flashback.gd -> td/td_flashback.gd (`OWN`, Halis) -> bridge_film.gd (`LINKS`: "temizlik" World 1->2, "kapak" World 2->3). En üstte baki_film.gd ("baki", World 3 merdiveni) durur. Yeni film oynatan yer bridge_film.gd, World 3 içinde baki_film.gd kullanır: `play(ad)`, bitince `finished`.
   - Denetim (APPDATA `sloppy_sim` içermeli): `res://tools/film_shots.tscn -- <klasör> <film,film|hepsi> [oranlar]` her planı seçilen anlarda çeker ve en yavaş kareyi basar; `res://tools/ink_shots.tscn -- <klasör> <yakınlık> <x,y> <ad...>` tek parçalara bakar. Katliam: shots.tscn `bit_rampage`.
 
 ## Ses ve müzik

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dal_bedel"
+title = "Ucuz Atlattın"
+description = "Giydiğin formun bedeli %20 daha hafif. Fişini isteme."
+currency_type = "tohum"
+base_cost = 75.0
+cost_multiplier = 2.0
+max_level = 3
+required_upgrade_id = "dal_guc"
+effect_type = "dal_bedel"
+effect_value = 0.2
+min_prestige = 2
+tree_position = Vector2(62, 332)

@@ -15,4 +15,4 @@ required_upgrade_id = "kacak"
 effect_type = "pano"
 effect_value = 0.06
 min_prestige = 0
-tree_position = Vector2(-378, 101)
+tree_position = Vector2(-395, 28)

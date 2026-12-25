@@ -16,11 +16,11 @@ func _ready() -> void:
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
 		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
 		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her oda)", _pups], ["BOSS'U YEN", _win], ["ALTIN KISAYOL", _gold],
-		["PARKURLARI BİTİR", _laps], ["KOPYA +1 (her oda)", _clones], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1],
+		["PARKURLARI BİTİR", _laps], ["KOPYA +1 (her oda)", _clones], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
-		_button(actions[i][0], Rect2(162 + (i % 2) * 160, 70 + (i / 2) * 26, 154, 24), func() -> void:
+		_button(actions[i][0], Rect2(162 + (i % 2) * 160, 68 + (i / 2) * 23.5, 154, 22), func() -> void:
 			action.call()
 			game.rebuild()
 			game.changed.emit()
@@ -147,6 +147,11 @@ func _win() -> void:
 
 func _gold() -> void:
 	game.rooms[0].add_prey("altin", Vector2(game.rooms[0].rand_x(), game.rooms[0].data.floor_y()))
+
+
+func _baki() -> void:
+	game.progress.met_baki = true
+	game.progress.memories = maxf(game.progress.memories, 50.0)
 
 
 func _wipe() -> void:

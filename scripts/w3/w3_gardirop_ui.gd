@@ -190,7 +190,7 @@ func _card_label(parent: Control, bounds: Rect2, font_size: int, tint: Color, bo
 
 
 func _build_shelf() -> void:
-	_tab_skins = _button("KOSTÜMLER (13)", Rect2(242, 32, 134, 24), _set_tab.bind(0), PLAIN, 10)
+	_tab_skins = _button("KOSTÜMLER (%d)" % (W3Skins.all.size() + 1), Rect2(242, 32, 134, 24), _set_tab.bind(0), PLAIN, 10)
 	_tab_skins.focus_mode = Control.FOCUS_NONE
 	_tab_trails = _button("İZLER (9)", Rect2(382, 32, 108, 24), _set_tab.bind(1), PLAIN, 10)
 	_tab_trails.focus_mode = Control.FOCUS_NONE

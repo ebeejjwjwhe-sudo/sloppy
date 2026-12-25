@@ -1024,6 +1024,9 @@ func _test_save() -> void:
 	p.golds[0] = true
 	p.skin = W3Skins.all[1].id
 	p.trail = W3Iz.NAMES.keys()[0]
+	p.met_baki = true
+	p.memories = 12.0
+	p.form = "hinc"
 	p.recount()
 	p.save()
 	var back := W3Progress.load_or_new()
@@ -1044,6 +1047,115 @@ func _test_save() -> void:
 	check(veteran.wallet[3] == 40.0 and veteran.wallet[4] == 0.0 and veteran.pups[3] == 4 and veteran.golds[0] and veteran.steps == 24 and veteran.below_open() and veteran.door_cost() == W3Progress.rooms()[4].door_cost, "dört odalı eski kayıt açılır")
 	DirAccess.remove_absolute(W3Progress.PATH)
 	p.on_disk = false
+
+
+# ---------------------------------------------------------------- BAKİ.BAK
+
+func _test_baki() -> void:
+	fresh(1)
+	var p := game.progress
+	var card: UpgradeData = W3Progress.cards().filter(func(item: UpgradeData) -> bool: return item.id == "geri_sar").front()
+	p.levels["klasor"] = 1
+	check(not game.baki.is_here() and p.is_hidden(card) and not p.is_open(card), "Baki tanışmadan yoktur")
+	fresh(2)
+	p = game.progress
+	p.levels["klasor"] = 1
+	game.player.position = Vector2(0, game.baki.spot().y)
+	game.player.climbing = true
+	run(0.1)
+	check(p.met_baki and p.is_open(card), "merdivende tanışılır, kartları açılır")
+	check(not p.form_open("istif") and not game.baki.wear("istif"), "hatırasız form giyilmez")
+	for i in range(2, 9):
+		fresh(i)
+		var at := game.baki.spot()
+		check(absf(at.x) < W3Shaft.HALF and at.y < game.ladder_bottom() and (i != 5 or at.y > game.arena.data.floor_y()), "%d. odada merdivenden ulaşılır: %s" % [i, at])
+	fresh(4)
+	p = game.progress
+	p.met_baki = true
+	p.memories = 50.0
+	var money := p.global_gain()
+	var hit := p.damage()
+	var price := p.pad_cost(game.rooms[0].data, 0)
+	p.pups[0] = 2
+	var idle := p.passive(0)
+	check(game.baki.wear("istif") and is_equal_approx(p.global_gain(), money + 0.3) and p.pad_cost(game.rooms[0].data, 0) > price, "İSTİF: gelir artar, fiyat artar")
+	check(game.baki.wear("hinc") and is_equal_approx(p.damage(), hit * 1.55) and is_equal_approx(p.passive(0), idle * 0.8), "HINÇ: hasar artar, yavru azalır")
+	check(game.baki.wear("uyku") and is_equal_approx(p.damage(), hit * 0.6) and is_equal_approx(p.passive(0), idle * 1.35), "UYKU: tersi")
+	check(game.baki.wear("kibir") and p.form_power("kritik") > 0.2 and p.form_power("hiz") < 0.0, "KİBİR: kritik ve yavaş kesiş")
+	check(game.baki.wear("obur") and game.player.reach() < W3Player.REACH, "OBUR: kısa menzil")
+	for i in 20:
+		game.tell(&"kill", {"kind": "koyun"})
+	check(is_equal_approx(p.global_gain(), money + 0.6), "OBUR doyar")
+	run(13.0)
+	check(p.gorge == 0.0, "OBUR acıkır")
+	p.levels = {"dal_guc": 4, "dal_bedel": 3, "oldukce": 3}
+	p.recount()
+	check(is_equal_approx(p.power_of("hinc", "hasar"), 0.55 * 1.6) and is_equal_approx(p.power_of("hinc", "pasif"), -0.08), "dal kartları iyi yanı büyütür, bedeli kısar")
+	check(is_equal_approx(p.learned(), 0.15), "öldükçe öğren: %.2f" % p.learned())
+	p.memories = 9999.0
+	check(is_equal_approx(p.learned(), 0.30), "öldükçe öğren tavanı")
+	check(game.baki.wear("") and p.form_power("menzil") == 0.0, "ana dala dönülür")
+	# Buldok'un dersleri: her satırın hedefi ve adı var, sırası doğru.
+	for id: String in W3Lines.LESSONS:
+		check(W3Lines.TITLES.has(id), "dersin adı var: " + id)
+		for line: String in W3Lines.LESSONS[id]:
+			check(line.count("|") == 1 and line[0] in "sl", "ders satırı düzgün: " + line.left(24))
+	for id: String in W3Forms.LIST:
+		check(id.is_empty() or W3Skins.by_id("geri_" + id).id == "geri_" + id and ResourceLoader.exists("res://assets/sprites/w3/avci/geri_%s.png" % id), "formun kılığı var: " + id)
+	p.seen.clear()
+	p.memories = 9.0
+	check(W3DersUI.due(p) == "baki_ders", "önce Baki dersi")
+	p.seen.append("baki_ders")
+	check(W3DersUI.due(p) == "ders_hinc", "sonra açılan formun dersi")
+	p.seen.append("ders_hinc")
+	check(W3DersUI.due(p) == "", "anlatılan bir daha anlatılmaz")
+	# Kodda adı geçen her arayüz sesi gerçekten var (olmayan ses oyunu düşürür).
+	var cue := RegEx.create_from_string("(?<!func )play_ui\\(([^\\n]*)")
+	var name_ := RegEx.create_from_string("&\"([a-z_]+)\"")
+	for folder: String in ["res://scripts/", "res://scripts/w3/", "res://scripts/td/"]:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for call in cue.search_all(FileAccess.get_file_as_string(folder + file)):
+					for sound in name_.search_all(call.get_string(1).replace("&\"quick_case\"", "")):
+						check(AudioManager._sounds.has(StringName("ui_" + sound.get_string(1))), "arayüz sesi var: %s (%s)" % [sound.get_string(1), file])
+	# Geri Sar: düşen son sağlam yere döner, hak bitince diskete.
+	for at in W3Progress.COINS:
+		fresh(W3Progress.COINS)
+		p = game.progress
+		for i in W3Progress.COINS:
+			p.laps[i] = 1
+			p.best[i] = 30.0
+		p.levels = {"geri_sar": 1}
+		p.recount()
+		var track := game.lanes[at]
+		game.player.position = track.spot(20.0, 0.0)
+		game._find_room()
+		track.begin()
+		var firm := Vector2.INF
+		for item: Rect2 in track._walls + track._shelves:
+			var top := Vector2(item.get_center().x, item.position.y)
+			if track.along(top.x) > 80.0 and track.area.has_point(top) and item.size.x > 40.0 and track._firm(top):
+				firm = top
+				break
+		check(firm != Vector2.INF, "%d. parkurda sağlam zemin var" % at)
+		track._safe_spots.assign([firm])
+		var old := p.memories
+		track.fail()
+		check(game.player.position.distance_to(firm) < 1.0 and track.rewinds == 0 and p.memories == old + 1.0, "%d. parkurda geri sarar, hatıra yazar" % at)
+		track._safe_spots.assign([firm])
+		track.fail()
+		check(game.player.position.distance_to(track.home()) < 1.0, "%d. parkurda hak bitince diskete döner" % at)
+	# Son Yedek
+	_open_boss()
+	game.progress.levels["son_yedek"] = 1
+	game.progress.recount()
+	game.arena.start()
+	game.arena.hearts = 1
+	game.arena.hit_player()
+	check(game.arena.hearts == 1 and game.boss != null, "son yedek bir can verir")
+	check(not game.baki.wear("istif"), "dövüşte form değişmez")
+	game.arena.hit_player()
+	check(game.arena.hearts == 0, "son yedek bir kez çalışır")
 
 
 # Çalınan sesleri sırayla yazan kulak.
@@ -1182,6 +1294,7 @@ func _test_cards() -> void:
 	fresh(4)
 	var p := game.progress
 	check(W3Progress.cards().size() >= 20, "en az 20 kart: %d" % W3Progress.cards().size())
+	p.met_baki = true
 	for i in W3Progress.COINS:
 		p.wallet[i] = 1e12
 	for turn in 12:

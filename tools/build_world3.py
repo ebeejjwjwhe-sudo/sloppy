@@ -88,12 +88,19 @@ gorevyon|Görev Yöneticisi|Canı azalan avın görevi tek dokunuşta sonlanır 
 copcu|Çöpçü Yavru|Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar.|yama|1080|1.8|5|kemik|yavru|.35|7
 karsivurus|Hızlı Geri Al|Darbe yedikten sonra 1 sn içinde kesersen şok dalgası yayılır.|hata|720|2.1|2|yedek|karsivurus|1|8
 imza_bicagi|Sanatçının İmzası|Keşfettiğin her karışım bıçağa +%1 hasar katar, 28'den sonra +%0.4.|hata|1320|1.7|5|varak|kopru_karisim|.01|8
+geri_sar|Geri Sar|Turda düşünce diskete değil, son bastığın sağlam yere dönersin. Tur başına +1 kez.|cerez|70|2.6|3|klasor|geri_sar|1|1
+hatira|Hatıra Kutusu|Hatıralar %50 daha çabuk birikir. Kutunun içinde başka kutu var.|tik|180|2.2|2|geri_sar|hatira|.50|1
+oldukce|Öldükçe Öğren|Her 10 hatıra bütün gelire +%1 katar (kart başına en çok +%10).|tohum|70|2.2|3|hatira|hatirla|.01|2
+dal_guc|Kalın Dal|Giydiğin formun iyi yanı %15 daha güçlü.|cerez|130|1.9|4|geri_sar|dal_guc|.15|1
+dal_bedel|Ucuz Atlattın|Giydiğin formun bedeli %20 daha hafif. Fişini isteme.|tohum|75|2|3|dal_guc|dal_bedel|.20|2
+tasinir|Taşınabilir Yedek|[R] ile formunu her yerde değiştirirsin. Baki artık cebinde, biraz terliyor.|tohum|110|1|1|dal_guc|tasinir|1|2
+son_yedek|Son Yedek|Boss dövüşünde son canın gidince bir kez 1 canla geri yüklenirsin.|dis|90|1|1|oldukce|son_yedek|1|3
 """
 
 # Duvardan kopyalanan ama kendi odasinda kendiliginden islemeyen kural (ROOMS'taki kural surekli calisir).
 FILES = {"cakisma": "kavga"}
 
-BRANCHES = ["bileme", "ram", "mama", "yagli"]
+BRANCHES = ["bileme", "ram", "mama", "geri_sar", "yagli"]
 
 
 def esc(value):
@@ -136,9 +143,9 @@ def layout():
             place(k, at, at + span, depth + 1)
             at += span
     for i, head in enumerate(BRANCHES):
-        a = -math.pi * 3 / 4 + i * math.pi / 2
+        a = -math.pi * 3 / 4 + i * math.tau / len(BRANCHES)
         spot[head] = (math.cos(a) * 130, math.sin(a) * 108)
-        place(head, a - .72, a + .72, 1)
+        place(head, a - .58, a + .58, 1)
     # Ust uste binenleri it
     for _ in range(400):
         for p in spot:

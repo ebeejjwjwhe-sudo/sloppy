@@ -111,7 +111,14 @@ func _pending() -> String:
 	if not _known():
 		return "halis_giris"
 	var topic: String = Talk.BOARD_TOPICS[game.progress.cleared]
-	return topic if topic not in GameManager.guide_seen else ""
+	if topic not in GameManager.guide_seen:
+		return topic
+	# Kartla ya da oynayarak açılan mekanikler.
+	var p := game.progress
+	for extra: Array in [["halis_denk", not p.combos.is_empty()], ["halis_bodrum", p.has("bodrum")], ["halis_kablo", p.has("dongu")]]:
+		if extra[1] and extra[0] not in GameManager.guide_seen:
+			return extra[0]
+	return ""
 
 
 func _on_finished(summary: Dictionary) -> void:

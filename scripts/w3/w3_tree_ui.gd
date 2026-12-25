@@ -1,8 +1,8 @@
 extends "res://scripts/skill_tree_ui.gd"
 ## World 3'ün yetenek defteri [TAB]. Çizimi ve gezinmesi World 1 ağacıdır; kartları ve oda başına bir parası W3Progress'ten gelir.
 
-const W3_BRANCHES := {"BIÇAK": ["bileme"], "FARKLI KAYDET": ["ram"], "YAVRU": ["mama"], "MERDİVEN": ["yagli"]}
-const W3_TINTS := {"BIÇAK": RetroUI.PEN_RED, "FARKLI KAYDET": RetroUI.PEN_BLUE, "YAVRU": RetroUI.PEN_GOLD, "MERDİVEN": RetroUI.PEN_GREEN}
+const W3_BRANCHES := {"BIÇAK": ["bileme"], "FARKLI KAYDET": ["ram"], "YAVRU": ["mama"], "MERDİVEN": ["yagli"], "GERİ YÜKLEME": ["geri_sar"]}
+const W3_TINTS := {"BIÇAK": RetroUI.PEN_RED, "FARKLI KAYDET": RetroUI.PEN_BLUE, "YAVRU": RetroUI.PEN_GOLD, "MERDİVEN": RetroUI.PEN_GREEN, "GERİ YÜKLEME": RetroUI.PEN_TEAL}
 
 
 var game: W3Game
@@ -125,6 +125,11 @@ func _is_open(data: UpgradeData) -> bool:
 	return game.progress.is_open(data)
 
 
+# Tanışılmayan Baki'nin kartları ağaçta hiç görünmez.
+func _is_near(data: UpgradeData) -> bool:
+	return not game.progress.is_hidden(data) and super(data)
+
+
 func _reveal_all() -> bool:
 	return false
 
@@ -160,6 +165,9 @@ func _refresh() -> void:
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.MIXES.size()])
 	for i in W3Progress.COINS:
 		_purses[i].text = W3Progress.short(p.wallet[i]) if i < p.opened else "???"
+	for label in _regions:
+		if label.text == "GERİ YÜKLEME":
+			label.visible = p.met_baki
 	_refresh_cards()
 
 
@@ -208,6 +216,10 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 			for i in W3Progress.COINS:
 				sum += p.passive(i)
 			return "Yavrular saniyede   %s ganimet" % W3Progress.short(sum)
+		"geri_sar":
+			return "Tur başına geri sarma   %d" % int(p.total("geri_sar"))
+		"hatirla":
+			return "%d hatıradan gelen gelir   +%%%d" % [int(p.memories), roundi(p.learned() * 100.0)]
 	if data.max_level == 1:
 		return ""
 	return "Bu kartın toplamı   +%%%d   →   +%%%d" % [roundi(level * data.effect_value * 100), roundi(mini(level + 1, data.max_level) * data.effect_value * 100)] if data.effect_value < 1.0 else "Bu kartın toplamı   +%d   →   +%d" % [level * int(data.effect_value), mini(level + 1, data.max_level) * int(data.effect_value)]

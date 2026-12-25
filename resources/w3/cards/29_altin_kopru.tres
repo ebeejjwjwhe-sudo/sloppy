@@ -15,4 +15,4 @@ required_upgrade_id = "iz"
 effect_type = "kopru_altin"
 effect_value = 0.06
 min_prestige = 5
-tree_position = Vector2(119, 320)
+tree_position = Vector2(339, 174)

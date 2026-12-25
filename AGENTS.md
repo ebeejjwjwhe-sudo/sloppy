@@ -79,8 +79,8 @@ Denetim:
 
 - **Sürüm:** 25.12.2026'da kullanıcı isteğiyle oyun `4e0cd5e` (bugfix) haline döndü. Son iş Görev 75'tir (bug taraması).
 - **World 1:** 5 Boss, 121 kart, KES-YAPIŞTIR, Gece Baskını, ARAYÜZÜ KES. Rıfkı ve Cevdet'in yeni dövüşleri var; Hasan, Hamam ve AGI eski halinde. Denge ort. 33.4 dk (hedef 28-32).
-- **World 2:** 5 diyar, 18 kat, 109 kart, 26 olay, 14 denk ikili, kaçak bodrum, sonsuz döngü. Denge ort. 54.9 dk (hedef 55-65).
-- **World 3:** 8 oda, 8 parkur, ilk Boss, 5 yapıştırma kuralı, 36 karışım, 35 kart, gardırop. Son Boss BAŞYAPIT `main`'de yok, `origin/duet` dalında bitmiş hali var (e100e30); birleştirme w3_lines.gd, w3_progress.gd, w3_shots.gd ve iki notta çakışır.
+- **World 2:** 5 diyar, 18 kat, 109 kart, 26 olay, 14 denk ikili, kaçak bodrum, sonsuz döngü; Halis denk katları, bodrumu ve kabloyu da anlatır. Denge ort. 54.9 dk (hedef 55-65).
+- **World 3:** 8 oda, 8 parkur, ilk Boss, 5 yapıştırma kuralı, 36 karışım, 42 kart, gardırop, merdivende BAKİ.BAK (5 form, her formun kılığı, 7 kart, "baki" filmi, [R], Buldok'un göstererek anlattığı ders). 13 kostüm. Denge formsuz 27.5-28.8 dk (hedef üst sınırı 30). Son Boss BAŞYAPIT `main`'de yok, `origin/duet` dalında bitmiş hali var (e100e30); birleştirme w3_lines.gd, w3_progress.gd, w3_shots.gd ve iki notta çakışır.
 - **Yedek:** Görev 76-78 (Midebayt, Soliter, Kule Acıktı) bu sürümde YOK; git stash'te durur: "YEDEK 25.12.2026: Midebayt + Soliter + Kule Acikti". Kullanıcı istemeden stash'i silme ya da geri yükleme. Yüklerken önce AGENTS.md değişikliğini kaydet ya da geri al, sonra `git stash apply` (`pop` değil, yedek kalsın).
 - **Bekleyen:** İnsan denemesi hiç yapılmadı, bütün denge robotla ölçüldü. Tam liste: docs/notlar/yapilacaklar.md.
 - **Notlar:** AGENTS.md 25.12.2026'da bölündü; eski görev günlüğü docs/notlar/ içindedir.

@@ -15,4 +15,4 @@ required_upgrade_id = "ram"
 effect_type = "kural"
 effect_value = 0.15
 min_prestige = 0
-tree_position = Vector2(158, -179)
+tree_position = Vector2(92, -210)

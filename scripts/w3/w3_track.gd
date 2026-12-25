@@ -28,6 +28,9 @@ var stop := 0
 var falls := 0
 ## Aynı kayıt noktasında üst üste düşüş; çoğalınca Buldok taşımayı önerir.
 var stuck := 0
+## Geri Sar kartı: bu turda kalan hak ve son basılan sağlam yerler (yenisi sonda).
+var rewinds := 0
+var _safe_spots: Array[Vector2] = []
 var tape: PackedInt32Array = []
 ## Çizim için kıpırdayan parçalar: {kind, box, ...}
 var movers: Array[Dictionary] = []
@@ -252,6 +255,7 @@ func touch(delta: float) -> void:
 	if running:
 		time += delta
 		_record(delta)
+		_note_safe()
 	if me.position.y > _floor - info.pit + 6.0:
 		fail()
 		return
@@ -346,6 +350,8 @@ func begin() -> void:
 	falls = 0
 	stuck = 0
 	tape = []
+	rewinds = int(game.progress.total("geri_sar"))
+	_safe_spots.clear()
 	_tape_left = 0.0
 	for bit in bits:
 		bit.taken = false
@@ -364,7 +370,11 @@ func fail() -> void:
 	if running:
 		falls += 1
 		stuck += 1
-	me.arrive(home())
+	var back := _rewind_spot()
+	me.arrive(back if back != Vector2.INF else home())
+	if back != Vector2.INF:
+		game.baki.rewind_show(me.center(), "GERİ SARILDI")
+		game.tell(&"rewound")
 	for item in movers:
 		if item.kind == "don":
 			item.hold = -1.0
@@ -372,6 +382,45 @@ func fail() -> void:
 	flash = 0.25
 	game.fx.ring(me.center(), Color("6fb0ff"), 34.0, 0.3)
 	game.tell(&"fell", {"count": falls, "stuck": stuck})
+
+
+# Kıpırdamayan zemine basıldıkça yer yazılır; ikisi arası en az 24 piksel.
+func _note_safe() -> void:
+	var me := game.player
+	if not me.grounded or not _firm(me.position):
+		return
+	if _safe_spots.is_empty() or _safe_spots[-1].distance_to(me.position) > 24.0:
+		_safe_spots.append(me.position)
+		if _safe_spots.size() > 12:
+			_safe_spots.pop_front()
+
+
+# Ayağın altı duvar ya da raf mı, çevresinde sabit tuzak var mı?
+func _firm(at: Vector2) -> bool:
+	var body := Rect2(at - Vector2(W3Player.HALF + 6.0, W3Player.TALL), Vector2(W3Player.HALF * 2.0 + 12.0, W3Player.TALL + 4.0))
+	for item in movers:
+		if item.kind == "cember":
+			if (item.at.clamp(body.position, body.end) - item.at).length() < item.r + 12.0:
+				return false
+		elif item.kind in ["x", "pres", "ates", "bant"] and body.intersects(item.box.grow(8.0)):
+			return false
+	for list: Array[Rect2] in [_walls, _shelves]:
+		for item in list:
+			if absf(item.position.y - at.y) < 1.5 and at.x > item.position.x + 4.0 and at.x < item.end.x - 4.0:
+				return true
+	return false
+
+
+# Hak varsa ve sağlam yer kayıt noktasından ilerideyse orası; yoksa INF (hak harcanmaz).
+func _rewind_spot() -> Vector2:
+	if not running or rewinds <= 0:
+		return Vector2.INF
+	while not _safe_spots.is_empty():
+		var at: Vector2 = _safe_spots.pop_back()
+		if along(at.x) > along(home().x) + 30.0 and _firm(at):
+			rewinds -= 1
+			return at
+	return Vector2.INF
 
 
 ## Son kayıt noktası; yoksa kapının hemen içi (tur sürer, düşüş sayılır). Tur yoksa kapının önü.

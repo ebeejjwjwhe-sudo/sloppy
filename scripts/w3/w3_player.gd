@@ -117,7 +117,7 @@ func box() -> Rect2:
 
 
 func reach() -> float:
-	return REACH * (1.0 + game.progress.total("menzil"))
+	return REACH * (1.0 + game.progress.total("menzil") + game.progress.form_power("menzil"))
 
 
 func swift() -> float:
@@ -445,7 +445,7 @@ func _tick_blade(delta: float) -> void:
 
 func _start_swing() -> void:
 	swing_angle = aim.angle()
-	_cool = COOLDOWN / (1.0 + game.progress.total("hiz"))
+	_cool = COOLDOWN / (1.0 + game.progress.total("hiz") + game.progress.form_power("hiz"))
 	_swing = 0.0
 	_side = -_side
 	combo += 1

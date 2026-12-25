@@ -15,4 +15,4 @@ required_upgrade_id = "tasma"
 effect_type = "derin"
 effect_value = 0.2
 min_prestige = 0
-tree_position = Vector2(280, 238)
+tree_position = Vector2(392, 53)

@@ -15,4 +15,4 @@ required_upgrade_id = "ucuncu"
 effect_type = "dalis"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(-159, -427)
+tree_position = Vector2(-205, -413)

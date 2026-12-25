@@ -66,7 +66,43 @@ const TALKS: Dictionary[String, Array] = {
 	"carpti": ["s|Çarpınca cebinden para döktün. Topladım. Yedim. Metalmiş."],
 	"karisim_6": ["s|Altı karışım! Yarısı! Matematiğim iyidir, parmağım yok ama."],
 	"karisim_12": ["l|On iki karışım. Bütün izleri buldun.", "s|Bana bir şey bırakmadın. Gurur duyuyorum. Bir de açım."],
+	"baki_form": ["s|Başka bir sen olmuşsun! Omzunda da minik bir kaset var. Isırmam. Belki."],
+	"baki_geri_sar": ["s|Düştün ama düşmedin! Zaman geri sardı! Ben de öğle yemeğine geri sardırdım. Üç kere yedim."],
+	"baki_son_yedek": ["l|Öldün. O seni geri yükledi. İkinci bir kopyan yok."],
 	"altin": ["s|ALTIN KISAYOL! Kovala! Ben de kovalardım ama nereye gideceğini bilmiyorum. O da bilmiyor."],
+}
+## Göstererek anlattıkları (w3_ders_ui.gd). Baş: s ya da l, !koşul, @hedef. Yeni formun dersi = "ders_<form>" satırı + TITLES'ta adı.
+const LESSONS: Dictionary[String, Array] = {
+	"baki_ders": [
+		"l|Bu kaset yüzlerce kez silindi. Her birini hatırlıyor. Bir kere anlatacağım, iyi dinle.",
+		"s@all|Ben de dinliyorum! Bu pencere BAKİ'nin. Her kart BAŞKA BİR SEN. Başka bir ben yokmuş, denemişler, yasaklanmış.",
+		"l@bar|HATIRA. Düştüğün, yenildiğin her sefer burada birikir. Başka yerde kayıp olan, burada para.",
+		"s@rule|Düş: BİR! Tur bitir: İKİ! Boss'tan dayak ye: ÜÇ! Bunu öğrenince merdivenden bilerek düştüm. Bana yazmadılar.",
+		"s!gift@bar|Aa, hatıran azmış. Al, iki tane benden! Zaten hatırlamıyordum.",
+		"l@plus:istif|Yeşil yazı, formun sana verdiği.",
+		"l@minus:istif|Kırmızı yazı, senden aldığı. Bedelsiz form yok.",
+		"s@closed|Bu karanlık olan daha açılmadı. Hatıra biriktir, açılsın. Kokladım. Sinirli kokuyor.",
+		"s!press@card:istif|Şimdi İSTİF kartına TIKLA, giy onu! Parmağınla. Patin varsa pati de olur.",
+		"l!worn|Artık başka bir sensin. Boss dövüşünde form değişmez. Aşağı inmeden önce seç.",
+		"l|Değiştirmek için Baki'nin yanına dön, [w3_form] bas. ANA DAL kartı seni eski haline getirir.",
+		"s|Bir de defterde GERİ YÜKLEME dalı açıldı! Formlar orada semiriyor! ...Ben ne anlatıyordum?",
+	],
+	"ders_hinc": [
+		"l@card:hinc|HINÇ açıldı. Bıçağın yarı yarıya ağırlaşır. Boss kapısına inmeden önce bunu giy.",
+		"s@minus:hinc|Ama yavrular senden korkuyor, az getiriyor. Kavga bitince çıkar. Çocuklar üzülmesin.",
+	],
+	"ders_uyku": [
+		"l@card:uyku|UYKU açıldı. Bu formda sen değil, kopyaların ve yavruların kazanır. Beklerken, parkur koşarken giy.",
+		"s@minus:uyku|Bıçağın yastığa dönüyor! Boss'a bununla gidersen horlarsın. Ben gittim. Horladım.",
+	],
+	"ders_kibir": [
+		"l@card:kibir|KİBİR açıldı. Kabaca her beş kesişten biri kritik vurur. Kalabalığa değil, iri ava göre.",
+		"s@minus:kibir|Ama yavaş kesiyor, çünkü her kesişten sonra alkış bekliyor. Alkışlamayın, alışıyor.",
+	],
+	"ders_obur": [
+		"l@card:obur|OBUR açıldı. Art arda kestikçe doyar, doydukça gelirin artar. Beş saniye av bulamazsa acıkmaya başlar.",
+		"s@minus:obur|Kolun da kısalıyor, dibine gireceksin. Durmak yok! Kes, çiğne, kes! Acıktım.",
+	],
 }
 ## Sinema penceresinde görünen adlar (replay_ui.gd).
 const TITLES: Dictionary[String, String] = {
@@ -75,6 +111,7 @@ const TITLES: Dictionary[String, String] = {
 	"altin_madalya": "ALTIN SÜRE", "kazi_kapali": "PRENSİPLİ YEĞEN", "basamak": "İSKELE", "kapi_bahce": "FARKLI KAYDET", "bahce": "PENCERE BAHÇESİ", "kopya": "KOPYALADIN", "ilk_yapis": "İLK YAPIŞTIRMA",
 	"kapi_selale": "SU SESİ", "selale": "İNDİRME ŞELALESİ", "kapi_zip": "SOĞUK ODA", "zip": "ZIP MAĞARASI", "kapak": "BEDAVA KOKUSU", "boss": "KURULUM SİHİRBAZI", "takildi": "%99", "ofke": "YENİDEN BAŞLATIYOR",
 	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "kapi_galeri": "ALTI PARMAK", "galeri": "POZ VERENLER", "hareket_cirt": "CIRT", "kapi_tuval": "ESKİ DEFTERİN KOKUSU", "tuval": "BOŞ TUVAL", "hareket_cetvel": "CETVEL", "kapi_bant": "MAKİNE SESİ", "bant": "SIRAYI BOZMA", "hareket_kaydir": "KAYDIRMA", "kapi_cakisma": "KAPIDAKİ KAVGA", "cakisma": "ÇAKIŞMA ARENASI", "kural_kavga": "KAVGA KURALI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
+	"baki_ders": "BAKİ NASIL İŞLER", "ders_hinc": "HINÇ DERSİ", "ders_uyku": "UYKU DERSİ", "ders_kibir": "KİBİR DERSİ", "ders_obur": "OBUR DERSİ", "baki_form": "BAŞKA BİR SEN", "baki_geri_sar": "GERİ SARILDI", "baki_son_yedek": "SON YEDEK",
 }
 ## Buldok'a masaüstünde yaklaşınca.
 const IDLE: Array[String] = [
@@ -86,7 +123,7 @@ const IDLE: Array[String] = [
 
 static func fill(words: String) -> String:
 	var result := words
-	for action: String in ["w3_jump", "w3_dash", "w3_up", "w3_down", "w3_copy", "w3_paste", "w3_strip", "attack", "tree", "slopdex"]:
+	for action: String in ["w3_jump", "w3_dash", "w3_up", "w3_down", "w3_copy", "w3_paste", "w3_strip", "w3_form", "attack", "tree", "slopdex"]:
 		result = result.replace("[%s]" % action, "[%s]" % key_name(action))
 	return result
 

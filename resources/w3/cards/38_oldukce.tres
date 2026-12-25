@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "oldukce"
+title = "Öldükçe Öğren"
+description = "Her 10 hatıra bütün gelire +%1 katar (kart başına en çok +%10)."
+currency_type = "tohum"
+base_cost = 70.0
+cost_multiplier = 2.2
+max_level = 3
+required_upgrade_id = "hatira"
+effect_type = "hatirla"
+effect_value = 0.01
+min_prestige = 2
+tree_position = Vector2(205, 288)

@@ -15,4 +15,4 @@ required_upgrade_id = "varak"
 effect_type = "kopru_karisim"
 effect_value = 0.01
 min_prestige = 8
-tree_position = Vector2(-504, -135)
+tree_position = Vector2(-487, -174)

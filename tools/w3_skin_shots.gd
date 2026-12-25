@@ -55,7 +55,7 @@ func _setup_game() -> void:
 	p.on_disk = false
 	p.opened = 4
 	p.seconds = 10.0
-	for id: String in W3Lines.TALKS:
+	for id: String in W3Lines.TALKS.keys() + W3Lines.LESSONS.keys():
 		p.seen.append(id)
 	for i in W3Progress.COINS:
 		p.wallet[i] = 100.0

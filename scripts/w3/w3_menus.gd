@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func build(game: W3Game) -> void:
-	for part: Array in [["hud", 3], ["notebook", 9], ["tree", 8], ["guide", 6], ["gardirop", 10]]:
+	for part: Array in [["hud", 3], ["notebook", 9], ["tree", 8], ["guide", 6], ["gardirop", 10], ["baki", 11], ["ders", 12]]:
 		var layer: CanvasLayer = load("res://scripts/w3/w3_%s_ui.gd" % part[0]).new()
 		layer.name = str(part[0]).capitalize()
 		layer.set("game", game)
@@ -12,10 +12,11 @@ static func build(game: W3Game) -> void:
 		game.add_child(layer)
 	var wardrobe := game.get_node("Gardirop") as W3GardiropUI
 	wardrobe.set_choice(game.progress.skin, game.progress.trail)
-	W3Skins.wear(game.player, game.progress.skin, game.progress.trail)
+	W3Skins.refresh(game)
 	wardrobe.changed.connect(func(skin_id: String, trail_id: String) -> void:
 		game.progress.skin = skin_id
 		game.progress.trail = trail_id
+		W3Skins.refresh(game)
 		game.progress.save())
 	var home := preload("res://scripts/td/td_home.gd").new()
 	var admin := preload("res://scripts/w3/w3_admin_ui.gd").new()

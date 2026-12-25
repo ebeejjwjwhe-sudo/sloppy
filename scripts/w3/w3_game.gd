@@ -22,6 +22,7 @@ var fx := W3Fx.new()
 var audio := W3Audio.new()
 var player: W3Player = W3PlayerKat4.new()
 var shaft := W3Shaft.new()
+var baki := W3Baki.new()
 var stage: W3Stage
 var rooms: Array[W3Room] = []
 var lanes: Array[W3Track] = []
@@ -74,6 +75,8 @@ func _ready() -> void:
 	add_child(arena)
 	shaft.setup(self)
 	add_child(shaft)
+	baki.setup(self)
+	add_child(baki)
 	add_child(player)
 	add_child(fx)
 	player.position = Vector2(-150, 0) if progress.seconds < 1.0 else Vector2(0, 0)
@@ -193,6 +196,8 @@ func _read_input() -> void:
 		paste()
 	if Input.is_action_just_pressed(&"w3_strip"):
 		strip()
+	if Input.is_action_just_pressed(&"w3_form"):
+		baki.ask()
 
 
 ## Hayalet Katman kartı: havada asılı kesişler {from, angle, far, spread, amount, left}.
@@ -240,6 +245,7 @@ func tick(delta: float) -> void:
 		lane.touch(delta)
 		lane.room.tick_pads(delta)
 	shaft.tick(delta)
+	baki.tick(delta)
 	for room in rooms:
 		if room == here or (not quiet and room.data.area.intersects(view.grow(20.0))):
 			room.tick(delta)
@@ -500,7 +506,7 @@ func _cut(item: W3Prey, from: Vector2, way: Vector2, angle: float, far: float, a
 
 
 func _crits() -> bool:
-	return randf() < progress.total("kritik")
+	return randf() < progress.total("kritik") + progress.form_power("kritik")
 
 
 func _impact(at: Vector2, amount: float, crit: bool, bull: bool) -> void:

@@ -15,4 +15,4 @@ required_upgrade_id = "kemik"
 effect_type = "yavru"
 effect_value = 0.35
 min_prestige = 7
-tree_position = Vector2(374, 317)
+tree_position = Vector2(522, 70)

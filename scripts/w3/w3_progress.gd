@@ -57,6 +57,12 @@ var seen: Array[String] = []
 ## Dolap: giyilen kılık ve iz ("" = sade).
 var skin := ""
 var trail := ""
+## BAKİ.BAK: tanışıldı mı, giyilen form ("" = ana dal) ve biriken hatıra (W3Forms).
+var met_baki := false
+var form := ""
+var memories := 0.0
+## OBUR formunun doyması (0..1), kayda yazılmaz.
+var gorge := 0.0
 var on_disk := true
 
 var _sum: Dictionary[String, float] = {}
@@ -183,9 +189,16 @@ func restore(state: Dictionary) -> void:
 		carried = ""
 	_restore_tracks(state)
 	skin = W3Skins.by_id(str(state.get("skin", ""))).id
+	if skin.begins_with("geri_"):
+		skin = "geri"
 	trail = str(state.get("trail", ""))
 	if not W3Iz.NAMES.has(trail):
 		trail = ""
+	met_baki = state.get("met_baki") == true
+	memories = maxf(0.0, _number(state, "memories"))
+	form = str(state.get("form", ""))
+	if not form_open(form):
+		form = ""
 	seen.clear()
 	for id: Variant in _list(state, "seen"):
 		seen.append(str(id))
@@ -239,7 +252,8 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 func state() -> Dictionary:
 	return {"wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
-		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds, "skin": skin, "trail": trail}
+		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds, "skin": skin, "trail": trail,
+		"met_baki": met_baki, "form": form, "memories": memories}
 
 
 func save() -> void:
@@ -278,7 +292,16 @@ func recount() -> void:
 			_sum[card.effect_type] = total(card.effect_type) + gain
 
 
+## Baki'nin dalındaki kartlar onunla tanışmadan yoktur.
+func is_hidden(card: UpgradeData) -> bool:
+	return not met_baki and card.effect_type in ["geri_sar", "hatira", "hatirla", "dal_guc", "dal_bedel", "tasinir", "son_yedek"]
+
+
 func is_open(card: UpgradeData) -> bool:
+	return not is_hidden(card) and _parent_bought(card)
+
+
+func _parent_bought(card: UpgradeData) -> bool:
 	return card.parent_id.is_empty() or level_of(card.parent_id) > 0
 
 
@@ -337,6 +360,16 @@ func pad_most(data: W3RoomData, at: int) -> int:
 
 ## at 0-2 av panosu, 3 yavru, 4 kopya, 5 tur ödülü. Dolu ise INF.
 func pad_cost(data: W3RoomData, at: int) -> float:
+	return _dearer(_pad_price(data, at))
+
+
+## İSTİF formu her şeyi biraz pahalı alır.
+func _dearer(price: float) -> float:
+	var extra := form_power("pahali")
+	return ceilf(price * (1.0 + extra)) if extra > 0.0 else price
+
+
+func _pad_price(data: W3RoomData, at: int) -> float:
 	if at >= 4:
 		if pad_level(data, at) >= pad_most(data, at):
 			return INF
@@ -523,7 +556,7 @@ func step_price() -> float:
 	var count := steps
 	for i in at:
 		count -= leg_steps(i)
-	return ceilf(rooms()[at].step_cost * pow(rooms()[at].step_growth, count) * (1.0 - minf(0.6, total("basamak"))))
+	return _dearer(ceilf(rooms()[at].step_cost * pow(rooms()[at].step_growth, count) * (1.0 - minf(0.6, total("basamak")))))
 
 
 func buy_step() -> bool:
@@ -615,7 +648,7 @@ func mix_score() -> float:
 
 ## Bütün geliri etkileyen çarpan: kartlar, bulunan karışımlar, Boss ödülü.
 func global_gain() -> float:
-	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * mix_score() + W3Tracks.GOLD_GAIN * golds.count(true)) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
+	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * mix_score() + W3Tracks.GOLD_GAIN * golds.count(true) + learned() + form_power("gelir") + form_power("doyma") * gorge) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
 
 
 ## Alt odaların paraları üst odaları büyütür.
@@ -664,7 +697,7 @@ func dogs(at: int) -> int:
 
 ## Sen yokken gelen: kopyalar ve yavrular.
 func passive(at: int) -> float:
-	return copy_income(at) + pup_income(at)
+	return (copy_income(at) + pup_income(at)) * (1.0 + form_power("pasif"))
 
 
 ## Yavruların saniyede kazandırdığı. Yapıştırılan kuralın payı toplanır.
@@ -681,8 +714,38 @@ func pup_income(at: int) -> float:
 
 ## Bıçağın hasarı.
 func damage() -> float:
-	return 2.0 * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * mix_score())
+	return 2.0 * (1.0 + form_power("hasar")) * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * mix_score())
 
 
 func rule_power() -> float:
 	return 1.0 + total("kural")
+
+
+# ---------------------------------------------------------------- BAKİ.BAK
+
+## Giyilen formun bir etkisi: iyi yanı artı, bedeli eksi döner ("pahali" bedeli de artıdır, çünkü fiyata eklenir).
+func form_power(effect: String) -> float:
+	return power_of(form, effect)
+
+
+func power_of(id: String, effect: String) -> float:
+	var data: Dictionary = W3Forms.LIST[id]
+	if data.good.has(effect):
+		return data.good[effect] * (1.0 + total("dal_guc"))
+	if data.bad.has(effect):
+		var cost: float = data.bad[effect] * (1.0 - minf(0.75, total("dal_bedel")))
+		return cost if effect == "pahali" else -cost
+	return 0.0
+
+
+func form_open(id: String) -> bool:
+	return W3Forms.LIST.has(id) and (id.is_empty() or met_baki and memories >= W3Forms.LIST[id].need)
+
+
+func remember(amount: float) -> void:
+	memories += amount * (1.0 + total("hatira"))
+
+
+## Öldükçe Öğren: hatıralardan gelen kalıcı gelir.
+func learned() -> float:
+	return minf(floorf(memories / 10.0) * total("hatirla"), W3Forms.LEARN_CAP * level_of("oldukce"))

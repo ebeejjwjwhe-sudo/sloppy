@@ -61,6 +61,9 @@ func play() -> int:
 	game.progress = p
 	game.happened.connect(_on_event)
 	add_child(game)
+	# W3_FORM=istif: bütün koşu o formla oynanır (en yüksek etki ölçümü).
+	if W3Forms.LIST.has(OS.get_environment("W3_FORM")):
+		p.form = OS.get_environment("W3_FORM")
 	while (p.seconds < DEEP_LIMIT and not _bottomed()) if deep else (p.seconds < LIMIT and p.boss_wins == 0):
 		_shop()
 		_think()

@@ -26,5 +26,8 @@ Normalde ucube ve gerizekâlıdırlar; **LOCK IN** anında bambaşka, gerçekten
 | 2 | Halis Nasyon | Ana Model'in çöpe atılmış ilk sürümü |
 | 3 | BULDOK | "BUL" + ".DOC": eski bir arama köpeği. Her aramada yanlış dosyayı getirir. Kilitlenince gerçek bir av köpeğidir: kokuyu aldığı dosyayı asla bırakmaz |
 
+## Merdivendeki BAKİ.BAK (World 3)
+Anlatıcı değil, yan karakterdir. Unutulmuş bir yedek kaseti: her silinişte son yedekten geri döner ve hepsini hatırlar. Fazla geri yüklenmekten başka başka Baki'lere dallanmıştır (İSTİF, HINÇ, UYKU, KİBİR, OBUR); düşen oyuncuya bu dalları giydirir.
+
 ## Yazmayın
 Akraba, Aile Grubu, kasa içi. World 2 için artık "bulut" yok: yer çöp kutusudur, hedef KAPAKTIR.

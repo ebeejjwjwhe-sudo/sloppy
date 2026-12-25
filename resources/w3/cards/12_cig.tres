@@ -15,4 +15,4 @@ required_upgrade_id = "kalite"
 effect_type = "yuvarla"
 effect_value = 0.25
 min_prestige = 0
-tree_position = Vector2(89, -354)
+tree_position = Vector2(3, -362)

@@ -15,4 +15,4 @@ required_upgrade_id = "bileme"
 effect_type = "hiz"
 effect_value = 0.08
 min_prestige = 0
-tree_position = Vector2(-137, -192)
+tree_position = Vector2(-148, -186)

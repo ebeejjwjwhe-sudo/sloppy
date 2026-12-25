@@ -32,6 +32,7 @@ class Look extends Resource:
 
 static var original := Look.new("", "Avcı Disket", "Poşet yırtık. Hâlâ çöp kokuyorum.")
 static var all: Array[Look] = [
+	Look.new("geri", "Marketten Dönen", "Cipse çıktım. Döndüm, başka bilgisayardayım. Yine aynı basamak."),
 	Look.new("fis", "Yazdırma Kuyruğu", "İptal ettim. İptal ettiğimin fişini bastı."),
 	Look.new("kedi", "Telif Miyavı", "Kedimi geri aldım. Altı pati de imzayı tanıdı."),
 	Look.new("modem", "Sümüklü Modem", "Çekiyor. Kabloyu arkasından çekiyor."),
@@ -44,6 +45,11 @@ static var all: Array[Look] = [
 	Look.new("dosya", "Klasör Yengeci", "İki dosyayı tek kıskaçla tutunca birleştiriyor."),
 	Look.new("balik", "İndirme Hamsisi", "Yüzde doksan dokuzda kılçığı takıldı."),
 	Look.new("imza", "Islak İmza", "Ana Model imzamı kopyaladı. Mürekkep onu tanıyıp ısırdı."),
+]
+## Baki'nin formları (W3Forms) giyilince Disket'in hali. Gardıropta görünmez.
+static var dals: Array[Look] = [
+	Look.new("geri_istif", "İstif", ""), Look.new("geri_hinc", "Hınç", ""), Look.new("geri_uyku", "Uyku", ""),
+	Look.new("geri_kibir", "Kibir", ""), Look.new("geri_obur", "Obur", ""),
 ]
 
 var skin: Look
@@ -63,10 +69,19 @@ func _ready() -> void:
 
 
 static func by_id(id: String) -> Look:
-	for look: Look in all:
+	for look: Look in all + dals:
 		if look.id == id:
 			return look
 	return original
+
+
+## Oyuncunun o anki kılığı: form giyiliyse formun hali, yoksa gardıropta seçilen. Seçilmiş başka kostüme form dokunmaz.
+static func refresh(game: W3Game) -> void:
+	var p := game.progress
+	var id := p.skin
+	if not p.form.is_empty() and id in ["", "geri"]:
+		id = "geri_" + p.form
+	wear(game.player, id, p.trail)
 
 
 ## Bir pozun ve faz satırının sayfadaki dikdörtgeni (önizleme ve gardırop için).

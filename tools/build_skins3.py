@@ -32,6 +32,13 @@ COLORS = {
 	"dosya": ("ffb534", "ffdf72", "d05136", "ec4536", "ff935a"),
 	"balik": ("46bcf1", "94edf1", "3268be", "fa9060", "fff684"),
 	"imza": ("7338b0", "ab70dd", "432875", "ffca5b", "ff99f8"),
+	# Marketten dönen eşofmanlı ve Baki'nin beş formu (W3Forms). Aynı çocuk, başka dallar.
+	"geri": ("3c4560", "d5deee", "252a40", "2fd3bd", "7fe8ff"),
+	"geri_istif": ("d8962a", "fff0c4", "7a4518", "ffe27a", "fff27a"),
+	"geri_hinc": ("b52c2a", "eec0ac", "31141f", "ff7a3a", "ffb04a"),
+	"geri_uyku": ("7c69d2", "e6deff", "3f3580", "b8c8ff", "cfe0ff"),
+	"geri_kibir": ("efe8f6", "fffaf2", "9c2450", "ff9ad8", "ff7ac8"),
+	"geri_obur": ("5da53e", "e6f5bc", "2a5230", "e0486a", "e4ff5a"),
 }
 
 
@@ -156,8 +163,12 @@ def coat(d, name, back, reach, drop, a):
 		x = -12 - reach * .5
 		y = min(10, drop*.36-6) + 2*sin(a)
 		d.p(lining, (-5,-14),(x-5,y-7),(x-9,y+5),(x+4,y+11),(-6,14)).cut()
+		if name == "geri_kibir":  # Başının arkasında CD hale
+			d.e(-1,-17,24,24,"bfeaff").cut().e(-1,-17,20,20,"ffd0ee").cut().e(-1,-17,15,15,"fff4b8").cut()
 	t = Pin(d.s, *d.pt(x,y), 0 if back else .15*sin(a))
-	if name == "fis":
+	if name.startswith("geri"):
+		pack(t, name, a)
+	elif name == "fis":
 		t.b(-9,-10,18,22,PAPER).cut()
 		for j in range(-7,9,3):
 			t.line(-5,j,5-(j%4),j,INK)
@@ -219,11 +230,103 @@ def coat(d, name, back, reach, drop, a):
 			t.e(j*8,3,1.6,1.6,trim).flat()
 
 
+def pack(t, name, a):
+	"""Eşofmanlının sırtı: market poşeti. Her dalda poşetin içi başka."""
+	base, metal, lining, trim, eye = COLORS[name]
+	if name == "geri_istif":
+		for x, y, c in ((-5,5,"8a5a3a"),(5,6,"a8693c"),(0,-4,"b87a44")):
+			t.b(x-6,y-5,12,10,c).cut().b(x-1,y-5,2,10,GOLD).flat()
+		t.e(-3,-11,3,2,GOLD).e(3,-11,3,2,GOLD).cut()
+	elif name == "geri_hinc":
+		for i in (-1,0,1):
+			t.tube(lining,2.2,(i*4,-8),(i*7,2),(i*8+3*sin(a+i),12),end=.8).cut()
+		t.e(0,-2,7,7,lining).cut().e(0,-2,4,4,trim).dot(0,-2,1.5,1.5,WHITE).shine()
+	elif name == "geri_uyku":
+		t.p("f4f0ff",(-11,-9),(0,-7),(11,-10),(9,0),(12,10),(0,8),(-11,11),(-9,1)).cut()
+		t.line(-6,-2,-2,-2,lining).line(2,-2,6,-2,lining).line(-2,4,2,4,lining).flat()
+	elif name == "geri_kibir":
+		sway = 3*sin(a)
+		t.p(lining,(-9,-14),(9,-14),(12+sway,16),(5+sway,13),(0+sway,18),(-6+sway,13),(-13+sway,16)).cut()
+		t.p(GOLD,(0,-7),(2,-2),(7,-2),(3,1),(5,6),(0,3),(-5,6),(-3,1),(-7,-2),(-2,-2)).flat()
+	else:
+		fat = name == "geri_obur"
+		w = 12 if fat else 9
+		t.r(-4,-13,-3,-6,WHITE,1.2).r(4,-13,3,-6,WHITE,1.2).cut()
+		if fat:
+			t.b(-9,-14,6,10,"d5421e").e(5,-9,5,5,"e8b06a").cut()
+		else:
+			t.b(-5,-12,7,8,"d5421e").cut().line(-4,-9,1,-9,PAPER,2).flat()
+		t.p(PAPER,(-w,-7),(w,-7),(w+2,8),(w-3,13),(-w+3,13),(-w-2,8)).cut()
+		t.e(0,2,4,4,trim).dot(0,2,2,2,PAPER).flat()
+
+
+def returner(d, name, back, k, q):
+	"""Diken saç, fermuarlı yaka, kol şeridi. Formlar saçı ve huyu değiştirir."""
+	base, metal, lining, trim, eye = COLORS[name]
+	kind = name[5:]
+	hair = {"": "20202c", "istif": "fff2cf", "hinc": "1c1018", "uyku": "4a3f92", "kibir": "ffd6ee", "obur": "1f3a24"}[kind]
+	shine = {"": "566080", "istif": "ffd35a", "hinc": "ff5a30", "uyku": "9c90f0", "kibir": "ffffff", "obur": "7cc85a"}[kind]
+	# Saç: geriye taranmış dikenler, uçları soluk soluğa oynar.
+	tall = {"hinc": 8, "istif": -3, "uyku": -4}.get(kind, 0)
+	sweep = -8 if kind == "istif" else -4
+	d.e(-1,-15,18,7,hair).cut()
+	for i, (x, h) in enumerate(((12,8),(5,13),(-3,15),(-10,12),(-16,5))):
+		tip = k*1.3*(1 if i%2 else -1)
+		d.p(hair,(x-7,-14),(x-3+sweep*.6,-19-h*.55-tall*.5),(x+sweep+tip,-19-h-tall),(x+4,-20-h*.3),(x+7,-14)).cut()
+		d.line(x-1+sweep*.4,-20-h*.4,x+sweep*.8+tip,-18-h-tall,shine)
+	d.flat()
+	if not back:
+		if kind != "istif":
+			d.p(hair,(9,-15),(18,-15),(16,-6+k)).cut().p(hair,(1,-15),(10,-15),(8,-8+k)).cut().p(hair,(-8,-15),(2,-15),(-1,-10+k)).cut()
+		# Yaka, fermuar, şerit
+		d.p(base,(-17,6),(-8,9),(2,12),(12,9),(18,5),(18,17),(-17,17)).cut()
+		d.p(lining,(-4,10),(2,16),(9,10),(2,12)).flat()
+		d.line(2,12,2,17,metal,1).line(-15,8,-15,16,trim,2).line(-12,9,-12,16,PAPER,1).flat()
+	else:
+		d.r(-15,-9,-15,13,trim,1.4).r(15,-9,15,13,trim,1.4).cut()
+	if kind == "istif":
+		d.e(-13,-15,4,4,GOLD).e(-6,-16,4,4,GOLD).cut()
+		if not back:
+			for i in range(5):
+				d.e(-9+i*5,9+(i%2)*2,2.8,2.8,GOLD).cut()
+			d.r(1,13,1,17,GOLD,1).e(1,18,2.4,2.4,"ff5a7a").cut()
+	elif kind == "hinc":
+		for u in (-1,1):
+			d.tube(lining,3.6,(u*13,-16),(u*20,-24),(u*17,-34-k),end=.8).cut()
+			d.line(u*18,-26,u*18,-31,trim).shine()
+		if not back:
+			d.r(-17,-8,17,-13,PAPER,1.8).cut().r(-16,-4,-6,-6,PAPER,1.3).cut()
+			d.line(-10,-10,-7,-8,trim,2).flat()
+	elif kind == "uyku":
+		d.tube("5a6ad8",9,(-9,-20),(2,-28),(14,-28),(23,-17+2*k),end=2).cut()
+		d.r(-18,-16,17,-17,"f4f0ff",3).cut().e(24,-14+2*k,4,4,"f4f0ff").cut()
+		if not back:
+			for i in range(2):
+				x, y, w = 22+i*6+k, -28-i*8+q, 4-i
+				d.line(x,y,x+w,y,eye,1).line(x+w,y,x,y+w,eye,1).line(x,y+w,x+w,y+w,eye,1)
+			d.shine()
+	elif kind == "kibir":
+		d.p(GOLD,(-11,-21),(-14,-33),(-6,-27),(0,-37+k),(6,-27),(14,-33),(11,-21)).cut()
+		d.e(0,-37+k,2.2,2.2,"ff5a8a").cut()
+		if not back:
+			d.p(PAPER,(-12,7),(-4,8),(-6,14)).p(PAPER,(16,6),(8,8),(10,14)).cut().e(2,10,3,3,"ff5a8a").cut()
+	elif kind == "obur" and not back:
+		gape = 5+2*k
+		d.e(4,8,13,gape,INK).cut()
+		for i in range(5):
+			x = -5+i*4.5
+			d.p(PAPER,(x-2,8-gape+1),(x+2,8-gape+1),(x,8-gape+5)).flat()
+		d.e(6,9+gape*.4,6,2.4,"e8607e").flat()
+		d.p(PAPER,(-9,14),(14,14),(9,21),(-4,21)).cut().line(-2,17,8,17,"e0486a",1).flat()
+
+
 def head(d, name, back, a):
 	"""Kafasına geçirdiği neyse, içinden de o çıkıyor."""
 	base, metal, lining, trim, eye = COLORS[name]
 	k, q = sin(a), cos(a)
-	if name == "fis":
+	if name.startswith("geri"):
+		returner(d, name, back, k, q)
+	elif name == "fis":
 		h = round(k*5)-36
 		d.p(PAPER,(-10,-18),(-11,h),(-6,h+2),(0,h-1),(6,h+1),(10,h-1),(11,-17)).cut()
 		for i in range(3):
@@ -400,7 +503,7 @@ def body(name, f, phase):
 
 
 def proof(number):
-	img = Image.new("RGBA",(4*286,3*215),"#27223f")
+	img = Image.new("RGBA",(4*286,-(-len(COLORS)//4)*215),"#27223f")
 	for i,name in enumerate(COLORS):
 		x,y = i%4*286,i//4*215
 		frame = Image.new("RGBA",(142,106),"#83849f")
@@ -422,7 +525,17 @@ def knife(name, f):
 	d.r(-32,0,-10,0,lining,3).e(-32,0,3,4,trim).cut()
 	for x in (-28,-24,-20,-16):
 		d.r(x,-2,x+1,2,base,1.35).flat()
-	if name == "fis":
+	if name.startswith("geri"):
+		# Maket bıçağı: gövdesinde makara, ağzı bölmeli.
+		d.p(c,(4,-6),(26,-6),(33,3),(4,5)).cut()
+		for x in (10,16,22):
+			d.line(x,-5,x-3,4,lining)
+		d.flat().b(-14,-7,20,13,base,2).cut()
+		d.e(-4,0,5,5,NIGHT).cut()
+		for i in range(3):
+			d.line(-4,0,-4+4*cos(i*2.1),4*sin(i*2.1),eye)
+		d.shine()
+	elif name == "fis":
 		d.p(PAPER,(-11,-9),(32,0),(-11,9)).cut()
 		for x in range(-6,16,4):
 			d.line(x,-4+x*.18,x,4-x*.18,lining,2 if x%3 else 1)
@@ -486,7 +599,7 @@ def knife(name, f):
 
 
 def trial(n):
-	img = Image.new("RGBA",(4*264,3*228),"#27223f")
+	img = Image.new("RGBA",(4*264,-(-len(COLORS)//4)*228),"#27223f")
 	for i,name in enumerate(COLORS):
 		x,y = i%4*264,i//4*228
 		frame = Image.new("RGBA",(130,112),"#8595ae" if i%2 else "#413456")
@@ -494,7 +607,7 @@ def trial(n):
 		frame.alpha_composite(knife(name,0)[0],(57,56))
 		img.alpha_composite(frame.resize((260,224),Image.Resampling.NEAREST),(x,y))
 	img.save(PROOF / ("prova_%s.png" % n))
-	img.resize((528,342),Image.Resampling.NEAREST).save(PROOF / "prova_1x.png")
+	img.resize((528,img.height//2),Image.Resampling.NEAREST).save(PROOF / "prova_1x.png")
 
 
 
@@ -505,7 +618,9 @@ def cuffs(s, name, feet):
 	for leg in feet:
 		x,y = leg[2:4]
 		t = Pin(s,x,y-8)
-		if name == "fis":
+		if name.startswith("geri"):
+			t.b(-4,-2,7,3,c).cut().line(-3,0,3,0,edge,1).flat()
+		elif name == "fis":
 			t.b(-3,-2,6,4,PAPER).cut().line(-1,-1,-1,1,INK).flat()
 		elif name == "kedi":
 			t.e(-2,0,2,2,PAPER).e(1,0,2,2,PAPER).cut()

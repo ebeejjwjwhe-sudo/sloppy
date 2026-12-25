@@ -15,4 +15,4 @@ required_upgrade_id = "bileme"
 effect_type = "menzil"
 effect_value = 0.1
 min_prestige = 0
-tree_position = Vector2(-252, -67)
+tree_position = Vector2(-244, -87)

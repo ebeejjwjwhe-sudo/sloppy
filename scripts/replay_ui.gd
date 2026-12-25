@@ -2,7 +2,7 @@ extends "res://scripts/menu_ui.gd"
 ## SİNEMA: görülmüş filmler bir daha izlenir, anlatıcının söyledikleri bir daha dinlenir. Üç dünyada da aynı penceredir.
 ## Duraklatma menüsünden ve yetenek ağacından açılır. Yalnızca oyuncunun gördükleri listelenir.
 
-const Film := preload("res://scripts/bridge_film.gd")
+const Film := preload("res://scripts/baki_film.gd")
 const Lines := preload("res://scripts/bittekin_lines.gd")
 const Talk := preload("res://scripts/td/td_lines.gd")
 const ROW := 25.0
@@ -72,6 +72,8 @@ static func seen_films() -> Array[String]:
 					found.append(film.substr(2))
 	if "w3_film" in GameManager.guide_seen:
 		found.append("kapak")
+	if "w3_baki" in GameManager.guide_seen:
+		found.append("baki")
 	return found
 
 

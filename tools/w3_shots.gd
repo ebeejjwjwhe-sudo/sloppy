@@ -35,6 +35,10 @@ func _ready() -> void:
 		await _live_cinema()
 		get_tree().quit()
 		return
+	if "baki_canli" in want:
+		await _live_baki()
+		get_tree().quit()
+		return
 	if "pist" in want:
 		await _live_lanes()
 		get_tree().quit()
@@ -43,7 +47,7 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip", "kavga"]:
+	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip", "kavga", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "baki_ders"]:
 		if want.is_empty() or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -57,7 +61,7 @@ func _new_game(rooms: int, steps := -1) -> W3Game:
 	p.on_disk = false
 	p.opened = rooms
 	p.seconds = 10.0
-	for id: String in W3Lines.TALKS:
+	for id: String in W3Lines.TALKS.keys() + W3Lines.LESSONS.keys():
 		p.seen.append(id)
 	var count := 0
 	if rooms > W3Progress.HATCH_ROOMS:
@@ -394,6 +398,160 @@ func _live_wardrobe() -> void:
 
 
 # Sinema penceresi World 3'te: duraklatmadan açılır, Buldok yeniden konuşur, bitince pencere döner, kilit kalmaz.
+func _worn() -> String:
+	for child: Node in _game.player.get_children():
+		if child is W3Skins:
+			return (child as W3Skins).skin.id
+	return "?"
+
+
+# Yerler oyunun 640x360 koordinatıdır; görüntü penceresi büyütülmüştür.
+func _hover(spot: Vector2) -> void:
+	# Alt pencere, içine fare girmedi sanırsa hareketi düğmelere iletmez.
+	_view.notify_mouse_entered()
+	var move := InputEventMouseMotion.new()
+	move.relative = Vector2(3, 3)
+	move.global_position = spot * Vector2(_view.size) / Vector2(640, 360)
+	move.position = spot * Vector2(_view.size) / Vector2(640, 360)
+	_view.push_input(move)
+	await _wait(0.04)
+
+
+func _click(spot: Vector2) -> void:
+	await _hover(spot)
+	for down: bool in [true, false]:
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.position = spot * Vector2(_view.size) / Vector2(640, 360)
+		tap.pressed = down
+		_view.push_input(tap)
+		await _wait(0.03)
+
+
+func _tap(code: Key) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.keycode = code
+		key.pressed = down
+		Input.parse_input_event(key)
+		_view.push_input(key)
+		await _wait(0.08)
+
+
+# Gerçek kareler ve tuşlar: karşılaşma, film, [R], ilk giyiliş kesmesi, sökme, SİNEMA.
+func _live_baki() -> void:
+	_new_game(2)
+	var p := _game.progress
+	p.on_disk = true
+	p.memories = 9.0
+	for id: String in W3Lines.LESSONS:
+		p.seen.erase(id)
+	p.seen.erase("baki_form")
+	GameManager.guide_seen.append("w3_film")
+	GameManager.guide_seen.erase("w3_baki")
+	var guide: Node = _game.get_node("Guide")
+	var ui: Node = _game.get_node("Baki")
+	await _wait(0.4)
+	_game.player.position = _game.baki.spot() * Vector2(0, 1)
+	_game.player.climbing = true
+	await _wait(0.4)
+	var film: Node = guide.get_children().filter(func(node: Node) -> bool: return node.has_method("play")).front()
+	_say("karşılaşınca film başlar, oyun durur", film != null and film.playing and _game.held)
+	for i in 8:
+		if is_instance_valid(film) and film.playing:
+			film._t = 1.0
+			film.skip()
+			await _wait(0.1)
+	await _wait(0.4)
+	var lesson := _game.get_node("Ders") as W3DersUI
+	_say("film biter, Buldok pencereyi açıp anlatır", "w3_baki" in GameManager.guide_seen and lesson.busy() and lesson._serious and ui.is_open())
+	await _tap(KEY_R)
+	_say("ders sürerken [R] pencereyi kapatmaz", ui.is_open() and lesson.busy())
+	for i in 40:
+		if lesson._act == "press":
+			break
+		await _click(Vector2(320, 355))
+	_say("ders İSTİF'e tıklatır", lesson._act == "press" and p.form == "")
+	await _click(Vector2(320, 355))
+	await _click(Vector2(320, 355))
+	_say("yanlış yere basan azarlanır", lesson._line in W3DersUI.NUDGES and p.form == "")
+	# Fare her kartın üstünden geçer (kart sesi eskiden oyunu düşürüyordu).
+	for id: String in ui.shown():
+		await _hover(ui.target("card:" + id).get_center())
+		_say("fare karta gelir: " + id, ui._hover == ui.shown().find(id))
+	await _click(ui.target("card:istif").get_center())
+	await _wait(0.4)
+	_say("karta tıklanınca giyilir, kesme oynar", p.form == "istif" and ui._cut == "istif" and not lesson.visible)
+	await _wait(2.6)
+	_say("kesmeden sonra ders sürer", lesson.busy() and lesson.visible and lesson._serious and _game.held)
+	for i in 20:
+		if not lesson.busy():
+			break
+		await _click(Vector2(320, 355))
+	_say("ders biter, oyun sürer", not _game.held and not GameManager.guide_open and not ui.is_open())
+	_say("Disket formun kılığına girer", _worn() == "geri_istif")
+	_game.baki.wear("")
+	_say("ana dalda eski kılığı döner", _worn() == "")
+	p.seen.erase("dal_istif")
+	for i in 600:
+		guide._age = 99.0
+		await get_tree().process_frame
+		if not guide.busy():
+			break
+	_game.player.position = _game.baki.spot() * Vector2(0, 1)
+	_game.player.climbing = true
+	await _wait(0.2)
+	# Hınç zaten açıktı: pencere bir kez onun dersini anlatır.
+	await _tap(KEY_R)
+	await _wait(0.2)
+	_say("yeni form dersi başlar", lesson.busy() and "HINÇ" in lesson._line)
+	await _tap(KEY_ESCAPE)
+	_say("[ESC] dersi geçer, pencere kalır", not lesson.busy() and ui.is_open() and _game.held)
+	await _tap(KEY_R)
+	await _wait(0.2)
+	await _tap(KEY_R)
+	_say("[R] pencereyi açar", ui.is_open() and _game.held)
+	await _tap(KEY_R)
+	_say("[R] kapatır", not ui.is_open() and not _game.held)
+	await _tap(KEY_R)
+	ui.pick("uyku")
+	_say("kapalı form giyilmez", p.form == "" and ui.is_open())
+	ui.pick("istif")
+	await _wait(0.3)
+	_say("ilk giyilişte kesme oynar", p.form == "istif" and ui._cut == "istif" and _game.held)
+	await _wait(2.6)
+	_say("kesme kendi biter", ui._cut == "" and not _game.held)
+	await _wait(0.5)
+	await _save("baki_canli")
+	_say("form kayda yazılır", W3Progress.load_or_new().form == "istif")
+	_game.player.position = Vector2(0, 0)
+	_game.player.climbing = false
+	await _wait(0.2)
+	await _tap(KEY_R)
+	_say("uzakta açılmaz", not ui.is_open())
+	p.levels["tasinir"] = 1
+	p.recount()
+	await _tap(KEY_R)
+	_say("Taşınabilir Yedek her yerde açar", ui.is_open())
+	ui.pick("")
+	await _wait(0.2)
+	_say("ana dala dönülür", p.form == "" and not _game.held)
+	p.memories = 99.0
+	p.seen.erase("baki_form")
+	await _tap(KEY_R)
+	await _wait(0.2)
+	_say("birden çok form açılınca yalnız sonuncusu anlatılır", lesson.busy() and "OBUR" in lesson._line)
+	await _tap(KEY_ESCAPE)
+	ui.pick("hinc")
+	await _wait(0.6)
+	var playing: bool = ui._cut == "hinc"
+	await _tap(KEY_R)
+	await _wait(0.2)
+	_say("[R] kesmeyi geçer, pencere yeniden açılmaz", playing and ui._cut == "" and not ui.is_open() and not _game.held)
+	_say("film SİNEMA'da", "baki" in _game.get_node("ReplayUI").seen_films())
+
+
 func _live_cinema() -> void:
 	_new_game(2)
 	GameManager.guide_seen.append("w3_film")
@@ -405,7 +563,7 @@ func _live_cinema() -> void:
 	await _wait(0.2)
 	pause._cinema.pressed.emit()
 	await _wait(0.2)
-	_say("sinema duraklatmadan açılır, film ve %d konuşma listelenir" % cinema._shelves[1].get_child_count(), cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 1 and cinema._shelves[1].get_child_count() == W3Lines.TALKS.size())
+	_say("sinema duraklatmadan açılır, film ve %d konuşma listelenir" % cinema._shelves[1].get_child_count(), cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 1 and cinema._shelves[1].get_child_count() == W3Lines.TALKS.size() + W3Lines.LESSONS.size())
 	await _save("sinema")
 	cinema._shelves[0].get_child(cinema._shelves[0].get_child_count() - 1).pressed.emit()
 	await _wait(0.8)
@@ -502,6 +660,82 @@ func _shoot(scene: String) -> void:
 			_game.player.position = track.goal
 			_run(0.4)
 			await _save("ilk_tur")
+		"baki":
+			for rooms: int in [2, 3, 5]:
+				_new_game(rooms)
+				_game.progress.met_baki = true
+				_game.progress.memories = 50.0
+				_game.progress.form = ["", "hinc", "istif"][[2, 3, 5].find(rooms)]
+				W3Skins.refresh(_game)
+				_game.player.position = Vector2(0, _game.baki.spot().y + 4.0)
+				_game.player.climbing = true
+				_run(1.2)
+				await _save("baki_%d" % rooms)
+		"baki_formlar":
+			for memories: float in [3.0, 60.0]:
+				_new_game(3)
+				_game.progress.met_baki = true
+				_game.progress.memories = memories
+				_game.progress.form = "istif"
+				_game.get_node("Baki").toggle()
+				_game.get_node("Baki")._hover = 2
+				await _save("baki_formlar_%d" % int(memories))
+		"baki_kesme":
+			for id: String in ["istif", "hinc", "uyku", "kibir", "obur"]:
+				_new_game(3)
+				_game.progress.met_baki = true
+				_game.progress.memories = 60.0
+				var ui: Node = _game.get_node("Baki")
+				ui.toggle()
+				ui.pick(id)
+				ui.set_process(false)
+				ui._cut_age = 1.2
+				ui._stage.queue_redraw()
+				await _save("baki_kesme_" + id)
+		"baki_agac":
+			for met: bool in [false, true]:
+				_new_game(3)
+				_game.progress.met_baki = met
+				_game.progress.levels = {"klasor": 1, "bileme": 2, "mama": 1, "ram": 1, "yagli": 1}
+				if met:
+					_game.progress.levels.merge({"geri_sar": 1, "dal_guc": 1, "hatira": 1, "oldukce": 1})
+				_game.progress.recount()
+				_game.get_node("Tree").toggle()
+				await _save("baki_agac_%d" % int(met))
+		"baki_ders":
+			for id: String in W3Lines.LESSONS:
+				_new_game(3)
+				_game.progress.met_baki = true
+				_game.progress.memories = 3.0 if id == "baki_ders" else 60.0
+				var lesson := _game.get_node("Ders") as W3DersUI
+				lesson.play(id)
+				var at := 0
+				while lesson.busy() and lesson._act != "press" and at < 20:
+					lesson._age = 99.0
+					await _save("%s_%d" % [id, at])
+					lesson._next()
+					at += 1
+				if lesson.busy():
+					lesson._age = 99.0
+					await _save("%s_%d" % [id, at])
+		"baki_film":
+			_new_game(1)
+			var film: Control = load("res://scripts/baki_film.gd").new()
+			var layer := CanvasLayer.new()
+			layer.layer = 90
+			_view.add_child(layer)
+			layer.add_child(film)
+			film.play("baki")
+			for shot in film._film.size():
+				for part: float in [0.3, 0.75]:
+					film._t = film._length * part
+					film.set_process(false)
+					film.queue_redraw()
+					await _save("film_%d_%d" % [shot, int(part * 100)])
+				if shot < film._film.size() - 1:
+					film._next()
+			film.stop()
+			layer.queue_free()
 		"masaustu":
 			_new_game(1)
 			_game.player.position = Vector2(-60, 0)

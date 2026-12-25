@@ -15,4 +15,4 @@ required_upgrade_id = "mama"
 effect_type = "yavru"
 effect_value = 0.3
 min_prestige = 0
-tree_position = Vector2(226, 116)
+tree_position = Vector2(264, -8)

@@ -126,7 +126,7 @@ func _cinema(guide: CanvasLayer) -> void:
 	var cinema: CanvasLayer = game.get_node("ReplayUI")
 	game.get_node("Tree")._cinema.pressed.emit()
 	await _wait(0.2)
-	_check(cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 4 and cinema._shelves[1].get_child_count() == 6, "sinema ağaçtan açılır, görülenler listelenir")
+	_check(cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 4 and cinema._shelves[1].get_child_count() == guide.Talk.TOPICS.size(), "sinema ağaçtan açılır, görülenler listelenir")
 	await _snap("sinema")
 	cinema._shelves[0].get_child(0).pressed.emit()
 	await _wait(0.8)

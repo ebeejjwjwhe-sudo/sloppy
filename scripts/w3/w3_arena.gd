@@ -14,6 +14,8 @@ var most_hearts := 0
 ## Dövüş bitince geçen süre (zafer sahnesi).
 var after := -1.0
 var _knock := 0
+## Son Yedek kartı bu dövüşte kullanıldı mı?
+var _restored := false
 var _ball_wait := 0.0
 var _door_told := false
 
@@ -84,6 +86,7 @@ func poke() -> void:
 
 func start() -> void:
 	_knock = 0
+	_restored = false
 	after = -1.0
 	hearts = BASE_HEARTS + int(game.progress.total("can"))
 	most_hearts = hearts
@@ -177,6 +180,12 @@ func _clear() -> void:
 
 func hit_player() -> void:
 	hearts -= 1
+	if hearts <= 0 and not _restored and game.progress.has("son_yedek"):
+		_restored = true
+		hearts = 1
+		game.player.safe = 2.0
+		game.baki.rewind_show(game.player.center(), "GERİ YÜKLENDİ")
+		game.tell(&"restored")
 	game.changed.emit()
 	if hearts <= 0:
 		_lose.call_deferred()

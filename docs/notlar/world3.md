@@ -6,7 +6,22 @@ Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md.
 
 ## Güncel denge
 
-- Robotla ilk Boss'a kadar 26-28 dk, alt dört oda 25-27 dk (Görev 70). Görev 72'nin karışımları ve düzelen BÜYÜK SÜRÜM ile yeniden koşulmadı.
+- Robotla ilk Boss'a kadar formsuz 27.5-28.8 dk (tohum 1-3), dip dahil 52.4 dk (tohum 1). 25.12.2026, Baki ve 7 kartıyla.
+- Tek form baştan sona zorla giyilince (tohum 3): UYKU 22.2, İSTİF 24.2, KİBİR 27.4, OBUR 28.6, HINÇ 30.9 dk (hedef üst sınırı 30'u az aşar; dövüş için kısa süre giyilen formdur, bilerek bırakıldı).
+
+## BAKİ.BAK ve formlar
+
+- Merdiven boşluğunda yaşayan bozuk yedek kaseti: silindikçe son yedekten geri döner. Özgün karakterdir, hiçbir animenin adı, yüzü, repliği ya da form adı kullanılmaz.
+- 2 oda açılınca merdivende belirir. İlk karşılaşmada "baki" filmi (scripts/baki_film.gd), sonra Buldok konuşur; film SİNEMA'da yeniden izlenir. Tanışmadan ağaç dalı, kartlar ve [R] görünmez.
+- Hatıra: parkurda düşmek +1, tur +2, Boss'a yenilmek +3. Formlar 2/8/18/32/50 hatırada açılır, her birinin iyi ve kötü yanı var; ilk giyilişte 2.3 sn'lik kesme oynar. Boss dövüşünde form değişmez.
+- Sayılar ve eşikler `W3Forms.LIST` (w3_forms.gd), etkiler `W3Progress.form_power()`. Yeni form = LIST satırı + tools/build_baki.py `FORMS` satırı (sıra aynı).
+- Kural ve merdivendeki resim w3_baki.gd, pencere ve kesme w3_baki_ui.gd. Pencereyi kapatan [R] aynı karede oyuna da ulaşır; `_shut_at` 100 ms boyunca yeniden açılmayı engeller.
+- 7 kart (GERİ YÜKLEME dalı, build_world3.py): geri_sar, hatira, oldukce, dal_guc, dal_bedel, tasinir, son_yedek.
+- Kılık: form giyilince Disket'in kendisi değişir (`W3Skins.dals`, `W3Skins.refresh(game)`). Gardıropta başka kostüm seçiliyse form ona dokunmaz, yalnız omuzdaki kaset ve bant görünür. "Marketten Dönen" (`geri`) ile varsayılan Disket forma göre değişir. Çizim: `python -X utf8 tools/build_skins3.py geri geri_istif ...`.
+- Ders: `W3DersUI` (w3_ders_ui.gd), satırlar `W3Lines.LESSONS`, gösterilen yerler w3_baki_ui.gd `target()`. Pencere ilk açılınca "baki_ders", sonra her yeni formda `ders_<form>` (birden çok açıldıysa yalnız sonuncusu). ESC geçer, SİNEMA'dan yeniden izlenir.
+- Olmayan arayüz sesi (`play_ui(&"hover")`) kartların üstüne gelince oyunu düşürmüştü; w3_check artık scripts/ içindeki bütün `play_ui` adlarını denetler, `baki_canli` fareyi gerçekten kartların üstünde gezdirir.
+- Denetim: `w3_shots.tscn -- <klasör> baki_canli` (gerçek tuş ve fare, 28 adım), görüntü `baki baki_formlar baki_kesme baki_agac baki_film baki_ders`; formla denge: `W3_FORM=hinc` ortam değişkeni + `w3_check.tscn -- denge <tohum>`. F1 panelinde BAKİ VE FORMLAR.
+- Kendi sesi yok, var olan w3_ sesleri çalar.
 
 ## İlk parça
 
@@ -39,7 +54,7 @@ Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md.
   - Oda kuralları: w3_galeri.gd (portre bakınca poz verir, sırtını dönünce sarkar ve 2.5 kat eder), w3_tuval.gd (taslak kendini tamamlar, silgi canavarı onu yer ve değerlenir), w3_bant.gd (numara sırasıyla kesince zincir), w3_cakisma.gd (iki takım dövüşür, kazanan ganimeti yutar). Bu dört odanın kendi yapıştırma kuralı YOK (`rule` boş), eski 4 kural onlara yapıştırılır (KAVGA ile birlikte toplam 36 karışım, Görev 72).
   - Resimler: tools/build_kat3.py (av, para, parkur parçası, Boss), build_kat3_oda.py, build_kat4.py, build_skins3.py. Oyuncu artık `W3PlayerKat4`; parkur 4-5 `W3TrackKat3`, 6-7 `W3TrackKat4`.
   - KILIK düğmesi defterin [TAB] üstündedir: 12 kostüm + 8 iz, hepsi bedava, kayda `skin` / `trail` olarak yazılır (w3_skins.gd, w3_iz.gd, w3_gardirop_ui.gd).
-  - Kart sayısı 35. Yeni etkiler: `katmaniz`, `karsivurus` (W3Game.slashed), `infaz` (W3Prey.hurt), `kopru_altin`, `kopru_karisim` (W3Progress). Taslaktaki 36 karttan kalanları kod ister: docs/bekleyen_w3/upgrade_ve_laflar.md.
+  - Kart sayısı burada 35 oldu (Baki ile 42). Yeni etkiler: `katmaniz`, `karsivurus` (W3Game.slashed), `infaz` (W3Prey.hurt), `kopru_altin`, `kopru_karisim` (W3Progress). Taslaktaki 36 karttan kalanları kod ister: docs/bekleyen_w3/upgrade_ve_laflar.md.
   - Denge robotu: `denge <tohum>` ilk Boss'a kadar 26-28 dk; `denge <tohum> dip` alt dört oda 25-27 dk, en uzun boşluk 1 dk altı. Fiyat denemesi: `W3_KAT="kapı,basamak,tezgâh,can"` ortam değişkeni o koşuda alt odaları çarpar.
   - Denetim (hepsi ayrı APPDATA ile aynı anda koşabilir): `w3_check test 0/4` parçalar, `w3_shots karisim 0/4`, `kilik`, `parkur_4..7`, `delik`, `dip`; parkur robotları `w3_track_bot_kat3` (4|5 [altin]) ve `w3_track_bot_kat4` (6|7 [altin|yavas]).
 

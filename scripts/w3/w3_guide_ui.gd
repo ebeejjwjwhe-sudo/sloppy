@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Ciddi portre scripts/avci_ink.gd'dedir (_paint_lock).
 
 const Ink := preload("res://scripts/avci_ink.gd")
-const Film := preload("res://scripts/bridge_film.gd")
+const Film := preload("res://scripts/baki_film.gd")
 const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")
 ## Bir harfin yazılma süresi ve okunma payı.
 const LETTER := 0.022
@@ -56,6 +56,29 @@ func _start_story() -> void:
 	talk("tanisma")
 
 
+# Merdivende BAKİ.BAK ile ilk karşılaşma: tanıtım filmi, ardından Buldok'un yorumu.
+func _meet_baki() -> void:
+	if game.progress.on_disk and "w3_baki" not in GameManager.guide_seen:
+		GameManager.guide_seen.append("w3_baki")
+		GameManager.save_game()
+		var film := Film.new()
+		add_child(film)
+		film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		game.held = true
+		film.play("baki")
+		await film.finished
+		film.queue_free()
+		game.held = false
+	# Ders pencereyi kendi açar.
+	var lesson := W3DersUI.due(game.progress)
+	if not lesson.is_empty():
+		_ders().play(lesson)
+
+
+func _ders() -> W3DersUI:
+	return game.get_node("Ders") as W3DersUI
+
+
 ## Bir konuşmayı bir kez oynatır.
 func talk(id: String) -> void:
 	if id in game.progress.seen or not W3Lines.TALKS.has(id):
@@ -67,11 +90,14 @@ func talk(id: String) -> void:
 
 ## Sinema için: şimdiye kadar anlattıkları, [[id, başlık], ...].
 func heard() -> Array:
-	return W3Lines.TALKS.keys().filter(func(id: String) -> bool: return id in game.progress.seen).map(func(id: String) -> Array: return [id, W3Lines.TITLES[id]])
+	return (W3Lines.TALKS.keys() + W3Lines.LESSONS.keys()).filter(func(id: String) -> bool: return id in game.progress.seen).map(func(id: String) -> Array: return [id, W3Lines.TITLES[id]])
 
 
 ## Bir konuşmayı baştan söyletir.
 func retell(id: String) -> void:
+	if W3Lines.LESSONS.has(id):
+		_ders().play(id, true)
+		return
 	_queue.assign(W3Lines.TALKS[id])
 	_line = ""
 	_next()
@@ -82,7 +108,7 @@ func say(words: String) -> void:
 
 
 func busy() -> bool:
-	return _line != "" or not _queue.is_empty()
+	return _line != "" or not _queue.is_empty() or game.has_node("Ders") and _ders().busy()
 
 
 func _on_event(event: StringName, detail: Dictionary) -> void:
@@ -137,6 +163,14 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			talk("zafer")
 		&"next_door":
 			talk("devami")
+		&"baki_met":
+			_meet_baki()
+		&"form":
+			talk("baki_form")
+		&"rewound":
+			talk("baki_geri_sar")
+		&"restored":
+			talk("baki_son_yedek")
 		&"shoved":
 			talk("carpti")
 
