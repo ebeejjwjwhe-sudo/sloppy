@@ -83,6 +83,8 @@ func _test_move() -> void:
 	check(p.position.y < -30.0, "zıplar")
 	run(0.8)
 	check(p.grounded and absf(p.position.y) < 0.1, "yere döner")
+	p.position = Vector2(390, 0)
+	p.climb = 0.0
 	p.position = Vector2(0, 0)
 	p.climb = 1.0
 	run(0.3)
@@ -93,10 +95,10 @@ func _test_move() -> void:
 	p.move = -1.0
 	run(1.0)
 	check(game.here == game.rooms[0], "otlağa girer")
-	run(4.0)
-	check(p.position.x > -533.0, "oda duvarında durur")
+	run(3.4)
+	check(game.lane == game.lanes[0] and game.here == null, "odanın öbür ucundan parkura çıkar: %s" % p.position)
 	p.move = 1.0
-	run(6.0)
+	run(7.0)
 	check(p.position.x < 45.0 and p.position.x > 30.0, "kapalı kapıdan geçmez: %.1f" % p.position.x)
 	p.move = 0.0
 	p.position = Vector2(0, 249)
@@ -170,6 +172,10 @@ func _test_shaft() -> void:
 	fresh()
 	game.progress.wallet[0] = 100000.0
 	game.player.position = Vector2(0, 250)
+	run(3.0)
+	check(game.progress.steps == 0 and game.progress.dig_block() == 0, "parkur bitmeden kazılmaz")
+	game.progress.laps[0] = 1
+	game.progress.best[0] = 40.0
 	run(9.0)
 	check(game.progress.steps == W3Progress.rooms()[0].steps, "iskele birinci bacağı kazar: %d" % game.progress.steps)
 	check(absf(game.shaft.depth - 430.0) < 0.1 and absf(game.player.position.y - 430.0) < 1.0, "oyuncu iskeleyle iner")
@@ -189,17 +195,167 @@ func _test_shaft() -> void:
 
 func _test_pads() -> void:
 	fresh()
-	game.progress.wallet[0] = 5000.0
-	for i in 4:
-		put(0, W3Room.PAD_FIRST + i * W3Room.PAD_STEP)
-		run(1.5)
-	for i in 3:
-		check(game.progress.board_level("otlak", i) > 0, "pano %d alınır" % i)
-	check(game.progress.pups[0] > 0, "yavru alınır")
+	game.progress.wallet[0] = 50000.0
 	var data := W3Progress.rooms()[0]
+	check(game.progress.pad_shown(data, 0) and not game.progress.pad_shown(data, 1) and not game.progress.pad_shown(data, 4), "başta tek tezgâh vardır")
+	for i in 4:
+		_stand(i)
+		run(0.3)
+		check(game.rooms[0].near_pad == i and game.progress.pad_level(data, i) == 0, "tezgâh %d önce kartını gösterir, hemen almaz" % i)
+		run(1.2)
+		check(game.progress.pad_level(data, i) > 0, "tezgâh %d alınır" % i)
+	_stand(4)
+	run(1.0)
+	check(game.progress.pad_level(data, 4) == 0, "tur bitmeden kopya satılmaz")
+	game.progress.laps[0] = 1
+	game.progress.best[0] = 30.0
+	for i in [4, 5]:
+		_stand(i)
+		run(1.5)
+		check(game.progress.pad_level(data, i) > int(i == 4), "parkur tezgâhı %d alınır" % i)
+	# Koşup geçmek almaz, üstüne zıplamak hemen alır.
+	fresh()
+	game.progress.wallet[0] = 50000.0
+	_stand(-1)
+	game.player.move = -1.0
+	run(1.0)
+	game.player.move = 0.0
+	check(game.progress.board_level("otlak", 0) == 0, "koşup geçen almaz")
+	_stand(0)
+	game.player.position.y -= 40.0
+	game.player.grounded = false
+	run(0.45)
+	check(game.progress.board_level("otlak", 0) == 1, "üstüne zıplayan hemen alır: %d" % game.progress.board_level("otlak", 0))
+	# Öneri her zaman görünen bir tezgâhtır.
+	for purse: float in [0.0, 30.0, 5000.0]:
+		game.progress.wallet[0] = purse
+		var tip := game.progress.advice(data)
+		check(tip[0] >= 0 and game.progress.pad_shown(data, tip[0]) and tip[1] == (game.progress.pad_cost(data, tip[0]) <= purse), "öneri tutarlı: %s" % [tip])
+	check(game.progress.boards.size() == 1 and game.progress.pups[0] == 0, "öneri hesabı kaydı değiştirmez")
 	for i in 3:
 		game.progress.boards["otlak:%d" % i] = int(data.board_row(i)[4])
 		check(game.progress.pad_cost(data, i) == INF, "dolu pano satmaz")
+
+
+func _stand(pad: int) -> void:
+	game.player.position = Vector2(game.rooms[0].pad_x(pad), game.rooms[0].data.floor_y())
+	game.player.vel = Vector2.ZERO
+	game._find_room()
+
+
+# ---------------------------------------------------------------- parkur
+
+func _test_moves() -> void:
+	fresh(4)
+	var p := game.player
+	var track := game.lanes[1]
+	check(not track.is_unlocked() and game.lanes[0].is_unlocked(), "ikinci parkur duvar zıplaması ister")
+	p.position = track.spot(-30.0, 0.0)
+	p.move = 1.0
+	run(1.5)
+	check(not track.running and track.along(p.position.x) < 0.0, "kapalı kapıdan geçilmez")
+	game.progress.laps[0] = 1
+	run(0.8)
+	check(track.running, "hareket gelince kapı açılır")
+	# Duvar: blok a=170, üstü v=110
+	p.position = track.spot(160.0, 40.0)
+	p.vel = Vector2.ZERO
+	p.grounded = false
+	run(0.25)
+	check(p.wall == 1 and p.vel.y <= W3Player.WALL_SLIP + 0.1, "duvara yaslanan yavaş kayar")
+	p.jump_pressed = true
+	p.jump_held = true
+	run(0.1)
+	check(p.vel.x < -100.0 and p.vel.y < -100.0, "duvardan zıplar: %s" % p.vel)
+	# Çift zıplama ve atılma
+	game.progress.laps[1] = 1
+	game.progress.laps[2] = 1
+	p.move = 0.0
+	p.arrive(track.spot(-100.0, 0.0))
+	run(0.2)
+	check(p.spares() == 1, "çift zıplama kazanılır")
+	p.dash_pressed = true
+	run(0.05)
+	check(p.is_dashing(), "atılma kazanılır")
+
+
+func _test_lap() -> void:
+	fresh()
+	var p := game.player
+	var track := game.lanes[0]
+	p.position = track.spot(-20.0, 0.0)
+	game._find_room()
+	p.move = -1.0
+	run(0.5)
+	check(track.running, "kapıdan geçince tur başlar")
+	# Çukura düşen başa döner
+	p.move = 0.0
+	p.position = track.spot(130.0, -60.0)
+	p.grounded = false
+	run(0.6)
+	check(track.falls == 1 and track.running and p.position.distance_to(track.spot(8.0, 0.0)) < 40.0, "düşen kapıya döner, tur sürer: %s" % p.position)
+	for i in 4:
+		p.position = track.spot(130.0, -100.0)
+		p.grounded = false
+		run(0.3)
+	check(track.can_carry() and track.time > 1.0, "ilk noktaya varamayana da Buldok teklif eder")
+	track.begin()
+	p.position = track.stops[0]
+	run(0.1)
+	check(track.stop == 1, "kayıt noktası")
+	for i in 5:
+		p.position = track.spot(425.0, -100.0)
+		p.grounded = false
+		run(0.3)
+	check(track.can_carry(), "beş düşüşten sonra Buldok taşır")
+	var before := track.time
+	game.strip()
+	check(track.time > before + 7.9 and p.position.distance_to(track.stops[1]) < 1.0, "taşınan sonraki noktaya gider, süresi uzar")
+	run(0.2)
+	check(track.stop == 2, "son kayıt noktası")
+	var purse := game.progress.wallet[0]
+	p.position = track.goal + Vector2(track.side * 20.0, 0)
+	p.move = -track.side
+	run(0.4)
+	p.move = 0.0
+	check(game.progress.laps[0] == 1 and not track.running, "tur biter")
+	check(game.progress.wallet[0] >= purse + 30.0, "tur para verir")
+	check(game.progress.can_move("duvar") and game.progress.copies(0) == 1, "ilk tur hareket ve kopya kazandırır")
+	check(game.progress.tapes[0].size() >= 6, "tur kaydedilir")
+	# Kopya koşar, para kazandırır, kafasına basılır
+	purse = game.progress.wallet[0]
+	run(3.0)
+	check(game.progress.wallet[0] > purse, "kopya kendi kendine kazanır")
+	game.progress.clones[0] = 7
+	var tape: Array = []
+	for i in 240:
+		tape.append_array([i * 4, 0, 104])
+	game.progress.tapes[0] = tape
+	game.progress.best[0] = 20.0
+	var group := track.copies()
+	check(group.size() >= 5, "kopyalar pistte koşar: %d" % group.size())
+	var hit := false
+	for i in 40:
+		group = track.copies()
+		if group.is_empty():
+			break
+		p.position = group[0].at - Vector2(0, W3Player.TALL - 3.0)
+		p.vel = Vector2(0, 120.0)
+		p.grounded = false
+		track.touch(STEP)
+		if p.vel.y < -100.0:
+			hit = true
+			break
+	check(hit, "kopyanın kafasından zıplanır")
+
+
+func _test_goals() -> void:
+	check(W3Tracks.LIST.size() == W3Progress.rooms().size(), "her odanın parkuru var")
+	for i in 4:
+		var data := W3Tracks.data(i)
+		check(data.times[0] > data.times[1] and W3Tracks.medal(i, data.times[1]) == 2 and W3Tracks.medal(i, 999.0) == 0, "madalya süreleri: " + data.name)
+		check(W3Tracks.parts(i, "kayit").size() >= 2 and W3Tracks.parts(i, "son").size() == 1 and W3Tracks.parts(i, "altin").size() == 1, "kayıt noktası, bitiş, altın: " + data.name)
+		check(data.need == "" or W3Tracks.giver(data.need) < i, "gereken hareket önceki parkurdan gelir: " + data.name)
 
 
 # ---------------------------------------------------------------- kurallar
@@ -323,17 +479,24 @@ func _test_save() -> void:
 	p.carried = "buyume"
 	p.found.assign(["otlak+tekrar"])
 	p.boss_wins = 1
+	p.laps[0] = 2
+	p.best[0] = 31.5
+	p.tapes[0] = [10, 0, 104, 30, 20, 112]
+	p.clones[0] = 2
+	p.prizes[0] = 1
+	p.golds[0] = true
 	p.recount()
 	p.save()
 	var back := W3Progress.load_or_new()
 	check(JSON.stringify(back.state()) == JSON.stringify(p.state()), "kayıt aynen geri gelir")
 	for broken: String in ["", "{", "[1,2]", "null", '{"wallet":"x","opened":99,"steps":-5,"pastes":{"otlak":"yuvarla","zip":7},"levels":{"klasor":99},"boards":[1],"found":[3,"otlak+tekrar"],"carried":12}',
-			'{"wallet":[1e999,null,"a"],"earned":{},"pups":[99,-4],"seconds":"x","seen":{}}']:
+			'{"laps":[3,-1,"x"],"best":[0,1e999],"tapes":[[1,2],[1,2,199],"q"],"clones":[99],"golds":[1,true],"prizes":7}', '{"wallet":[1e999,null,"a"],"earned":{},"pups":[99,-4],"seconds":"x","seen":{}}']:
 		var file := FileAccess.open(W3Progress.PATH, FileAccess.WRITE)
 		file.store_string(broken)
 		file.close()
 		var safe := W3Progress.load_or_new()
-		check(safe.opened >= 1 and safe.opened <= 4 and safe.steps >= 0 and safe.wallet.size() == 4 and is_finite(safe.wallet[0]) and not safe.pastes.has("otlak") and safe.level_of("klasor") <= 1, "bozuk kayıt: " + broken.left(24))
+		check(safe.opened >= 1 and safe.opened <= 4 and safe.steps >= 0 and safe.wallet.size() == 4 and is_finite(safe.wallet[0]) and not safe.pastes.has("otlak") and safe.level_of("klasor") <= 1
+				and safe.copies(0) <= W3Tracks.MOST_COPIES and safe.tapes.size() == 4 and is_finite(safe.passive(0)), "bozuk kayıt: " + broken.left(24))
 	DirAccess.remove_absolute(W3Progress.PATH)
 	p.on_disk = false
 

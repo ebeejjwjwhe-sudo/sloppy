@@ -23,6 +23,11 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- kim konuşuyor
 
+# Rehber World 1'in pencerelerini gösterir.
+func _make_walk() -> Tour:
+	return null
+
+
 func _title() -> String:
 	return "BİTTEKİN  /  KAPIYI KIRDI" if _guest else "HALİS NASYON  /  SÜRÜM 0.1"
 
@@ -87,6 +92,10 @@ func _close() -> void:
 
 func _topic_data(id: String) -> Dictionary:
 	return Talk.TOPICS[id]
+
+
+func _topic_ids() -> Array:
+	return Talk.TOPICS.keys()
 
 
 func _known() -> bool:

@@ -26,11 +26,19 @@ func _ready() -> void:
 		await _live_mixes()
 		get_tree().quit()
 		return
+	if "sinema" in want:
+		await _live_cinema()
+		get_tree().quit()
+		return
+	if "pist" in want:
+		await _live_lanes()
+		get_tree().quit()
+		return
 	if "canli" in want:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter"]:
+	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "kopyalar", "ilk_tur"]:
 		if want.is_empty() or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -249,8 +257,199 @@ func _say(title: String, ok: bool) -> void:
 	print("CANLI %s: %s" % ["geçti" if ok else "KALDI", title])
 
 
+# Parkur gerçek tuşlarla ve gerçek karelerle: tezgâh, başlangıç, düşüş, ilk tur konuşması, sekiz kopyalı dört pistte gelişigüzel koşu.
+func _live_lanes() -> void:
+	_new_game(1)
+	var p := _game.progress
+	var guide: Node = _game.get_node("Guide")
+	p.seen.clear()
+	p.seen.append_array(["tanisma", "otlak"])
+	p.boards.clear()
+	p.wallet[0] = 5.0
+	var track := _game.lanes[0]
+	_game.player.position = Vector2(_game.rooms[0].pad_x(0) + 40.0, _game.rooms[0].data.floor_y())
+	await _wait(0.3)
+	Input.action_press(&"w3_left")
+	for i in 200:
+		await get_tree().process_frame
+		if absf(_game.player.position.x - _game.rooms[0].pad_x(0)) < 4.0:
+			break
+	Input.action_release(&"w3_left")
+	await _wait(1.0)
+	_say("tuşla yürünüp tezgâhta durunca alınır (seviye %d)" % p.board_level("otlak", 0), p.board_level("otlak", 0) == 1)
+	_say("Buldok tezgâhı anlatır", "parkur" in p.seen and guide.busy())
+	Input.action_press(&"w3_left")
+	for i in 600:
+		await get_tree().process_frame
+		if track.falls > 0:
+			break
+	Input.action_release(&"w3_left")
+	_say("kapıdan geçip çukura düşen geri döner, tur sürer", track.running and track.falls == 1 and _game.player.position.y < track.spot(0, -30).y)
+	await _wait(0.6)
+	_say("düştükten sonra tur iptal olmaz", track.running)
+	track.stop = track.stops.size()
+	_game.player.arrive(track.goal + Vector2(track.side * 40.0, 0))
+	_game.player.move = 0.0
+	Input.action_press(&"w3_right")
+	for i in 200:
+		await get_tree().process_frame
+		if p.laps[0] > 0:
+			break
+	Input.action_release(&"w3_right")
+	await _wait(0.4)
+	await _save("pist_ilk_tur")
+	for i in 900:
+		guide._age = 99.0
+		await get_tree().process_frame
+		if not guide.busy() and "hareket_duvar" in p.seen:
+			break
+	_say("ilk tur: kopya, yeni hareket ve konuşma, oyun açık kalır", p.copies(0) == 1 and p.can_move("duvar") and "ilk_tur" in p.seen and "hareket_duvar" in p.seen and not _game.held and not guide.busy())
+	_new_game(4)
+	p = _game.progress
+	for i in 4:
+		_fake_tape(i)
+		p.clones[i] = 7
+	for i in 4:
+		track = _game.lanes[i]
+		p.pastes = {W3Progress.rooms()[i].id: ["bulasma", "yuvarla", "buyume", "tekrar"][i]}
+		_game.player.arrive(track.spot(-30.0, 0.0))
+		var ahead := &"w3_left" if track.side < 0 else &"w3_right"
+		Input.action_press(ahead)
+		var frames := 0
+		var slowest := 0.0
+		var from := Time.get_ticks_usec()
+		var last := from
+		while Time.get_ticks_usec() - from < 5000000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			if frames > 20:
+				slowest = maxf(slowest, (now - last) / 1000.0)
+			last = now
+			frames += 1
+			if frames % 40 == 0:
+				Input.action_press(&"w3_jump")
+			elif frames % 40 == 22:
+				Input.action_release(&"w3_jump")
+			if frames % 90 == 60:
+				Input.action_press(&"w3_dash")
+			elif frames % 90 == 62:
+				Input.action_release(&"w3_dash")
+			if track.along(_game.player.position.x) > 700.0 or frames % 500 == 499:
+				_game.player.arrive(track.spot(W3Tracks.data(i).way[8][0], W3Tracks.data(i).way[8][1]))
+		Input.action_release(ahead)
+		Input.action_release(&"w3_jump")
+		_say("%s koşulur, %d kopya, ortalama %.1f ms, en yavaş %.1f ms" % [track.info.name, track.copies().size(), 5000.0 / frames, slowest], _game.lane == track and 5000.0 / frames < 20.0)
+
+
+# Sinema penceresi World 3'te: duraklatmadan açılır, Buldok yeniden konuşur, bitince pencere döner, kilit kalmaz.
+func _live_cinema() -> void:
+	_new_game(2)
+	GameManager.guide_seen.append("w3_film")
+	var cinema: Node = _game.get_node("ReplayUI")
+	var guide: Node = _game.get_node("Guide")
+	var pause: Node = _game.get_children().filter(func(node: Node) -> bool: return node.get_script() == load("res://scripts/w3/w3_pause_ui.gd")).front()
+	await _wait(0.3)
+	pause.open()
+	await _wait(0.2)
+	pause._cinema.pressed.emit()
+	await _wait(0.2)
+	_say("sinema duraklatmadan açılır, film ve %d konuşma listelenir" % cinema._shelves[1].get_child_count(), cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 1 and cinema._shelves[1].get_child_count() == W3Lines.TALKS.size())
+	await _save("sinema")
+	cinema._shelves[0].get_child(cinema._shelves[0].get_child_count() - 1).pressed.emit()
+	await _wait(0.8)
+	_say("kapak filmi oynar", cinema._film.playing)
+	cinema._film.stop()
+	for from_tree: bool in [false, true]:
+		if from_tree:
+			cinema.close()
+			_game.get_node("Tree").toggle()
+			_game.get_node("Tree")._cinema.pressed.emit()
+			await _wait(0.2)
+		cinema._shelves[1].get_child(0).pressed.emit()
+		await _wait(0.4)
+		var on: bool = not cinema.visible and guide.busy() and not get_tree().paused
+		for i in 400:
+			guide._age = 99.0
+			await get_tree().process_frame
+			if cinema.visible:
+				break
+		_say("Buldok yeniden anlatır, bitince pencere döner (%s)" % ("defterden" if from_tree else "duraklatmadan"), on and cinema.visible)
+	cinema.close()
+	_say("kapanınca kilit kalmaz", not get_tree().paused and not _game.held and not GameManager.guide_open)
+
+
+# Pistte bir yere koyar, çevresini çeker.
+func _on_track(at: int, a: float, v: float, title: String) -> void:
+	var track := _game.lanes[at]
+	_game.player.position = track.spot(a, v + 1.0)
+	_game.player.vel = Vector2.ZERO
+	_game.player.face = track.side
+	_game._find_room()
+	track.running = a > 0.0
+	_run(0.5)
+	_game.player.position = track.spot(a, v + 1.0)
+	await _save(title)
+
+
+# Düz bir kayıt: duraktan durağa zıplayan sahte tur.
+func _fake_tape(at: int) -> void:
+	var p := _game.progress
+	var way: Array = W3Tracks.data(at).way
+	var tape: Array = []
+	for i in way.size() - 1:
+		var from := Vector2(way[i][0], way[i][1])
+		var to := Vector2(way[i + 1][0], way[i + 1][1])
+		var count := maxi(3, int(from.distance_to(to) / 12.0))
+		for n in count:
+			var t := float(n) / count
+			var spot := from.lerp(to, t) + Vector2(0, 46.0 * sin(t * PI))
+			tape.append_array([int(spot.x), int(spot.y), (12 if t < 0.5 else 13) + (100 if to.x > from.x else 0)])
+	p.tapes[at] = tape
+	p.laps[at] = 3
+	p.best[at] = tape.size() / 3.0 / 12.0
+
+
 func _shoot(scene: String) -> void:
+	if scene.begins_with("parkur_"):
+		var at := int(scene.right(1))
+		_new_game(4)
+		for i in 4:
+			_game.progress.laps[i] = 1
+			_game.progress.best[i] = 30.0
+		var way: Array = W3Tracks.data(at).way
+		for i in [0, 4, 8, 11, 14]:
+			await _on_track(at, way[mini(i, way.size() - 1)][0], way[mini(i, way.size() - 1)][1], "%s_%d" % [scene, i])
+		return
 	match scene:
+		"tezgah":
+			_new_game(1)
+			_game.progress.boards.clear()
+			_game.progress.wallet[0] = 9.0
+			await _on_track(0, _game.lanes[0].along(_game.rooms[0].pad_x(0)), 0.0, "tezgah_ilk")
+			_new_game(1)
+			_fake_tape(0)
+			_game.progress.clones[0] = 2
+			_game.progress.wallet[0] = 184.0
+			await _on_track(0, _game.lanes[0].along(_game.rooms[0].pad_x(4)), 0.0, "tezgah_kopya")
+			await _on_track(0, _game.lanes[0].along(_game.rooms[0].pad_x(1)), 0.0, "tezgah_suru")
+		"kopyalar":
+			_new_game(1)
+			_fake_tape(0)
+			_game.progress.clones[0] = 7
+			for i in 2:
+				await _on_track(0, [250.0, 880.0][i], [0.0, -40.0][i], "kopyalar_%d" % i)
+		"ilk_tur":
+			_new_game(1)
+			var track := _game.lanes[0]
+			_game.player.position = track.spot(60.0, 0.0)
+			_game._find_room()
+			track.begin()
+			_run(0.6)
+			track.time = 33.0
+			track.stop = track.stops.size()
+			_game.player.position = track.goal
+			_run(0.4)
+			await _save("ilk_tur")
 		"masaustu":
 			_new_game(1)
 			_game.player.position = Vector2(-60, 0)

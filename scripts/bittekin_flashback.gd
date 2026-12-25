@@ -171,6 +171,8 @@ func _next() -> void:
 func stop() -> void:
 	if playing:
 		AudioManager.stop_mood()
+		# Müzik kutusu ve yağmur ayrı kanalda çalar: film kapanınca onlar da sussun.
+		AudioManager.stop_film()
 	playing = false
 	hide()
 
@@ -178,6 +180,7 @@ func stop() -> void:
 ## Sıradaki plana geçer. Yanlışlıkla çift tıklayan planı kaçırmasın.
 func skip() -> void:
 	if playing and _t > 0.4:
+		AudioManager.stop_film()
 		_next()
 
 

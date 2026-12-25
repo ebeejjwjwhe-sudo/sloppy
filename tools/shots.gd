@@ -241,6 +241,7 @@ func _play() -> void:
 	guide.muted = true
 	var visit := _find("bittekin_visit.gd")
 	visit.muted = true
+	_find("bittekin_meet.gd").muted = true
 	spawner = get_tree().get_first_node_in_group(&"roach_spawners")
 	await _wait(0.3)
 	if _want("tree_new"):
@@ -267,6 +268,15 @@ func _play() -> void:
 		await _cut_paste()
 	if _want("bit_talk"):
 		await _bit_talk(guide)
+	if _want("bit_meet"):
+		await _bit_meet()
+	if _want("sinema"):
+		await _cinema(guide)
+	if _want("bit_music"):
+		await _film_music(guide)
+	for id: String in guide.Lines.TOPICS:
+		if guide.Lines.TOPICS[id].get("tour", false) and _want("tur_" + id):
+			await _bit_tour(guide, id)
 	if _want("bit_poke"):
 		await _bit_poke(guide)
 	for id: String in guide.Flashback.FILMS:
@@ -741,21 +751,21 @@ func _bit_talk(guide: Node) -> void:
 	await _snap("bit_salak")
 	gm.request_run()
 	print("KONTROL konusurken tur baslamaz: ", gm.run_state == gm.RunState.HUB and not _find("run_transition_ui.gd")._starting)
-	guide._finish()
+	guide._walk.skip()
 	await _wait(0.7)
 	print("KONTROL sonra slopdex: ", guide._topic == "slopdex")
-	guide._finish()
+	guide._walk.skip()
 	await _wait(0.3)
 	print("KONTROL slopdex kendiliginden acilir: ", gm.is_slopdex_open)
 	gm.is_skill_tree_open = true
 	await _wait(0.7)
 	print("KONTROL boss kesince kusturmatik: ", guide._topic == "case")
-	guide._finish()
+	guide._walk.skip()
 	await _wait(0.3)
 	print("KONTROL kusturmatik kendiliginden acilir: ", gm.is_case_open)
 	_find("case_hack_ui.gd").close()
 	await _wait(0.7)
-	print("KONTROL anlatilan tekrar etmez: ", not guide._stage.visible and guide._nest.visible)
+	print("KONTROL anlatilan tekrar etmez: ", not guide._stage.visible and not guide._walk.active and guide._nest.visible)
 	guide.muted = true
 	var font: Font = guide._text.get_theme_font("font")
 	var broken: Array = []
@@ -766,8 +776,12 @@ func _bit_talk(guide: Node) -> void:
 				if not guide.Flashback.FILMS.has(line.substr(2, line.find("|") - 2)):
 					broken.append(line)
 				continue
+			if guide.Lines.TOPICS[topic].has("tour") or guide.Lines.TOPICS[topic].has("meet"):
+				guide._walk._text.text = words
+				if guide._walk._text.get_line_count() * guide._walk._text.get_line_height() > guide._walk.TEXT_ROOM.y:
+					broken.append("rehbere sigmadi: " + words)
 			guide._text.text = words
-			if guide._text.get_line_count() * guide._text.get_line_height() > 92 or words.contains("{"):
+			if guide._text.get_line_count() * guide._text.get_line_height() > 92 or words.contains("{") and not words.contains("{won}"):
 				broken.append(words)
 			for letter in words:
 				if not font.has_char(letter.unicode_at(0)):
@@ -778,8 +792,8 @@ func _bit_talk(guide: Node) -> void:
 				if not font.has_char(letter.unicode_at(0)):
 					broken.append("harf yok: " + letter)
 	print("KONTROL butun satirlar sigar, harfler tam: ", broken.is_empty(), " ", broken)
-	guide.present("case")
-	guide._queue = ["l|" + (guide.Lines.TOPICS.case.lines[2] as String).substr(2), "s|" + guide.Lines.fill((guide.Lines.TOPICS.case.lines[6] as String).substr(2))]
+	guide.present("boss_5")
+	guide._queue = ["l|" + (guide.Lines.TOPICS.boss_5.lines[1] as String).substr(2), "s|" + guide.Lines.fill((guide.Lines.TOPICS.boss_5.lines[4] as String).substr(2))]
 	guide._step()
 	await _wait(0.2)
 	await _snap("bit_sumuk")
@@ -791,14 +805,197 @@ func _bit_talk(guide: Node) -> void:
 	guide.advance()
 	await _wait(0.15)
 	await _snap("bit_gerizeka")
-	guide.advance()
+	guide.cancel()
+	guide.present("ease_1")
+	guide._queue.clear()
+	guide._step()
 	await _wait(0.2)
-	await _snap("bit_dugme")
-	guide._run_action()
+	print("KONTROL anlatim kapaninca oyun acik kalir: ", not gm.guide_open and not gm.bit_show)
+
+
+# Tanışma: ilk run'da imleci yakalar, oyun donar, bitince imleç geri gelir; ikinci run'da çıkmaz.
+func _bit_meet() -> void:
+	var meet := _find("bittekin_meet.gd")
+	gm.debug_freeze_timer = false
+	gm.guide_seen.erase("tanis")
+	gm.is_skill_tree_open = true
+	meet.muted = false
+	get_viewport().warp_mouse(Vector2(1200, 560))
+	gm.request_run()
+	while not meet.active:
+		await get_tree().process_frame
+	print("KONTROL kepenk acilirken baslar: ", gm.run_state == gm.RunState.ACTIVE and gm.bit_show and not gm.cursor_hijacked)
+	for at: float in [0.62, 0.95, 1.5]:
+		while meet._phase == "in" and meet._since < at:
+			await get_tree().process_frame
+		await _snap("tanis_a%d" % roundi(at * 100))
+	while meet._phase == "in":
+		await get_tree().process_frame
+	print("KONTROL imleci yakaladi: ", gm.cursor_hijacked, " oyun donuk: ", gm.run_elapsed == 0.0)
+	var n := 0
+	while meet._phase == "talk":
+		await _wait(0.75)
+		if meet._act == "wait":
+			await _snap("tanis_say")
+			await _wait(1.6)
+		meet._text.visible_characters = -1
+		await _wait(3.0 if meet._act == "bald" else 0.25)
+		await _snap("tanis_%d" % n)
+		n += 1
+		meet.advance()
+		await get_tree().process_frame
+	await _wait(0.25)
+	await _snap("tanis_firlatir")
+	while meet.active:
+		await get_tree().process_frame
 	await _wait(0.3)
-	print("KONTROL dugme kusturmatigi acar: ", gm.is_case_open and not gm.guide_open)
-	await _snap("bit_kustur")
-	_find("case_hack_ui.gd").close()
+	print("KONTROL satir: ", n, " bitince imlec serbest, oyun surer: ", not gm.cursor_hijacked and not gm.bit_show and not gm.guide_open and gm.run_elapsed > 0.0)
+	gm.end_run("menu")
+	await _wait(0.3)
+	gm.request_run()
+	await _wait(1.3)
+	print("KONTROL ikinci runda cikmaz: ", not meet.active and "tanis" in gm.guide_seen and gm.is_gameplay_active())
+	gm.end_run("menu")
+	await _wait(0.2)
+	meet.play(true)
+	await _wait(1.0)
+	await _press(KEY_ESCAPE)
+	print("KONTROL ESC gecer, kilit kalmaz: ", not meet.active and not gm.cursor_hijacked and not gm.bit_show and not gm.guide_open and not _find("pause_menu_ui.gd").visible)
+	meet.muted = true
+
+
+# Sinema: duraklatmadan açılır, yalnız görüleni listeler, film ve konuşma oynar, bitince geri gelir, sonunda kilit kalmaz.
+func _cinema(guide: Node) -> void:
+	var cinema := _find("replay_ui.gd")
+	var pause := _find("pause_menu_ui.gd")
+	gm.guide_seen.assign(["acilis"])
+	cinema.open()
+	await _wait(0.2)
+	print("KONTROL bos sinemada yalniz acilis: ", cinema._shelves[0].get_child_count() == 1 and cinema._empty[1].visible)
+	cinema.close()
+	gm.guide_seen.assign(["acilis", "tanis", "intro", "slopdex", "case", "boss_2", "boss_3", "boss_4"])
+	pause.open()
+	await _wait(0.2)
+	await _snap("sinema_ayar")
+	await _click(pause._cinema.get_global_rect().get_center())
+	await _wait(0.2)
+	print("KONTROL duraklatmadan acilir: ", cinema.visible and not pause.visible and get_tree().paused, " film ", cinema._shelves[0].get_child_count(), " konusma ", cinema._shelves[1].get_child_count())
+	await _snap("sinema_pencere")
+	await _click(cinema._shelves[0].get_child(1).get_global_rect().get_center())
+	await _wait(1.0)
+	print("KONTROL film oynar: ", cinema._film.playing)
+	await _snap("sinema_film")
+	await _press(KEY_ESCAPE)
+	print("KONTROL ESC filmi keser, pencere kalir: ", not cinema._film.playing and cinema.visible and get_tree().paused)
+	for i: int in [0, 4]:
+		await _click(cinema._shelves[1].get_child(i).get_global_rect().get_center())
+		await _wait(0.6)
+		var on: bool = not cinema.visible and not get_tree().paused and (gm.guide_open or gm.bit_show)
+		while _find("bittekin_meet.gd").active or guide._walk.active:
+			_find("bittekin_meet.gd").skip()
+			guide._walk.skip()
+			await get_tree().process_frame
+		await _wait(0.3)
+		print("KONTROL konusma oynar, bitince pencere doner: ", on and cinema.visible and get_tree().paused)
+	await _press(KEY_ESCAPE)
+	print("KONTROL kapaninca kilit kalmaz: ", not cinema.visible and not get_tree().paused and not gm.guide_open and not gm.bit_show and not gm.cursor_hijacked)
+
+
+# Bölüm 4'ün sonundaki müzik kutusu: plan atlanınca da film bitince de susar.
+func _film_music(guide: Node) -> void:
+	var loud := func() -> bool:
+		return AudioManager._film.any(func(player: AudioStreamPlayer) -> bool: return player.playing) or AudioManager._mood.playing
+	for how: String in ["atla", "gec", "bitir"]:
+		guide.present("boss_5", true)
+		guide._film.play("last")
+		var film: Node = guide._film
+		while film._scene != "mercy":
+			film._t = 1.0
+			film.skip()
+			await get_tree().process_frame
+		await _wait(1.2)
+		var box: bool = AudioManager._film.any(func(player: AudioStreamPlayer) -> bool: return player.playing)
+		if how == "atla":
+			film.skip()
+			while film.playing:
+				film._t = 1.0
+				film.skip()
+		elif how == "gec":
+			guide.cancel()
+		else:
+			while film.playing:
+				await get_tree().process_frame
+		await _wait(1.6)
+		print("KONTROL muzik kutusu ", how, ": caldi ", box, " sustu ", not loud.call())
+		guide.cancel()
+
+
+# Rehber: her satırın hedefi ekranda mı, kutu hedefi örtüyor mu; Kusturmatik'te gerçek tıklamayla açılır ve giyilir.
+func _bit_tour(guide: Node, id: String) -> void:
+	_stock()
+	gm.is_skill_tree_open = true
+	if id == "kes":
+		for pair: Array in [["orb_tost", "roach_normal"], ["roach_normal", "roach_fast"]]:
+			gm.record_melez(pair[0], pair[1])
+	if id.begins_with("boss_"):
+		gm.prestige = int(id.right(1))
+	gm.upgrades_changed.emit()
+	var keys: int = gm.boss_tokens
+	var walk: Node = guide._walk
+	var window := _find("case_hack_ui.gd")
+	guide.present(id)
+	var n := 0
+	var lost: Array = []
+	while walk.active:
+		if walk._film.playing:
+			walk._film.stop()
+			walk._step()
+			continue
+		if walk._waiting == "gag":
+			for at: float in [1.4, 1.85, 2.6, 3.3, 4.4, 6.0, 7.4, 9.9, 11.4]:
+				while walk._waiting == "gag" and walk._gag < at:
+					await get_tree().process_frame
+				await _snap("tur_gag%03d" % roundi(at * 10))
+			while walk._waiting == "gag":
+				await get_tree().process_frame
+			continue
+		if walk._waiting == "rew":
+			while walk._waiting == "rew" and walk._gag > 6.9:
+				await get_tree().process_frame
+			await _snap("tur_geri")
+			while walk._waiting == "rew":
+				await get_tree().process_frame
+			print("KONTROL zaman geri geldi, kasa yerinde: ", window._kasa.modulate.a == 1.0 and gm.boss_tokens == keys)
+			continue
+		await _wait(0.85)
+		walk._text.visible_characters = -1
+		await _wait(0.35)
+		await _snap("tur_%s_%02d" % [id, n])
+		if not walk._aim.is_empty() and not walk._goal.has_area():
+			lost.append(walk._aim)
+		if walk._goal.has_area() and walk._panel.get_rect().intersects(walk._goal.grow(-2)):
+			lost.append("ustunu orttu: " + walk._aim)
+		n += 1
+		match walk._waiting:
+			"press":
+				await _click(Vector2(600, 200))
+				print("KONTROL yanlis yere tiklayana kizar, anahtar gitmez: ", walk._text.text in walk.NUDGES and gm.boss_tokens == keys)
+				await _click(walk._goal.get_center())
+				print("KONTROL kustur dugmesine gercek tik: ", window._show.playing and gm.boss_tokens == keys - 1, " rehber cekilir: ", not walk._view.visible)
+				await _wait(0.5)
+				await _click(Vector2(320, 100))
+				await _wait(0.3)
+				print("KONTROL gosteri bitince geri gelir: ", walk._view.visible and walk._waiting == "wear")
+			"wear":
+				await _click(walk._goal.get_center())
+				await _wait(0.1)
+				print("KONTROL yeni imlec takildi: ", gm.equipped_skins.cursor != "")
+			_:
+				walk.advance()
+	await _wait(0.2)
+	print("KONTROL tur ", id, ": satir ", n, " kayip hedef: ", lost, " agaca doner: ", gm.is_skill_tree_open and not gm.is_case_open and not gm.guide_open)
+	gm.equipped_skins["cursor"] = ""
+	gm.prestige = 1
 
 
 # Filmin her planından, ortasına yakın bir kare.

@@ -14,9 +14,9 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "resources", "w3"))
 # id|ad|yol|para|kare sayfasi|para rengi|kural|x,y,g,y|kapi|basamak|ucret|buyume|deger|can|karartma|isik|muzik|yavru ucreti|buyume|hiz
 ROOMS = """
 otlak|Kısayol Otlağı|C:\\Masaüstü\\Kısayollar|TIK|tik|ffd84a|yuvarla|-532,56,480,194|0|6|3|1.22|1|4|8f8fb4|fff0b8|run_0|45|2.1|.30
-bahce|Pencere Bahçesi|C:\\Masaüstü\\Açılır Pencereler|ÇEREZ|cerez|e8a45a|buyume|52,206,480,224|14|9|6|1.22|1|10|8a80b0|ffd0e6|run_1|70|2.1|.24
-selale|İndirme Şelalesi|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,420,480,260|70|9|10|1.24|1|22|6f86b8|bfe8ff|run_2|90|2.1|.24
-zip|Zip Mağarası|C:\\İndirilenler\\yeni klasör (4)|DİŞ|dis|8fdcff|bulasma|52,626,500,224|300|8|30|1.36|1|46|7468ac|ffd07a|run_1|110|2.1|.18
+bahce|Pencere Bahçesi|C:\\Masaüstü\\Açılır Pencereler|ÇEREZ|cerez|e8a45a|buyume|52,206,480,224|14|6|6|1.20|1|10|8a80b0|ffd0e6|run_1|70|2.1|.24
+selale|İndirme Şelalesi|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,420,480,260|60|6|10|1.22|1|22|6f86b8|bfe8ff|run_2|90|2.1|.24
+zip|Zip Mağarası|C:\\İndirilenler\\yeni klasör (4)|DİŞ|dis|8fdcff|bulasma|52,626,500,224|200|6|30|1.32|1|46|7468ac|ffd07a|run_1|110|2.1|.18
 """
 
 # oda|ad|aciklama|ucret|buyume|en cok|deger
@@ -44,7 +44,7 @@ cifttik|Çift Tık|%8 daha hızlı kes. İşletim sistemi yetişmeye çalışıy
 sagtik|Sağ Tık|Her kesişte +%5 ihtimalle x2.5 hasar. Menüsü de var.|cerez|50|1.8|5|cifttik|kritik|.05|0
 ucuncu|Kes, Kes, Kes|Her üçüncü kesiş kocamandır, x2 vurur.|cerez|90|1|1|cifttik|ucuncu|1|0
 surukle|Sürükle ve Bırak|Aşağı keserek yere inersen çevredekiler havaya uçar.|tohum|40|1|1|ucuncu|dalis|1|0
-kesctrl|Ctrl+X|[Shift] ile ileri atıl, yolundakini kes.|tohum|80|1|1|sagtik|atilma|1|0
+kesctrl|Ctrl+X|[Shift] ile ileri atıl, yolundakini kes. Zaten atılıyorsan iki kat çabuk dolar.|tohum|80|1|1|sagtik|atilma|1|0
 ram|Ek RAM|Bir kopya daha yapıştırırsın (+64 KB). Tarayıcı fark etmesin.|cerez|60|7|2|klasor|ram|1|0
 kalite|Yüksek Kalite|Yapıştırdığın kurallar %15 daha güçlü.|cerez|80|1.9|5|ram|kural|.15|0
 kasif|Meraklı Kopya|Yeni karışım bulunca iki kat ödül.|tik|220|1|1|ram|kasif|1|0
@@ -60,7 +60,7 @@ kemik|Gömülü Kemik|Alt odalar üsttekileri %20 daha çok büyütür.|dis|40|2
 yagli|Yağlı Merdiven|%10 daha hızlı koş, tırman, kay.|tik|50|1.9|3|klasor|kosu|.10|0
 geri|Geri Al|Havada bir kez daha zıpla. Ctrl+Z ayak için.|tik|130|1|1|yagli|zipla|1|0
 kacak|Kaçak İşçilik|Basamaklar %8 ucuz. Ustası sigortasız.|cerez|45|1.9|5|yagli|basamak|.08|0
-toptan|Toptan Alım|Duvar panoları %6 ucuz.|cerez|110|1.9|5|kacak|pano|.06|0
+toptan|Toptan Alım|Basmalı av tezgâhları %6 ucuz.|cerez|110|1.9|5|kacak|pano|.06|0
 yedek|Yedek Al|Avlar çarpınca artık para düşürmezsin.|tohum|60|1|1|geri|yedek|1|0
 kask|Sektör Kalkanı|Boss dövüşünde bir can daha.|dis|40|1.9|3|yedek|can|1|0
 parlak|Ekran Parlaklığı|Fenerin +%15 uzağı görür, bütün gelir +%8.|dis|35|1.9|4|toptan|isik|.15|0

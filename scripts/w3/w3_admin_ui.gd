@@ -16,16 +16,16 @@ func _ready() -> void:
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
 		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
 		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her oda)", _pups], ["BOSS'U YEN", _win], ["ALTIN KISAYOL", _gold],
-		["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1],
+		["PARKURLARI BİTİR", _laps], ["KOPYA +1 (her oda)", _clones], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
-		_button(actions[i][0], Rect2(162 + (i % 2) * 160, 70 + (i / 2) * 29, 154, 26), func() -> void:
+		_button(actions[i][0], Rect2(162 + (i % 2) * 160, 70 + (i / 2) * 26, 154, 24), func() -> void:
 			action.call()
 			game.rebuild()
 			game.changed.emit()
 			_sync(), PLAIN, 10)
-	_stats = _label("", Rect2(162, 278, 316, 40), 9, INK)
+	_stats = _label("", Rect2(162, 279, 316, 40), 9, INK)
 
 
 func _input(event: InputEvent) -> void:
@@ -114,6 +114,19 @@ func _all_cards() -> void:
 func _pups() -> void:
 	for i in W3Progress.COINS:
 		game.progress.pups[i] = mini(W3Progress.MOST_PUPS, game.progress.pups[i] + 1)
+
+
+## Kaydı olmayan parkura düz bir koşu yazar: kopyalar görünsün.
+func _laps() -> void:
+	for i in W3Progress.COINS:
+		if game.progress.laps[i] == 0:
+			game.progress.laps[i] = 1
+			game.progress.best[i] = W3Tracks.data(i).times[0]
+
+
+func _clones() -> void:
+	for i in W3Progress.COINS:
+		game.progress.clones[i] = mini(W3Tracks.MOST_COPIES - 1, game.progress.clones[i] + 1)
 
 
 func _win() -> void:

@@ -19,7 +19,20 @@ Ekran bilgisayarın **kesitidir**, karınca yuvası gibi. Ortada aşağı inen m
 ## Kontrol
 A/D ya da ok tuşları yürür, W/S iner çıkar, fare yönü keser, sol tık bıçak (basılı tutunca sürer). Merdivende basamak satın almak ve kapı açmak: üstüne yürü, otomatik öder.
 
-## Ana mekanik: FARKLI KAYDET
+## Ana mekanik: PARKUR (25.12.2026, kullanıcı isteği)
+Kullanıcı World 3'ün baştan sona kesmekten ibaret olmasını istemedi; IGTAP gibi parkurun incremental ile iç içe geçmesini istedi. Yalnız fikir alınır: isim, pist, karakter kopyalanmaz.
+- Her odanın uzak duvarında bir parkur vardır. Zeminler dosya pencereleri, tuzaklar kırmızı X, yükleniyor çemberi, ZIP presi, güvenlik duvarı, 99+ balonu. Düşen son disket noktasına döner, saat durmaz.
+- İlk tur bir HAREKET verir; sıradaki parkur onsuz açılmaz: duvar zıplaması, çift zıplama, atılma, turbo.
+- İlk tur aynı zamanda **SEN - Kopya** doğurur: en iyi turunu senin yerine koşar ve para basar. Hızlanırsan kopyalar da hızlanır. Kopyanın kopyası gitgide bozulur (ters kafa, fazla göz). Son Boss "SEN - Kopya (2)"yi buradan duyururuz.
+- Kopyanın kafasına basınca zıplarsın: satın aldığın kopya aynı zamanda merdivendir.
+- Yapıştırılan kural kopyaları da etkiler (YUVARLA hızlandırır, BÜYÜME büyütür).
+- Beş kez aynı yerde düşene Buldok taşımayı teklif eder (+8 sn). Kimse takılıp kalmaz.
+- Her pistte bir gizli altın kısayol: bütün gelir kalıcı +%10.
+
+## Tezgâhlar
+Geliştirmeler parkurun başındaki basmalı düğmelerdir. Uzaktan resim, ad ve fiyat okunur; yanına gelince ne yaptığını ve "şimdi > sonra" sayısını yazan kart açılır; Buldok en kârlısına pati koyar. Birer birer açılırlar, ilk seçim tek seçenektir.
+
+## İkinci mekanik: FARKLI KAYDET
 Her odanın bir **KURALI** vardır. Disket odanın duvarındaki dosyadan kuralı KOPYALAR [C], başka odada YAPIŞTIRIR [V]. Kural orada da çalışır ve oda onun rengine bürünür.
 - Başta bir kural taşır, bir yere yapıştırır. Kapasite (KB) geliştirmeyle artar.
 - Yapıştırılan kural sökülene kadar o odada kalır; oda otomatikken de çalışır. Karar: az sayıdaki kopyayı nereye koymalı?
@@ -52,7 +65,7 @@ Her katta ayrıca: geliştirme panosu (duvarda, üstüne yürünür), yürünere
 BUL + .DOC. Sarkık yanaklı, gözleri ayrı yere bakan, büyüteci ters tutan arama köpeği. Aradığını değil yanındakini getirir. LOCK IN olunca gerçek bir av köpeği: gergin, keskin, tek cümle konuşur.
 
 ## İlk oynanır parça (önce bu)
-Masaüstü ve İndirilenler: merdiven, 4 oda, 4 kural (12 karışım, hepsinin adı var), her odanın parası ve 3'er geliştirmesi, YAVRU, ağaç (en az 20 kart), ilk Boss, Buldok'un tanıtımı. Yapıştırma ilk iki dakikada yaşanır. Hedef süre 20-30 dakika.
+Masaüstü ve İndirilenler: merdiven, 4 oda, 4 kural (12 karışım, hepsinin adı var), her odanın parası ve 3'er geliştirmesi, YAVRU, ağaç (en az 20 kart), ilk Boss, Buldok'un tanıtımı. İlk tur ilk iki dakikada, ilk yapıştırma dördüncü dakikadan önce yaşanır. Hedef süre 20-30 dakika.
 
 ## Teknik
 - Kendi sahnesi `scenes/world3.tscn`, kodu `scripts/w3/`, kaydı `user://sloppy_world3.json`, verisi `resources/w3/` (üreticisi `tools/build_world3.py`), çizimi `assets/sprites/w3/` (üreticisi `tools/build_cast3.py`).

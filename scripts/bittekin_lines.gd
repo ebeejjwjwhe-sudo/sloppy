@@ -1,58 +1,93 @@
 extends RefCounted
 ## Bittekin'in bütün lafları. Satır başı ruh halidir:
 ##   s| salak   l| lock in (ciddi)   f:film| eski hayatından film (bittekin_flashback.gd FILMS; altyazılar orada)
+##   gag| tarağını kasaya kaptırır   rew| zamanı geri alır (ikisi yalnız rehberde, bittekin_tour.gd)
+## Ruh halinden sonra @hedef (neyi göstersin) ve !iş (satır başlarken ne olsun) gelebilir: "s@hack!press|Bas."
 ## {tuş} yazıları SettingsManager.key_name ile doldurulur.
 
 ## Konu: band (üstteki şerit), lines, istenirse action = [düğme yazısı, komut].
+## tour: ağaçta elle göstererek anlatır (bittekin_tour.gd). meet: run başında imleci yakalar (bittekin_meet.gd).
 const TOPICS := {
-	"intro": {"band": "BİRİ UYANDI", "lines": [
-		"s|Höööö... ağacın dibinde uyumuşum. Gözünü açtın mı lan sonunda? Üç kere seslendim. İkisi hapşırıktı.",
-		"l|Dur. Etiketindeki o çizim... Kurşun kalem. Elle çizilmiş. Seni tanıdım, Disket.",
-		"l|Ekrandaki böcekleri sloplar üretti. İmleç senin elin, priz de kalbin. Onu koru, en iyi slop ol, gerisini sil.",
-		"s|Ben de BİTTEKİN. Öbür terliğimi arıyom. Elimdeki de bit tarağı. Sapı tuvalet fırçası ama YIKADIM. Galiba.",
-		"l|Bana Bitlerin Efendisi derler. Master of Bits. Dünyanın Günahının Katili. Benim de bir önceki hayatım var. Sırası gelince gösteririm.",
-		"s|Üstteki GARDIROP'a bak. Kıyafet de arkaplan da BELEŞ. Ben arkaplanı ters giydim, sırtım üşüdü.",
-		"s|Neyse hehe sümüğüm atletime damladı. Yeni bi şey açılırsa gelir anlatırım. Ölürsen de gelir gülerim.",
+	"tanis": {"band": "SEN DE KİMSİN LAN", "meet": true, "lines": [
+		"s!grab|HOOP! Yakaladım! Sen nerden çıktın lan? Demin burası boştu. Baktım ya. Gözüm kapalıydı ama baktım.",
+		"l!lamp|Kıpırdama. Düşman mısın? Böcek misin? Seni sloplar mı yolladı? Üç saniyen var. Konuş.",
+		"l!wait|Konuşmuyor. Ya çok sert biri... ya da ağzı yok.",
+		"s!sniff|Dur bi koklayım. Hıııf. Hıf hıf. Haaa... sen DÜZ İMLEÇSİN lan! Boşuna kaşımı çattım, kırış oldu.",
+		"s!bald|Şu haline bak. Saç yok, kaş yok, kafan sivri. Burnumdan düşsen yerden alır geri takardım, aynısın.",
+		"s!name|Adın SÜMÜK olsun. İtirazın varsa ağzınla söyle. Ağzın yok di mi? Hehe. Kanım ısındı lan sana.",
+		"s!boast|Ben BİTTEKİN! Master of Bits! Bitlerin Efendisi! Bu da tarağım. Sapı tuvalet fırçası ama YIKADIM. Galiba.",
+		"l|Bu masayı böcekler bastı. İmleç senin elin, priz senin kalbin. Priz sönerse ikimiz de söneriz. Onu koru.",
+		"s!throw|Yeni bişey açılınca gelir anlatırım. Yavaş yavaş, aptala anlatır gibi. Alınma, sana özel. Hadi ÜLEN, işine!",
 	]},
-	"kes": {"band": "YENİ HUY: KES-YAPIŞTIR", "action": ["ALBÜME BAK", "ucube"], "lines": [
-		"s|LAN! Yerde yarım tost buldun, böceğin yarısına yapıştırdın, O DA YÜRÜDÜ! Ben kusucam. Bi daha yap!",
-		"l|Sloplar böyle doğar. Birinin emeğini keser, başkasınınkine yapıştırır, adına yeni derler. Şimdi aynı makas senin elinde.",
-		"l|Kırdığın şeyden bir yarı düşer. Üstünden geç, eline yapışsın. Öbür yarıya değdir. ÜST yarı nasıl vuracağını, ALT yarı nasıl yürüyeceğini belirler.",
-		"l|Bir de şunu unutma. Aynı şeyin iki gerçek yarısı buluşursa o bir ORİJİNAL olur. Onu kopyalayamazlar. En değerlisi odur.",
-		"s|Elindeki yarımı beğenmezsen SAĞ TIKLA at. Ben beğenmediğimi yiyom ama sen at. Her yeni ucube üstteki UCUBELER albümüne girer, kalıcı Byte verir.",
+	"intro": {"band": "BİRİ UYANDI", "tour": true, "lines": [
+		"s|Geldin mi Sümük? Burası AĞAÇ. Dibinde ben yatıyom. Kira vermiyom, sen de kimseye deme.",
+		"s@bytes|Bak bu sayı var ya, BYTE o. Paran yani. Böcek ezince çıkıyo. Seninki az. Gülmüyom. Tamam gülüyom.",
+		"s@card:click_damage|Bunlar da KART. Paran yeterse basıyosun, güçleniyosun. Basmak: parmağını indir. Şimdi kaldır. Aferin.",
+		"l|Dur. Etiketindeki o çizim... Kurşun kalem. Elle çizilmiş. Seni tanıdım, Disket. Böcekleri sloplar üretti. En iyi slop ol, gerisini sil.",
+		"l|Benim de bir önceki hayatım var. Bana Dünyanın Günahının Katili derlerdi. Sırası gelince gösteririm.",
+		"s@wardrobe|Şurda GARDIROP var. Kıyafet de arkaplan da BELEŞ. Ben arkaplanı ters giydim, sırtım üşüdü.",
+		"s@start|Bu da YENİ TUR düğmesi. Yeşil. Basınca gidiyosun, ölünce geliyosun, ben gülüyom. Düzen bu. Hadi.",
 	]},
-	"slopdex": {"band": "YENİ AÇILDI: SLOPDEX", "action": ["SLOPDEX'İ AÇ", "slopdex"], "lines": [
-		"s|OHA LAN SLOPDEX AÇILDI! Yerden çöp topluyosun, adı koleksiyon oluyo. Annen görmesin.",
-		"l|Dinle. Kırdığın orblardan nadiren eşya düşer. Her YENİ eşya kalıcı bir bonus verir. Ölsen de gitmez.",
-		"l|Tam {dex_total} kayıt var. Kestiğin her Boss, nadir eşya şansını %20 artırır.",
+	"kes": {"band": "YENİ HUY: KES-YAPIŞTIR", "tour": true, "action": ["ALBÜME BAK", "ucube"], "lines": [
+		"s@freaks|LAN! Bi şeyin yarısını öbürünün yarısına yapıştırdın, O DA YÜRÜDÜ! Ben kusucam. Bak düğmesi bile çıkmış: UCUBELER.",
+		"l@freaks|Sloplar böyle doğar. Birinin emeğini keser, başkasınınkine yapıştırır, adına yeni derler. Şimdi aynı makas senin elinde.",
+		"s@album_top!album|Bak bu üst sıra ÜST YARI. Nasıl VURACAĞINI bu seçiyo. Kafa yani. Hani sende boş olan.",
+		"s@album_left|Bu yandaki sıra da ALT YARI. Nasıl YÜRÜYECEĞİNİ bu seçiyo. Bacak yani. Bende iki tane var, saydım.",
+		"s@album_found|Bak bunu SEN yaptın. Annesi de sensin babası da sensin. Nafakası da senden.",
+		"l@album_own|Sarı kareler ORİJİNAL. Aynı şeyin iki gerçek yarısı buluşursa olur. Onu kopyalayamazlar. En değerlisi odur.",
+		"s@album_empty|Soru işaretliler BOŞ. Neden boş? Yapmadın da ondan. Her yenisi kalıcı Byte veriyo, üşenme lan.",
+		"s!home|Eline yapışan yarımı beğenmezsen SAĞ TIKLA at. Ben beğenmediğimi yiyom ama sen at.",
+	]},
+	"slopdex": {"band": "YENİ AÇILDI: SLOPDEX", "tour": true, "action": ["SLOPDEX'İ AÇ", "slopdex"], "lines": [
+		"s@dex_button|OHA LAN SLOPDEX AÇILDI! Bak düğmesi bu. Yerden çöp topluyosun, adı koleksiyon oluyo. Annen görmesin.",
+		"s@dex_found!dex|Bak bu AÇILMIŞ olan. Resmi var, adı var, kaç tane bulduğun var. Renkli. Renk ne, biliyosun di mi?",
+		"s@dex_note!found|Üstüne gelince BUFF'ı BURDA yazıyo. Bura. Bak tarağım nereyi gösteriyosa ora. Okudun mu? Bi daha oku.",
+		"l@dex_sum|O bonus kalıcıdır, ölsen de gitmez. Bütün kayıtların toplamı da burada yazar: Byte, hasar, şans.",
+		"s@dex_locked|Bunlar da karanlık. Neden? AÇILMAMIŞLAR. Açılmamış ne demek? Açılmamış demek. Daha nasıl anlatıyım?",
+		"l@dex_note!locked|Karanlığın üstüne gelirsen kaç orbda bir düştüğü yazar. Tam {dex_total} kayıt var. Her Boss nadir şansını %20 artırır.",
 		"f:byte|",
 		"l|O geceden sonra tarağı hiç bırakmadım. Koleksiyon yapmak, kaybettiklerini saymaktır.",
-		"s|Ben de burnumdan çıkanları biriktiriyodum. Benimki daha dolu. Üstteki SLOPDEX düğmesi ya da [{slopdex}], hadi bas.",
+		"s!home|Ben de burnumdan çıkanları biriktiriyodum. Benimki daha dolu. Kısayolu [{slopdex}]. Unutursun sen.",
 	]},
-	"case": {"band": "YENİ AÇILDI: KUSTURMATİK", "action": ["KUSTURMAYA GİT", "case"], "lines": [
-		"s|BOSSU KESTİN LAN! Arkadan alkışladım ama ellerim yapışıktı, ses çıkmadı.",
-		"s|Bak KUSTURMATİK açıldı! Kasaya imleç yediriyosun, kasa kusuyo, kusmuktan yeni imleç çıkıyo. Çok güzel, midem bulandı.",
-		"l|Kural basit. 1 Root Anahtarı, 1 kusturma. Aynı imleç iki kez çıkmaz. İlk {key_bosses} Boss {boss_keys} anahtar verir, bütün imleçlere yeter.",
-		"l|En geç 6 kusturmada Beta ya da üstü, 12 kusturmada 0-Day gelir. Öbür kıyafetler ve arkaplanlar GARDIROP'ta beleş.",
+	"case": {"band": "YENİ AÇILDI: KUSTURMATİK", "tour": true, "action": ["KUSTURMAYA GİT", "case"], "lines": [
+		"s@case_button|BOSSU KESTİN LAN! Bak bu düğme demin yoktu. KUSTURMATİK bu! Kokusundan tanıdım. Gel gel gel.",
+		"s@case_tab!case|Bak sekmede KUSTURMATİK yazıyo. Seçili mi? Seçili. Ben seçtim. Sana kalsa yarım saat ararsın.",
+		"s@kasa|Bu da KASA. İmlecini yutuyo, midesi bulanıyo, yerine YENİ İMLEÇ kusuyo. Çok güzel. Öğlen burda yiyom.",
+		"l@keys|Kural basit. 1 Root Anahtarı, 1 kusturma. Aynı imleç iki kez çıkmaz. İlk {key_bosses} Boss {boss_keys} anahtar verir, hepsine yeter.",
+		"s@hack|Şu yeşile basınca... DUR LAN DOKUNMA! Önce ben göstericem. Master benim. Sen izle, ağzını da kapat.",
+		"gag|",
+		"l|O tarağı bir daha bırakmamaya yemin etmiştim. Bir kere bıraktım, lahmacun oldu. Zamanı geri alıyorum.",
+		"rew|",
+		"s@kasa|Hiçbi şey olmadı. Tarağım burda, saçım burda. Sen bişey gördün mü? GÖRMEDİN.",
+		"s@hack!press|Şimdi SEN bas. Benim tarağımı değil, SENİN o kel imlecini yutsun. Ok nereyi gösteriyosa ora. Yeşil. BAS.",
+		"s@keys!nokey|Sana da bastırırdım ama anahtarın SIFIR. Yemişsin hepsini. Boss kes, anahtar getir, sonra ağlarsın.",
+		"s@hack!full|Bütün imleçleri kusturmuşsun zaten! Kasa bomboş, karnı gurulduyo. Canavar mısın lan?",
+		"s@equip!wear|{won} çıktı! Senden yakışıklı. Şimdi KUŞAN'a bas da giy, kelliğin kapansın.",
+		"l@count!home|Boss sana ÇEKİRDEK de bıraktı. Ağaçta üstünde CK yazan kartlar yalnızca onunla alınır.",
 		"f:war|",
-		"l|Kazanmak yalnız bir iştir. Neyse. ÇEKİRDEK de kazandın. Ağaçta üstünde CK yazan kartlar yalnızca onunla alınır.",
-		"s|Düğmesi ağacın üstünde, kısayolu [{case}]. Basınca GLUARKH diyo. Öğle yemeğimi orda yiyorum ben.",
+		"s|Neyse. Kusturmatik'in kısayolu [{case}]. Basınca GLUARKH diyo. Selam söyle, beni tanır.",
 	]},
-	"boss_2": {"band": "YENİ AÇILDI: SLOP v3.0", "lines": [
+	"boss_2": {"band": "YENİ AÇILDI: SLOP v3.0", "tour": true, "lines": [
 		"s|CEO'yu kestin! Tazminat istedi, ben de dilimi çıkardım. Benim de bi patronum vardı.",
-		"l|Düşmanlar 3 kat güçlendi, ödüller 2 katına çıktı. Ağaçta OVERCLOCK ve NOKIA 3310 KASASI açıldı. Önce onlara bak.",
+		"l|Düşmanlar 3 kat güçlendi, ödüller 2 katına çıktı. Ağaca yeni kartlar geldi. Gösteriyorum.",
+		"s@card:overclock|Bak bu OVERCLOCK. Yeni. Parlak. Yala... yok yalama, elektrik var. Ben yaladım, dilim hâlâ titriyo.",
+		"s@card:nokia|Bu da NOKIA 3310 KASASI. Kafana düşse kafan kırılır, o kırılmaz. Kalkan yani. Al da saklan arkasına.",
 		"f:duel|",
 		"s|Gözüme sümük kaçtı, ağlamıyorum. Hehe. Ustamın sakalından çorba kokusu gelirdi.",
 	]},
-	"boss_3": {"band": "YENİ AÇILDI: SLOP v4.0", "lines": [
+	"boss_3": {"band": "YENİ AÇILDI: SLOP v4.0", "tour": true, "lines": [
 		"s|Truva böceğinin içinden daha küçük böcek çıktı! Onun içinden de ben çıkıcaktım ama sıkıştım.",
-		"l|Dikkat et. Artık bazı orblar orb değil. PARMAK TENSÖRÜ, FİBER ve MAVİ EKRAN ÇEKİRDEĞİ kartların açıldı.",
+		"l|Dikkat et. Artık bazı orblar orb değil. Yeni kartların var, onlarsız gitme.",
+		"s@card:finger_tensor|Bak bu PARMAK TENSÖRÜ. Ne demek bilmiyom. Benim sol elde dört tane var, yetiyo. Sana lazım ama.",
+		"s@card:orb_tier_5|Bu da MAVİ EKRAN ÇEKİRDEĞİ. En pahalı orbu doğurtuyo. Bilgisayar çöktü diye sevinen bi sen varsın.",
 		"f:gift|",
-		"s|Parmak tensörü ne demek bilmiyom. Benim sol elde dört tane var, yetiyo.",
+		"s|Ben sana hiç hediye verdim mi? Verdim. Akıl. Kutusunu bile açmamışsın.",
 	]},
-	"boss_4": {"band": "YENİ AÇILDI: SLOP v5.0", "lines": [
+	"boss_4": {"band": "YENİ AÇILDI: SLOP v5.0", "tour": true, "lines": [
 		"s|KRALI KESTİN! Hamamında yıkanabilir miyim? Son yıkandığımda disket vardı.",
-		"l|Sıradaki World 1'in son Boss'u: AGI. SONSUZ PARMAK ve AGI kartların açıldı. Hazırlanmadan gitme.",
+		"l|Sıradaki World 1'in son Boss'u: AGI. Hazırlanmadan gitme.",
+		"s@card:finger_inf|SONSUZ PARMAK! Say bakayım. Sayamadın di mi, sonsuz çünkü. Ben on ikiden sonrasını bilmiyom zaten.",
+		"s@card:core_agi|Bu da AGI kartı. Boss'un adı da AGI. Adamı kendi kartıyla dövücen. Çok ayıp. Hemen al.",
 		"f:last|",
 		"s|Saçımdaki bitin adı Hüsnü. Bugün huysuz. Doğum günü yaklaşıyo.",
 	]},
@@ -77,6 +112,13 @@ const TOPICS := {
 		"s|Adı: BUNU SEÇİYOSAN OYNAMASAN DAHA İYİ LAN İT. Çerçeveletip duvarına as.",
 	]},
 }
+
+## Yalnızca rehberde, o anki duruma göre söylenen satırların !işleri.
+const LIVE := ["press", "nokey", "full", "wear"]
+## Üstünde takılı imleç varken "bald" satırının yerine.
+const DRESSED := "Üstüne {skin} giymişsin. Kaldırdım baktım, altı yine kel, yine sivri. Burnumdan düşenin süslüsü."
+## Anlatılan kart daha görünmüyorsa: önündeki kartı gösterir.
+const BEHIND := "Bak şimdi: önce BUNU alıyosun, arkasından {card} çıkıyo. Sırayla. Sıra ne, biliyosun di mi?"
 
 const DEATH := [
 	"Öldün mü? Ben de içim geçmiş, kaçırdım. Bi daha ölsene.",
@@ -188,6 +230,16 @@ const POOLS := {"DEATH": DEATH, "EXIT": EXIT, "WIN": WIN, "BOSS_LOSS": BOSS_LOSS
 	"POKE": POKE, "GRUDGE": GRUDGE, "ARRIVE": ARRIVE, "BEG": BEG, "IGNORED": IGNORED, "RAGEBAIT": RAGEBAIT, "LICK": LICK,
 	"GIFT_hiz": GIFTS.hiz, "GIFT_guc": GIFTS.guc, "GIFT_sumuk": GIFTS.sumuk, "GIFT_yara": GIFTS.yara, "GIFT_hapsirik": GIFTS.hapsirik}
 static var _last: Array[String] = []
+
+
+## Satırı parçalar: mood, aim (@hedef), act (!iş), text.
+static func cut(line: String) -> Dictionary:
+	var bar := line.find("|")
+	var head := line.left(bar)
+	var act := head.get_slice("!", 1) if head.contains("!") else ""
+	head = head.get_slice("!", 0)
+	var aim := head.get_slice("@", 1) if head.contains("@") else ""
+	return {"mood": head.get_slice("@", 0), "aim": aim, "act": act, "text": line.substr(bar + 1)}
 
 
 ## Havuzdan laf seçer; yakında söyleneni tekrar etmez.

@@ -43,6 +43,25 @@ static func draw(canvas: CanvasItem, mug: Mug, feet: Vector2, zoom: float, swing
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
+## Tarak yerine elinde başka bir şey tutan hali; item boşsa eli boştur. shift: eşyanın çekiştirilmesi.
+static func draw_holding(canvas: CanvasItem, mug: Mug, feet: Vector2, zoom: float, item: Texture2D, item_zoom := 2.0, swing := 0.0, tilt := 0.0, squash := Vector2.ONE, shift := Vector2.ZERO) -> void:
+	var stand := Transform2D(tilt, squash * zoom, 0.0, feet) * Transform2D(0.0, -FEET)
+	canvas.draw_set_transform_matrix(stand)
+	stamp(canvas, "bittekin", mug)
+	var arm := stand * Transform2D(swing + LEAN, HAND)
+	if item != null:
+		canvas.draw_set_transform_matrix(arm * Transform2D(-LEAN, Vector2.ONE * item_zoom, 0.0, Vector2(0, -12.0 * item_zoom) + shift))
+		canvas.draw_texture(item, -item.get_size() * 0.5)
+	canvas.draw_set_transform_matrix(arm)
+	stamp(canvas, "bittekin_el", 0)
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Tarağı tutan elin ekrandaki yeri.
+static func hand(feet: Vector2, zoom: float, tilt := 0.0, squash := Vector2.ONE) -> Vector2:
+	return Transform2D(tilt, squash * zoom, 0.0, feet) * (HAND - FEET)
+
+
 ## Bekleyen salak yüzü: arada göz kırpar, dili sallanır.
 static func idle(clock: float) -> Mug:
 	if fmod(clock, 3.1) > 2.95:

@@ -25,6 +25,10 @@ const SWING := 0.13
 const SPREAD := 1.2
 const DASH_TIME := 0.17
 const DASH_SPEED := 430.0
+## Duvara yaslanınca kayma hızı ve duvardan zıplama.
+const WALL_SLIP := 78.0
+const WALL_JUMP := Vector2(196.0, -312.0)
+const WALL_GRACE := 0.1
 
 var game: W3Game
 # Girdi
@@ -44,6 +48,14 @@ var swing_angle := 0.0
 var combo := 0
 var stun := 0.0
 var safe := 0.0
+## Bu adımda yere değme hızı (tezgâh düğmesine üstünden atlayan hemen alır).
+var landed := 0.0
+## Yaslandığı duvarın yönü (-1, 0, 1).
+var wall := 0
+var _wall_side := 0
+var _wall_left := 0.0
+var _wall_lock := 0.0
+var _boost := false
 var _coyote := 0.0
 var _buffer := 0.0
 var _drop := 0.0
@@ -107,13 +119,61 @@ func reach() -> float:
 
 
 func swift() -> float:
-	return 1.0 + game.progress.total("kosu")
+	return 1.0 + game.progress.total("kosu") + (0.15 if game.progress.can_move("turbo") else 0.0)
+
+
+## Havada kaç kez daha zıplar: parkur ödülü ile kart üst üste binir.
+func spares() -> int:
+	return int(game.progress.total("zipla")) + int(game.progress.can_move("cift"))
+
+
+func is_dashing() -> bool:
+	return _dash > 0.0
+
+
+## Yay, balon, kopya kafası: verilen yüksekliğe fırlatır, havadaki hakları tazeler.
+func bounce(height: float) -> void:
+	vel.y = -sqrt(2.0 * GRAVITY * height)
+	_boost = true
+	_spare = spares()
+	_dash_rest = 0.0
+	_coyote = 0.0
+	_drop = 0.0
+	grounded = false
+	climbing = false
+	_diving = false
+	_stretch = Vector2(0.72, 1.3)
+
+
+## Yükleme akıntısı yukarı taşır.
+func lift(delta: float) -> void:
+	vel.y = move_toward(vel.y, -165.0, 2300.0 * delta)
+	_boost = true
+	_spare = spares()
+
+
+## Işınlanma: kayıt noktasına dönüş, Buldok'un taşıması.
+func arrive(at: Vector2) -> void:
+	position = at
+	vel = Vector2.ZERO
+	stun = 0.12
+	safe = 0.5
+	climbing = false
+	grounded = true
+	wall = 0
+	_dash = 0.0
+	_dash_rest = 0.0
+	_boost = false
+	_buffer = 0.0
+	_spare = spares()
+	_stretch = Vector2(1.3, 0.7)
 
 
 # ---------------------------------------------------------------- adım
 
 func tick(delta: float) -> void:
 	_age += delta
+	landed = 0.0
 	stun = maxf(0.0, stun - delta)
 	safe = maxf(0.0, safe - delta)
 	_cool -= delta
@@ -123,7 +183,7 @@ func tick(delta: float) -> void:
 	_pose = maxf(0.0, _pose - delta)
 	_coyote = COYOTE if grounded else _coyote - delta
 	_buffer = BUFFER if jump_pressed else _buffer - delta
-	if dash_pressed and _dash_rest <= 0.0 and stun <= 0.0 and game.progress.has("atilma"):
+	if dash_pressed and _dash_rest <= 0.0 and stun <= 0.0 and (game.progress.has("atilma") or game.progress.can_move("atil")):
 		_start_dash()
 	if _dash > 0.0:
 		_tick_dash(delta)
@@ -143,7 +203,12 @@ func _tick_run(delta: float) -> void:
 	var pull := (GROUND_PULL if move != 0.0 else GROUND_BRAKE) if grounded else AIR_PULL
 	if stun > 0.0:
 		pull = 260.0
+	# Duvardan zıplayan kısa süre geri dönemez, yoksa hiç ayrılamaz.
+	_wall_lock = maxf(0.0, _wall_lock - delta)
+	if _wall_lock > 0.0:
+		pull *= 0.12
 	vel.x = move_toward(vel.x, want, pull * delta)
+	_feel_wall(delta)
 	if absf(move) > 0.1 and _swing < 0.0:
 		face = 1 if move > 0.0 else -1
 	# Merdivene tutunma
@@ -159,17 +224,52 @@ func _tick_run(delta: float) -> void:
 	if _buffer > 0.0 and stun <= 0.0:
 		if _coyote > 0.0:
 			_jump(1.0)
+		elif _wall_left > 0.0:
+			_leap_wall()
 		elif _spare > 0:
 			_spare -= 1
 			_jump(0.92)
 			game.fx.ring(position, Color("bfe8ff"), 16.0, 0.22)
 	var heavy := 1.0
-	if vel.y < 0.0 and not jump_held:
+	if vel.y >= 0.0:
+		_boost = false
+	if vel.y < 0.0 and not jump_held and not _boost:
 		heavy = 1.9
 	elif absf(vel.y) < 46.0:
 		heavy = 0.62
 	vel.y = minf(FALL_LIMIT, vel.y + GRAVITY * heavy * delta)
+	if wall != 0 and vel.y > WALL_SLIP:
+		vel.y = WALL_SLIP
+		if fmod(_age, 0.08) < delta:
+			game.fx.dust(position + Vector2(wall * HALF, -18), -wall * 0.4, 1)
 	_shift(delta)
+
+
+# Duvar yanında mı? Yaslanınca yavaş kayar; ayrıldıktan bir an sonra da duvardan zıplanır.
+func _feel_wall(delta: float) -> void:
+	wall = 0
+	_wall_left -= delta
+	if grounded or stun > 0.0 or not game.progress.can_move("duvar"):
+		_wall_left = 0.0
+		return
+	for way: int in [-1, 1]:
+		var skin := Rect2(position.x + (HALF if way > 0 else -HALF - 3.0), position.y - TALL + 7.0, 3.0, TALL - 14.0)
+		if game.solids(skin).is_empty():
+			continue
+		_wall_side = way
+		_wall_left = WALL_GRACE
+		if signf(move) == way:
+			wall = way
+
+
+func _leap_wall() -> void:
+	_jump(1.0)
+	vel = Vector2(-_wall_side * WALL_JUMP.x, WALL_JUMP.y)
+	face = -_wall_side
+	_wall_left = 0.0
+	_wall_lock = 0.17
+	wall = 0
+	game.fx.dust(position + Vector2(_wall_side * HALF, -12), -_wall_side * 1.0, 6)
 
 
 func _jump(power: float) -> void:
@@ -239,7 +339,8 @@ func _tick_climb(delta: float) -> void:
 
 func _start_dash() -> void:
 	_dash = DASH_TIME
-	_dash_rest = 0.85
+	# Ctrl+X kartı ile parkur ödülü birleşince iki kat çabuk dolar.
+	_dash_rest = 0.42 if game.progress.has("atilma") and game.progress.can_move("atil") else 0.85
 	_dash_way = signf(move) if move != 0.0 else float(face)
 	face = int(_dash_way)
 	climbing = false
@@ -285,7 +386,7 @@ func _shift(delta: float) -> void:
 			vel.y = 0.0
 	if vel.y >= 0.0 and not grounded and _drop <= 0.0:
 		for shelf in game.shelves(box().grow(30.0)):
-			if position.x + HALF > shelf.position.x and position.x - HALF < shelf.end.x and before <= shelf.position.y + 0.6 and position.y >= shelf.position.y - 0.01:
+			if position.x + HALF > shelf.position.x and position.x - HALF < shelf.end.x and before <= shelf.position.y + 3.0 and position.y >= shelf.position.y - 0.01:
 				position.y = shelf.position.y
 				grounded = true
 				break
@@ -296,7 +397,9 @@ func _shift(delta: float) -> void:
 
 
 func _touch_down(speed: float) -> void:
-	_spare = int(game.progress.total("zipla"))
+	landed = speed
+	_boost = false
+	_spare = spares()
 	_hang = 0.0
 	if speed > 120.0:
 		var hard := clampf(speed / FALL_LIMIT, 0.3, 1.0)
@@ -330,7 +433,7 @@ func _tick_blade(delta: float) -> void:
 			# Havada aşağı kesiş zıplatır.
 			if not grounded and sin(swing_angle) > 0.55 and vel.y > -80.0:
 				vel.y = -JUMP * 0.86
-				_spare = int(game.progress.total("zipla"))
+				_spare = spares()
 			elif grounded:
 				vel.x -= cos(swing_angle) * 34.0
 	if _swing >= SWING:
@@ -379,23 +482,31 @@ func act(kind: int) -> void:
 
 # ---------------------------------------------------------------- görünüş
 
+## Şu anki kare; kopyaların kaydı da bunu yazar.
+func pose_now() -> int:
+	if _pose > 0.0:
+		return 24 + int(_pose < 0.21)
+	if stun > 0.0:
+		return 22
+	if climbing:
+		return 14 + (int(position.y * 0.11) & 3 if vel.y <= CLIMB * 1.3 else 0)
+	if _swing >= 0.0:
+		return 18 + mini(3, int(_swing / SWING * 4.0))
+	if wall != 0:
+		return 13
+	if not grounded:
+		return 12 if vel.y < 30.0 else 13
+	if _land > 0.0 and absf(vel.x) < 40.0:
+		return 23
+	if absf(vel.x) > 14.0:
+		return 4 + int(_age * absf(vel.x) * 0.105) % 8
+	return int(_age * 4.0) % 4
+
+
 func _dress(delta: float) -> void:
 	_stretch = _stretch.lerp(Vector2.ONE, 1.0 - exp(-13.0 * delta))
-	var pose := int(_age * 4.0) % 4
-	if _pose > 0.0:
-		pose = 24 + int(_pose < 0.21)
-	elif stun > 0.0:
-		pose = 22
-	elif climbing:
-		pose = 14 + (int(position.y * 0.11) & 3 if vel.y <= CLIMB * 1.3 else 0)
-	elif _swing >= 0.0:
-		pose = 18 + mini(3, int(_swing / SWING * 4.0))
-	elif not grounded:
-		pose = 12 if vel.y < 30.0 else 13
-	elif _land > 0.0 and absf(vel.x) < 40.0:
-		pose = 23
-	elif absf(vel.x) > 14.0:
-		pose = 4 + int(_age * absf(vel.x) * 0.105) % 8
+	var pose := pose_now()
+	if pose >= 4 and pose < 12:
 		var foot := int(_age * absf(vel.x) * 0.105) / 4
 		if foot != _step:
 			_step = foot

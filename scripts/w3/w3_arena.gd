@@ -118,10 +118,6 @@ func tick(delta: float) -> void:
 
 
 # Arenada pano ve yavru yoktur.
-func _tick_pads(_delta: float) -> void:
-	pad = -1
-
-
 func _tick_dogs(_delta: float) -> void:
 	pass
 

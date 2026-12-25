@@ -1123,6 +1123,7 @@ func open_chapter(scene: String) -> void:
 	if run_state == RunState.ACTIVE:
 		end_run("menu")
 	AudioManager.stop_mood()
+	AudioManager.stop_film()
 	AudioManager.stop_game_sounds()
 	# Kayit yazilamadiysa bellekteki ilerleme korunur.
 	if save_game():

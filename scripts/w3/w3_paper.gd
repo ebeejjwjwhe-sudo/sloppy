@@ -1,6 +1,7 @@
 class_name W3Paper
 extends Node2D
-## Odanın okunması gereken şeyleri: duvardaki kural dosyası, yapıştırma yuvası, yerdeki panolar, fiyatlar. Karanlıktan etkilenmez.
+## Odanın okunması gereken şeyleri: duvardaki kural dosyası, yapıştırma yuvası, uzak duvardaki parkur tabelası. Karanlıktan etkilenmez.
+## Basmalı tezgâhlar parkurun başındadır (W3Stand).
 
 const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
@@ -28,10 +29,7 @@ func _draw() -> void:
 		_draw_file(W3Room.FILE_AT, room.data.rule, true)
 	_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
 	if room != game.arena:
-		for i in 4:
-			_draw_pad(i)
-		if room.has_player() and room.pad >= 0:
-			_draw_note(room.pad)
+		_draw_way_out()
 
 
 # Kendi dosyası canlı renkte asılıdır; yuva boşsa kesik çizgili.
@@ -59,81 +57,15 @@ func _draw_file(at: float, rule: String, own: bool) -> void:
 		_chip(spot + lift, line, W3Rules.tint(rule if own else (game.progress.carried if line.begins_with("[V]") else rule)))
 
 
-func _draw_pad(at: int) -> void:
-	var data := room.data
-	var x := room.pad_x(at)
-	var y := data.floor_y()
-	var price := game.progress.pad_cost(data, at)
-	var full := price == INF
-	var rich := game.progress.wallet[room.index] >= price
-	var on := room.has_player() and room.pad == at
-	var push := 1.0 if on else 0.0
-	if room.last_pad == at and room.pad_flash > 0.0:
-		push = 2.0
-	var half := W3Room.PAD_WIDE * 0.5
-	var tint := RetroUI.PENCIL if full else (RetroUI.ACCENT_GREEN if rich else RetroUI.CHIP)
-	draw_rect(Rect2(x - half - 1, y - 4 + push, half * 2 + 2, 5), RetroUI.INK_BLACK)
-	draw_rect(Rect2(x - half, y - 3 + push, half * 2, 3), tint)
-	draw_rect(Rect2(x - half, y - 3 + push, half * 2, 1), tint.lightened(0.45))
-	if on:
-		return
-	var level := game.progress.dogs(room.index) if at == 3 else game.progress.board_level(data.id, at)
-	var lift := 1.5 * sin(_clock * 3.0 + at) if rich and not full else 0.0
-	_glyph(Vector2(x, y - 15 + lift), at, tint.lightened(0.35))
-	_text(Vector2(x, y - 24 + lift), "TAM" if full else "%d" % level, 8, Color.WHITE if rich else RetroUI.TEXT_DIM, true)
-
-
-# Pano simgesi: yukarı ok, kutu, elmas, pati.
-func _glyph(at: Vector2, kind: int, tint: Color) -> void:
-	match kind:
-		0:
-			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 1), at + Vector2(-5, 1)]), tint)
-			draw_rect(Rect2(at + Vector2(-2, 1), Vector2(4, 4)), tint)
-		1:
-			draw_rect(Rect2(at + Vector2(-5, -1), Vector2(10, 2)), tint)
-			draw_rect(Rect2(at + Vector2(-1, -5), Vector2(2, 10)), tint)
-		2:
-			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 0), at + Vector2(0, 5), at + Vector2(-5, 0)]), tint)
-		3:
-			draw_circle(at + Vector2(0, 2), 3, tint)
-			for i in 3:
-				draw_circle(at + Vector2(-4 + i * 4, -2 - int(i == 1) * 2), 1.6, tint)
-
-
-func _draw_note(at: int) -> void:
-	var data := room.data
-	var name := "YAVRU"
-	var info := "Sen yokken de avlanır. Mamasını kendi bulur."
-	var level := game.progress.pups[room.index]
-	var most := W3Progress.MOST_PUPS
-	if at < 3:
-		var row := data.board_row(at)
-		name = row[0]
-		info = row[1]
-		most = int(row[4])
-		level = game.progress.board_level(data.id, at)
-	var price := game.progress.pad_cost(data, at)
-	var wide := maxf(150.0, THIN.get_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 16.0)
-	var x := room.pad_x(at)
-	var left := clampf(x - wide * 0.5, data.area.position.x + 4.0, data.area.end.x - wide - 4.0)
-	var top := data.floor_y() - 88.0
-	draw_rect(Rect2(left + 2, top + 2, wide, 42), Color(0, 0, 0, 0.4))
-	draw_rect(Rect2(left - 1, top - 1, wide + 2, 44), RetroUI.INK_BLACK)
-	draw_rect(Rect2(left, top, wide, 42), RetroUI.PANEL_BEIGE)
-	draw_rect(Rect2(left, top, wide, 12), RetroUI.HEADER_DARK)
-	_text(Vector2(left + 6, top + 9), name, 8, RetroUI.TEXT_LIGHT)
-	_text(Vector2(left + wide - 6 - FONT.get_string_size("%d/%d" % [level, most], HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x, top + 9), "%d/%d" % [level, most], 8, data.coin_tint)
-	draw_string(THIN, Vector2(left + 6, top + 23), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, RetroUI.TEXT_DARK)
-	if price == INF:
-		_plain(Vector2(left + 6, top + 36), "TAMAM. Daha fazlası ayıp.", RetroUI.PEN_RED)
-		return
-	W3Art.stamp(self, data.coin_sheet, 0, Vector2(left + 12, top + 33), W3Art.PX)
-	var rich := game.progress.wallet[room.index] >= price
-	_plain(Vector2(left + 22, top + 36), "%s %s" % [W3Progress.short(price), data.coin], RetroUI.PEN_GREEN if rich else RetroUI.PEN_RED)
-
-
-func _plain(at: Vector2, words: String, tint: Color) -> void:
-	draw_string(FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, tint)
+# Odanın öbür ucu parkurdur: ok ve son durum.
+func _draw_way_out() -> void:
+	var side := room.data.side()
+	var spot := Vector2(room.data.inward(room.data.area.size.x - 46.0), room.data.floor_y() - 74.0)
+	var fresh: bool = game.progress.laps[room.index] == 0
+	_chip(spot, "PARKUR", RetroUI.ACCENT_AMBER if fresh else RetroUI.SHIELD_BLUE)
+	var tip := spot + Vector2(side * (34.0 + (5.0 * absf(sin(_clock * 4.0)) if fresh else 0.0)), -1)
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(side * 9, 0), tip + Vector2(0, -7), tip + Vector2(0, 7)]), RetroUI.ACCENT_AMBER)
+	_text(spot + Vector2(0, 17), "tezgâhlar da orada" if fresh else "%d tur, %d kopya" % [game.progress.laps[room.index], game.progress.copies(room.index)], 8, RetroUI.TEXT_LIGHT, true)
 
 
 func _chip(at: Vector2, words: String, tint: Color) -> void:

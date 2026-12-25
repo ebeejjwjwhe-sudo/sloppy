@@ -65,6 +65,18 @@ func talk(id: String) -> void:
 		_queue.append(words)
 
 
+## Sinema için: şimdiye kadar anlattıkları, [[id, başlık], ...].
+func heard() -> Array:
+	return W3Lines.TALKS.keys().filter(func(id: String) -> bool: return id in game.progress.seen).map(func(id: String) -> Array: return [id, W3Lines.TITLES[id]])
+
+
+## Bir konuşmayı baştan söyletir.
+func retell(id: String) -> void:
+	_queue.assign(W3Lines.TALKS[id])
+	_line = ""
+	_next()
+
+
 func say(words: String) -> void:
 	_queue.append("s|" + words)
 
@@ -77,6 +89,24 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 	match event:
 		&"room":
 			talk(detail.id)
+		&"lane":
+			talk("parkur")
+		&"fell":
+			talk("ilk_dusus")
+			if detail.stuck >= W3Track.CARRY_AFTER:
+				talk("cok_dusus")
+		&"carried":
+			talk("tasindi")
+		&"lap":
+			if detail.first:
+				talk("ilk_tur")
+				talk("hareket_" + str(W3Tracks.data(detail.at).gift))
+			if detail.medal == 2:
+				talk("altin_madalya")
+		&"stomp":
+			talk("kopya_kafa")
+		&"gold":
+			talk("altin_yol")
 		&"bought":
 			if detail.at == 3:
 				talk("yavru")
@@ -171,6 +201,8 @@ func _process(delta: float) -> void:
 func _offer(delta: float) -> void:
 	if busy() or game.held:
 		return
+	if game.shaft.aboard() and game.progress.dig_block() >= 0:
+		talk("kazi_kapali")
 	if game.here != null and "kart" not in game.progress.seen and W3Progress.cards().any(func(card: UpgradeData) -> bool: return game.progress.can_buy(card)):
 		talk("kart")
 	if game.here == null and game.player.position.y < 1.0 and absf(game.player.position.x - W3Surface.DOG_AT.x) < 46.0:

@@ -164,6 +164,10 @@ func _launch() -> void:
 	GameManager.start_run()
 	# Kepenk acilirken can akmasin.
 	GameManager.run_intro = true
+	# İlk run: Bittekin imleci yakalayip kendini tanitir.
+	var meet := get_parent().get_node_or_null("BittekinMeet")
+	if meet != null and meet.due():
+		meet.play()
 
 
 func _clear_text() -> void:

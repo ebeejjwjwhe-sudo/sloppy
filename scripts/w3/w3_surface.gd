@@ -78,6 +78,8 @@ func _draw_steps() -> void:
 	var at := Vector2(0, game.shaft.depth + 24.0)
 	if game.progress.can_dig():
 		_price(at, game.progress.step_price(), game.progress.leg(), "BASAMAK")
+	elif game.progress.dig_block() >= 0:
+		_plate(at + Vector2(0, 2), "ÖNCE PARKUR", str(W3Tracks.data(game.progress.dig_block()).name) + " bitsin")
 	elif game.shaft.at_hatch() or game.progress.leg() < 0:
 		if game.progress.opened >= game.rooms.size():
 			_price(at, game.progress.door_cost() - game.progress.door_paid, 3, "KAPAK")

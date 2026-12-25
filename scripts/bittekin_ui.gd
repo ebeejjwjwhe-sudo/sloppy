@@ -7,6 +7,7 @@ const Lines := preload("res://scripts/bittekin_lines.gd")
 const Flashback := preload("res://scripts/bittekin_flashback.gd")
 const Shatter := preload("res://scripts/screen_shatter.gd")
 const Ink := preload("res://scripts/bittekin_ink.gd")
+const Tour := preload("res://scripts/bittekin_tour.gd")
 const Mug := BittekinArt.Mug
 const SPEED := 46.0
 ## Ağaç çerçevesinin alt kenarı; kahramanımız bunun arkasından uzanır.
@@ -64,6 +65,8 @@ var _enter := 0.0
 ## Lock in geçişi: sümüğünü çeker, donar, kilitlenir.
 var _locking := 0.0
 var _relapse := 0.0
+## Elle göstererek anlatan rehber; başka dünyanın anlatıcısında yoktur.
+var _walk: Tour
 
 
 func _ready() -> void:
@@ -72,6 +75,7 @@ func _ready() -> void:
 	_build_stage()
 	add_child(_shatter)
 	_shatter.finished.connect(_forgive)
+	_walk = _make_walk()
 	GameManager.run_ended.connect(_on_run_ended)
 	GameManager.boss_victory.connect(_on_victory.unbind(1))
 	GameManager.boss_ease_changed.connect(func(level: int) -> void: _taunt = Lines.EASE_ON[level])
@@ -85,6 +89,14 @@ func _exit_tree() -> void:
 
 
 # ---------------------------------------------------------------- kim konuşuyor (World 2'de Halis: td_guide_ui.gd)
+
+func _make_walk() -> Tour:
+	var walk := Tour.new()
+	add_child(walk)
+	walk.attach(get_parent())
+	walk.finished.connect(_on_walked)
+	return walk
+
 
 func _title() -> String:
 	return "BİTTEKİN  /  MASTER OF BITS"
@@ -264,6 +276,15 @@ func _topic_data(id: String) -> Dictionary:
 	return Lines.TOPICS[id]
 
 
+func _topic_ids() -> Array:
+	return Lines.TOPICS.keys()
+
+
+## Sinema için: şimdiye kadar anlattıkları, [[id, başlık], ...].
+func heard() -> Array:
+	return _topic_ids().filter(func(id: String) -> bool: return id in GameManager.guide_seen).map(func(id: String) -> Array: return [id, _topic_data(id).band])
+
+
 ## Sahne ona kaldı mı: ağaç açık, üstünde başka pencere yok.
 func _free() -> bool:
 	return GameManager.run_state == GameManager.RunState.HUB and GameManager.is_skill_tree_open and not (
@@ -299,6 +320,14 @@ func _pending() -> String:
 func present(topic: String, watching := false) -> void:
 	cancel()
 	_topic = topic
+	if _walk != null and _topic_data(topic).get("tour", false) and _free():
+		if not watching and topic not in GameManager.guide_seen:
+			GameManager.guide_seen.append(topic)
+			GameManager.save_game()
+		_note.hide()
+		_nest.hide()
+		_walk.play(topic, watching)
+		return
 	_tour = not watching and topic not in GameManager.guide_seen and _command() in ["slopdex", "ucube", "case"]
 	if watching:
 		_freeze(true)
@@ -344,8 +373,28 @@ func smash() -> void:
 
 ## Süren anlatımı kapatır.
 func cancel() -> void:
+	if _walk != null:
+		_walk.stop()
 	if _stage.visible:
 		_close()
+
+
+# Rehberi yarıda geçen, anlatılan pencereyi yine de açık bulur.
+func _on_walked() -> void:
+	_wait = 0.0
+	var command := _command()
+	if not _walk.cut_short or _walk.watching or command.is_empty():
+		return
+	if command == "case":
+		GameManager.is_skill_tree_open = true
+		_go_case()
+	else:
+		_go(command)
+
+
+func _go_case() -> void:
+	if not GameManager.is_case_open:
+		_go("case")
 
 
 func _freeze(on: bool) -> void:
@@ -358,10 +407,13 @@ func _step() -> void:
 	if _queue.is_empty():
 		_finish()
 		return
-	var line: String = _queue.pop_front()
-	var cut := line.find("|")
-	var mood := line.left(cut)
-	var words := Lines.fill(line.substr(cut + 1))
+	var line := Lines.cut(_queue.pop_front())
+	var mood: String = line.mood
+	# Yalnız rehberde yaşanan satırlar.
+	if mood in ["gag", "rew"] or line.act in Lines.LIVE:
+		_step()
+		return
+	var words := Lines.fill(line.text)
 	if mood.begins_with("f:"):
 		_film.play(mood.substr(2))
 		return
@@ -531,6 +583,10 @@ func _process(delta: float) -> void:
 	_broke_wait = maxf(0.0, _broke_wait - delta)
 	if _stage.visible:
 		_tick_stage(delta)
+		return
+	if _walk != null and _walk.active:
+		_nest.hide()
+		_wait = 0.0
 		return
 	var free := _free()
 	_nest.visible = free and _known()

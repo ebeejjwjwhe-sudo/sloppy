@@ -1,7 +1,8 @@
 class_name W3Game
 extends Node2D
 ## World 3, "Masaüstü Avı". Ekran bilgisayarın kesitidir: ortada merdiven boşluğu, iki yanında klasör odaları.
-## Avcı Disket iner, dosyaların arasındaki slopları keser, odanın kuralını kopyalayıp başka odaya yapıştırır (FARKLI KAYDET).
+## Asıl iş PARKURDUR: her odanın dışında bir parkur vardır, bitirdiğin tur kaydedilir ve kopyaların onu senin yerine koşar (W3Track).
+## Aradaki odada av kesilir, odanın kuralı kopyalanıp başka odaya yapıştırılır (FARKLI KAYDET).
 ## Bu dosya yalnız ev sahibidir: kurar, adımlar, olayları dağıtır. Para W3Progress, kurallar W3Rules, görünüş W3Stage'dedir.
 ## Oyunun adımı tick()'tir; tools/w3_check.gd aynı adımı ekransız sürer (quiet).
 
@@ -21,6 +22,9 @@ var player := W3Player.new()
 var shaft := W3Shaft.new()
 var stage: W3Stage
 var rooms: Array[W3Room] = []
+var lanes: Array[W3Track] = []
+## Oyuncunun içinde olduğu parkur (tezgâhlar dahil); yoksa null.
+var lane: W3Track
 var arena: W3Arena
 var boss: W3Boss
 ## Oyuncunun içinde olduğu oda; boşluk ve masaüstünde null.
@@ -56,6 +60,10 @@ func _ready() -> void:
 	add_child(audio)
 	for i in W3Progress.rooms().size():
 		_add_room(_room_script(W3Progress.rooms()[i].id), i, W3Progress.rooms()[i])
+		var track := W3Track.new()
+		track.setup(self, rooms[i])
+		lanes.append(track)
+		add_child(track)
 	arena = W3Arena.new()
 	arena.setup(self, 4, W3Arena.info())
 	add_child(arena)
@@ -170,8 +178,13 @@ func _read_input() -> void:
 func tick(delta: float) -> void:
 	time += delta
 	progress.seconds += delta
+	if lane != null:
+		lane.move(delta)
 	player.tick(delta)
 	_find_room()
+	if lane != null:
+		lane.touch(delta)
+		lane.room.tick_pads(delta)
 	shaft.tick(delta)
 	for room in rooms:
 		if room == here or (not quiet and room.data.area.intersects(view.grow(20.0))):
@@ -194,8 +207,22 @@ func tick(delta: float) -> void:
 
 func _find_room() -> void:
 	var before := here
+	var from := lane
 	here = null
+	lane = null
 	var spot := player.center()
+	for track in lanes:
+		if track.room.is_open() and track.area.has_point(spot):
+			lane = track
+	if from != lane:
+		if from != null:
+			from.running = false
+			from.room.leave_pads()
+		if lane != null:
+			lane._was = lane.along(player.position.x)
+			tell(&"lane", {"id": lane.room.data.id})
+		_music()
+		changed.emit()
 	for room in rooms:
 		if room.is_open() and room.data.area.grow_individual(2, 0, 2, 4).has_point(spot):
 			here = room
@@ -216,6 +243,8 @@ func _music() -> void:
 		order = "boss_2_%d" % int(boss.rage)
 	elif here != null:
 		order = here.data.music
+	elif lane != null:
+		order = lane.room.data.music
 	elif player.position.y < 40.0:
 		order = "tree"
 	elif not order.begins_with("run_"):
@@ -237,7 +266,7 @@ func rebuild() -> void:
 	var wall := W3Shaft.WALL
 	for side: float in [-1.0, 1.0]:
 		_solids.append(Rect2(-520.0 if side < 0.0 else half, 0, 520.0 - half, 16))
-		_solids.append(Rect2(side * (WORLD_EDGE + 10.0) - 10.0, -400, 20, 400))
+		_solids.append(Rect2(side * (WORLD_EDGE + 10.0) - 10.0, -4000, 20, 4000))
 		# Boşluğun duvarı, kapı aralarıyla
 		var x := half if side > 0.0 else -half - wall
 		var from := 16.0
@@ -251,7 +280,7 @@ func rebuild() -> void:
 			from = room.data.floor_y()
 		_solids.append(Rect2(x, from, wall, arena.data.area.position.y - from))
 	for room in rooms:
-		_box_in(room.data.area, room.data.side())
+		_box_in(room.data.area, room.data.side(), room.is_open())
 		var y := room.data.floor_y()
 		_shelves.append(Rect2(10.0 if room.data.side() > 0 else -half, y, half - 10.0, 4))
 		_shelves.append_array(room.ledges())
@@ -268,17 +297,34 @@ func rebuild() -> void:
 	_shelves.append(Rect2(-half, 0, half * 2.0, 4))
 
 
-func _box_in(area: Rect2, side: int) -> void:
+# Açık odanın uzak duvarında parkur kapısı vardır.
+func _box_in(area: Rect2, side: int, open: bool) -> void:
 	_solids.append(Rect2(area.position.x - 8, area.end.y, area.size.x + 16, 16))
 	_solids.append(Rect2(area.position.x, area.position.y - 8, area.size.x, 22))
-	_solids.append(Rect2(area.end.x if side > 0 else area.position.x - 8, area.position.y, 8, area.size.y))
+	_solids.append(Rect2(area.end.x if side > 0 else area.position.x - 8, area.position.y, 8, area.size.y - (W3Tracks.DOOR if open else 0.0)))
+
+
+# Parkurun kendi listesi vardır: hem hızlıdır hem kıpırdayan zemini bilir.
+func _lane_at(spot: Vector2) -> W3Track:
+	if absf(spot.x) < 530.0:
+		return null
+	for track in lanes:
+		if track.area.has_point(spot):
+			return track
+	return null
 
 
 func solids(near: Rect2) -> Array[Rect2]:
+	var track := _lane_at(near.get_center())
+	if track != null:
+		return track.solids(near)
 	return _solids.filter(func(item: Rect2) -> bool: return item.intersects(near))
 
 
 func shelves(near: Rect2) -> Array[Rect2]:
+	var track := _lane_at(near.get_center())
+	if track != null:
+		return track.shelves(near)
 	return _shelves.filter(func(item: Rect2) -> bool: return item.intersects(near))
 
 
@@ -327,6 +373,8 @@ func blade(room: W3Room) -> float:
 
 ## Bir kesişin alanındaki herkesi keser; struck bu kesişte zaten yenenlerdir.
 func strike(from: Vector2, angle: float, far: float, spread: float, amount: float, power: float, struck: Array) -> int:
+	if lane != null:
+		return lane.strike(from, angle, far, spread, struck)
 	if here == null:
 		return 0
 	var landed := 0
@@ -456,8 +504,10 @@ func lantern_reach() -> float:
 # ---------------------------------------------------------------- satın alma olayları
 
 func bought(room: W3Room, at: int) -> void:
-	audio.play("al", 1.0 + 0.04 * mini(12, progress.pups[room.index] if at == 3 else progress.board_level(room.data.id, at)), 30)
-	fx.ring(Vector2(room.pad_x(at), room.data.floor_y() - 2.0), room.data.coin_tint, 20.0, 0.22)
+	audio.play("al", 1.0 + 0.04 * mini(12, progress.pad_level(room.data, at)), 30)
+	fx.ring(Vector2(room.pad_x(at), room.data.floor_y() - 2.0), room.data.coin_tint, 26.0, 0.22)
+	fx.burst(Vector2(room.pad_x(at), room.data.floor_y() - 4.0), room.data.coin_tint, 8, 120.0, Vector2(0, -60))
+	jolt(1.6, 0.08)
 	tell(&"bought", {"id": room.data.id, "at": at})
 	changed.emit()
 
@@ -487,6 +537,42 @@ func opened_door(room: W3Room) -> void:
 	rebuild()
 	progress.save()
 	changed.emit()
+
+
+# ---------------------------------------------------------------- parkur olayları
+
+func finished_lap(track: W3Track, detail: Dictionary) -> void:
+	audio.play("karisim" if detail.record else "al", 1.0 if detail.record else 1.2)
+	jolt(4.0 if detail.record else 2.0, 0.2)
+	freeze(0.12 if detail.record else 0.06)
+	fx.ring(track.goal - Vector2(0, 24), W3Tracks.MEDAL_TINTS[detail.medal], 80.0, 0.45)
+	fx.burst(track.goal - Vector2(0, 24), W3Tracks.MEDAL_TINTS[detail.medal], 34, 230.0)
+	fx.pay(track.goal - Vector2(0, 24), track.room.data.coin_sheet, 12)
+	fx.word(track.goal - Vector2(0, 62), "+" + W3Progress.short(detail.paid), track.room.data.coin_tint, 16, 1.2)
+	tell(&"lap", detail)
+	if detail.first or detail.record:
+		progress.save()
+	changed.emit()
+
+
+func found_gold(track: W3Track) -> void:
+	progress.golds[track.index] = true
+	earn(track.index, 40.0)
+	audio.play("karisim", 1.4)
+	freeze(0.1)
+	fx.ring(track.gold, RetroUI.ACCENT_AMBER, 90.0, 0.6)
+	fx.burst(track.gold, RetroUI.ACCENT_AMBER, 40, 240.0)
+	tell(&"gold", {"id": track.room.data.id, "count": progress.golds.count(true)})
+	progress.save()
+	changed.emit()
+
+
+## Kopyanın kafasına basıldı.
+func stomped(at: Vector2, kind: int) -> void:
+	audio.play("me", 0.6 + 0.12 * kind)
+	fx.dust(at - Vector2(0, W3Player.TALL), 0.0, 6)
+	fx.word(at - Vector2(0, W3Player.TALL + 14.0), ["KAFAM!", "BEN DE SENİM!", "ORİJİNAL BENİM", "AH (2)", "ŞİKÂYETÇİYİM", "UF_SON.WAV"].pick_random(), RetroUI.TEXT_LIGHT, 9)
+	tell(&"stomp", {"kind": kind})
 
 
 # ---------------------------------------------------------------- FARKLI KAYDET
@@ -567,6 +653,9 @@ func _show_paste(rule: String) -> void:
 
 
 func strip() -> void:
+	if lane != null:
+		lane.carry()
+		return
 	if not near_slot() or pasted(here).is_empty():
 		_deny("Sökecek bir şey yok.")
 		return
@@ -610,6 +699,12 @@ func _aim_camera() -> Vector2:
 	if here != null:
 		var middle := here.data.area.get_center()
 		return Vector2(lerpf(spot.x, middle.x - here.data.side() * 24.0, 0.45), lerpf(spot.y, middle.y + 6.0, 0.62))
+	if lane != null:
+		# Pist boydan boya görünür: yatayda önüne bakar, dikeyde yumuşak izler.
+		var ahead := player.position.x + player.face * 34.0 + clampf(player.vel.x * 0.16, -34.0, 34.0)
+		var low := lane.area.end.y - 150.0
+		var high := lane.area.position.y + 150.0
+		return Vector2(ahead, clampf(player.position.y - 40.0, minf(high, low), maxf(high, low)))
 	if player.position.y <= 0.5:
 		return Vector2(clampf(spot.x * 0.6, -90.0, 90.0), minf(-92.0, spot.y - 30.0))
 	return Vector2(spot.x * 0.4, spot.y + 24.0)

@@ -33,6 +33,10 @@ func _ready() -> void:
 	var guide := preload("res://scripts/bittekin_ui.gd").new()
 	guide.name = "BittekinUI"
 	add_child(guide)
+	# İlk run'da imleci yakalar; kepenk açılırken run_transition_ui.gd başlatır.
+	var meet := preload("res://scripts/bittekin_meet.gd").new()
+	meet.name = "BittekinMeet"
+	add_child(meet)
 	var visit := preload("res://scripts/bittekin_visit.gd").new()
 	visit.name = "BittekinVisit"
 	add_child(visit)
@@ -45,6 +49,17 @@ func _ready() -> void:
 	var film := preload("res://scripts/opening_film.gd").new()
 	film.name = "OpeningFilm"
 	add_child(film)
+	# Görülen filmler ve anlatılanlar yeniden oynar.
+	var cinema := preload("res://scripts/replay_ui.gd").new()
+	cinema.opening = film
+	cinema.talks = guide.heard
+	cinema.replay = func(id: String) -> void:
+		if id == meet.TOPIC:
+			meet.play(true)
+		else:
+			guide.present(id, true)
+	cinema.busy = func() -> bool: return GameManager.guide_open or GameManager.bit_show
+	add_child(cinema)
 	# En sonda kalmalı: kod yazılırken tuşlar başka hiçbir pencereye gitmez.
 	var lock := preload("res://scripts/admin_lock_ui.gd").new()
 	lock.name = "AdminLockUI"

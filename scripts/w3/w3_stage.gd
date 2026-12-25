@@ -13,6 +13,7 @@ var _dark := CanvasModulate.new()
 var _sky := Sprite2D.new()
 var _views: Dictionary[W3Room, W3RoomView] = {}
 var _surface := W3Surface.new()
+var _lanes: Array[W3TrackView] = []
 
 
 func setup(to_game: W3Game) -> void:
@@ -31,6 +32,11 @@ func setup(to_game: W3Game) -> void:
 		look.setup(game, room)
 		add_child(look)
 		_views[room] = look
+	for track in game.lanes:
+		var pist := W3TrackView.new()
+		pist.setup(game, track)
+		add_child(pist)
+		_lanes.append(pist)
 	_surface.setup(game)
 	add_child(_surface)
 
@@ -52,6 +58,22 @@ func _build_earth() -> void:
 			part.position = EARTH.position + Vector2(x, y) * step * W3Art.PX
 			part.z_index = 5
 			add_child(part)
+	# Parkurlar resmin dışına taşar: toprağın kenar şeridi yana doğru aynalanarak sürer.
+	var strip := 200.0
+	for side: int in [-1, 1]:
+		for i in 11:
+			for y in TILES.y:
+				var part := Sprite2D.new()
+				part.texture = page
+				part.centered = false
+				part.region_enabled = true
+				var from := (EARTH.size.x - strip if side > 0 else 0.0) / W3Art.PX
+				part.region_rect = Rect2(from, y * step.y, strip / W3Art.PX, step.y)
+				part.flip_h = i % 2 == 0
+				part.scale = Vector2.ONE * W3Art.PX
+				part.position = Vector2(EARTH.end.x + i * strip if side > 0 else EARTH.position.x - (i + 1) * strip, EARTH.position.y + y * step.y * W3Art.PX)
+				part.z_index = 5
+				add_child(part)
 
 
 func _process(delta: float) -> void:
@@ -63,6 +85,8 @@ func _process(delta: float) -> void:
 		var glued := game.pasted(game.here)
 		if glued != "":
 			goal = goal.lerp(W3Rules.tint(glued), 0.16)
+	elif game.lane != null:
+		goal = game.lane.room.data.ambient.lerp(Color.WHITE, 0.45)
 	elif game.player.position.y < 60.0:
 		goal = SHAFT_DARK.lerp(TOP_LIGHT, 1.0 - clampf(game.player.position.y / 60.0, 0.0, 1.0))
 	_dark.color = _dark.color.lerp(goal, 1.0 - exp(-4.0 * delta))
@@ -72,6 +96,8 @@ func _process(delta: float) -> void:
 	_surface.visible = game.view.position.y < 60.0
 	for room in _views:
 		_views[room].refresh(delta, eye)
+	for pist in _lanes:
+		pist.refresh(delta)
 
 
 ## Yapıştırılan kuralın rengi odayı baştan başa yıkar.

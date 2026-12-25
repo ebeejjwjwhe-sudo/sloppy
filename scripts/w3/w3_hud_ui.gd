@@ -39,6 +39,21 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			elif detail.id == "kurulum":
 				_stamp = {"name": W3Rules.ARENA[detail.rule], "joke": "Kural arenada da geçerli.", "tint": W3Rules.tint(detail.rule), "top": "ARENAYA YAPIŞTI"}
 				_stamp_age = 1.2
+		&"lap":
+			var medal: String = "%.1f sn  %s" % [detail.time, W3Tracks.MEDALS[detail.medal]]
+			if detail.first:
+				var move: Dictionary = W3Tracks.MOVES[W3Tracks.data(detail.at).gift]
+				_stamp = {"name": move.name, "joke": move.text, "tint": RetroUI.ACCENT_GREEN, "top": "TUR BİTTİ  %s  /  YENİ HAREKET" % medal}
+				_stamp_age = 0.0
+			elif detail.record:
+				_stamp = {"name": medal, "joke": "Kopyaların da artık bu hızla koşuyor.", "tint": W3Tracks.MEDAL_TINTS[detail.medal], "top": "YENİ REKOR"}
+				_stamp_age = 0.0
+			else:
+				_note = "%s   en iyi %.1f" % [medal, game.progress.best[detail.at]]
+				_note_left = 2.6
+		&"gold":
+			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/4" % detail.count}
+			_stamp_age = 0.0
 
 
 func _process(delta: float) -> void:
@@ -65,6 +80,9 @@ func _draw_view() -> void:
 	_draw_depth()
 	_draw_clipboard()
 	_draw_keys()
+	# Tezgâh kartı açıkken aynı yerde tur paneli durmaz.
+	if game.lane != null and game.lane.room.near_pad < 0:
+		_draw_lap()
 	if game.boss != null:
 		_draw_boss()
 	if _note_left > 0.0:
@@ -109,6 +127,8 @@ func _draw_path() -> void:
 	var path := "C:\\Masaüstü"
 	if game.here != null:
 		path = game.here.data.path
+	elif game.lane != null:
+		path = "C:\\Oyunlar\\" + str(game.lane.info.file)
 	elif game.player.position.y > 40.0:
 		path = "C:\\Merdiven Boşluğu\\%d KB derinde" % int(game.player.position.y)
 	var wide := maxf(190.0, THIN.get_string_size(path, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 30.0)
@@ -144,7 +164,7 @@ func _draw_depth() -> void:
 # Pano: elde taşınan kural. Yanında RAM: her kutu bir kopya.
 func _draw_clipboard() -> void:
 	var p := game.progress
-	if p.opened < 2 and p.carried == "":
+	if p.opened < 2 and p.carried == "" or game.lane != null:
 		return
 	var most := p.capacity()
 	var area := Rect2(236, 326, 168, 26)
@@ -163,6 +183,41 @@ func _draw_clipboard() -> void:
 		var box := Rect2(area.position + Vector2(92 + i * 17, 14), Vector2(14, 8))
 		_view.draw_rect(box, RetroUI.INK_BLACK)
 		_view.draw_rect(box.grow(-1), W3Rules.tint(glued[i]) if i < glued.size() else RetroUI.CHIP)
+
+
+# Tur saati, madalya süreleri, kayıt noktaları. Tezgâhların önündeyken en iyi tur ve kopyalar.
+func _draw_lap() -> void:
+	var track := game.lane
+	var p := game.progress
+	var times: Array = track.info.times
+	var area := Rect2(230, 27, 180, 30)
+	_plate(area)
+	if not track.running:
+		if not track.is_unlocked():
+			_say(area.get_center() + Vector2(0, 4), "PARKUR KİLİTLİ", RetroUI.ACCENT_RED, 11)
+		elif p.laps[track.index] == 0:
+			_say(area.get_center() + Vector2(0, -2), str(track.info.name), RetroUI.TEXT_LIGHT, 10)
+			_say(area.get_center() + Vector2(0, 11), "BAŞLA kapısından geç", RetroUI.ACCENT_GREEN, 8)
+		else:
+			var medal := W3Tracks.medal(track.index, p.best[track.index])
+			_text(area.position + Vector2(8, 12), "EN İYİ %.1f" % p.best[track.index], W3Tracks.MEDAL_TINTS[medal], 10)
+			_text(area.position + Vector2(96, 12), W3Tracks.MEDALS[medal], W3Tracks.MEDAL_TINTS[medal], 10)
+			_text(area.position + Vector2(8, 24), "%d kopya koşuyor  +%s/sn" % [p.copies(track.index), "%.1f" % p.copy_income(track.index) if p.copy_income(track.index) < 10.0 else W3Progress.short(p.copy_income(track.index))], RetroUI.TEXT_DIM, 8)
+		return
+	var now := W3Tracks.medal(track.index, track.time)
+	_text(area.position + Vector2(8, 21), "%.1f" % track.time, W3Tracks.MEDAL_TINTS[now], 18)
+	for i in 2:
+		var goal: float = times[1 - i]
+		var alive := track.time <= goal
+		_text(area.position + Vector2(72, 11 + i * 12), "%s %d" % [W3Tracks.MEDALS[2 - i], int(goal)], W3Tracks.MEDAL_TINTS[2 - i] if alive else RetroUI.CHIP, 8)
+	for i in track.stops.size():
+		var box := Rect2(area.position + Vector2(138 + i * 12, 5), Vector2(9, 9))
+		_view.draw_rect(box, RetroUI.INK_BLACK)
+		_view.draw_rect(box.grow(-1), RetroUI.ACCENT_GREEN if i < track.stop else RetroUI.CHIP)
+	if track.falls > 0:
+		_text(area.position + Vector2(138, 25), "%d düşüş" % track.falls, RetroUI.ACCENT_RED, 8)
+	if track.can_carry():
+		_say(Vector2(320, 76), "[X] BULDOK TAŞISIN  +%d sn" % int(W3Track.CARRY_COST), RetroUI.ACCENT_AMBER, 11)
 
 
 func _draw_keys() -> void:

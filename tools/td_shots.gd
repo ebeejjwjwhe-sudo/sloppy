@@ -113,8 +113,32 @@ func _play() -> void:
 		await _halis(guide)
 	if "film" in parts:
 		await _films(guide)
+	if "sinema" in parts:
+		await _cinema(guide)
 	print("BİTTİ, hata: ", _failed)
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+# Sinema penceresi World 2'de: film kendi içinde, Halis'in konusu oyunun içinde oynar.
+func _cinema(guide: CanvasLayer) -> void:
+	var cinema: CanvasLayer = game.get_node("ReplayUI")
+	game.get_node("Tree")._cinema.pressed.emit()
+	await _wait(0.2)
+	_check(cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 4 and cinema._shelves[1].get_child_count() == 6, "sinema ağaçtan açılır, görülenler listelenir")
+	await _snap("sinema")
+	cinema._shelves[0].get_child(0).pressed.emit()
+	await _wait(0.8)
+	_check(cinema._film.playing, "film oynar")
+	cinema._film.stop()
+	cinema._shelves[1].get_child(1).pressed.emit()
+	await _wait(0.5)
+	_check(not cinema.visible and guide._stage.visible and not get_tree().paused, "Halis yeniden anlatır")
+	await _snap("sinema_halis")
+	guide._finish()
+	await _wait(0.3)
+	_check(cinema.visible, "bitince pencere döner")
+	cinema.close()
+	_check(not get_tree().paused and not GameManager.guide_open and not GameManager.bit_show, "kapanınca kilit kalmaz")
 
 
 # World 1 -> World 2 -> World 1, kayıt ve kayıt silme. Gerçek sahne değişimiyle.

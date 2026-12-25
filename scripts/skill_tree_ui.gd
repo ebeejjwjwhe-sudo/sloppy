@@ -52,6 +52,8 @@ var _dex := Button.new()
 var _case := Button.new()
 var _freaks := Button.new()
 var _wardrobe := Button.new()
+## Görülen filmleri ve anlatılanları yeniden oynatan pencere (replay_ui.gd).
+var _cinema := Button.new()
 var _phase := 0.0
 var _root: UpgradeData
 
@@ -202,6 +204,11 @@ func _build_start() -> void:
 	_start_button.size = Vector2(150, 34)
 	_start_button.pressed.connect(GameManager.request_run)
 	_panel.add_child(_start_button)
+	_nav(_panel, _cinema, "SİNEMA", 474, 78, func() -> void: get_parent().get_node("ReplayUI").open())
+	_cinema.position.y = 242
+	_cinema.size.y = 15
+	_cinema.z_index = 3
+	_cinema.add_theme_font_size_override("font_size", 8)
 
 
 # Göze batmasın diye YENİ TUR'un üstünde küçük ve soluk durur; sıfırlanacak JP kartı yoksa hiç görünmez.
@@ -664,6 +671,8 @@ func _set_open(open: bool) -> void:
 	_cancel()
 	visible = open
 	set_process(open)
+	var cinema := get_parent().get_node_or_null("ReplayUI")
+	_cinema.visible = cinema != null and cinema.has_any()
 	if open:
 		_selected = _root
 		_refresh()

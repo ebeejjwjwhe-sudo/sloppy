@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sloppy izleme formu</title>
+<style>
+:root{--ink:#24221e;--paper:#fbf8ef;--line:#cfc7b2;--green:#2f6b45;--red:#a83a2c}
+*{box-sizing:border-box}
+body{margin:0;background:#e6dfcd;color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px;background:var(--paper);min-height:100vh}
+h1{font-size:24px;margin:0 0 12px}
+h2{font-size:18px;margin:26px 0 8px;padding-top:14px;border-top:2px solid var(--line)}
+p{margin:6px 0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:6px;background:#fff;cursor:pointer}
+button:hover{background:#f1ead8}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #3a6ea5;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+#clock{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;min-width:130px}
+#go{background:var(--green);color:#fff;border-color:var(--green)}
+.ev{display:grid;grid-template-columns:1fr 84px;gap:8px;margin:6px 0}
+.ev button{text-align:left}
+input,select,textarea{border:1.5px solid var(--line);border-radius:6px;background:#fff;padding:8px;min-height:44px;width:100%}
+.ev input{text-align:center;font-variant-numeric:tabular-nums}
+label{display:block;margin:10px 0}
+textarea{min-height:64px;resize:vertical}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+li{margin:4px 0}
+#wipe{color:var(--red);border-color:var(--red)}
+#msg{min-height:24px;font-weight:600}
+@media print{body,main{background:#fff}main{padding:0;max-width:none}.no{display:none!important}h2{margin:10px 0 4px;padding-top:6px;break-after:avoid}body{font-size:12px}button{border:0;padding:0;min-height:0}input,select,textarea{min-height:26px;padding:3px}textarea{min-height:44px}label{margin:5px 0;break-inside:avoid}.ev{margin:3px 0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Sloppy izleme formu</h1>
+<details class="no">
+<summary>Başlamadan önce oku</summary>
+<ul>
+<li>Her oyuncu temiz kayıtla başlasın. Önce kendi kaydını yedekle.</li>
+<li>Oyuncuya yalnız şunu söyle: "Seni değil, oyunu deniyoruz. Aklından geçeni sesli söyle, sıkılınca bırakabilirsin."</li>
+<li>Oyunu anlatma, yardım etme. Soru sorarsa: "Sence ne yapmalısın?" de ve takıldığı anı işaretle.</li>
+<li>Kronometreyi OYNA'ya bastığı anda başlat, en çok 30 dakika izle. Açılış filmi de süreye dahildir.</li>
+<li>Saniyesi kaçarsa sorun değil, süre kutusuna elle yazabilirsin.</li>
+</ul>
+</details>
+<div class="row no" id="tabs" role="group" aria-label="Oyuncu seç"></div>
+<label>Oyuncu (takma ad yeter)<input data-k="ad"></label>
+<label>Böyle oyunlar oynar mı?<select data-k="tecrube"><option value="">Seç</option><option>Hiç oynamaz</option><option>Ara sıra oynar</option><option>Sık oynar</option></select></label>
+
+<h2>1. İzlerken</h2>
+<div class="row no"><span id="clock" role="timer">0:00</span><button id="go">Başlat</button></div>
+<p class="no">Olay olunca düğmesine bas, süre yazılır.</p>
+<div id="events"></div>
+<label>Nerede takıldı, neye güldü, ne dedi?<textarea data-k="notlar"></textarea></label>
+
+<h2>2. Bitince sor</h2>
+<label>Bu oyunda ne yapıyorsun? Arkadaşına nasıl anlatırsın?<textarea data-k="anlat"></textarea></label>
+<label>En sıkıldığın an neresiydi?<textarea data-k="sikildi"></textarea></label>
+<label>Seçimlerin bir şeyi değiştirdi mi? Hangisi?<textarea data-k="secim"></textarea></label>
+<label>Şimdi kapatsan yarın yine açar mısın? Neden?<textarea data-k="yarin"></textarea></label>
+
+<h2>3. Sen doldur</h2>
+<label>Birleştirmeyi kendi sözüyle anlatabildi mi?<select data-k="anladi"><option value="">Seç</option><option>Evet</option><option>Yarım yamalak</option><option>Hayır</option></select></label>
+<label>Düzeltilecek tek şey<input data-k="duzelt"></label>
+
+<div class="row no" style="margin-top:20px"><button id="copy">5 oyuncunun özetini kopyala</button><button id="print">Yazdır</button><button id="wipe">Bu oyuncuyu temizle</button></div>
+<p id="msg" class="no" role="status"></p>
+</main>
+<script>
+const EVENTS=[["film","Açılış filmini geçti ya da film bitti"],["melez","İlk Melez doğdu (ŞLAK)"],["bilerek","İlk kez bilerek iki yarım seçti"],["agac","Yetenek ağacından ilk kartı aldı"],["takildi","İlk kez ne yapacağını bilemedi"],["sikildi","İlk sıkılma işareti (telefon, iç çekme)"],["boss","İlk Boss'u yendi"],["birakti","Bıraktı ya da süre doldu"]];
+const KEY="sloppy_izleme_1",$=s=>document.querySelector(s);
+let all;try{all=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(all)||all.length!==5)all=[{},{},{},{},{}];
+let cur=0;
+const msg=t=>$("#msg").textContent=t;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(all))}catch(e){msg("Kaydedilemedi, özeti kopyalamadan sayfayı kapatma.")}};
+const secs=p=>Math.floor(((p._ms||0)+(p._t0?Date.now()-p._t0:0))/1000);
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+EVENTS.forEach(([k,t])=>{const d=document.createElement("div");d.className="ev";const b=document.createElement("button"),i=document.createElement("input");b.textContent=t;i.dataset.k="t_"+k;i.placeholder="dk:sn";i.setAttribute("aria-label",t+", süre");b.onclick=()=>{const p=all[cur];if(!p._t0&&!p._ms)return msg("Önce kronometreyi başlat.");if(i.value)return msg("Süre zaten yazılı. Değiştirmek için kutuyu sil.");i.value=p[i.dataset.k]=fmt(secs(p));if(k==="birakti")stop(p);save();draw();msg("Yazıldı: "+i.value)};d.append(b,i);$("#events").append(d)});
+const fields=[...document.querySelectorAll("[data-k]")];
+fields.forEach(f=>f.oninput=()=>{all[cur][f.dataset.k]=f.value;save();if(f.dataset.k==="ad")tabs()});
+function stop(p){if(p._t0){p._ms=(p._ms||0)+Date.now()-p._t0;delete p._t0}}
+function tabs(){$("#tabs").replaceChildren(...all.map((p,n)=>{const b=document.createElement("button");b.textContent=(n+1)+(p.ad?". "+p.ad:". oyuncu");b.setAttribute("aria-pressed",n===cur);b.onclick=()=>{cur=n;load();msg("")};return b}))}
+function draw(){const p=all[cur];$("#clock").textContent=fmt(secs(p));$("#go").textContent=p._t0?"Durdur":p._ms?"Devam et":"Başlat"}
+function load(){fields.forEach(f=>f.value=all[cur][f.dataset.k]||"");tabs();draw()}
+$("#go").onclick=()=>{const p=all[cur];if(p._t0)stop(p);else{all.forEach(stop);p._t0=Date.now()}save();draw()};
+$("#wipe").onclick=()=>{if(confirm("Bu oyuncunun bütün notları silinsin mi?")){all[cur]={};save();load();msg("Temizlendi.")}};
+$("#print").onclick=()=>print();
+function summary(){const names={ad:"Oyuncu",tecrube:"Tecrübe",notlar:"Notlar",anlat:"Oyunu anlatışı",sikildi:"En sıkıldığı an",secim:"Seçimler",yarin:"Yarın açar mı",anladi:"Birleştirmeyi anladı mı",duzelt:"Düzeltilecek tek şey"};EVENTS.forEach(([k,t])=>names["t_"+k]=t);
+return "SLOPPY OYNATMA DENEMESİ\n"+all.map((p,n)=>{const l=fields.map(f=>f.dataset.k).filter(k=>p[k]).map(k=>"- "+names[k]+": "+p[k]);return l.length?"\n"+(n+1)+". OYUNCU\n"+l.join("\n"):""}).filter(Boolean).join("\n")}
+$("#copy").onclick=async()=>{const t=summary();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}msg(ok?"Kopyalandı. Claude'a yapıştırabilirsin.":"Kopyalanamadı. Yazdır düğmesini kullan.")};
+setInterval(draw,500);load();
+</script>
+</body>
+</html>

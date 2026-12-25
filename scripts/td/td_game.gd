@@ -202,7 +202,13 @@ func _build_menus() -> void:
 	pause.case_menu = home
 	var crt := preload("res://scripts/crt_overlay.gd").new()
 	crt.layer = 115
-	for node: CanvasLayer in [home, admin, cursor, pause, crt]:
+	var cinema := preload("res://scripts/replay_ui.gd").new()
+	var guide := get_node("Guide")
+	cinema.host = "HALİS"
+	cinema.talks = guide.heard
+	cinema.replay = guide.present.bind(true)
+	cinema.busy = func() -> bool: return GameManager.guide_open
+	for node: CanvasLayer in [home, admin, cursor, pause, crt, cinema]:
 		add_child(node)
 
 

@@ -25,5 +25,17 @@ static func build(game: W3Game) -> void:
 	pause.case_menu = home
 	var crt := preload("res://scripts/crt_overlay.gd").new()
 	crt.layer = 115
-	for node: CanvasLayer in [home, admin, cursor, pause, crt]:
+	# Görülen filmler ve Buldok'un söyledikleri yeniden oynar.
+	var cinema := preload("res://scripts/replay_ui.gd").new()
+	var guide := game.get_node("Guide")
+	var tree := game.get_node("Tree")
+	cinema.host = "BULDOK"
+	cinema.talks = guide.heard
+	cinema.replay = func(id: String) -> void:
+		# Defter açıkken oyun durur, Buldok konuşamaz.
+		if tree.visible:
+			tree.toggle()
+		guide.retell(id)
+	cinema.busy = guide.busy
+	for node: CanvasLayer in [home, admin, cursor, pause, crt, cinema]:
 		game.add_child(node)

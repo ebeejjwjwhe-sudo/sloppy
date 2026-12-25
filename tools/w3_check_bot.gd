@@ -1,6 +1,7 @@
 extends Node
 ## Baştan sona oynayan denge robotu: gerçek oyun adımını (W3Game.tick) sürer, yürür, tırmanır, keser, satın alır, yapıştırır.
-## Ölçer: ilk yapıştırma, kapılar, en uzun "alacak bir şey yok" boşluğu, Boss, toplam süre.
+## Parkuru zıplamaz (onu w3_track_bot kanıtlar): kapıya yürür, insan süresi kadar bekler, turu bitirilmiş sayar.
+## Ölçer: ilk tur, ilk yapıştırma, kapılar, en uzun "yapacak bir şey yok" boşluğu, Boss, toplam süre.
 
 const STEP := 1.0 / 30.0
 const LIMIT := 60.0 * 45.0
@@ -17,6 +18,13 @@ var _pasted := -1.0
 var _goal := {}
 var _goal_age := 0.0
 var _stuck := 0
+var _first_lap := -1.0
+## Odanın tezgâhına son gidiş: insan her kuruş için yol yapmaz, toplu alır.
+var _shop_at: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _lap_left := 0.0
+## Hangi iş kaç saniye tuttu.
+var _use := {}
+var _lap_at := 0.0
 
 
 func play() -> int:
@@ -31,6 +39,8 @@ func play() -> int:
 		_shop()
 		_think()
 		game.tick(STEP)
+		var job := "%s%s" % [_goal.get("do", "?"), _goal.room.index if _goal.get("room") != null else ""]
+		_use[job] = _use.get(job, 0.0) + STEP
 		if OS.has_environment("W3_IZ") and int(p.seconds / 100.0) != int((p.seconds - STEP) / 100.0):
 			print("iz %4d sn hedef=%s/%s/%s yaş=%.0f yer=%s oda=%s cüzdan=%s basamak=%d bacak=%d fiyat=%.0f açık=%d kapı=%.0f" % [int(p.seconds), _goal.get("do"), _goal.get("at"), (_goal.room.data.id if _goal.get("room") != null else "-"), _goal_age, game.player.position.round(), game.here.data.id if game.here != null else "-", p.wallet.map(func(v: float) -> int: return int(v)), p.steps, p.leg(), p.step_price(), p.opened, p.door_cost()])
 		var now := _count()
@@ -41,20 +51,33 @@ func play() -> int:
 			_gap = p.seconds - _last_buy
 			_gap_at = p.seconds
 	print("\n".join(_marks))
+	var jobs := _use.keys()
+	jobs.sort()
+	print("VAKİT: ", " ".join(jobs.map(func(id: String) -> String: return "%s=%d" % [id, int(_use[id])])))
+	print("PARKUR: ilk tur=%.0f sn | turlar=%s kopyalar=%s ödüller=%s" % [_first_lap, p.laps, p.clones, p.prizes])
 	print("DENGE: bitti=%s süre=%.1f dk | ilk yapıştırma=%.0f sn | en uzun boşluk=%.0f sn (%.1f dk'da) | yenilgi=%d | av=%d | hasar=%.0f | kart=%d | karışım=%d | takılma=%d" % [
 		p.boss_wins > 0, p.seconds / 60.0, _pasted, _gap, _gap_at / 60.0, _losses, p.kills, p.damage(), _sum(p.levels), p.found.size(), _stuck])
-	var ok := p.boss_wins > 0 and _pasted > 0.0 and _pasted <= 120.0 and _gap <= 90.0 and p.seconds >= 1200.0 and p.seconds <= 1800.0
+	var ok := p.boss_wins > 0 and _first_lap <= 150.0 and _pasted > 0.0 and _pasted <= 270.0 and _gap <= 90.0 and p.seconds >= 1200.0 and p.seconds <= 1800.0
 	print("HEDEF: ", "TUTTU" if ok else "TUTMADI")
 	return 0 if ok else 1
 
 
 func _on_event(event: StringName, detail: Dictionary) -> void:
-	if event in [&"door", &"hatch", &"boss", &"lost", &"won", &"pasted", &"rage"]:
+	if event in [&"lap", &"door", &"hatch", &"boss", &"lost", &"won", &"pasted", &"rage"]:
 		if event == &"pasted" and _pasted < 0.0:
 			_pasted = p.seconds
+		if event == &"lap":
+			if _first_lap < 0.0:
+				_first_lap = p.seconds
+			if not detail.first:
+				return
 		if event == &"lost":
 			_losses += 1
 		_marks.append("  %5.1f dk  %s %s" % [p.seconds / 60.0, event, detail])
+
+
+static func _add(row: Array[int]) -> int:
+	return row[0] + row[1] + row[2] + row[3]
 
 
 static func _sum(table: Dictionary) -> int:
@@ -65,12 +88,14 @@ static func _sum(table: Dictionary) -> int:
 
 
 func _count() -> int:
-	return p.steps + p.opened + _sum(p.boards) + _sum(p.levels) + p.pups[0] + p.pups[1] + p.pups[2] + p.pups[3] + p.found.size()
+	return p.steps + p.opened + _sum(p.boards) + _sum(p.levels) + _add(p.pups) + _add(p.clones) + _add(p.prizes) + mini(1, p.laps[0]) + mini(1, p.laps[1]) + mini(1, p.laps[2]) + mini(1, p.laps[3]) + p.found.size()
 
 
 func _shop() -> void:
 	for card in W3Progress.cards():
-		if game.boss == null and p.can_buy(card):
+		# Kapı parasını pahalı karta gömmez (tezgâhtaki kuralın aynısı).
+		var saving := W3Progress.coin_index(card.currency_type) == p.door_coin() and not p.hatch_open
+		if game.boss == null and p.can_buy(card) and (not saving or p.card_cost(card) < maxf(30.0, (p.door_cost() - p.door_paid) * 0.3)):
 			p.buy_card(card)
 
 
@@ -104,6 +129,9 @@ func _think() -> void:
 		return
 	if _goal.do == "dig":
 		_goal.y = game.shaft.depth
+	if _goal.do == "lap":
+		_run_lap()
+		return
 	if _reach(_goal.room, _goal.x, _goal.y):
 		match _goal.do:
 			"copy":
@@ -118,10 +146,47 @@ func _think() -> void:
 				_goal = {}
 
 
+# İnsan süresi: ilk tur düşe kalka gümüşün iki katı, sonrakiler altına yaklaşır.
+func _run_lap() -> void:
+	var track: W3Track = _goal.lane
+	if not _reach(track.room, _goal.x, _goal.y):
+		return
+	var fresh := p.laps[track.index] == 0
+	if _lap_left <= 0.0:
+		_lap_left = _lap_time(track)
+	_goal_age = 0.0
+	_lap_left -= STEP
+	if fresh:
+		# Kayıt noktasından kayıt noktasına ilerliyor: boşluk sayılmaz.
+		_last_buy = p.seconds
+	if _lap_left > 0.0:
+		return
+	track.begin()
+	track.time = _lap_time(track)
+	track.stop = track.stops.size()
+	for bit in track.bits:
+		track._gather(bit.at)
+	track.finish()
+	_lap_at = p.seconds
+	_goal = {}
+
+
+func _lap_time(track: W3Track) -> float:
+	var times: Array = track.info.times
+	if p.laps[track.index] == 0:
+		return times[0] * 2.0
+	return maxf(times[1] * 0.97, times[0] * (1.2 - 0.1 * p.laps[track.index]))
+
+
+func _lap_goal(at: int) -> Dictionary:
+	var track := game.lanes[at]
+	return {"do": "lap", "lane": track, "room": track.room, "x": track.spot(-40.0, 0.0).x, "y": track.room.data.floor_y()}
+
+
 func _done() -> bool:
 	match _goal.do:
 		"pad":
-			return p.pad_cost(_goal.room.data, _goal.at) > p.wallet[_goal.room.index]
+			return p.pad_cost(_goal.room.data, _goal.at) > p.wallet[_goal.room.index] or not p.pad_shown(_goal.room.data, _goal.at)
 		"dig":
 			return not p.can_dig() or p.step_price() > p.wallet[p.leg()]
 		"door":
@@ -144,6 +209,10 @@ func _choose() -> Dictionary:
 		return {"do": "door", "at": p.opened, "room": null, "x": 0.0, "y": game.shaft.depth}
 	if p.can_dig() and p.wallet[p.leg()] >= p.step_price() * 1.2:
 		return {"do": "dig", "room": null, "x": 0.0, "y": game.shaft.depth}
+	# Yeni odanın parkuru: Buldok gösterir, oyuncu gider dener (ilk odada önce bıçak alınır).
+	for i in p.opened:
+		if p.laps[i] == 0 and game.lanes[i].is_unlocked() and (i > 0 or p.board_level("otlak", 0) > 0):
+			return _lap_goal(i)
 	# Denenmemiş karışım
 	for from in p.opened:
 		for to in p.opened:
@@ -154,17 +223,26 @@ func _choose() -> Dictionary:
 				return {"do": "copy", "room": game.rooms[from], "x": game.rooms[from].data.inward(W3Room.FILE_AT), "y": game.rooms[from].data.floor_y()}
 	# Pano: kapıya ayrılan para korunmaz, ucuz olan alınır
 	for i in range(p.opened - 1, -1, -1):
-		for at in 4:
+		var there := game.lane == game.lanes[i]
+		if there:
+			_shop_at[i] = p.seconds
+		elif p.seconds - _shop_at[i] < (30.0 if i == p.opened - 1 else 120.0):
+			continue
+		for at in W3Room.PADS:
 			var cost := p.pad_cost(game.rooms[i].data, at)
-			if cost <= p.wallet[i] and (i != coin or cost < (p.door_cost() - p.door_paid) * 0.45 or p.opened == 1):
-				return {"do": "pad", "at": at, "room": game.rooms[i], "x": game.rooms[i].pad_x(at), "y": game.rooms[i].data.floor_y()}
+			if p.pad_shown(game.rooms[i].data, at) and cost <= p.wallet[i] and (i != coin or cost < (p.door_cost() - p.door_paid) * 0.3 or p.opened == 1):
+				return {"do": "pad", "at": at, "lane": game.lanes[i], "room": game.rooms[i], "x": game.rooms[i].pad_x(at), "y": game.rooms[i].data.floor_y()}
 	# Oyuncu aklı: yavrusuz oda bırakmaz; bıçağı yetmiyorsa bıçak parası (TIK) için otlağa döner.
 	var at := p.opened - 1
 	for i in p.opened - 1:
 		if p.pups[i] == 0:
 			at = i
 			break
-	if at == p.opened - 1 and game.rooms[at].base_hp() > game.blade(game.rooms[at]) * 4.0:
+	# Arada bir tur: rekor kopyaları da hızlandırır. Bıçak yetmiyorsa para parkurdan gelir.
+	var weak := at == p.opened - 1 and game.rooms[at].base_hp() > game.blade(game.rooms[at]) * 4.0
+	if p.laps[at] > 0 and p.seconds - _lap_at > (6.0 if weak else 45.0):
+		return _lap_goal(at)
+	if weak:
 		at = 0
 	return {"do": "hunt", "room": game.rooms[at], "x": game.rooms[at].data.inward(200.0), "y": game.rooms[at].data.floor_y()}
 
@@ -175,6 +253,18 @@ func _choose() -> Dictionary:
 func _reach(room: W3Room, x: float, y: float) -> bool:
 	var me := game.player
 	var inside := game.here
+	var lane: W3Track = _goal.get("lane")
+	if game.lane != null and game.lane != lane:
+		me.move = -game.lane.side
+		return false
+	if lane != null and game.lane == null and inside == room:
+		me.move = lane.side
+		return false
+	if lane != null and game.lane == lane:
+		if absf(me.position.x - x) > 5.0:
+			me.move = signf(x - me.position.x)
+			return false
+		return me.grounded
 	if inside != room and not (inside == game.arena and y > 1100.0):
 		if inside != null and inside != game.arena:
 			me.move = -signf(me.position.x)

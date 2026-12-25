@@ -11,7 +11,7 @@ const COPY_KB := 64
 const MOST_PUPS := 8
 ## Hatch: son basamağın indiği yer (Boss odasının kapağı).
 const HATCH_Y := 930.0
-const HATCH_COST := 7000.0
+const HATCH_COST := 3500.0
 ## Boss ödülü: YÖNETİCİ İZNİ.
 const ADMIN_GAIN := 2.0
 
@@ -36,6 +36,13 @@ var pastes: Dictionary[String, String] = {}
 var carried := ""
 ## Bulunan karışımlar: "oda+kural"
 var found: Array[String] = []
+## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, satın alınan kopya ve ödül, bulunan gizli altın.
+var laps: Array[int] = [0, 0, 0, 0]
+var best: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var tapes: Array[Array] = [[], [], [], []]
+var clones: Array[int] = [0, 0, 0, 0]
+var prizes: Array[int] = [0, 0, 0, 0]
+var golds: Array[bool] = [false, false, false, false]
 var boss_wins := 0
 var kills := 0
 var seconds := 0.0
@@ -114,6 +121,11 @@ func restore(state: Dictionary) -> void:
 		pups[i] = clampi(int(_clean(dogs[i])), 0, MOST_PUPS) if i < dogs.size() else 0
 	steps = clampi(int(_number(state, "steps")), 0, all_steps())
 	opened = clampi(int(_number(state, "opened")), 1, rooms().size())
+	# İskele, kapısı açılmamış odanın altına inmiş olamaz (basamak sayısı değişen eski kayıtlar).
+	var deepest := 0
+	for i in opened:
+		deepest += rooms()[i].steps
+	steps = mini(steps, deepest)
 	door_paid = maxf(0.0, _number(state, "door_paid"))
 	hatch_open = state.get("hatch_open") == true
 	boss_wins = maxi(0, int(_number(state, "boss_wins")))
@@ -146,9 +158,37 @@ func restore(state: Dictionary) -> void:
 	carried = str(state.get("carried", ""))
 	if not W3Rules.LIST.has(carried):
 		carried = ""
+	_restore_tracks(state)
 	seen.clear()
 	for id: Variant in _list(state, "seen"):
 		seen.append(str(id))
+
+
+func _restore_tracks(state: Dictionary) -> void:
+	var lists := {}
+	for key: String in ["laps", "best", "tapes", "clones", "prizes", "golds"]:
+		lists[key] = _list(state, key)
+		(lists[key] as Array).resize(COINS)
+	for i in COINS:
+		laps[i] = clampi(int(_clean(lists.laps[i])), 0, 1 << 30)
+		best[i] = clampf(_clean(lists.best[i]), 0.0, 3600.0)
+		# Süresiz tur olmaz: bozuk kayıtta tur silinmez, bronz sayılır.
+		if laps[i] > 0 and best[i] < 3.0:
+			best[i] = 60.0
+		clones[i] = clampi(int(_clean(lists.clones[i])), 0, W3Tracks.MOST_COPIES - 1)
+		prizes[i] = clampi(int(_clean(lists.prizes[i])), 0, W3Tracks.MOST_PRIZE)
+		golds[i] = lists.golds[i] is bool and lists.golds[i]
+		var tape: Array = []
+		if lists.tapes[i] is Array:
+			for value: Variant in lists.tapes[i]:
+				tape.append(clampi(int(_clean(value)), -4000, 4000))
+		if tape.size() > W3Track.MOST_FRAMES * 3 or tape.size() % 3 != 0:
+			tape = []
+		for at in range(2, tape.size(), 3):
+			tape[at] = clampi(tape[at], 0, 125)
+			if tape[at] % 100 > 25:
+				tape[at] = 0
+		tapes[i] = tape
 
 
 static func _clean(value: Variant) -> float:
@@ -171,7 +211,8 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 func state() -> Dictionary:
 	return {"wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
-		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen}
+		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
+		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds}
 
 
 func save() -> void:
@@ -243,8 +284,37 @@ func board_gain(room: String, at: int) -> float:
 	return board_level(room, at) * float(data.board_row(at)[5])
 
 
-## at 3 = yavru. Dolu ise INF.
+## Tezgâh ancak sırası gelince açılır: ilk seçim tek seçenektir, sonrakiler birer birer gelir.
+func pad_shown(data: W3RoomData, at: int) -> bool:
+	var room := room_index(data.id)
+	if at >= 4:
+		return laps[room] > 0
+	return at == 0 or pad_level(data, at) > 0 or pad_level(data, at - 1) > 0
+
+
+func pad_level(data: W3RoomData, at: int) -> int:
+	var room := room_index(data.id)
+	match at:
+		3:
+			return pups[room]
+		4:
+			return copies(room)
+		5:
+			return prizes[room]
+	return board_level(data.id, at)
+
+
+func pad_most(data: W3RoomData, at: int) -> int:
+	return [0, 0, 0, MOST_PUPS, W3Tracks.MOST_COPIES, W3Tracks.MOST_PRIZE][at] if at >= 3 else int(data.board_row(at)[4])
+
+
+## at 0-2 av panosu, 3 yavru, 4 kopya, 5 tur ödülü. Dolu ise INF.
 func pad_cost(data: W3RoomData, at: int) -> float:
+	if at >= 4:
+		if pad_level(data, at) >= pad_most(data, at):
+			return INF
+		var row: Array = W3Tracks.data(room_index(data.id))["copy" if at == 4 else "prize"]
+		return ceilf(row[0] * pow(row[1], clones[room_index(data.id)] if at == 4 else prizes[room_index(data.id)]))
 	if at == 3:
 		var dogs := pups[room_index(data.id)]
 		return INF if dogs >= MOST_PUPS else floorf(data.pup_cost * pow(data.pup_growth, dogs))
@@ -258,14 +328,97 @@ func pad_cost(data: W3RoomData, at: int) -> float:
 func buy_pad(data: W3RoomData, at: int) -> bool:
 	var price := pad_cost(data, at)
 	var purse := room_index(data.id)
-	if price > wallet[purse]:
+	if price > wallet[purse] or not pad_shown(data, at):
 		return false
 	wallet[purse] -= price
 	if at == 3:
 		pups[purse] += 1
+	elif at == 4:
+		clones[purse] += 1
+	elif at == 5:
+		prizes[purse] += 1
 	else:
 		boards["%s:%d" % [data.id, at]] = board_level(data.id, at) + 1
 	return true
+
+
+# ---------------------------------------------------------------- parkur
+
+## Parkur ödülü olan hareket açık mı? "" her zaman açıktır.
+func can_move(id: String) -> bool:
+	return id.is_empty() or laps[W3Tracks.giver(id)] > 0
+
+
+## İlk tur bir kopya doğurur, gerisi satın alınır.
+func copies(at: int) -> int:
+	return 1 + clones[at] if laps[at] > 0 else 0
+
+
+## Yuvarlanan kopya hızlı koşar.
+func copy_pace(at: int) -> float:
+	return 1.35 if pastes.get(rooms()[at].id, "") == "yuvarla" else 1.0
+
+
+## Bir turun ödülü (av değeri cinsinden).
+func lap_worth(at: int, medal: int) -> float:
+	return W3Tracks.data(at).worth * W3Tracks.MEDAL_PAY[medal] * (1.0 + W3Tracks.PRIZE_GAIN * prizes[at])
+
+
+## Kopyaların saniyede kazandırdığı: en iyi turun ne kadar kısaysa o kadar çok.
+func copy_income(at: int) -> float:
+	if copies(at) == 0 or at >= opened:
+		return 0.0
+	var bonus := 1.0
+	var rule: String = pastes.get(rooms()[at].id, "")
+	if W3Tracks.COPY_RULES.has(rule):
+		bonus += W3Tracks.COPY_RULES[rule].auto * (1.0 + total("kural"))
+	return copies(at) * lap_worth(at, W3Tracks.medal(at, best[at])) * W3Tracks.COPY_SHARE * unit(at) * bonus / maxf(8.0, best[at])
+
+
+## Hangi tezgâh parasını en çabuk çıkarır? Alınabilen yoksa biriktirmeye değen (ikinci değer false).
+func advice(data: W3RoomData) -> Array:
+	var room := room_index(data.id)
+	var now := _worth_rate(room)
+	var pick := -1
+	var ready := false
+	var top := 0.0
+	for at in 6:
+		var price := pad_cost(data, at)
+		if price == INF or not pad_shown(data, at):
+			continue
+		var rich := price <= wallet[room]
+		if ready and not rich:
+			continue
+		_bump(room, at, 1)
+		var gain := maxf(_worth_rate(room) - now, now * 0.03) / price
+		_bump(room, at, -1)
+		if (rich and not ready) or gain > top:
+			pick = at
+			top = gain
+			ready = rich
+	return [pick, ready]
+
+
+func _bump(room: int, at: int, by: int) -> void:
+	match at:
+		3:
+			pups[room] += by
+		4:
+			clones[room] += by
+		5:
+			prizes[room] += by
+		_:
+			var id := rooms()[room].id
+			boards["%s:%d" % [id, at]] = board_level(id, at) + by
+			if board_level(id, at) == 0:
+				boards.erase("%s:%d" % [id, at])
+
+
+# Odanın kabaca saniyelik değeri: yavru + kopya + senin koştuğun tur + elle av.
+func _worth_rate(room: int) -> float:
+	var reach := clampf(damage() / rooms()[room].hp, 0.1, 1.0)
+	var lap := lap_worth(room, W3Tracks.medal(room, best[room])) / maxf(20.0, best[room]) if laps[room] > 0 else 0.0
+	return passive(room) + unit(room) * (lap + 0.5 * reach)
 
 
 # ---------------------------------------------------------------- merdiven
@@ -298,9 +451,14 @@ func leg() -> int:
 	return -1
 
 
-## Kapısı açılmamış odanın altına inilmez.
+## Kapısı açılmamış ya da parkuru bitirilmemiş odanın altına inilmez.
 func can_dig() -> bool:
-	return leg() >= 0 and leg() < opened
+	return leg() >= 0 and leg() < opened and laps[leg()] > 0
+
+
+## Kazıyı bekleten parkur (yoksa -1).
+func dig_block() -> int:
+	return leg() if leg() >= 0 and leg() < opened and laps[leg()] == 0 else -1
 
 
 func step_price() -> float:
@@ -388,7 +546,7 @@ func note_mix(room: String, rule: String) -> bool:
 
 ## Bütün geliri etkileyen çarpan: kartlar, bulunan karışımlar, Boss ödülü.
 func global_gain() -> float:
-	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * found.size()) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
+	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * found.size() + W3Tracks.GOLD_GAIN * golds.count(true)) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
 
 
 ## Alt odaların paraları üst odaları büyütür.
@@ -427,8 +585,13 @@ func dogs(at: int) -> int:
 	return pups[at] + int(total("kardes")) if at < opened else 0
 
 
-## Yavruların saniyede kazandırdığı. Yapıştırılan kuralın payı toplanır.
+## Sen yokken gelen: kopyalar ve yavrular.
 func passive(at: int) -> float:
+	return copy_income(at) + pup_income(at)
+
+
+## Yavruların saniyede kazandırdığı. Yapıştırılan kuralın payı toplanır.
+func pup_income(at: int) -> float:
 	var count := dogs(at)
 	if count == 0:
 		return 0.0

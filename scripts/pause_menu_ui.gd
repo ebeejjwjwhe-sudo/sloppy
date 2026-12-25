@@ -15,6 +15,8 @@ var _preset: Label
 var _status: Label
 var _resume: Button
 var _home: Button
+var _cinema: Button
+var _exit: Button
 var _binds := preload("res://scripts/key_binds_ui.gd").new()
 var _backs := preload("res://scripts/backdrop_ui.gd").new()
 var _backs_button: Button
@@ -71,9 +73,11 @@ func _ready() -> void:
 	_confirm.one_shot = true
 	_confirm.ignore_time_scale = true
 	_confirm.timeout.connect(_cancel_wipe)
-	_resume = _button("DEVAM ET [ESC]", Rect2(20,302,194,36), close, GREEN)
-	_home = _button("ANA MENUYE DON", Rect2(223,302,194,36), _return_home)
-	_button("OYUNDAN CIK", Rect2(426,302,194,36), _quit)
+	_resume = _button("DEVAM ET [ESC]", Rect2(20,302,146,36), close, GREEN)
+	_cinema = _button("SINEMA", Rect2(172,302,96,36), _open_cinema, AMBER)
+	_cinema.tooltip_text = "Filmleri ve anlatilanlari bir daha izle"
+	_home = _button("ANA MENUYE DON", Rect2(274,302,170,36), _return_home)
+	_exit = _button("OYUNDAN CIK", Rect2(450,302,170,36), _quit)
 	_dialog.title = "Vurus sesi sec"
 	_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
@@ -250,7 +254,8 @@ func open() -> void:
 	_title.text = "AYARLAR" if _from_main else "DURAKLATILDI   /   AYARLAR"
 	_resume.text = "GERI [ESC]" if _from_main else "DEVAM ET [ESC]"
 	_home.visible = not _from_main
-	_resume.size.x = 397 if _from_main else 194
+	_cinema.visible = not _from_main
+	_resume.size.x = 424 if _from_main else 146
 	for key: StringName in _toggles:
 		_sync_toggle(key)
 	for key: StringName in _sliders:
@@ -274,6 +279,12 @@ func close() -> void:
 	AudioManager.stop_hit_preview()
 	SettingsManager.save()
 	get_tree().paused = prev_paused
+
+
+# Görülen filmler ve anlatılanlar (replay_ui.gd).
+func _open_cinema() -> void:
+	close()
+	get_parent().get_node("ReplayUI").open()
 
 
 func _return_home() -> void:
