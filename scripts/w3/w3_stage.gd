@@ -28,7 +28,7 @@ func setup(to_game: W3Game) -> void:
 	_sky.position = Vector2(0, -150)
 	add_child(_sky)
 	_build_earth()
-	for room: W3Room in game.rooms + [game.arena]:
+	for room: W3Room in game.rooms + game.arenas():
 		var look := W3RoomView.new()
 		look.setup(game, room)
 		add_child(look)

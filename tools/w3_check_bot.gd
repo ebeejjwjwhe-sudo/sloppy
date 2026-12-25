@@ -94,7 +94,7 @@ func play() -> int:
 
 
 func _on_event(event: StringName, detail: Dictionary) -> void:
-	if event in [&"lap", &"door", &"hatch", &"boss", &"lost", &"won", &"pasted", &"rage"]:
+	if event in [&"lap", &"door", &"hatch", &"boss", &"lost", &"won", &"atelier", &"pasted", &"rage"]:
 		if event == &"pasted" and _pasted < 0.0:
 			_pasted = p.seconds
 		if event == &"lap":
@@ -153,6 +153,9 @@ func _think() -> void:
 	me.jump_held = true
 	me.move = 0.0
 	me.climb = 0.0
+	if game.boss is W3Master:
+		_fight_master(game.boss as W3Master)
+		return
 	if game.boss != null:
 		_fight()
 		return
@@ -169,6 +172,11 @@ func _think() -> void:
 		return
 	if _goal.do == "boss":
 		if _reach(null, W3Arena.ICON.x + 34.0, W3Arena.info().floor_y()):
+			me.aim = Vector2.LEFT
+			me.attacking = true
+		return
+	if _goal.do == "master":
+		if _reach(_goal.room, _goal.x, _goal.y):
 			me.aim = Vector2.LEFT
 			me.attacking = true
 		return
@@ -232,6 +240,8 @@ func _done() -> bool:
 	match _goal.do:
 		"boss":
 			return p.boss_wins > 0
+		"master":
+			return p.master_wins > 0
 		"pad":
 			return p.pad_cost(_goal.room.data, _goal.at) > p.wallet[_goal.room.index] or not p.pad_shown(_goal.room.data, _goal.at)
 		"dig":
@@ -246,6 +256,9 @@ func _done() -> bool:
 func _choose() -> Dictionary:
 	if p.hatch_open and p.boss_wins == 0:
 		return {"do": "boss", "room": null}
+	if p.sealed():
+		var studio := game.atelier.data
+		return {"do": "master", "room": game.atelier, "x": studio.inward(W3Atolye.CANVAS_AT - 56.0), "y": studio.floor_y()}
 	# Kapı ve kapak
 	var coin := p.door_coin()
 	var ready := p.leg() >= p.opened or p.leg() < 0
@@ -360,6 +373,49 @@ func _hunt() -> void:
 	if spot.y < me.position.y - 52.0 and absf(spot.x - me.position.x) < 60.0 and me.grounded:
 		me.jump_pressed = true
 	me.attacking = spot.distance_to(me.center()) < me.reach() + 14.0
+
+
+# BAŞYAPIT: imzadan çekilir, paleti geri yollar, yazıyı okuyup gerçeğe gider, silinen sütundan çıkar, çerçeveden kaçar.
+func _fight_master(boss: W3Master) -> void:
+	var me := game.player
+	var area := game.atelier.data.area
+	var gap := boss.position.x - me.position.x
+	var goal := boss.position.x - signf(gap) * 46.0
+	me.aim = (boss.center() - me.center()).normalized()
+	me.attacking = absf(gap) < 80.0
+	for item in boss.signs:
+		var low: float = item.dots[0].x
+		var high := low
+		for dot: Vector2 in item.dots:
+			low = minf(low, dot.x)
+			high = maxf(high, dot.x)
+		if me.position.x > low - 20.0 and me.position.x < high + 20.0:
+			goal = low - 26.0 if low - 26.0 > area.position.x + 10.0 and (me.position.x < (low + high) * 0.5 or high + 26.0 > area.end.x - 10.0) else high + 26.0
+	for plate in boss.palettes:
+		if not plate.back and plate.at.distance_to(me.center()) < 90.0:
+			goal = me.position.x
+			me.aim = (plate.at - me.center()).normalized()
+			me.attacking = plate.at.distance_to(me.center()) < 56.0
+	if not boss.chosen.is_empty():
+		var best := INF
+		for at in W3Master.COLUMNS:
+			var span := boss.column(at)
+			if at in boss.chosen:
+				continue
+			var x := clampf(me.position.x, span.x + 16.0, span.y - 16.0)
+			if absf(x - me.position.x) < best:
+				best = absf(x - me.position.x)
+				goal = x
+	for item in boss.frames:
+		if item.age >= W3Master.FRAME_CHASE - 0.1:
+			var way := signf(me.position.x - item.at.x + 0.01)
+			if absf(me.position.x - area.position.x) < 50.0:
+				way = 1.0
+			elif absf(me.position.x - area.end.x) < 50.0:
+				way = -1.0
+			goal = me.position.x + way * 60.0
+	if absf(goal - me.position.x) > 6.0:
+		me.move = signf(goal - me.position.x)
 
 
 func _fight() -> void:

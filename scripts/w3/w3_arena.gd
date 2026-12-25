@@ -39,6 +39,33 @@ func is_open() -> bool:
 	return game.progress.hatch_open
 
 
+## Dövüş bu arenada mı sürüyor?
+func fighting() -> bool:
+	return game.boss != null and game.boss.den == self
+
+
+## Buradaki Boss kaç kez yenildi.
+func wins() -> int:
+	return game.progress.boss_wins
+
+
+func _foe() -> W3Boss:
+	var foe := W3Boss.new()
+	foe.setup(game, self, Vector2(150, data.floor_y()))
+	return foe
+
+
+## Kaybeden kapağın üstünde ayılır.
+func _wake() -> void:
+	game.player.position = Vector2(0, W3Progress.HATCH_Y - 60.0)
+	game.player.climbing = true
+
+
+func _reward(first: bool) -> void:
+	game.progress.boss_wins += 1
+	game.earn(3, 120.0 if first else 60.0)
+
+
 func inward(distance: float) -> float:
 	return data.area.position.x + distance
 
@@ -88,20 +115,19 @@ func start() -> void:
 	most_hearts = hearts
 	for item: W3Prey in prey.duplicate():
 		lose(item)
-	var foe := W3Boss.new()
-	foe.setup(game, Vector2(150, data.floor_y()))
+	var foe := _foe()
 	add_child(foe)
 	game.boss = foe
 	game.rebuild()
 	game._music()
-	game.tell(&"boss", {"again": game.progress.boss_wins > 0})
+	game.tell(&"boss", {"again": wins() > 0, "id": data.id})
 
 
 func tick(delta: float) -> void:
 	_ball_wait -= delta
-	if game.boss != null:
+	if fighting():
 		game.boss.tick(delta)
-		if game.boss != null and not rules.is_empty():
+		if fighting() and not rules.is_empty():
 			game.rules.fire(rules, "boss", game.boss, delta)
 	if after >= 0.0:
 		after += delta
@@ -109,12 +135,16 @@ func tick(delta: float) -> void:
 			after = -1.0
 	if has_player():
 		super(delta)
-		if game.progress.boss_wins > 0 and game.boss == null and absf(game.player.position.x - DOOR_X) < 22.0 and game.player.grounded:
-			if not _door_told:
-				_door_told = true
-				game.tell(&"next_door")
-		else:
-			_door_told = false
+		_tick_door(delta)
+
+
+func _tick_door(_delta: float) -> void:
+	if game.progress.boss_wins > 0 and game.boss == null and absf(game.player.position.x - DOOR_X) < 22.0 and game.player.grounded:
+		if not _door_told:
+			_door_told = true
+			game.tell(&"next_door")
+	else:
+		_door_told = false
 
 
 # Arenada pano ve yavru yoktur.
@@ -129,7 +159,7 @@ func caught(item: W3Prey, way: Vector2) -> void:
 	game.fx.split(item.body, way.angle(), item.look.spill)
 	game.audio.play("ol", 1.3, 40)
 	game.killed(item)
-	if game.boss != null:
+	if fighting():
 		var share := 1.2 + (5.0 * item.grow * game.progress.rule_power() if item.grow > 0.0 else 0.0)
 		if item.grow > 0.4:
 			game.fx.ring(item.center(), W3Rules.tint("buyume"), 90.0, 0.4)
@@ -149,13 +179,13 @@ func keep_ball() -> void:
 		return
 	_ball_wait = 5.0
 	for i in 4:
-		feed_ball(Vector2(-game.boss.position.x * 0.4, data.area.position.y + 40.0), 0.0, "cubuk")
+		feed_ball(Vector2(lerpf(data.center().x, game.boss.position.x, -0.4), data.area.position.y + 40.0), 0.0, "cubuk")
 
 
 ## Hayalet arenada para vermez, Boss'u yaralar.
 func _replay(ghost: Dictionary) -> void:
 	super(ghost)
-	if game.boss != null:
+	if fighting():
 		game.boss.hurt(game.progress.damage() * 1.0, Vector2.UP)
 
 
@@ -174,34 +204,32 @@ func hit_player() -> void:
 		_lose.call_deferred()
 
 
-# Kaybeden kapağın üstünde ayılır; hiçbir şey eksilmez.
+# Hiçbir şey eksilmez.
 func _lose() -> void:
-	if game.boss == null:
+	if not fighting():
 		return
 	var left := game.boss.hp / game.boss.max_hp
 	game.boss.queue_free()
 	game.boss = null
 	_clear()
-	game.player.position = Vector2(0, W3Progress.HATCH_Y - 60.0)
 	game.player.vel = Vector2.ZERO
 	game.player.stun = 0.0
-	game.player.climbing = true
+	_wake()
 	game.rebuild()
 	game._music()
 	game.audio.play("ofke", 0.7)
-	game.tell(&"lost", {"left": left})
+	game.tell(&"lost", {"left": left, "id": data.id})
 	game.changed.emit()
 
 
 func win() -> void:
-	var first := game.progress.boss_wins == 0
+	var first := wins() == 0
 	game.boss = null
 	_clear()
 	after = 0.0
-	game.progress.boss_wins += 1
-	game.earn(3, 120.0 if first else 60.0)
+	_reward(first)
 	game.rebuild()
 	game._music()
-	game.tell(&"won", {"first": first})
+	game.tell(&"won", {"first": first, "id": data.id})
 	game.progress.save()
 	game.changed.emit()

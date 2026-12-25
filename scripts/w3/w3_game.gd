@@ -15,6 +15,7 @@ const SAVE_EVERY := 15.0
 const DROP_SHARE := 0.05
 ## Arena para basmaz: sırası hiçbir odayla çakışmaz.
 const ARENA_INDEX := 99
+const ATELIER_INDEX := 98
 
 var progress: W3Progress
 var rules: W3Rules
@@ -28,6 +29,8 @@ var lanes: Array[W3Track] = []
 ## Oyuncunun içinde olduğu parkur (tezgâhlar dahil); yoksa null.
 var lane: W3Track
 var arena: W3Arena
+## 3. katın Boss'unun odası.
+var atelier: W3Atolye
 var boss: W3Boss
 ## Oyuncunun içinde olduğu oda; boşluk ve masaüstünde null.
 var here: W3Room
@@ -72,6 +75,9 @@ func _ready() -> void:
 	arena = W3Arena.new()
 	arena.setup(self, ARENA_INDEX, W3Arena.info())
 	add_child(arena)
+	atelier = W3Atolye.new()
+	atelier.setup(self, ATELIER_INDEX, W3Atolye.info())
+	add_child(atelier)
 	shaft.setup(self)
 	add_child(shaft)
 	add_child(player)
@@ -117,6 +123,10 @@ func _room_script(id: String) -> W3Room:
 		"cakisma":
 			return W3Cakisma.new()
 	return W3Room.new()
+
+
+func arenas() -> Array[W3Arena]:
+	return [arena, atelier]
 
 
 # Her katın parkurunun kendi tuzakları vardır.
@@ -243,7 +253,8 @@ func tick(delta: float) -> void:
 	for room in rooms:
 		if room == here or (not quiet and room.data.area.intersects(view.grow(20.0))):
 			room.tick(delta)
-	arena.tick(delta)
+	for den in arenas():
+		den.tick(delta)
 	for i in W3Progress.COINS:
 		var income := progress.passive(i) * delta
 		if income > 0.0:
@@ -280,8 +291,9 @@ func _find_room() -> void:
 	for room in rooms:
 		if room.is_open() and room.data.area.grow_individual(2, 0, 2, 4).has_point(spot):
 			here = room
-	if arena.data.area.has_point(spot):
-		here = arena
+	for den in arenas():
+		if den.data.area.has_point(spot):
+			here = den
 	if here != before:
 		if here != null:
 			tell(&"room", {"id": here.data.id})
@@ -294,7 +306,9 @@ func _music() -> void:
 		return
 	var order: String = AudioManager.music.order
 	if boss != null:
-		order = "boss_2_%d" % int(boss.rage)
+		order = "%s_%d" % [boss.den.data.music if boss.den != arena else "boss_2", int(boss.rage)]
+	elif here == atelier:
+		order = "run_0"
 	elif here != null:
 		order = here.data.music
 	elif lane != null:
@@ -317,15 +331,17 @@ func rebuild() -> void:
 	_solids.clear()
 	_shelves.clear()
 	var half := W3Shaft.HALF
-
+	var lower: Array[W3Room] = rooms.slice(W3Progress.HATCH_ROOMS)
+	lower.append(atelier)
+	lower.sort_custom(func(a: W3Room, b: W3Room) -> bool: return a.data.floor_y() < b.data.floor_y())
 	for side: float in [-1.0, 1.0]:
 		_solids.append(Rect2(-520.0 if side < 0.0 else half, 0, 520.0 - half, 16))
 		_solids.append(Rect2(side * (WORLD_EDGE + 10.0) - 10.0, -4000, 20, 4000))
 		# Boşluğun duvarı, kapı aralarıyla
-		_shaft_wall(side, 16.0, arena.data.area.position.y, 0, W3Progress.HATCH_ROOMS)
-		_shaft_wall(side, arena.data.area.end.y + 24.0, rooms[-1].data.floor_y() + 30.0, W3Progress.HATCH_ROOMS, rooms.size())
-	for room in rooms:
-		_box_in(room.data.area, room.data.side(), room.is_open())
+		_shaft_wall(side, 16.0, arena.data.area.position.y, rooms.slice(0, W3Progress.HATCH_ROOMS))
+		_shaft_wall(side, arena.data.area.end.y + 24.0, rooms[-1].data.floor_y() + 30.0, lower)
+	for room: W3Room in rooms + ([atelier] as Array[W3Room]):
+		_box_in(room.data.area, room.data.side(), room.is_open() and room != atelier)
 		var y := room.data.floor_y()
 		_shelves.append(Rect2(10.0 if room.data.side() > 0 else -half, y, half - 10.0, 4))
 		_shelves.append_array(room.ledges())
@@ -342,22 +358,22 @@ func rebuild() -> void:
 		_solids.append(Rect2(pit.position.x if side < 0.0 else half, pit.position.y - 20, pit.size.x * 0.5 - half, 34))
 	if shaft.has_deck():
 		_solids.append(Rect2(-half, shaft.depth, half * 2.0, 10))
-	if progress.hatch_open and boss != null:
+	if progress.hatch_open and arena.fighting():
 		_solids.append(Rect2(-half, W3Progress.HATCH_Y, half * 2.0, 10))
 	_shelves.append_array(arena.ledges())
 	_shelves.append(Rect2(-half, 0, half * 2.0, 4))
 
 
 # Boşluğun bir yan duvarı, kapı aralarıyla.
-func _shaft_wall(side: float, from: float, to: float, first: int, last: int) -> void:
+func _shaft_wall(side: float, from: float, to: float, doors: Array[W3Room]) -> void:
 	var x := W3Shaft.HALF if side > 0.0 else -W3Shaft.HALF - W3Shaft.WALL
-	for i in range(first, last):
-		var room := rooms[i]
+	for room in doors:
 		if room.data.side() != int(side):
 			continue
 		var top := room.data.floor_y() - W3Shaft.DOOR
 		_solids.append(Rect2(x, from, W3Shaft.WALL, top - from))
-		if not room.is_open():
+		# Atölyenin kapısı dövüş bitene dek kapanır.
+		if not room.is_open() or room == atelier and atelier.fighting():
 			_solids.append(Rect2(x, top, W3Shaft.WALL, W3Shaft.DOOR))
 		from = room.data.floor_y()
 	_solids.append(Rect2(x, from, W3Shaft.WALL, to - from))
@@ -365,7 +381,7 @@ func _shaft_wall(side: float, from: float, to: float, first: int, last: int) -> 
 
 ## Arenanın zemini delik mi? Boss dövüşü sürerken kapanır.
 func pit_open() -> bool:
-	return progress.below_open() and boss == null
+	return progress.below_open() and not arena.fighting()
 
 
 # Açık odanın uzak duvarında parkur kapısı vardır.
@@ -408,7 +424,7 @@ func on_shelf(spot: Vector2) -> bool:
 
 ## Verilen yükseklikte, o yandaki sahanlık (yoksa INF).
 func landing(y: float, side: float) -> float:
-	for room in rooms:
+	for room: W3Room in rooms + ([atelier] as Array[W3Room]):
 		var deck := room.data.floor_y()
 		if room.data.side() == int(side) and deck <= shaft.depth + 1.0 and absf(y - deck) < W3Player.CATCH:
 			return deck
@@ -424,7 +440,7 @@ func ladder_top() -> float:
 func ladder_bottom() -> float:
 	if pit_open():
 		return shaft.depth
-	if progress.hatch_open and boss == null:
+	if progress.hatch_open and not arena.fighting():
 		return arena.data.floor_y()
 	return W3Progress.HATCH_Y if progress.hatch_open else shaft.depth
 
@@ -466,10 +482,13 @@ func strike(from: Vector2, angle: float, far: float, spread: float, amount: floa
 		landed += 1
 		room.ball.kick(way, power)
 	# Boss'un simgesi: iki kesiş çift tıklamadır.
-	if here == arena and boss == null and arena not in struck and _in_arc(arena.icon_box(), from, angle, far, spread):
-		struck.append(arena)
+	var den := here as W3Arena
+	if den != null and boss == null and den not in struck and _in_arc(den.icon_box(), from, angle, far, spread):
+		struck.append(den)
 		landed += 1
-		arena.poke()
+		den.poke()
+	if boss != null:
+		landed += boss.cut(from, angle, far, spread, struck)
 	if boss != null and boss not in struck and _in_arc(boss.box(), from, angle, far, spread):
 		struck.append(boss)
 		landed += 1
@@ -590,6 +609,10 @@ func bought(room: W3Room, at: int) -> void:
 
 func stepped() -> void:
 	audio.play("basamak", randf_range(0.92, 1.08), 30)
+	if progress.sealed():
+		shaft.opening[ATELIER_INDEX] = 0.0
+		audio.play("kapi")
+		tell(&"atelier")
 	jolt(1.4, 0.09)
 	fx.dust(Vector2(-30, shaft.depth), -0.4, 4)
 	fx.dust(Vector2(30, shaft.depth), 0.4, 4)
@@ -664,7 +687,7 @@ func near_slot() -> bool:
 
 ## Odaya yapıştırılmış kural ("" yok).
 func pasted(room: W3Room) -> String:
-	return arena.rule if room == arena else progress.pastes.get(room.data.id, "")
+	return (room as W3Arena).rule if room is W3Arena else progress.pastes.get(room.data.id, "")
 
 
 func copy() -> void:
@@ -695,11 +718,11 @@ func paste() -> void:
 	if not near_slot():
 		_deny("Yapıştırmak için boş yuvanın önünde dur." if here != null else "Burada yapıştırılacak yuva yok.")
 		return
-	if here == arena:
+	if here is W3Arena:
 		if progress.carried.is_empty():
 			_deny("Panon boş. Önce bir odadan kural kopyala.")
 			return
-		arena.set_rule(progress.carried)
+		(here as W3Arena).set_rule(progress.carried)
 	else:
 		var why := progress.paste(here.data.id)
 		if why != "":
@@ -736,8 +759,8 @@ func strip() -> void:
 		_deny("Sökecek bir şey yok.")
 		return
 	var rule := pasted(here)
-	if here == arena:
-		arena.set_rule("")
+	if here is W3Arena:
+		(here as W3Arena).set_rule("")
 	else:
 		progress.pastes.erase(here.data.id)
 		here.refresh_rules()
@@ -772,6 +795,9 @@ func _aim_camera() -> Vector2:
 	var spot := player.position + Vector2(player.face * 26.0, -34.0 + clampf(player.vel.y * 0.16, -20.0, 46.0))
 	if here == arena:
 		return Vector2(clampf(spot.x * 0.35, -26.0, 26.0), arena.data.area.get_center().y - 8.0 + (spot.y - arena.data.floor_y()) * 0.06)
+	if atelier.fighting():
+		var core := atelier.data.center()
+		return Vector2(core.x + clampf((spot.x - core.x) * 0.2, -24.0, 24.0), core.y + (spot.y - atelier.data.floor_y()) * 0.06)
 	if here != null:
 		var middle := here.data.area.get_center()
 		return Vector2(lerpf(spot.x, middle.x - here.data.side() * 24.0, 0.45), lerpf(spot.y, middle.y + 6.0, 0.62))

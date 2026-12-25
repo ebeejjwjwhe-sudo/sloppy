@@ -10,13 +10,14 @@ var _stats: Label
 func _ready() -> void:
 	layer = 100
 	hide()
-	var bar := RetroUI.dress_window(_panel(Rect2(150, 46, 340, 278), RetroUI.make_window_style()), "WORLD 3 DENEME PANELİ", true)
+	var bar := RetroUI.dress_window(_panel(Rect2(150, 46, 340, 304), RetroUI.make_window_style()), "WORLD 3 DENEME PANELİ", true)
 	RetroUI.close_button(bar).pressed.connect(close)
 	var actions := [
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
 		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
 		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her oda)", _pups], ["BOSS'U YEN", _win], ["ALTIN KISAYOL", _gold],
 		["PARKURLARI BİTİR", _laps], ["KOPYA +1 (her oda)", _clones], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1],
+		["BAŞYAPIT'I BAŞLAT", _master],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
@@ -25,7 +26,7 @@ func _ready() -> void:
 			game.rebuild()
 			game.changed.emit()
 			_sync(), PLAIN, 10)
-	_stats = _label("", Rect2(162, 279, 316, 40), 9, INK)
+	_stats = _label("", Rect2(162, 305, 316, 40), 9, INK)
 
 
 func _input(event: InputEvent) -> void:
@@ -103,6 +104,23 @@ func _fight() -> void:
 	if game.boss == null:
 		_hatch()
 		game.arena.start()
+
+
+func _master() -> void:
+	if game.boss != null:
+		return
+	while game.progress.opened < W3Progress.MASTER_LEG + 1:
+		if game.progress.opened == W3Progress.HATCH_ROOMS:
+			_hatch()
+			game.progress.boss_wins = maxi(1, game.progress.boss_wins)
+		_next_door()
+	game.progress.steps = maxi(game.progress.steps, W3Progress.steps_above(W3Progress.MASTER_LEG) + W3Progress.MASTER_STEP)
+	game.shaft.depth = game.shaft.target()
+	game.rebuild()
+	game.player.position = Vector2(game.atelier.data.inward(200.0), game.atelier.data.floor_y())
+	game.player.climbing = false
+	game._find_room()
+	game.atelier.start()
 
 
 func _rule() -> void:

@@ -125,19 +125,26 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 		&"hatch":
 			talk("kapak")
 		&"boss":
-			talk("boss")
+			talk(_den(detail, "boss", "basyapit"))
 		&"stuck":
-			talk("takildi")
+			talk(_den(detail, "takildi", "basyapit_sersem"))
 		&"rage":
-			talk("ofke")
+			talk(_den(detail, "ofke", "basyapit_ofke"))
 		&"lost":
-			talk("kaybetti")
+			talk(_den(detail, "kaybetti", "basyapit_kaybetti"))
 		&"won":
-			talk("zafer")
+			talk(_den(detail, "zafer", "basyapit_zafer"))
+		&"atelier":
+			talk("kapi_atolye")
 		&"next_door":
 			talk("devami")
 		&"shoved":
 			talk("carpti")
+
+
+## Aynı olayın iki Boss'taki konuşması.
+func _den(detail: Dictionary, first: String, second: String) -> String:
+	return second if detail.get("id") == "atolye" else first
 
 
 # ---------------------------------------------------------------- akış

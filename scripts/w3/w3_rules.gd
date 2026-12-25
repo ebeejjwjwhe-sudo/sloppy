@@ -46,6 +46,10 @@ const MIXES: Dictionary[String, Dictionary] = {
 const ARENA: Dictionary[String, String] = {
 	"yuvarla": "KURULUM GÜLLESİ", "buyume": "ŞİŞİRİLMİŞ KURULUM", "tekrar": "YENİDEN YÜKLE", "bulasma": "TRUVA GRİBİ",
 }
+## Atölyede (BAŞYAPIT) aynı kuralın adı.
+const ATELIER: Dictionary[String, String] = {
+	"yuvarla": "HEYKEL DENEMESİ", "buyume": "ABARTI AKIMI", "tekrar": "İKİNCİ BASKI", "bulasma": "BOYA ZEHİRLENMESİ",
+}
 
 const GROW_RATE := 0.16
 const GROW_WORTH := 1.5
@@ -86,8 +90,8 @@ func _yuvarla_died(prey: W3Prey, value: float) -> void:
 	prey.room.feed_ball(prey.global_position + Vector2(0, -4), value * 0.5 * (1.0 + game.progress.total("yuvarla")) * game.progress.rule_power(), prey.look.sheet)
 
 
-func _yuvarla_boss(_boss: W3Boss, _delta: float) -> void:
-	game.arena.keep_ball()
+func _yuvarla_boss(boss: W3Boss, _delta: float) -> void:
+	boss.den.keep_ball()
 
 
 # ---------------------------------------------------------------- BÜYÜME

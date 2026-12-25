@@ -29,20 +29,24 @@ from pixel_scene import Scene, field
 KAT3_AREAS = {
     "galeri": (-552, 1240, 500, 240),
     "tuval": (52, 1440, 500, 260),
+    "atolye": (-552, 1603, 500, 230),
 }
 KAT3_TITLES = {
     "galeri": "C:\\Resimlerim\\Altı Parmak Galerisi",
     "tuval": "C:\\Resimlerim\\Boş Tuval",
+    "atolye": "C:\\Resimlerim\\Atölye (GİRİLMEZ)",
 }
 # cubuk rengi, zemin ustu, zemin alti
 KAT3_LOOK = {
     "galeri": ("8c2444", "965b3d", "4b2824"),
     "tuval": ("3a72a8", "c9a474", "6e4e34"),
+    "atolye": ("1f7a78", "7a5a4a", "3a2a3c"),
 }
 # Raflar (iceri uzaklik, genislik, tabandan yukseklik — mantik pikseli)
 KAT3_LEDGES = {
     "galeri": [(220, 66, 56), (336, 76, 108), (434, 62, 62)],
     "tuval": [(205, 62, 62), (305, 72, 122), (402, 64, 70), (446, 56, 158)],
+    "atolye": [(196, 70, 56), (330, 96, 112), (462, 66, 56)],  # w3_atolye.gd SHELVES; ortadaki tablonun ust cercevesi
 }
 
 world.AREAS.update(KAT3_AREAS)
@@ -52,7 +56,7 @@ world.LEDGES.update(KAT3_LEDGES)
 
 AREAS, TITLES, LOOK, LEDGES = world.AREAS, world.TITLES, world.LOOK, world.LEDGES
 
-NEAR_ROOMS = ("galeri", "tuval", "otlak", "bahce", "selale", "zip")
+NEAR_ROOMS = ("galeri", "tuval", "atolye", "otlak", "bahce", "selale", "zip")
 
 
 # ================================================================ kucuk cizim yardimcilari
@@ -805,6 +809,166 @@ def orta_tuval():
     im.save(os.path.join(ART, "oda_tuval_orta.png"))
 
 
+# ================================================================ 3. ATOLYE (Boss BASYAPIT)
+
+def _signature(d, x, y, c, k=1.0, width=2):
+    """BASYAPIT'in kargacik burgacik imzasi: dovuste havaya attiginin aynisi."""
+    pts = [(x + k * (90 * t + 9 * math.sin(t * math.tau * 3)), y - k * (13 * (1 - .45 * t) * math.cos(t * math.tau * 3))) for t in (i / 48 for i in range(49))]
+    d.line(pts, fill=c, width=width, joint="curve")
+    d.line([(x - 6 * k, y + 20 * k), (x + 104 * k, y + 15 * k)], fill=c, width=width)
+
+
+def arka_atolye():
+    _, _, w, h = AREAS["atolye"]
+    W, H = P(w + 40), P(h + 16)
+    s = Scene(W, H, 71).sky([(0, "1c2638"), (110, "2a3a4c"), (230, "35424e"), (H, "2a2a3c")], 26, 10, 3)
+    d = ImageDraw.Draw(s.im)
+    rng = random.Random(71)
+    # Tas duvar siralari
+    for row, y in enumerate(range(24, H - 60, 26)):
+        for x in range(-40 + (row % 2) * 30, W, 60):
+            if rng.random() < 0.62:
+                c = mix("3a4a58", ("52606a", "2a3646", "46505e")[rng.randrange(3)], 0.55)
+                _rect(d, x + 1, y + 1, x + 58, y + 24, fill=c)
+                d.line([(x + 1, y + 1), (x + 58, y + 1)], fill=mix(c, "ffffff", 0.10), width=1)
+                d.line([(x + 1, y + 24), (x + 58, y + 24)], fill=mix(c, INK, 0.35), width=1)
+    # Egik tavan penceresi: ay, uzakta yanan pencereler
+    x0, y0, x1, y1 = 60, 34, 300, 190
+    _rect(d, x0 - 8, y0 - 8, x1 + 8, y1 + 8, fill=rgb(INK))
+    _rect(d, x0 - 6, y0 - 6, x1 + 6, y1 + 6, fill=ramp("7a5a44")[2])
+    for y in range(y0, y1 + 1):
+        d.line([(x0, y), (x1, y)], fill=mix("23306a", "7a6ab8", (y - y0) / (y1 - y0)))
+    _ell(d, 214, 52, 258, 96, fill=rgb("f6eccc"))
+    _ell(d, 224, 60, 234, 68, fill=rgb("ddcfa8"))
+    _ell(d, 238, 74, 246, 82, fill=rgb("ddcfa8"))
+    for i in range(34):
+        sx, sy = rng.randrange(x0 + 4, x1 - 4), rng.randrange(y0 + 4, y0 + 90)
+        _rect(d, sx, sy, sx + 1, sy + 1, fill=rgb("d8dcf8"))
+    for i, bx in enumerate(range(x0, x1 - 20, 30)):
+        top = y1 - rng.randrange(28, 72)
+        _rect(d, bx, top, bx + 27, y1, fill=rgb("1c2148"))
+        for wy in range(top + 5, y1 - 4, 9):
+            for wx in range(bx + 4, bx + 22, 7):
+                if rng.random() < 0.45:
+                    _rect(d, wx, wy, wx + 3, wy + 4, fill=rgb(rng.choice(("ffd070", "ffb04a", "8fd6ff"))))
+    for bar in (x0 + 80, x0 + 160):
+        _rect(d, bar - 3, y0, bar + 3, y1, fill=ramp("7a5a44")[2])
+        _rect(d, bar - 3, y0, bar - 2, y1, fill=ramp("7a5a44")[4])
+    _rect(d, x0, 108, x1, 113, fill=ramp("7a5a44")[2])
+    # Ay isigi yere vurur
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(ov).polygon([(x0, y1 + 8), (x1, y1 + 8), (x1 + 110, H), (x0 + 60, H)], fill=(150, 170, 240, 26))
+    _blend_scene(s, ov)
+    d = ImageDraw.Draw(s.im)
+    # Calinmis cizimler: alti bacakli kedinin ustune kendi imzasini atmis
+    for i, (px, py, pw, ph, bg) in enumerate(((548, 54, 176, 126, "e4d8bc"), (352, 60, 76, 92, "c8dcd8"), (446, 44, 82, 74, "e8cdb8"))):
+        _rect(d, px + 5, py + 6, px + pw + 5, py + ph + 6, fill=rgb("161c2a"))
+        _rect(d, px, py, px + pw, py + ph, fill=rgb(INK))
+        _rect(d, px + 1, py + 1, px + pw - 1, py + ph - 1, fill=ramp("a88a4a")[2])
+        _rect(d, px + 1, py + 1, px + pw - 1, py + 3, fill=ramp("a88a4a")[4])
+        _rect(d, px + 7, py + 7, px + pw - 7, py + ph - 7, fill=mix(bg, "2a3a4c", 0.22))
+    _cat_draft(d, 634, 112, 0.58)
+    _signature(d, 600, 154, rgb("c02a5c"), 0.82, 3)
+    _ell(d, 372, 78, 408, 116, fill=mix("d89878", "2a3a4c", .2), outline=rgb(INK))
+    for ex in (380, 390, 400):
+        _ell(d, ex - 4, 90, ex + 4, 98, fill=rgb("f0ead8"), outline=rgb(INK))
+        _rect(d, ex, 93, ex + 1, 95, fill=rgb(INK))
+    _signature(d, 368, 134, rgb("c02a5c"), 0.4, 2)
+    d.line([(458, 104), (478, 74), (494, 92), (508, 66), (518, 102)], fill=rgb("4e6a8a"), width=3)
+    _signature(d, 464, 104, rgb("c02a5c"), 0.44, 2)
+    # Reddedilen isimler
+    for x, y, word in ((388, 172, "SON"), (460, 150, "SON(2)"), (430, 196, "SON_GERÇEK")):
+        half = _word_width(word) // 2 + 6
+        _rect(d, x - half, y - 5, x + half, y + 13, fill=rgb("cfc4a4"), outline=rgb(INK))
+        write_on(s.im, x, y, word, "4a3a44")
+        d.line([(x - half + 3, y + 5), (x + half - 3, y + 3)], fill=rgb("c0304a"), width=2)
+    # Ahsap lambri
+    wood = ramp("4a3640")
+    _rect(d, 0, H - 84, W, H, fill=wood[1])
+    _rect(d, 0, H - 88, W, H - 82, fill=wood[3])
+    for x in range(0, W, 38):
+        d.line([(x, H - 80), (x, H)], fill=wood[0], width=2)
+        d.line([(x + 2, H - 80), (x + 2, H)], fill=wood[2], width=1)
+    # Duvara sicramis boya
+    for i in range(26):
+        x, y, q = rng.randrange(330, W - 10), rng.randrange(H - 150, H - 20), rng.randrange(2, 8)
+        c = mix(rng.choice(("d83a7a", "2fa8a0", "e0a03a", "6a5ad0")), "2a2a3c", 0.35)
+        _ell(d, x - q, y - q * .8, x + q, y + q * .8, fill=c)
+        if q > 5:
+            d.line([(x, y), (x, y + q * 3)], fill=c, width=2)
+    s.glow(238, 74, 120, "a8b4f0", 0.30, 0.9)
+    s.settle("1c2036", .08, .05)
+    s.finish(150, accents=("d8b46a", "c02a5c")).convert("RGB").save(os.path.join(ART, "oda_atolye_arka.png"))
+
+
+def orta_atolye():
+    x, _, w, h = AREAS["atolye"]
+    W, H = P(w), P(h)
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    at = lambda v: W - P(v) if x < 0 else P(v)
+    # Yuva panosu
+    a, b = sorted((at(66), at(144)))
+    for i in range(a, b, 16):
+        _slab(d, i, H - 150, min(b, i + 16), H, mix("5a7a7c", INK, 0.16 + 0.07 * ((i // 16) % 2)))
+    _slab(d, a - 6, H - 160, b + 6, H - 148, "8fb4ae")
+    for n, (dist, wide, tall) in enumerate(LEDGES["atolye"]):
+        la, lb, top = at(dist) - P(wide) // 2, at(dist) + P(wide) // 2, H - P(tall)
+        cx = (la + lb) // 2
+        if n == 1:
+            # Tablonun yaldizli cercevesi: ici bos, tuvali w3_atolye.gd cizer
+            g = ramp("c8922e")
+            foot, iw = H - P(16), P(84) // 2
+            for x0, y0, x1, y1 in ((la, top, lb, top + 12), (la, foot, lb, foot + 12), (la, top, cx - iw, foot + 12), (cx + iw, top, lb, foot + 12)):
+                _slab(d, x0, y0, x1, y1, "c8922e")
+            for i in range(la + 8, lb - 6, 12):
+                _ell(d, i, top + 4, i + 5, top + 9, fill=g[4], outline=g[0])
+                _ell(d, i, foot + 3, i + 5, foot + 8, fill=g[3], outline=g[0])
+            for kx in (la + 4, lb - 4):
+                for ky in (top + 6, foot + 6):
+                    _ell(d, kx - 9, ky - 9, kx + 9, ky + 9, fill=g[3], outline=rgb(INK))
+                    _ell(d, kx - 4, ky - 4, kx + 4, ky + 4, fill=rgb("a02a4c"), outline=g[0])
+            _slab(d, cx - 40, foot + 12, cx - 30, H, "6a4a34")
+            _slab(d, cx + 30, foot + 12, cx + 40, H, "6a4a34")
+        else:
+            # Boya tenekeleri uzerinde kalas
+            for k, c in enumerate(("d83a7a", "2fa8a0", "e0a03a") if n == 0 else ("6a5ad0", "d8583a", "4fae5a")):
+                tx = la + 8 + k * ((lb - la - 38) // 2)
+                for row in range(2):
+                    ty = top + 10 + row * ((H - top - 10) // 2)
+                    _slab(d, tx, ty, tx + 24, ty + (H - top - 10) // 2, "8a90a4")
+                    _rect(d, tx + 3, ty + 9, tx + 21, ty + 22, fill=ramp(c)[3], outline=rgb(INK))
+                    d.line([(tx + 6, ty + 4), (tx + 6, ty + 12)], fill=ramp(c)[4], width=3)
+            _slab(d, la, top, lb, top + 11, "c89a64")
+    word = "ELEŞTİRME"
+    scx, half = at(257), _word_width(word) // 2 + 6
+    _slab(d, scx - 3, H - 30, scx + 3, H, "4a3640")
+    _slab(d, scx - half, H - 50, scx + half, H - 30, "a02a4c")
+    write_on(im, scx, H - 44, word, "fff0e0")
+    # Yerde boya golcukleri ve firca saplari
+    rng = random.Random(72)
+    for i in range(0, W, 26):
+        if rng.random() < 0.5:
+            c = rng.choice(("d83a7a", "2fa8a0", "e0a03a", "6a5ad0"))
+            q = rng.randrange(8, 20)
+            _ell(d, i, H - 5, i + q, H + 4, fill=ramp(c)[3], outline=rgb(INK))
+    im.save(os.path.join(ART, "oda_atolye_orta.png"))
+
+
+def _near_atolye(im, W, H):
+    d = ImageDraw.Draw(im)
+    # Sol: yakinda duran sovale ve ortulu tuval; sag: sarkan perde kosesi
+    _curtain_swag(d, W, 1, 96, 96)
+    d.polygon([(4, H - 170), (18, H - 170), (52, H), (32, H)], fill=ramp("6a4a34")[1], outline=rgb(INK))
+    d.polygon([(-10, H - 210), (74, H - 190), (66, H - 84), (-10, H - 72)], fill=ramp("b8b0a4")[2], outline=rgb(INK))
+    for i in range(4):
+        d.line([(i * 18, H - 200), (i * 15 - 4, H - 82)], fill=ramp("b8b0a4")[1], width=2)
+    _slab(d, -8, H - 56, 84, H - 44, "6a4a34")
+    for i, c in enumerate(("d83a7a", "2fa8a0")):
+        _slab(d, 60 + i * 22, H - 26, 80 + i * 22, H, c)
+    return _darken_fg(im, "141a26", 0.30)
+
+
 # ================================================================ CERCEVELER (build_world3.frame ustune ince dokunus)
 
 def cerceve(key):
@@ -828,6 +992,14 @@ def cerceve(key):
         for ry in range(bar + 24, door - 12, 64):
             for rx in (5, W - 6):
                 _rect(d, rx - 1, ry - 1, rx + 1, ry + 1, fill=ramp("c8963c")[3])
+    elif key == "atolye":
+        # Zemine damlamis boya
+        rng = random.Random(73)
+        for px in range(14, W - 20, 30):
+            c = ramp(rng.choice(("d83a7a", "2fa8a0", "e0a03a", "6a5ad0")))
+            _rect(d, px, floor_ + 1, px + rng.randrange(4, 14), floor_ + 3, fill=c[3])
+            if rng.random() < 0.4:
+                d.line([px + 3, floor_ + 3, px + 3, floor_ + rng.randrange(7, 14)], fill=c[2], width=2)
     elif key == "tuval":
         # Ahsap tuval sasesi zimba telleri ve kosede ufak maskeleme bandi
         for px in range(24, W - 20, 44):
@@ -1123,6 +1295,7 @@ def _near_zip(im, W, H):
 
 
 NEAR_DRAWERS = {
+    "atolye": _near_atolye,
     "galeri": _near_galeri,
     "tuval": _near_tuval,
     "otlak": _near_otlak,
@@ -1150,6 +1323,9 @@ JOBS = {
     "arka_tuval": arka_tuval,
     "orta_tuval": orta_tuval,
     "cerceve_tuval": functools.partial(cerceve, "tuval"),
+    "arka_atolye": arka_atolye,
+    "orta_atolye": orta_atolye,
+    "cerceve_atolye": functools.partial(cerceve, "atolye"),
 }
 for _key in NEAR_ROOMS:
     JOBS["on_" + _key] = functools.partial(near, _key)
@@ -1157,6 +1333,7 @@ for _key in NEAR_ROOMS:
 GROUPS = {
     "galeri": ["arka_galeri", "orta_galeri", "cerceve_galeri", "on_galeri"],
     "tuval": ["arka_tuval", "orta_tuval", "cerceve_tuval", "on_tuval"],
+    "atolye": ["arka_atolye", "orta_atolye", "cerceve_atolye", "on_atolye"],
     "arka": ["arka_galeri", "arka_tuval"],
     "orta": ["orta_galeri", "orta_tuval"],
     "cerceve": ["cerceve_galeri", "cerceve_tuval"],

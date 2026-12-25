@@ -43,6 +43,10 @@ func floor_y() -> float:
 	return area.end.y
 
 
+func center() -> Vector2:
+	return area.get_center()
+
+
 ## Kapıya en yakın iç kenar.
 func door_x() -> float:
 	return area.end.x if side() < 0 else area.position.x

@@ -10,6 +10,10 @@ const COINS := 8
 ## Bir kopyanın boyu (KB).
 const COPY_KB := 64
 const MOST_PUPS := 8
+## BAŞYAPIT'ın atölyesi bu odanın altında, bu basamaktadır; yenilmeden daha aşağı kazılmaz.
+const MASTER_LEG := 5
+const MASTER_STEP := 3
+const MASTER_GAIN := 1.25
 ## Hatch: son basamağın indiği yer (Boss odasının kapağı).
 const HATCH_Y := 930.0
 const HATCH_COST := 3500.0
@@ -47,6 +51,8 @@ var clones: Array[int] = []
 var prizes: Array[int] = []
 var golds: Array[bool] = []
 var boss_wins := 0
+## BAŞYAPIT kaç kez yenildi.
+var master_wins := 0
 var kills := 0
 var seconds := 0.0
 ## Bir kez söylenen sözler.
@@ -141,6 +147,7 @@ func restore(state: Dictionary) -> void:
 	steps = clampi(int(_number(state, "steps")), 0, all_steps())
 	hatch_open = state.get("hatch_open") == true
 	boss_wins = maxi(0, int(_number(state, "boss_wins")))
+	master_wins = maxi(0, int(_number(state, "master_wins"))) if below_open() else 0
 	# İkinci kuyuya Boss'u yenmeden inilmez.
 	opened = clampi(int(_number(state, "opened")), 1, rooms().size() if below_open() else HATCH_ROOMS)
 	# İskele, kapısı açılmamış odanın altına inmiş olamaz (basamak sayısı değişen eski kayıtlar).
@@ -235,7 +242,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 func state() -> Dictionary:
 	return {"wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
-		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
+		"boss_wins": boss_wins, "master_wins": master_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds, "skin": skin, "trail": trail}
 
 
@@ -503,9 +510,19 @@ func at_hatch_depth() -> bool:
 	return steps >= steps_above(HATCH_ROOMS)
 
 
+## Atölyenin kapısına inildi mi? (Daha aşağıda kalmış eski kayıtlarda da açıktır.)
+func master_open() -> bool:
+	return below_open() and steps >= steps_above(MASTER_LEG) + MASTER_STEP
+
+
+## İskele atölyenin önünde, BAŞYAPIT daha yenilmedi. Eski kayıtta daha aşağıda olan beklemez.
+func sealed() -> bool:
+	return master_wins == 0 and below_open() and steps == steps_above(MASTER_LEG) + MASTER_STEP
+
+
 ## Kapısı açılmamış ya da parkuru bitirilmemiş odanın altına inilmez.
 func can_dig() -> bool:
-	return leg() >= 0 and leg() < opened and laps[leg()] > 0
+	return leg() >= 0 and leg() < opened and laps[leg()] > 0 and not sealed()
 
 
 ## Kazıyı bekleten parkur (yoksa -1).
@@ -567,7 +584,7 @@ func pay_door(amount: float) -> bool:
 # ---------------------------------------------------------------- kurallar
 
 func capacity() -> int:
-	return 1 + int(total("ram")) + (1 if boss_wins > 0 else 0)
+	return 1 + int(total("ram")) + (1 if boss_wins > 0 else 0) + (1 if master_wins > 0 else 0)
 
 
 func room_rules(room: String) -> Array[String]:
@@ -607,7 +624,7 @@ func note_mix(room: String, rule: String) -> bool:
 
 ## Bütün geliri etkileyen çarpan: kartlar, bulunan karışımlar, Boss ödülü.
 func global_gain() -> float:
-	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * found.size() + W3Tracks.GOLD_GAIN * golds.count(true)) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
+	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * found.size() + W3Tracks.GOLD_GAIN * golds.count(true)) * (ADMIN_GAIN if boss_wins > 0 else 1.0) * (MASTER_GAIN if master_wins > 0 else 1.0)
 
 
 ## Alt odaların paraları üst odaları büyütür.

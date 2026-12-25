@@ -54,6 +54,13 @@ const TALKS: Dictionary[String, Array] = {
 	"kapi_tuval": ["l|Dur. Bu boyanın kokusu senin eski defterinden geliyor.", "s|Öbür odanın duvarı bembeyaz! Ben değdim, artık değil."],
 	"tuval": ["s|Taslaklar kendi kendini çiziyor! Bırakırsan bitiyorlar, iki kat ediyorlar. Ama şu SİLGİ hepsini yiyor. Silgiyi de sen ye. Yani kes."],
 	"hareket_cetvel": ["s|CETVEL! Havada [w3_dash] bas, [w3_jump] tut: dümdüz gidiyorsun! Hayatımda ilk defa düz bir şey gördüm."],
+	"kapi_atolye": ["l|İskele durdu. Bu kapının arkasında biri senin çizimlerini imzalıyor.", "s|Kapıda 'RESSAM ÇALIŞIYOR' yazıyor. Çalışan ressam mı olurmuş? İçeri gir, bak."],
+	"atolye": ["s|Şu tablo bana bakıyor. Dört gözüyle. Ben de ona baktım. Ben kaybettim.", "s|Tuvali kes, dışarı çıksın! Yuvası da var, kural yapıştırırsan RAM yemiyor."],
+	"basyapit": ["s|İmza atıyor! Kurşun kalem çizgisinin üstünde durma, boya oradan geçecek!", "s|Palet fırlatırsa bıçağınla ona GERİ YOLLA! Ben yakalamaya çalıştım, mavi oldum."],
+	"basyapit_sersem": ["s|SERSEMLEDİ! Eleştiriye hiç gelemiyor! Kes kes kes!"],
+	"basyapit_ofke": ["l|Artık çizmiyor. Karalıyor. Bu iyi değil."],
+	"basyapit_kaybetti": ["s|Seni tablodan söktüm. Köşen biraz yırtık ama satılır.", "s|Kopyalarının karnında yanlış numara yazıyor. Gerçeği SON(3). Seçili yer silinmeden kaç!"],
+	"basyapit_zafer": ["l|Bitti. Tuvaline geri döndü. Altındaki imzayı sildim.", "l|O çizgileri ilk çizen sendin, Disket. Ana Model yalnızca üstünden geçmiş.", "s|GERÇEK İMZA senin artık! Gelir +%25, bir kopya daha! Ben de imza attım. Patiyle. Duvara. Bir de yere.", "s|İskele yeniden iniyor! Usta 'sanat bitti mi' diye sordu. Bitti usta."],
 	"kapi_bant": ["s|Aşağıdan tıkır tıkır makine sesi geliyor. Ya fabrika var ya da biri sabaha kadar güncelleme kuruyor.", "l|C:\\Program Dosyaları. Burası sistemin dişlisi. Durursan öğütülürsün."],
 	"bant": ["s|Güncelleme Bandı! SARI numaralıyı kes, sonra sıradakini. Sırayı bozma, zincir kopuyor. Ben üçe kadar sayabiliyorum.", "s|Parkurda kırık .DLL kartları var. Topla, havadayken [w3_down] ile SİL. Silince uçuyorsun. Bilgisayar da öyle."],
 	"hareket_kaydir": ["s|KAYDIRMA! Atılırken [w3_jump] bas, hızın kesilmesin. Ben karnımın üstünde kaydım. Göbeğim parladı."],
@@ -73,7 +80,7 @@ const TITLES: Dictionary[String, String] = {
 	"hareket_duvar": "DUVAR ZIPLAMASI", "hareket_cift": "ÇİFT ZIPLAMA", "hareket_atil": "ATILMA", "hareket_turbo": "TURBO TUŞU", "kopya_kafa": "KENDİ KAFANA BASTIN", "altin_yol": "GİZLİ ALTIN KISAYOL",
 	"altin_madalya": "ALTIN SÜRE", "kazi_kapali": "PRENSİPLİ YEĞEN", "basamak": "İSKELE", "kapi_bahce": "FARKLI KAYDET", "bahce": "PENCERE BAHÇESİ", "kopya": "KOPYALADIN", "ilk_yapis": "İLK YAPIŞTIRMA",
 	"kapi_selale": "SU SESİ", "selale": "İNDİRME ŞELALESİ", "kapi_zip": "SOĞUK ODA", "zip": "ZIP MAĞARASI", "kapak": "BEDAVA KOKUSU", "boss": "KURULUM SİHİRBAZI", "takildi": "%99", "ofke": "YENİDEN BAŞLATIYOR",
-	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "kapi_galeri": "ALTI PARMAK", "galeri": "POZ VERENLER", "hareket_cirt": "CIRT", "kapi_tuval": "ESKİ DEFTERİN KOKUSU", "tuval": "BOŞ TUVAL", "hareket_cetvel": "CETVEL", "kapi_bant": "MAKİNE SESİ", "bant": "SIRAYI BOZMA", "hareket_kaydir": "KAYDIRMA", "kapi_cakisma": "KAPIDAKİ KAVGA", "cakisma": "ÇAKIŞMA ARENASI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
+	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "kapi_galeri": "ALTI PARMAK", "galeri": "POZ VERENLER", "hareket_cirt": "CIRT", "kapi_tuval": "ESKİ DEFTERİN KOKUSU", "tuval": "BOŞ TUVAL", "hareket_cetvel": "CETVEL", "kapi_atolye": "RESSAM ÇALIŞIYOR", "atolye": "BAKAN TABLO", "basyapit": "BAŞYAPIT", "basyapit_sersem": "ELEŞTİRİ", "basyapit_ofke": "KARALIYOR", "basyapit_kaybetti": "TABLODAN SÖKTÜM", "basyapit_zafer": "GERÇEK İMZA", "kapi_bant": "MAKİNE SESİ", "bant": "SIRAYI BOZMA", "hareket_kaydir": "KAYDIRMA", "kapi_cakisma": "KAPIDAKİ KAVGA", "cakisma": "ÇAKIŞMA ARENASI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
 }
 ## Buldok'a masaüstünde yaklaşınca.
 const IDLE: Array[String] = [

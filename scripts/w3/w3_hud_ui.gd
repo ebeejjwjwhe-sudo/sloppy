@@ -37,8 +37,8 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			if detail.fresh:
 				_stamp = {"name": W3Rules.MIXES[detail.id + "+" + detail.rule].name, "joke": W3Rules.MIXES[detail.id + "+" + detail.rule].joke, "tint": W3Rules.tint(detail.rule), "top": "YENİ KARIŞIM  %d/%d" % [game.progress.found.size(), W3Rules.MIXES.size()]}
 				_stamp_age = 0.0
-			elif detail.id == "kurulum":
-				_stamp = {"name": W3Rules.ARENA[detail.rule], "joke": "Kural arenada da geçerli.", "tint": W3Rules.tint(detail.rule), "top": "ARENAYA YAPIŞTI"}
+			elif detail.id in ["kurulum", "atolye"]:
+				_stamp = {"name": (W3Rules.ARENA if detail.id == "kurulum" else W3Rules.ATELIER)[detail.rule], "joke": "Kural arenada da geçerli.", "tint": W3Rules.tint(detail.rule), "top": "ARENAYA YAPIŞTI"}
 				_stamp_age = 1.2
 		&"lap":
 			var medal: String = "%.1f sn  %s" % [detail.time, W3Tracks.MEDALS[detail.medal]]
@@ -52,6 +52,10 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			else:
 				_note = "%s   en iyi %.1f" % [medal, game.progress.best[detail.at]]
 				_note_left = 2.6
+		&"won":
+			if detail.id == "atolye" and detail.first:
+				_stamp = {"name": "GERÇEK İMZA", "joke": "Gelir +%25, bir kopya daha. Altındaki imza senin.", "tint": RetroUI.ACCENT_AMBER, "top": "BAŞYAPIT YENİLDİ"}
+				_stamp_age = 0.0
 		&"gold":
 			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Progress.COINS]}
 			_stamp_age = 0.0
@@ -163,6 +167,10 @@ func _draw_depth() -> void:
 		if glued != "":
 			_view.draw_circle(Vector2(X + 9, y), 2.5, W3Rules.tint(glued))
 	_view.draw_rect(Rect2(X - 3, TOP + TALL * pit / full - 4, 8, 8), RetroUI.ACCENT_RED if game.progress.boss_wins == 0 else RetroUI.ACCENT_GREEN)
+	if below:
+		var studio := TOP + TALL * game.atelier.data.floor_y() / full
+		_view.draw_rect(Rect2(X - 3, studio - 4, 8, 8), RetroUI.INK_BLACK)
+		_view.draw_rect(Rect2(X - 2, studio - 3, 6, 6), RetroUI.ACCENT_RED if game.progress.master_wins == 0 else RetroUI.ACCENT_GREEN)
 	var me := TOP + TALL * clampf(game.player.position.y / full, 0.0, 1.0)
 	_view.draw_colored_polygon(PackedVector2Array([Vector2(X - 5, me), Vector2(X - 12, me - 4), Vector2(X - 12, me + 4)]), RetroUI.ACCENT_AMBER)
 
@@ -244,14 +252,15 @@ func _draw_boss() -> void:
 	_view.draw_rect(area.grow(2.0), RetroUI.INK_BLACK)
 	_view.draw_rect(area, Color("3a2030"))
 	_view.draw_rect(Rect2(area.position, Vector2(area.size.x * _boss_seen, area.size.y)), Color.WHITE)
-	_view.draw_rect(Rect2(area.position, Vector2(area.size.x * boss.hp / boss.max_hp, area.size.y)), RetroUI.ACCENT_RED if boss.rage else Color("9a8cff"))
+	_view.draw_rect(Rect2(area.position, Vector2(area.size.x * boss.hp / boss.max_hp, area.size.y)), RetroUI.ACCENT_RED if boss.rage else boss.tint())
 	_view.draw_rect(Rect2(area.get_center().x, area.position.y, 1, area.size.y), RetroUI.INK_BLACK)
-	_say(Vector2(320, 57), "ÜCRETSİZ_FULL_KURULUM.EXE", RetroUI.TEXT_LIGHT, 10)
-	if W3Boss.NAMES.has(boss.move) and boss.clock < 1.6:
-		_say(Vector2(320, 74), W3Boss.NAMES[boss.move], RetroUI.ACCENT_AMBER, 13, minf(1.0, (1.6 - boss.clock) * 3.0))
-	for i in game.arena.most_hearts:
-		var spot := Vector2(320 + (i - (game.arena.most_hearts - 1) * 0.5) * 18.0, 312)
-		var full := i < game.arena.hearts
+	_say(Vector2(320, 57), boss.title(), RetroUI.TEXT_LIGHT, 10)
+	if boss.move_name() != "" and boss.clock < 1.6:
+		_say(Vector2(320, 74), boss.move_name(), RetroUI.ACCENT_AMBER, 13, minf(1.0, (1.6 - boss.clock) * 3.0))
+	var den := boss.den
+	for i in den.most_hearts:
+		var spot := Vector2(320 + (i - (den.most_hearts - 1) * 0.5) * 18.0, 312)
+		var full := i < den.hearts
 		_view.draw_rect(Rect2(spot - Vector2(7, 7), Vector2(14, 14)), RetroUI.INK_BLACK)
 		_view.draw_rect(Rect2(spot - Vector2(6, 6), Vector2(12, 12)), Color("3f74d8") if full else Color("2b2638"))
 		if full:

@@ -9,6 +9,7 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"zip": {"count": 24, "tint": Color("9a8cd0"), "vel": Vector2(3, 5), "size": 1.1},
 	"galeri": {"count": 24, "tint": Color("ffd890"), "vel": Vector2(4, 7), "size": 1.3},
 	"tuval": {"count": 30, "tint": Color("ffd0e4"), "vel": Vector2(-5, -9), "size": 1.8},
+	"atolye": {"count": 28, "tint": Color("8fe0d8"), "vel": Vector2(3, 8), "size": 1.5},
 	"bant": {"count": 26, "tint": Color("ffcf8a"), "vel": Vector2(14, -10), "size": 1.4},
 	"cakisma": {"count": 30, "tint": Color("ff9a8a"), "vel": Vector2(-6, -14), "size": 1.4},
 	"kurulum": {"count": 34, "tint": Color("a9b4ff"), "vel": Vector2(0, -22), "size": 1.4},

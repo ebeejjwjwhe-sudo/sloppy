@@ -43,7 +43,7 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip"]:
+	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip", "basyapit", "basyapit_ofke", "basyapit_son"]:
 		if want.is_empty() or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -87,11 +87,20 @@ func _place(room: int, distance: float) -> void:
 	_game.player.vel = Vector2.ZERO
 
 
-func _save(title: String) -> void:
-	for i in 90:
+## still: oyun donar, yalnız kamera yerine oturur (hamlenin tam o anı çekilir).
+func _save(title: String, still := false) -> void:
+	if still:
+		_game._freeze = 1e6
+		_game._look = _game._aim_camera()
+	# Kamera 1,5 oyun saniyesinde oturur; yavaş makinede daha az kareyle.
+	var left := 0.2 if still else 1.5
+	while left > 0.0:
 		await get_tree().process_frame
+		left -= clampf(get_process_delta_time(), 1.0 / 120.0, 1.0 / 20.0)
 	await RenderingServer.frame_post_draw
 	_view.get_texture().get_image().save_png(_folder + "/" + title + ".png")
+	if still:
+		_game._freeze = 0.0
 
 
 # Gerçek sahne, gerçek tuşlar: film, tanıtım, yürüme, menüler, kayıtla çıkış.
@@ -461,6 +470,51 @@ func _fake_tape(at: int) -> void:
 	p.best[at] = tape.size() / 3.0 / 12.0
 
 
+# BAŞYAPIT: kapı, tablo, her hamle, öfke, geri çekiliş.
+func _shoot_master(scene: String) -> void:
+	_new_game(6, W3Progress.steps_above(W3Progress.MASTER_LEG) + W3Progress.MASTER_STEP)
+	var den := _game.atelier
+	var floor_y := den.data.floor_y()
+	_game.player.position = Vector2(-6, floor_y)
+	_run(0.3)
+	if scene == "basyapit":
+		await _save("basyapit_kapi")
+	_game.player.position = Vector2(den.data.inward(240.0), floor_y)
+	_run(0.3)
+	if scene == "basyapit":
+		await _save("basyapit_tablo")
+	den.start()
+	den.hearts = 4
+	var boss := _game.boss as W3Master
+	if scene == "basyapit_son":
+		boss._enter(W3Boss.Move.REST)
+		boss.rage = true
+		boss.hurt(1e9, Vector2.LEFT)
+		_run(1.5)
+		await _save(scene + "_emilir", true)
+		_run(0.75)
+		await _save(scene + "_odul", true)
+		_run(3.0)
+		await _save(scene + "_oda")
+		return
+	if scene == "basyapit_ofke":
+		boss.hurt(boss.max_hp * 0.55, Vector2.RIGHT)
+		_run(0.8)
+		await _save(scene, true)
+	for shot: Array in [[W3Boss.Move.SIGN, 0.7, "kalem"], [W3Boss.Move.SIGN, 1.55, "imza"], [W3Boss.Move.PALETTE, 0.95, "palet"], [W3Boss.Move.STUCK, 0.8, "sersem"], [W3Boss.Move.DRAFTS, 1.0, "kopyalar"], [W3Boss.Move.ERASE, 0.8, "sec"], [W3Boss.Move.ERASE, 1.4, "sil"], [W3Boss.Move.FRAME, 1.3, "cerceve"]]:
+		boss._drop_all()
+		boss.position.x = den.data.inward(400.0)
+		_game.player.position = Vector2(den.data.inward(230.0), floor_y)
+		_game.player.vel = Vector2.ZERO
+		boss._enter(shot[0])
+		var left: float = shot[1]
+		while left > 0.0:
+			_game.player.safe = 1.0
+			_game.tick(1.0 / 60.0)
+			left -= 1.0 / 60.0
+		await _save("%s_%s" % [scene, shot[2]], true)
+
+
 func _shoot(scene: String) -> void:
 	if scene.begins_with("parkur_"):
 		var at := int(scene.right(1))
@@ -581,6 +635,8 @@ func _shoot(scene: String) -> void:
 			_game.boss._enter(W3Boss.Move.STUCK)
 			_run(1.5)
 			await _save(scene + "_99")
+		"basyapit", "basyapit_ofke", "basyapit_son":
+			await _shoot_master(scene)
 		"konus", "kilit":
 			_new_game(1)
 			var guide: Node = _game.get_node("Guide")

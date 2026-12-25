@@ -156,7 +156,7 @@ func _draw() -> void:
 			draw_rect(Rect2(x, 0, 2, bottom), Color("a8743c"))
 		for i in int(bottom / 10.0):
 			draw_rect(Rect2(-9, i * 10 + 4, 18, 2), Color("c98a4e"))
-	for room in game.rooms:
+	for room: W3Room in game.rooms + ([game.atelier] as Array[W3Room]):
 		_draw_landing(room)
 	if has_deck():
 		_draw_scaffold()

@@ -28,7 +28,7 @@ func _draw() -> void:
 	if not room.data.rule.is_empty():
 		_draw_file(W3Room.FILE_AT, room.data.rule, true)
 	_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
-	if room != game.arena:
+	if not room is W3Arena:
 		_draw_way_out()
 
 

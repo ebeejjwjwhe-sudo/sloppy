@@ -791,5 +791,209 @@ func _test_boss() -> void:
 
 # call_deferred işlensin diye bekleyen çağrıları elle bitirir.
 func await_frame() -> void:
-	if game.arena.hearts <= 0 and game.boss != null:
-		game.arena._lose()
+	if game.boss != null and game.boss.den.hearts <= 0:
+		game.boss.den._lose()
+
+
+# ---------------------------------------------------------------- BAŞYAPIT
+
+func _open_atelier() -> W3Master:
+	fresh(6)
+	var p := game.progress
+	p.steps = W3Progress.steps_above(W3Progress.MASTER_LEG) + W3Progress.MASTER_STEP
+	game.shaft.depth = game.shaft.target()
+	game.rebuild()
+	game.player.position = Vector2(game.atelier.data.inward(W3Atolye.CANVAS_AT - 54.0), game.atelier.data.floor_y())
+	run(0.1)
+	game.atelier.start()
+	return game.boss as W3Master
+
+
+## Oyuncu dokunulmazken yalnız istenen hamle oynanır; bitene kadar.
+func _play_move(boss: W3Master, move: W3Boss.Move, seconds := 9.0) -> void:
+	boss._drop_all()
+	boss._enter(move)
+	for i in int(seconds / STEP):
+		game.player.safe = 1.0
+		game.tick(STEP)
+		if game.boss == null or boss.move != move:
+			break
+
+
+func _test_atelier_door() -> void:
+	fresh(6)
+	var p := game.progress
+	var studio := game.atelier.data
+	p.laps[5] = 1
+	p.best[5] = 40.0
+	p.wallet[5] = 1e9
+	game.player.position = Vector2(0, game.rooms[5].data.floor_y())
+	check(not game.atelier.is_open() and p.can_dig(), "atölye kapısına inilmeden kapalı")
+	run(9.0)
+	check(p.sealed() and not p.can_dig() and p.steps == W3Progress.steps_above(5) + W3Progress.MASTER_STEP, "iskele atölyenin önünde durur: %d" % p.steps)
+	check(is_equal_approx(game.shaft.depth, studio.floor_y()), "basamak atölyenin tabanına denk gelir: %.1f" % game.shaft.depth)
+	game.player.move = -1.0
+	run(1.6)
+	game.player.move = 0.0
+	check(game.here == game.atelier, "kapıdan yürüyerek girilir: %s" % game.player.position)
+	game.player.position = Vector2(studio.inward(W3Atolye.CANVAS_AT - 54.0), studio.floor_y())
+	game.player.aim = Vector2.LEFT
+	game.player.attacking = true
+	run(1.2)
+	game.player.attacking = false
+	check(game.boss is W3Master and game.atelier.fighting() and not game.arena.fighting(), "tuval kesilince BAŞYAPIT çıkar")
+	game.player.safe = 99.0
+	game.player.position = Vector2(studio.area.end.x - 20.0, studio.floor_y())
+	game.player.vel = Vector2.ZERO
+	game.player.move = 1.0
+	run(1.0)
+	game.player.move = 0.0
+	check(studio.area.has_point(game.player.center()), "dövüşte kapı kapalı: %s" % game.player.position)
+	# Daha aşağıda kalmış eski kayıt yolda kalmaz.
+	var old := W3Progress.new()
+	old.on_disk = false
+	old.restore({"hatch_open": true, "boss_wins": 1, "opened": 8, "steps": W3Progress.all_steps()})
+	check(old.opened == 8 and old.master_open() and not old.sealed() and old.master_wins == 0, "eski kayıt: atölye açık, yol açık")
+	old.master_wins = 2
+	var copy := W3Progress.new()
+	copy.on_disk = false
+	copy.restore(JSON.parse_string(JSON.stringify(old.state())))
+	check(copy.master_wins == 2 and copy.capacity() == old.capacity(), "BAŞYAPIT kayda yazılır")
+	copy.restore({"master_wins": "bozuk", "boss_wins": 1, "hatch_open": true})
+	check(copy.master_wins == 0, "bozuk değer sıfır sayılır")
+
+
+func _test_master() -> void:
+	var boss := _open_atelier()
+	var me := game.player
+	var floor_y := game.atelier.data.floor_y()
+	var seen := {}
+	for i in int(60.0 / STEP):
+		me.safe = 1.0
+		game.tick(STEP)
+		seen[boss.move] = true
+	for move: W3Boss.Move in [W3Boss.Move.SIGN, W3Boss.Move.ADMIRE, W3Boss.Move.PALETTE, W3Boss.Move.DRAFTS, W3Boss.Move.ERASE, W3Boss.Move.FRAME]:
+		check(seen.has(move), "hamle görülür: " + str(W3Master.WORDS[move]))
+	# İmza: yerinde duran boyanır, uyarıda kimse yanmaz.
+	boss._drop_all()
+	boss.position.x = game.atelier.data.inward(90.0)
+	me.position = Vector2(game.atelier.data.inward(300.0), floor_y)
+	me.vel = Vector2.ZERO
+	game.atelier.hearts = 9
+	boss._enter(W3Boss.Move.SIGN)
+	me.safe = 0.0
+	run(W3Master.SIGN_WARN - 0.1)
+	check(game.atelier.hearts == 9, "imza önce çizilir, can yakmaz")
+	run(1.2)
+	check(game.atelier.hearts == 8, "boya üstünden geçince can yakar: %d" % game.atelier.hearts)
+	# Palet: bıçakla geri yollanır.
+	boss._drop_all()
+	boss.position.x = game.atelier.data.inward(90.0)
+	me.position = Vector2(game.atelier.data.inward(300.0), floor_y)
+	me.safe = 9.0
+	var before := boss.hp
+	boss._enter(W3Boss.Move.PALETTE)
+	for i in int(4.0 / STEP):
+		if not boss.palettes.is_empty() and boss.palettes[0].at.distance_to(me.center()) < 44.0:
+			me.aim = (boss.palettes[0].at - me.center()).normalized()
+			me.attacking = true
+		game.tick(STEP)
+		if boss.move == W3Boss.Move.STUCK:
+			break
+	me.attacking = false
+	check(boss.move == W3Boss.Move.STUCK and boss.hp < before and boss.softness() > 2.0, "geri dönen palet sersemletir")
+	# Kopyalar: sahte patlar, gerçeği sersemler.
+	boss._drop_all()
+	boss._enter(W3Boss.Move.DRAFTS)
+	run(0.5)
+	check(boss.fakes.size() == 2, "iki sahte çıkar")
+	if boss.fakes.size() == 2:
+		var x: float = boss.fakes[0].x
+		game.strike(Vector2(x - 20.0, floor_y - 40.0), 0.0, 45.0, 1.0, 1.0, 1.0, [])
+		check(boss.fakes.size() == 1 and boss.move == W3Boss.Move.DRAFTS and boss.drops.size() == 2, "yanlış kopya boya saçar")
+		game.strike(boss.position + Vector2(-20.0, -40.0), 0.0, 45.0, 1.0, 1.0, 1.0, [])
+		check(boss.move == W3Boss.Move.STUCK and boss.fakes.is_empty(), "gerçeği kesilince sersemler")
+	# Silgi: seçilen sütun yakar, seçilmeyen yakmaz.
+	for hit: bool in [true, false]:
+		boss._drop_all()
+		boss._enter(W3Boss.Move.ERASE)
+		run(0.1)
+		for at in W3Master.COLUMNS:
+			if (at in boss.chosen) == hit:
+				me.position = Vector2((boss.column(at).x + boss.column(at).y) * 0.5, floor_y)
+				boss.position.x = game.atelier.data.inward(60.0 if me.position.x < game.atelier.data.center().x else 440.0)
+				break
+		me.vel = Vector2.ZERO
+		me.safe = 0.0
+		game.atelier.hearts = 9
+		run(W3Master.ERASE_WARN + W3Master.ERASE_HOLD)
+		check((game.atelier.hearts < 9) == hit, "silgi %s sütunda: %d" % ["seçili" if hit else "boş", game.atelier.hearts])
+	# Çerçeve: duran yakalanır, koşan kurtulur.
+	for run_away: bool in [false, true]:
+		boss._drop_all()
+		boss.position.x = game.atelier.data.inward(60.0)
+		me.position = Vector2(game.atelier.data.inward(300.0), floor_y)
+		me.vel = Vector2.ZERO
+		me.safe = 0.0
+		game.atelier.hearts = 9
+		boss._enter(W3Boss.Move.FRAME)
+		for i in int(1.75 / STEP):
+			me.move = -1.0 if run_away and not boss.frames.is_empty() and boss.frames[0].age > W3Master.FRAME_CHASE else 0.0
+			game.tick(STEP)
+		me.move = 0.0
+		check((game.atelier.hearts == 9) == run_away, "çerçeve, %s" % ("kaçan" if run_away else "duran"))
+	# Öfke
+	me.safe = 99.0
+	boss._enter(W3Boss.Move.REST)
+	boss.hurt(boss.max_hp * 0.55, Vector2.LEFT)
+	check(boss.rage and boss.move == W3Boss.Move.RAGE, "yarıda öfke")
+	run(2.0)
+	boss._drop_all()
+	boss._enter(W3Boss.Move.SIGN)
+	run(1.2)
+	check(boss.signs.size() == 2, "öfkede iki imza")
+	for move: W3Boss.Move in [W3Boss.Move.PALETTE, W3Boss.Move.DRAFTS, W3Boss.Move.ERASE, W3Boss.Move.FRAME]:
+		_play_move(boss, move, 12.0)
+		check(boss.move != move, "öfkede hamle biter: " + str(W3Master.WORDS[move]))
+	for rule: String in W3Rules.LIST:
+		game.atelier.set_rule(rule)
+		boss.hp = boss.max_hp * 0.4
+		var was := boss.hp
+		for i in int(8.0 / STEP):
+			me.safe = 1.0
+			game.tick(STEP)
+			if i % 60 == 0 and boss.move != W3Boss.Move.RAGE:
+				boss.hurt(1.0, Vector2.UP)
+			for item: W3Prey in game.atelier.prey.duplicate():
+				if is_instance_valid(item) and not item.gone and randf() < 0.01:
+					item.hurt(9999.0, Vector2.UP)
+		check(game.boss != null and boss.hp < was, "atölyede " + rule)
+	# Zafer
+	var gain := game.progress.global_gain()
+	var room := game.progress.capacity()
+	boss._enter(W3Boss.Move.REST)
+	boss.hurt(1e9, Vector2.UP)
+	run(3.0)
+	check(game.boss == null and game.progress.master_wins == 1, "BAŞYAPIT tuvaline döner")
+	check(is_equal_approx(game.progress.global_gain(), gain * W3Progress.MASTER_GAIN) and game.progress.capacity() == room + 1, "kalıcı ödül: gelir ve bir kopya")
+	check(not game.progress.sealed(), "iskele yeniden iner")
+	run(3.2)
+	game.atelier.start()
+	check(game.boss != null and game.boss.max_hp > W3Master.MASTER_HEALTH * 1.5, "ikinci dövüş daha çetin")
+
+
+func _test_master_lost() -> void:
+	_open_atelier()
+	for i in 40:
+		if game.boss == null:
+			break
+		game.player.safe = 0.0
+		game.shove(game.player.position + Vector2(5, 0), 1.0)
+		await_frame()
+	run(0.5)
+	check(game.boss == null and game.progress.master_wins == 0, "can bitince dövüş biter")
+	check(absf(game.player.position.x) < 44.0 and absf(game.player.position.y - game.atelier.data.floor_y()) < 2.0, "kapının önünde ayılır: %s" % game.player.position)
+	game.player.move = -1.0
+	run(1.0)
+	game.player.move = 0.0
+	check(game.here == game.atelier, "kapı yeniden açılır")

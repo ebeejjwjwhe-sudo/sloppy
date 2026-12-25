@@ -186,11 +186,12 @@ AREAS, TITLES = {}, {}
 for _r in ROOMS.replace("\\\\", "\\").strip().split("\n"):
     _c = _r.split("|"); AREAS[_c[0]] = tuple(int(v) for v in _c[7].split(",")); TITLES[_c[0]] = _c[2]
 AREAS["kurulum"], TITLES["kurulum"] = (-330, 950, 660, 230), "ÜCRETSİZ_FULL_KURULUM.EXE (yanıt vermiyor)"
+AREAS["atolye"], TITLES["atolye"] = (-552, 1603, 500, 230), "C:\\Resimlerim\\Atölye (GİRİLMEZ)"  # BASYAPIT, w3_atolye.gd
 # cubuk rengi, zemin ustu, zemin alti
 LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "zip": ("5a3f9a", "6a5a86", "352a52"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}
 # Raflar oyundakiyle ayni: iceri uzaklik, genislik, yukseklik
 ## Bu odalarin resimleri tools/build_kat3_oda.py'dedir; bant ve cakisma tools/build_kat4.py'dedir. Burada yalniz kesitteki delikleri acilir.
-ELSEWHERE = ("galeri", "tuval", "bant", "cakisma")
+ELSEWHERE = ("galeri", "tuval", "atolye", "bant", "cakisma")
 LEDGES = {"otlak": [(372, 84, 52)], "bahce": [(322, 68, 54)], "selale": [(182, 54, 54), (268, 104, 56), (354, 58, 54), (430, 112, 60), (346, 160, 50)],
           "zip": [(212, 52, 52), (300, 100, 60), (392, 56, 50), (456, 104, 48)], "kurulum": [(125, 56, 76), (330, 84, 76), (535, 56, 76)]}
 
@@ -352,7 +353,7 @@ def earth():
     for row in range(0, P(last + 40), 18):
         for k in range(5): x = ox - 90 + k * 44 + (row // 18 % 2) * 22; slab(d, x, row, x + 43, row + 17, ("4a4478", "544c80", "3f3a68")[(k * 7 + row // 18 * 5) % 3])
     for v in [*range(100, 950, 100), *range(1300, last, 100)]: write_on(wall, ox + 40, P(v) - 4, str(v), "a99ad8")
-    for v, words in ((140, "AŞAĞIDA SLOP VAR"), (330, "DÜŞEN DİZİN"), (530, "İTMEYİNİZ ÇEKİNİZ"), (740, "WIFI ÇEKMİYOR"), (880, "BEDAVA! BEDAVA!"), (1230, "BURASI PLANDA YOKTU"), (1420, "BOYA KOKUYOR"), (1640, "PARMAK SAYMAYINIZ"), (1860, "FİŞİ ÇEKMEYİN"), (2150, "GÜNCELLEME VAR"), (2260, "KAVGA SESİ GELİYOR")):
+    for v, words in ((140, "AŞAĞIDA SLOP VAR"), (330, "DÜŞEN DİZİN"), (530, "İTMEYİNİZ ÇEKİNİZ"), (740, "WIFI ÇEKMİYOR"), (880, "BEDAVA! BEDAVA!"), (1230, "BURASI PLANDA YOKTU"), (1420, "BOYA KOKUYOR"), (1610, "PARMAK SAYMAYINIZ"), (1745, "RESSAM ÇALIŞIYOR"), (1860, "FİŞİ ÇEKMEYİN"), (2150, "GÜNCELLEME VAR"), (2260, "KAVGA SESİ GELİYOR")):
         for i, word in enumerate(words.split(" ")): write_on(wall, ox - 34, P(v) + i * 11, word, "a99ad8")
     im.paste(wall, (0, 0), tunnel)
     out = im.convert("RGBA"); d = ImageDraw.Draw(out)

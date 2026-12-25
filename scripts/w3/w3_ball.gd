@@ -79,7 +79,7 @@ func tick(delta: float) -> void:
 		if not item.gone and not item.ghost and not _hit.has(item.get_instance_id()) and here.intersects(item.box()):
 			_hit[item.get_instance_id()] = 0.45
 			item.hurt(game.blade(room) * (0.7 + 0.12 * mass) * game.progress.rule_power(), Vector2(signf(vel.x), -0.5).normalized(), 0.8)
-	if room == game.arena and game.boss != null and _boss_wait <= 0.0 and absf(vel.x) > 120.0 and here.intersects(game.boss.box()):
+	if game.boss != null and game.boss.den == room and _boss_wait <= 0.0 and absf(vel.x) > 120.0 and here.intersects(game.boss.box()):
 		_boss_wait = 0.6
 		game.boss.hurt(game.progress.damage() * (2.0 + 0.7 * mass) * game.progress.rule_power(), Vector2(signf(vel.x), 0), "TOP")
 		vel.x = -vel.x * 0.7

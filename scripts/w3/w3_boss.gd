@@ -3,14 +3,18 @@ extends Node2D
 ## ÜCRETSİZ_FULL_KURULUM.EXE'nin Kurulum Sihirbazı. Hamleleri:
 ## İLERİ (üç atılış, üstünden zıpla), ARAÇ ÇUBUĞU (yağar, yavru olur), SÖZLEŞME (taban metinle dolar, kutucuğa çık),
 ## ELLER (iki boydan uçan el), %99 (takılır: yumuşar). Yarı canda YENİDEN BAŞLATMA: hızlanır, %99 bu kez %100 olup patlar.
+## Can, öfke, ölüm ve kuralların tuttuğu yerler ortaktır; 3. katın Boss'u W3Master buradan türer.
 
-enum Move { REST, NEXT, BARS, DEAL, HANDS, STUCK, RAGE, DYING }
+## DYING'den sonrakiler W3Master'ın hamleleridir.
+enum Move { REST, NEXT, BARS, DEAL, HANDS, STUCK, RAGE, DYING, SIGN, ADMIRE, PALETTE, DRAFTS, ERASE, FRAME }
 
 const HEALTH := 10000.0
 const REST_TIME := 0.85
 const NAMES := {Move.NEXT: "İLERİ  >  İLERİ  >  İLERİ", Move.BARS: "ARAÇ ÇUBUĞU DA GELSİN Mİ?", Move.DEAL: "SÖZLEŞMEYİ OKU", Move.HANDS: "ELDEN KURULUM", Move.STUCK: "%99", Move.RAGE: "YENİDEN BAŞLATMA GEREKİYOR"}
 
 var game: W3Game
+## Dövüştüğü arena.
+var den: W3Arena
 var hp := HEALTH
 var max_hp := HEALTH
 var rage := false
@@ -37,13 +41,14 @@ var _glow: PointLight2D
 var _signs := Node2D.new()
 
 
-func setup(to_game: W3Game, at: Vector2) -> void:
+func setup(to_game: W3Game, to_den: W3Arena, at: Vector2) -> void:
 	game = to_game
+	den = to_den
 	position = at
-	max_hp = HEALTH * (1.0 + 0.8 * minf(6.0, game.progress.boss_wins))
+	max_hp = _health() * (1.0 + 0.8 * minf(6.0, den.wins()))
 	hp = max_hp
 	z_index = 6
-	_body = W3Art.sprite("sihirbaz")
+	_body = W3Art.sprite(_sheet())
 	add_child(_body)
 	_glow = W3Art.lamp(Color("9a8cff"), 130.0, 0.8)
 	_glow.position.y = -60.0
@@ -54,8 +59,45 @@ func setup(to_game: W3Game, at: Vector2) -> void:
 	add_child(_signs)
 
 
+func _health() -> float:
+	return HEALTH
+
+
+func _sheet() -> String:
+	return "sihirbaz"
+
+
+## Can çubuğundaki adı, hamlenin adı ("" yok) ve çubuğun rengi.
+func title() -> String:
+	return "ÜCRETSİZ_FULL_KURULUM.EXE"
+
+
+func move_name() -> String:
+	return NAMES.get(move, "")
+
+
+func tint() -> Color:
+	return Color("9a8cff")
+
+
+## Kesişin değdiği başka şeyler (fırlattıkları, sahteleri); kaç şeye değdiği.
+func cut(_from: Vector2, _angle: float, _far: float, _spread: float, _struck: Array) -> int:
+	return 0
+
+
+## Yarı canda ve ölümde: hamle yarıda kesilir.
+func _drop_all() -> void:
+	bars.clear()
+	hands.clear()
+	flood = 0.0
+
+
+func _cry(dying: bool) -> void:
+	game.audio.play("ofke", 0.6 if dying else 1.0)
+
+
 func ground() -> float:
-	return game.arena.data.floor_y()
+	return den.data.floor_y()
 
 
 func center() -> Vector2:
@@ -99,7 +141,7 @@ func hurt(amount: float, way: Vector2, _word := "") -> void:
 	_flash = 0.08
 	if move == Move.REST or move == Move.STUCK:
 		vel.x += way.x * 26.0
-	game.rules.fire(game.arena.rules, "boss_hurt", self, amount)
+	game.rules.fire(den.rules, "boss_hurt", self, amount)
 	_check()
 
 
@@ -124,27 +166,23 @@ func _check() -> void:
 	if hp <= 0.0:
 		hp = 0.0
 		_enter(Move.DYING)
-		bars.clear()
-		hands.clear()
-		flood = 0.0
-		game.audio.play("ofke", 0.6)
+		_drop_all()
+		_cry(true)
 		game.jolt(9.0, 1.4)
 		game.tell(&"boss_dying")
 	elif not rage and hp < max_hp * 0.5:
 		rage = true
 		_order.clear()
-		bars.clear()
-		hands.clear()
-		flood = 0.0
+		_drop_all()
 		_enter(Move.RAGE)
-		game.audio.play("ofke")
+		_cry(false)
 		game.jolt(7.0, 0.9)
 		game._music()
-		game.tell(&"rage")
+		game.tell(&"rage", {"id": den.data.id})
 
 
 func player_hit() -> void:
-	game.arena.hit_player()
+	den.hit_player()
 
 
 # ---------------------------------------------------------------- hamleler
@@ -204,6 +242,15 @@ func tick(delta: float) -> void:
 	position.x = clampf(position.x + vel.x * delta, -292.0, 292.0)
 	_move_bars(delta)
 	_move_hands(delta)
+	_tick_echoes(delta)
+	if move != Move.DYING and move != Move.RAGE and move != Move.STUCK and _touch <= 0.0 and bite_box().intersects(hunter.box()):
+		_touch = 0.5
+		game.shove(center(), 1.2)
+	if not game.quiet:
+		_dress(delta)
+
+
+func _tick_echoes(delta: float) -> void:
 	for i in range(_echoes.size() - 1, -1, -1):
 		_echoes[i].left -= delta
 		if _echoes[i].left <= 0.0:
@@ -212,11 +259,6 @@ func tick(delta: float) -> void:
 			hp -= blow
 			game.fx.slash(center(), randf() * TAU, 46.0, 1.0, W3Rules.tint("tekrar"), 0.2)
 			_check()
-	if move != Move.DYING and move != Move.RAGE and move != Move.STUCK and _touch <= 0.0 and bite_box().intersects(hunter.box()):
-		_touch = 0.5
-		game.shove(center(), 1.2)
-	if not game.quiet:
-		_dress(delta)
 
 
 # Ok yönü yanar, sonra atılır; öfkede dört kez.
@@ -247,7 +289,7 @@ func _tick_bars() -> void:
 	if bars.is_empty() and clock < 0.1:
 		for i in (7 if rage else 5):
 			var x := game.player.position.x if i == 0 else randf_range(-280.0, 280.0)
-			bars.append({"x": clampf(x, -290.0, 290.0), "y": game.arena.data.area.position.y + 20.0, "wait": 0.65 + i * 0.2, "vel": 0.0})
+			bars.append({"x": clampf(x, -290.0, 290.0), "y": den.data.area.position.y + 20.0, "wait": 0.65 + i * 0.2, "vel": 0.0})
 	if clock > 2.6:
 		_enter(Move.REST)
 
@@ -267,8 +309,8 @@ func _move_bars(delta: float) -> void:
 			game.fx.dust(Vector2(bar.x, ground()), 0.0, 5)
 			game.jolt(1.6, 0.1)
 			game.audio.play("kon", 0.7, 60)
-			if game.arena.count(["cubuk"]) < (4 if rage else 3):
-				game.arena.add_prey("cubuk", Vector2(bar.x, ground()))
+			if den.count(["cubuk"]) < (4 if rage else 3):
+				den.add_prey("cubuk", Vector2(bar.x, ground()))
 
 
 # Metin tabandan yükselir; kutucuklu raflar güvenlidir.
@@ -317,7 +359,7 @@ func _tick_stuck(delta: float) -> void:
 	vel.x = move_toward(vel.x, 0.0, 200.0 * delta)
 	if clock > 0.8 and clock - delta * pace() <= 0.8:
 		game.audio.play("yuzde")
-		game.tell(&"stuck")
+		game.tell(&"stuck", {"id": den.data.id})
 	if clock > 4.2:
 		if rage:
 			# Bu kez %100 olur: çevresi patlar.
@@ -336,7 +378,7 @@ func _die() -> void:
 	game.fx.ring(center(), Color.WHITE, 200.0, 0.7)
 	game.freeze(0.3)
 	game.audio.play("kapi", 0.8)
-	game.arena.win()
+	den.win()
 	queue_free()
 
 
@@ -381,7 +423,7 @@ func _draw_signs() -> void:
 		if bar.wait > 0.0:
 			var k: float = 1.0 - clampf(bar.wait / 0.65, 0.0, 1.0)
 			_signs.draw_rect(Rect2(here + Vector2(bar.x - 19.0 * k, ground() - 3.0), Vector2(38.0 * k, 3)), Color(RetroUI.ACCENT_RED, 0.8))
-			_signs.draw_rect(Rect2(here + Vector2(bar.x - 0.5, game.arena.data.area.position.y + 20.0), Vector2(1, 206)), Color(RetroUI.ACCENT_RED, 0.25 * k))
+			_signs.draw_rect(Rect2(here + Vector2(bar.x - 0.5, den.data.area.position.y + 20.0), Vector2(1, 206)), Color(RetroUI.ACCENT_RED, 0.25 * k))
 		W3Art.stamp(_signs, "cubuk", 0, here + Vector2(bar.x + (randf_range(-1, 1) if bar.wait > 0.0 else 0.0), bar.y))
 	for hand in hands:
 		var spot: Vector2 = here + hand.at

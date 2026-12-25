@@ -78,6 +78,8 @@ func _draw_steps() -> void:
 	var at := Vector2(0, game.shaft.depth + 24.0)
 	if game.progress.can_dig():
 		_price(at, game.progress.step_price(), game.progress.leg(), "BASAMAK")
+	elif game.progress.sealed():
+		_plate(at + Vector2(0, 2), "BURASI ONUN", "soldaki atölyeye gir")
 	elif game.progress.dig_block() >= 0:
 		_plate(at + Vector2(0, 2), "ÖNCE PARKUR", str(W3Tracks.data(game.progress.dig_block()).name) + " bitsin")
 	elif game.progress.hatch_next() and game.progress.at_hatch_depth():
@@ -111,6 +113,13 @@ func _name_plate(at: Vector2, words: String, tint: Color) -> void:
 
 
 func _draw_boss_things() -> void:
+	if game.progress.master_open() and game.boss == null:
+		var studio := game.atelier.data
+		_name_plate(Vector2(-24.0, studio.floor_y() - W3Shaft.DOOR - 6.0), "ATÖLYE", studio.coin_tint)
+	if game.here == game.atelier and game.boss == null and game.atelier.after < 0.0:
+		var hung := game.atelier.icon_box()
+		var fresh := game.progress.master_wins == 0
+		_plate(Vector2(hung.get_center().x, hung.position.y - 26.0 + 2.0 * sin(_clock * 2.4)), "BAŞYAPIT_SON(3).PSD" if fresh else "SATILDI (geri istiyor)", "TUVALİ KES" if fresh else "KES: TEKRAR DÖVÜŞ")
 	if game.here != game.arena:
 		return
 	var floor_y := game.arena.data.floor_y()
