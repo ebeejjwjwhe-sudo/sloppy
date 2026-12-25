@@ -12,6 +12,8 @@ extends Resource
 @export var coin_tint: Color
 ## Odanın kendi kuralı (W3Rules.LIST anahtarı).
 @export var rule: String
+## Duvardan kopyalanan ama bu odada kendiliğinden işlemeyen kural (boşsa duvarda rule asılıdır).
+@export var file: String
 ## Odanın içi, dünya koordinatında. Taban = area.end.y.
 @export var area: Rect2
 ## Kapının ücreti, bir önceki odanın parasıyla.
@@ -33,6 +35,11 @@ extends Resource
 ## Bir yavrunun saniyede yakaladığı av.
 @export var pup_rate: float
 @export var music: String
+
+
+## Duvarda asılı dosya: [C] ile kopyalanan kural.
+func wall_file() -> String:
+	return rule if file.is_empty() else file
 
 
 func side() -> int:

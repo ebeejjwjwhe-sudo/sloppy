@@ -15,5 +15,5 @@ required_upgrade_id = "max_shield"
 effect_type = "flag"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(240, 221)
+tree_position = Vector2(236, 208)
 jp_costs = Array[int]([1])

@@ -15,4 +15,4 @@ required_upgrade_id = "hasar_2"
 effect_type = "hasar"
 effect_value = 0.55
 min_prestige = 3
-tree_position = Vector2(-171, -285)
+tree_position = Vector2(-230, -273)

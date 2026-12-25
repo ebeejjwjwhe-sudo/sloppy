@@ -4,6 +4,9 @@ extends W3Prey
 ## Çarpısı kaçar: isabet ettiren çok daha derin keser. "37 VİRÜS" vurulunca saptan kopar, üstüne gelir.
 
 const TALL := 74.0
+## KAVGA kazananı bu kadar süre tam ekran kalır, o sırada bu kadar daha değerlidir.
+const FULL_TIME := 4.0
+const FULL_WORTH := 1.4
 const CORNERS := [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 
 var root := Vector2.ZERO
@@ -14,6 +17,9 @@ var _corner := 0
 var _corner_wait := 0.0
 var _ripe := 0.0
 var _tall := TALL
+## KAVGA: rakibe doğru eğilme ve tam ekranın kalan süresi.
+var _lean := Vector2.ZERO
+var _full := 0.0
 
 
 func _born() -> void:
@@ -26,15 +32,15 @@ func _born() -> void:
 
 
 func bulk() -> float:
-	return (0.34 + 0.66 * bloom) * (1.0 + 0.7 * grow)
+	return (0.34 + 0.66 * bloom) * (1.0 + 0.7 * grow) * brawn() * (1.3 if _full > 0.0 else 1.0)
 
 
 func can_grow() -> bool:
 	return bloom >= 1.0 and not ghost and not loose
 
 
-func value() -> float:
-	return super() * (0.2 + 0.8 * bloom * bloom)
+func deed() -> float:
+	return 0.2 + 0.8 * bloom * bloom
 
 
 func weak_spot() -> Rect2:
@@ -50,7 +56,40 @@ func cross_at() -> Vector2:
 	return center() + CORNERS[_corner] * (extent() * 0.5 - Vector2(6, 6))
 
 
+## Yalnız olgun ve saksıdaki pencere kapışır.
+func can_fight() -> bool:
+	return bloom >= 1.0 and not loose
+
+
+func _wrestle(delta: float) -> void:
+	_lean = _lean.lerp((_clinch() - position + _lean).limit_length(46.0), minf(1.0, delta * 8.0))
+	vel = vel.lerp(Vector2.ZERO, minf(1.0, delta * 7.0))
+	_stand()
+	_dress()
+
+
+func _won(_loser: W3Prey) -> void:
+	_full = FULL_TIME
+	_ripe = 0.0
+	perks["tam_ekran"] = FULL_WORTH
+
+
+func calm() -> void:
+	super()
+	_shrink()
+
+
+func _shrink() -> void:
+	_full = 0.0
+	perks.erase("tam_ekran")
+
+
 func _think(delta: float) -> void:
+	if _full > 0.0:
+		_full -= delta
+		if _full <= 0.0:
+			_shrink()
+	_lean = _lean.lerp(Vector2.ZERO, minf(1.0, delta * 6.0))
 	if loose:
 		_chase(delta)
 	else:
@@ -65,17 +104,22 @@ func _think(delta: float) -> void:
 	_corner_wait -= delta
 	if _corner_wait <= 0.0 or (room.has_player() and _corner_wait < 1.6 and game.player.center().distance_to(cross_at()) < 30.0):
 		_hop_cross()
+	_dress()
+	if not game.quiet:
+		body.rotation = 0.05 * sin(age * 1.7) + (0.05 * sin(age * 40.0) if _ripe > 0.0 else 0.0)
+
+
+func _dress() -> void:
 	if game.quiet:
 		return
 	cross.position = cross_at() - position
 	cross.scale = Vector2.ONE * W3Art.PX * maxf(0.7, bulk()) * (1.0 + 0.09 * game.progress.board_level("bahce", 2))
 	W3Art.show_frame(cross, 1 if _corner_wait < 0.3 else 0)
 	W3Art.show_frame(body, 3 if _flash > 0.0 or _squash > 0.5 else (2 if loose or grow > 0.75 else int(age * 1.6) % 2))
-	body.rotation = 0.05 * sin(age * 1.7) + (0.05 * sin(age * 40.0) if _ripe > 0.0 else 0.0)
 
 
 func _stand() -> void:
-	position = root + Vector2(5.0 * sin(age * 1.3) * bloom, -8.0 - _tall * bloom - extent().y * 0.32) + vel * 0.06
+	position = root + Vector2(5.0 * sin(age * 1.3) * bloom, -8.0 - _tall * bloom - extent().y * 0.32) + vel * 0.06 + _lean
 
 
 func _hop_cross() -> void:

@@ -15,4 +15,4 @@ required_upgrade_id = "max_hp_2"
 effect_type = "max_hp"
 effect_value = 200.0
 min_prestige = 3
-tree_position = Vector2(431, 48)
+tree_position = Vector2(430, -17)

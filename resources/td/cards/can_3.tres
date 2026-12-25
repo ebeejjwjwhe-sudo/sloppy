@@ -15,4 +15,4 @@ required_upgrade_id = "can_2"
 effect_type = "can"
 effect_value = 220.0
 min_prestige = 3
-tree_position = Vector2(556, 73)
+tree_position = Vector2(550, 96)

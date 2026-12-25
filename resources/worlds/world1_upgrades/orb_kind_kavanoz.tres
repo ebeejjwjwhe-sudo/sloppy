@@ -15,4 +15,4 @@ required_upgrade_id = "orb_kind_sunucu"
 effect_type = "orb_kind"
 effect_value = 10.0
 min_prestige = 3
-tree_position = Vector2(-504, -459)
+tree_position = Vector2(-568, -451)

@@ -451,6 +451,8 @@ func _draw_copy(copy: Dictionary) -> void:
 	var tint: Color = COPY_TINTS[kind % COPY_TINTS.size()]
 	if rule == "bulasma":
 		tint = tint.lerp(W3Rules.tint(rule), 0.45 + 0.2 * sin(_clock * 5.0 + kind))
+	elif rule == "kavga":
+		tint = tint.lerp(W3Rules.tint(rule), 0.4)
 	var size := Vector2(copy.face, 1.0) * W3Art.PX * (1.4 if rule == "buyume" else 1.0)
 	size.y *= 1.0 - 0.35 * copy.squash
 	if kind == 5:
@@ -458,6 +460,8 @@ func _draw_copy(copy: Dictionary) -> void:
 	elif kind == 6:
 		size *= Vector2(0.7, 1.35)
 	var turn: float = copy.at.x * 0.055 if rule == "yuvarla" else 0.0
+	if rule == "kavga":
+		turn = 0.22 * sin(_clock * 17.0 + kind * 1.9)
 	if rule == "tekrar":
 		_strips(page, copy, copy.at - Vector2(copy.face * 20.0, 0), size, 0.0, Color(0.5, 0.9, 1.0, 0.35), 0)
 	if kind == 7:

@@ -43,6 +43,15 @@ var worth := 1.0
 var grow := 0.0
 ## BULAŞMA: işaretin kalan süresi.
 var mark := 0.0
+## Kuralların değer primleri (ad -> pay). W3Rules.basket toplar.
+var perks: Dictionary[String, float] = {}
+## KAVGA: galibiyet, yutulmuş ganimet, dinlenme ve şu anki rakip.
+var wins := 0
+var loot := 0.0
+var rest := 0.0
+var _rival: W3Prey
+var _beat := 0.0
+var _bout := 0.0
 var ghost := false
 var gone := false
 var vel := Vector2.ZERO
@@ -88,7 +97,12 @@ func flies() -> bool:
 
 
 func bulk() -> float:
-	return 1.0 + 0.85 * grow
+	return (1.0 + 0.85 * grow) * brawn()
+
+
+## Kazandıkça irileşir.
+func brawn() -> float:
+	return 1.0 + 0.1 * mini(wins, W3Dovus.MOST_WINS)
 
 
 func extent() -> Vector2:
@@ -125,9 +139,29 @@ func set_grow(to: float) -> void:
 	hp *= after / before
 
 
-## Ödül çarpanı: tür x davranış x şişme.
+## Odanın kendi oyunundan gelen çarpan (olgunluk, doluluk, sarkma, zincir...).
+func deed() -> float:
+	return 1.0
+
+
+## Primsiz kendi değeri.
+func core() -> float:
+	return worth * deed()
+
+
+## Primsiz toplam: kendi değeri + yutulmuş ganimet.
+func raw() -> float:
+	return core() + loot
+
+
+## Ödül: (tür x davranış + ganimet) x prim sepeti.
 func value() -> float:
-	return worth * (game.rules.grown(self) if grow > 0.0 else 1.0)
+	return raw() * game.rules.basket(self)
+
+
+## Yutulmuş ganimet dışındaki ödül: ölmeden sızan paylar bundan hesaplanır.
+func own_value() -> float:
+	return core() * game.rules.basket(self)
 
 
 func tick(delta: float) -> void:
@@ -135,7 +169,10 @@ func tick(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_squash = maxf(0.0, _squash - delta * 5.0)
 	_touch = maxf(0.0, _touch - delta)
-	_think(delta)
+	if foe() != null and not brawls_alone():
+		_scuffle(delta)
+	else:
+		_think(delta)
 	if gone:
 		return
 	if game.quiet:
@@ -154,7 +191,8 @@ func tick(delta: float) -> void:
 
 
 func _draw() -> void:
-	if hp < max_hp and hp > 0.0:
+	W3Kavga.draw_on(self)
+	if (hp < max_hp or foe() != null) and hp > 0.0:
 		var wide := clampf(extent().x * 0.7, 18.0, 46.0)
 		var spot := Vector2(-wide * 0.5, (-extent().y * 0.5 if flies() else -extent().y) - 7.0)
 		draw_rect(Rect2(spot - Vector2.ONE, Vector2(wide + 2, 4)), RetroUI.INK_BLACK)
@@ -200,6 +238,103 @@ func die(way: Vector2) -> void:
 		return
 	gone = true
 	room.caught(self, way)
+
+
+# ---------------------------------------------------------------- kavga (kuralı W3Kavga'dadır)
+
+## Şu an kapıştığı rakip (yoksa null).
+func foe() -> W3Prey:
+	if _rival != null and (not is_instance_valid(_rival) or _rival.gone):
+		_rival = null
+	return _rival
+
+
+## Şu an kavga edebilir mi? (uyuyan, olgunlaşmamış, sırası gelmiş av edemez)
+func can_fight() -> bool:
+	return true
+
+
+## Kavgasını kendi _think'inde yürüten av (arenanın dövüşçüsü).
+func brawls_alone() -> bool:
+	return false
+
+
+## Kaybedenin ganimetinden yuttuğu pay.
+func appetite() -> float:
+	return W3Kavga.SHARE
+
+
+## Kavgayı kazandı; kaybeden birazdan gidecek.
+func _won(_loser: W3Prey) -> void:
+	pass
+
+
+## KAVGA söküldü: bu kuraldan kalan her şey silinir.
+func calm() -> void:
+	wins = 0
+	loot = 0.0
+	rest = 0.0
+
+
+func meet(other: W3Prey, beat: float) -> void:
+	_rival = other
+	_beat = beat
+	_bout = 0.0
+
+
+func let_go() -> void:
+	if _rival != null:
+		_rival = null
+		rest = W3Kavga.REST
+		body.rotation = 0.0
+
+
+func _scuffle(delta: float) -> void:
+	_bout += delta
+	face = 1 if _rival.center().x > center().x else -1
+	_wrestle(delta)
+	if gone or foe() == null:
+		return
+	var info := W3Kavga.ring(room)
+	if not can_fight() or center().distance_to(_rival.center()) > W3Kavga.sight(info) * 2.2:
+		W3Kavga.part(self)
+		return
+	# Uzaktan sözleşenler önce birbirine koşar.
+	if info.has("seek") and absf(center().x - _rival.center().x) > maxf(W3Kavga.REACH, (extent().x + _rival.extent().x) * 0.5):
+		return
+	if not game.quiet:
+		body.rotation = 0.12 * sin(age * 26.0)
+		if fmod(age, 0.07) < delta:
+			game.fx.dust((center() + _rival.center()) * 0.5 + Vector2(0, randf_range(-8, 12)), 0.0, 2)
+	if info.has("time") and _bout >= info.time:
+		if hp / max_hp >= _rival.hp / _rival.max_hp:
+			W3Kavga.settle(self, _rival)
+		else:
+			W3Kavga.settle(_rival, self)
+		return
+	_beat -= delta
+	if _beat > 0.0:
+		return
+	_beat = W3Kavga.BEAT
+	W3Kavga.blow(self, _rival, randf_range(W3Kavga.BITE_LOW, W3Kavga.BITE_HIGH))
+	if _rival.hp <= 0.0:
+		W3Kavga.settle(self, _rival)
+
+
+## Rakibiyle burun buruna durulacak yer.
+func _clinch() -> Vector2:
+	var side := -1.0 if center().x < _rival.center().x or (center().x == _rival.center().x and get_instance_id() < _rival.get_instance_id()) else 1.0
+	return (center() + _rival.center()) * 0.5 + Vector2(side * (extent().x + _rival.extent().x) * 0.2, 0.0)
+
+
+# Rakibin dibine sokulur. Uçan av havada asılı kalır.
+func _wrestle(delta: float) -> void:
+	if flies():
+		vel = vel.lerp(Vector2.ZERO, minf(1.0, delta * 6.0))
+		position = position.lerp(_clinch(), minf(1.0, delta * 8.0)) + vel * delta
+		return
+	vel.x = move_toward(vel.x, clampf((_clinch().x - position.x) * 8.0, -80.0, 80.0), 500.0 * delta)
+	_walk(delta)
 
 
 # ---------------------------------------------------------------- ortak hareket

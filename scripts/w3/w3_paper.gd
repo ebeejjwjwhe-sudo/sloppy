@@ -25,8 +25,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if not room.is_open():
 		return
-	if not room.data.rule.is_empty():
-		_draw_file(W3Room.FILE_AT, room.data.rule, true)
+	if not room.data.wall_file().is_empty():
+		_draw_file(W3Room.FILE_AT, room.data.wall_file(), true)
 	_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
 	if room != game.arena:
 		_draw_way_out()

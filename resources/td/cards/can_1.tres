@@ -15,4 +15,4 @@ required_upgrade_id = "lehim_1"
 effect_type = "can"
 effect_value = 12.0
 min_prestige = 0
-tree_position = Vector2(280, -22)
+tree_position = Vector2(281, -10)

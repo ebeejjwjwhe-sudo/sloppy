@@ -15,4 +15,4 @@ required_upgrade_id = "armor"
 effect_type = "flag"
 effect_value = 0.012
 min_prestige = 2
-tree_position = Vector2(295, 305)
+tree_position = Vector2(383, 302)

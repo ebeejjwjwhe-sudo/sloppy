@@ -59,6 +59,10 @@ func _process(delta: float) -> void:
 	_shout_left = maxf(0.0, _shout_left - delta)
 	_cooldown -= delta * GameManager.bot_speed
 	queue_redraw()
+	if GameManager.lights_out:
+		if _shout_left <= 0.0 and randf() < delta * 0.8:
+			_say("GÖREMİYOM HEMŞERİM!")
+		return
 	if _cooldown > 0.0:
 		return
 	var targets := _targets()

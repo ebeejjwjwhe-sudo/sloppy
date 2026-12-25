@@ -15,4 +15,4 @@ required_upgrade_id = "stajyer_hasar"
 effect_type = "alan_stajyer"
 effect_value = 0.2
 min_prestige = 1
-tree_position = Vector2(-412, 46)
+tree_position = Vector2(-472, 61)

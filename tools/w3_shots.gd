@@ -43,7 +43,7 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip"]:
+	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip", "kavga"]:
 		if want.is_empty() or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -535,6 +535,24 @@ func _shoot(scene: String) -> void:
 			_place(at, 60.0)
 			_run(0.4)
 			await _save(scene + "_pano")
+		"kavga":
+			# Her odada kapışma ve kazanan yan yana.
+			for at in W3Progress.COINS:
+				_new_game(W3Progress.COINS)
+				var room := _game.rooms[at]
+				_game.progress.pastes[room.data.id] = "kavga"
+				room.refresh_rules()
+				_place(at, 250.0)
+				_game.player.safe = 1e6
+				for i in 40 * 60:
+					_game.tick(1.0 / 60.0)
+					if at == 3 and i == 60:
+						for item in room.prey:
+							(item as W3Yarasa)._enter(W3Yarasa.Mood.FLY, 9.0)
+					var busy := room.prey.any(func(item: W3Prey) -> bool: return item.foe() != null and item._bout > 0.6 or item is W3Dovus and item.foe() != null)
+					if busy and (room.prey.any(func(item: W3Prey) -> bool: return item.wins > 0) or i > 20 * 60):
+						break
+				await _save("kavga_" + room.data.id)
 		"kilitli":
 			_new_game(1, 9)
 			_game.player.position = Vector2(20, _game.shaft.depth)
@@ -605,3 +623,8 @@ func _shoot(scene: String) -> void:
 			_game.progress.found.assign(["otlak+buyume", "bahce+yuvarla", "selale+yuvarla", "bahce+tekrar"])
 			_game.get_node("Notebook").toggle()
 			await _save(scene)
+			# Hepsi bulunmuş: uzun adlar hücreye sığmalı.
+			_new_game(W3Progress.COINS)
+			_game.progress.found.assign(W3Rules.MIXES.keys())
+			_game.get_node("Notebook").toggle()
+			await _save("defter_dolu")

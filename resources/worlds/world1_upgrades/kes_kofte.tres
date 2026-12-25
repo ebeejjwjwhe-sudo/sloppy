@@ -15,4 +15,4 @@ required_upgrade_id = "kes_makas"
 effect_type = "roach_half"
 effect_value = 0.08
 min_prestige = 0
-tree_position = Vector2(-79, 149)
+tree_position = Vector2(-84, 43)

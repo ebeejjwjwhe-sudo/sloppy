@@ -15,4 +15,4 @@ required_upgrade_id = "lehim_1"
 effect_type = "kat"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(219, -84)
+tree_position = Vector2(224, -135)

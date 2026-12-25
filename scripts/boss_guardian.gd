@@ -41,7 +41,8 @@ func setup(source: BossCockroach, which: int) -> void:
 	_move = kit[1]
 	_line = kit[2]
 	_row = BossCockroach.version() * 2 + which
-	max_hp = source.max_hp * HEALTH
+	# Nurten ile Bugra'nın ortak numarası görülebilsin diye ömürleri uzun; numara ikisinden %70 götürür.
+	max_hp = source.max_hp * HEALTH * (1.5 if source.act != null else 1.0)
 	hp = max_hp
 	_wait = 0.9 + 0.8 * which
 	z_index = 6
@@ -142,6 +143,9 @@ func _lane(point: Vector2, angle: float, half: float, words: String, delay := 0.
 
 
 func _act() -> void:
+	# Damga ve sözleşme boss_cevdet.gd'de yürür.
+	if boss.act != null:
+		return
 	AudioManager.play_sniper_charge()
 	var aim := boss.aim_point()
 	match _move:

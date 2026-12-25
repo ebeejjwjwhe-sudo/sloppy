@@ -14,6 +14,7 @@ const KEYS: Array[StringName] = [
 	&"bit_saga", &"bit_dread", &"bit_near", &"bit_threat", &"bit_lick", &"bit_splat", &"bit_gift",
 	&"ui_slide", &"ui_open", &"ui_close", &"ui_page", &"ui_sticker", &"ui_equip", &"ui_unequip", &"ui_on", &"ui_off", &"ui_locked", &"ui_broke",
 	&"kes_grab", &"kes_snap", &"kes_new", &"kes_original", &"kes_pop",
+	&"kes_gece", &"kes_isik", &"kes_makas", &"kes_kalp", &"w2_bodrum", &"w2_fis", &"w2_dongu", &"w2_sigorta",
 	&"halis_goof", &"halis_serious", &"halis_lock", &"halis_relapse",
 	&"kule_kat", &"w2_vinc", &"w2_isir", &"w2_kirik", &"w2_devril", &"w2_devril_dip",
 	&"w2_fan", &"w2_splat", &"w2_print", &"w2_boom", &"w2_horn", &"w2_message", &"w2_wake", &"w2_air", &"w2_bsod",

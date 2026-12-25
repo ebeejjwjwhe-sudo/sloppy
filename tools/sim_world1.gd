@@ -20,6 +20,18 @@ var left := 1.0
 var full_at := INF
 var desk: MelezDesk
 var glued := 0
+var nights := 0
+var cuts := 0
+var flings := 0
+var sits := 0
+var dark_for := 6.0
+var cut_wait := 0.0
+## Cevdet Bey: denenen, çözülen numara ve o anki numarayı robot çözecek mi.
+var tried := 0
+var solved := 0
+var seen_trick := -1
+var clever := false
+var fights := {}
 
 
 func _ready() -> void:
@@ -58,7 +70,11 @@ func _process(delta: float) -> void:
 		return
 	if gm.is_gameplay_active():
 		if is_instance_valid(spawner.boss):
+			fights[gm.prestige] = fights.get(gm.prestige, 0.0) + delta
 			left = spawner.boss.hp_ratio()
+			if spawner.boss.flings > 0:
+				flings += spawner.boss.flings
+				spawner.boss.flings = 0
 		_act(delta)
 	if Engine.get_process_frames() % 30000 == 0:
 		printerr("kare %d, gercek %.1fs, tur suresi %.0f, aktif %s" % [Engine.get_process_frames(), Time.get_ticks_msec() / 1000.0, gm.run_elapsed, gm.is_gameplay_active()])
@@ -78,7 +94,18 @@ func _act(delta: float) -> void:
 					spawner._aim = cursor
 					spawner._catch_bullet()
 				break
+	_play_tricks(delta)
 	if _dodge(delta):
+		return
+	if is_instance_valid(spawner.boss) and spawner.boss._sit >= 0.0 and not spawner.boss.has_meta("n%d" % spawner.boss.flings):
+		spawner.boss.set_meta("n%d" % spawner.boss.flings, true)
+		sits += 1
+	if is_instance_valid(spawner.boss) and spawner.boss.seated():
+		_move(spawner.boss.lever(), delta)
+		if gm.can_player_attack() and randf() < 0.25 + 0.5 * skill:
+			spawner._try_hit(cursor)
+		return
+	if is_instance_valid(spawner.boss) and spawner.boss.act != null and _outwit(spawner.boss.act, delta):
 		return
 	if not _alive(goal) or think <= 0.0:
 		goal = _pick()
@@ -89,6 +116,76 @@ func _act(delta: float) -> void:
 	_move(half if half.is_finite() else goal.global_position, delta)
 	if gm.can_player_attack() and randf() < 0.25 + 0.5 * skill:
 		spawner._try_hit(cursor)
+
+
+# Gece: kalabalikta isigi kapatir, 5-9 saniye sonra acar. Makas: bos kalinca bir gostergeyi keser.
+func _play_tricks(delta: float) -> void:
+	var night := NightRaid.one
+	# Karşılaştırma: sona eklenen "gecesiz" ya da "otursuz" sözcüğü o özelliği kapatır.
+	if "otursuz" in OS.get_cmdline_user_args() and is_instance_valid(spawner.boss) and spawner.boss._sit >= 0.0:
+		spawner.boss._halt()
+	if "gecesiz" in OS.get_cmdline_user_args():
+		pass
+	elif night.is_dark():
+		if night.age >= dark_for:
+			night.toggle()
+	elif night.can_toggle() and gm.current_hp > gm.max_hp * 0.45 and randf() < delta * 0.35 * skill:
+		dark_for = randf_range(5.0, 9.0) if randf() < 0.9 else 99.0
+		nights += int(night.toggle())
+	cut_wait -= delta
+	var scissors := HudCut.one
+	if cut_wait <= 0.0:
+		cut_wait = randf_range(6.0, 14.0)
+		if not scissors.part.is_empty():
+			if scissors._landed() and randf() < 0.3:
+				scissors.restore()
+		elif randf() < skill:
+			cuts += int(scissors.slice(["can", "canta", "saat", "boss"].pick_random()))
+
+
+# Cevdet Bey'in numaralari: beceri oraninda cozer, yoksa duz oynar. true: bu kareyi numara aldi.
+func _outwit(act: BossCevdet, delta: float) -> bool:
+	# Ekransiz kosuda get_global_mouse_position() robotun imlecini gormez.
+	act.scripted_hand = cursor
+	if act.tried != seen_trick:
+		if "iz" in OS.get_cmdline_user_args():
+			print("IZ numara %d kip %d cozer %s" % [act.tried, act.mode, clever])
+		if act.tried > 0:
+			tried += 1
+			clever = randf() < skill
+		seen_trick = act.tried
+	if act.solved > 0 and "iz" in OS.get_cmdline_user_args():
+		print("IZ cozuldu")
+	solved += act.solved
+	act.solved = 0
+	var strikes: bool = gm.can_player_attack() and randf() < 0.25 + 0.5 * skill
+	if act.voting():
+		return true
+	if act.mode == BossCevdet.Mode.FIRE:
+		for walker in act.walkers:
+			if walker.gone:
+				continue
+			# Usta seritte bekler, acemi karti yolda kapar.
+			_move(Vector2(act.strip() + 14.0, walker.at.y) if clever else walker.at, delta)
+			return clever or walker.wait < 0.0
+		return false
+	if act.mode == BossCevdet.Mode.CALL:
+		if act.file.has_area() and clever:
+			_move(act.file.get_center(), delta)
+			if strikes and act.file.has_point(cursor):
+				spawner._try_hit(cursor)
+			return true
+		return act.red() and randf() < 0.5 + 0.5 * skill
+	if act.paper_ready() and clever and act._guard(0) != null:
+		_move(Vector2(320, 170) if act.carried else act.paper.position + Vector2(20, 24), delta)
+		if strikes and not act.carried:
+			spawner._try_hit(cursor)
+		return true
+	if act._form > 0.0 and randf() < skill:
+		if strikes:
+			spawner._try_hit(cursor)
+		return act._still < 0.6
+	return false
 
 
 # Beceri oraninda tehlikeyi gorur ve guvenli noktaya kacar.
@@ -192,6 +289,8 @@ func _after(summary: Dictionary) -> void:
 		for data in gm.get_upgrades():
 			done += gm.get_upgrade_level(data.id)
 		print("### BITTI %.1f dk, %d tur, surum %d, %d seviye alindi" % [clock / 60.0, runs, gm.prestige, done])
+		print("### cevdet numara %d, cozulen %d   boss basina savas sn %s" % [tried, solved, fights.values().map(func(s: float) -> int: return roundi(s))])
+		print("### gece %d, kesik %d, oturma %d, firlatma %d" % [nights, cuts, sits, flings])
 		get_tree().quit()
 		return
 	full_at = INF

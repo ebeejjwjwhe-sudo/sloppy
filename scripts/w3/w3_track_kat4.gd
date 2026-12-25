@@ -17,6 +17,10 @@ const FREEZE_WORLD := 1.5
 const FREEZE_PAD_LIFE := 3.8
 const FREEZE_PAD_SIZE := Vector2(64.0, 10.0)
 const MAX_FREEZE_PADS := 2
+## Odak penceresi ve darbe uyarısının duyulduğu uzaklık; uyarının darbeden kaç sn önce geldiği.
+const FOCUS_EAR := 260.0
+const PUNCH_EAR := 220.0
+const PUNCH_WARN := 0.26
 
 var dlls: Array[Dictionary] = []
 var rails: Array[Dictionary] = []
@@ -277,6 +281,8 @@ func move(delta: float) -> void:
 		clock = saved_clock
 		_move_all()
 		world_freeze = maxf(0.0, world_freeze - delta)
+		if world_freeze <= 0.0:
+			game.audio.play("don_biter")
 	else:
 		super.move(delta)
 	rail_cool = maxf(0.0, rail_cool - delta)
@@ -303,9 +309,12 @@ func move(delta: float) -> void:
 		if bool(focuses[i].active) and _stood_on(me, focuses[i].box as Rect2):
 			focus_idx = i
 			break
+	var were: Array = focuses.map(func(item: Dictionary) -> bool: return item.active)
 	if not frozen:
 		fight_clock += delta
 	sync_pieces()
+	if not frozen:
+		_announce(me, were, delta)
 	if clash_idx >= 0:
 		var after: Vector2 = (clashes[clash_idx].box as Rect2).position
 		me.position += after - clash_before
@@ -313,6 +322,18 @@ func move(delta: float) -> void:
 		me.grounded = false
 	if not game.quiet:
 		queue_redraw()
+
+
+# Yakında öne gelen pencereyi ve çıkmak üzere olan darbeyi duyurur.
+func _announce(me: W3Player, were: Array, delta: float) -> void:
+	for i in focuses.size():
+		if bool(focuses[i].active) and not were[i] and (focuses[i].box as Rect2).get_center().distance_to(me.center()) < FOCUS_EAR:
+			game.audio.play("odak")
+	for item: Dictionary in punches:
+		var pace: float = float(item.pace)
+		var left: float = (1.0 - fposmod(fight_clock / pace + float(item.phase), 1.0)) * pace
+		if left <= PUNCH_WARN and left + delta > PUNCH_WARN and (item.box as Rect2).get_center().distance_to(me.center()) < PUNCH_EAR:
+			game.audio.play("cakis_uyari", 1.0, 260)
 
 
 ## Yükleme çubuğu rayında kayma. true döndürürse bu adımın hareketini üstlenmiştir.
@@ -347,7 +368,7 @@ func ride(me: W3PlayerKat4, delta: float) -> bool:
 			if launch_h > 0.0:
 				me.bounce(launch_h)
 				me.vel.x = dir_x * spd * 0.65
-				game.audio.play("pencere", 1.55)
+				game.audio.play("ray_yuz")
 				game.fx.ring(me.center(), RetroUI.ACCENT_GREEN, 30.0, 0.28)
 				game.fx.word(me.center() - Vector2(0, 16), "%100!", RetroUI.ACCENT_GREEN, 13)
 			else:
@@ -373,7 +394,9 @@ func ride(me: W3PlayerKat4, delta: float) -> bool:
 			r.fill = maxf(float(r.fill), clampf(t, 0.0, 0.99))
 			if not game.quiet and fmod(clock, 0.06) < delta:
 				game.fx.burst(me.position, RetroUI.ACCENT_AMBER, 1, 55.0, Vector2(-dir_x * 45.0, -50.0))
-				game.audio.play("kay", 1.15, 110)
+			# Kayıt 0,40 sn'dir; perde yükselince kısalır, aralık da onunla kısalır ki arada sessizlik kalmasın.
+			var tone: float = spd / 150.0
+			game.audio.play("ray_kay", tone, int(380.0 / tone))
 		return true
 	if rail_cool > 0.0 or me.grounded or me.vel.y < -40.0 or me.climb > 0.5:
 		return false
@@ -390,7 +413,7 @@ func ride(me: W3PlayerKat4, delta: float) -> bool:
 			me.position.y = spot(0.0, rv).y
 			me.ruler = 0.0
 			me._spare = me.spares()
-			game.audio.play("yapis", 1.35)
+			game.audio.play("ray_bin")
 			game.fx.burst(me.position, RetroUI.ACCENT_GREEN, 5, 80.0, Vector2(0, -45.0))
 			return ride(me, delta)
 	return false
@@ -431,7 +454,7 @@ func swap_dll() -> bool:
 	swap_flash = 0.22
 	if not game.quiet:
 		var meta: Dictionary = TRACKS.DLLS[hand[0]]
-		game.audio.play("kopya", 1.5, 80, -3.0)
+		game.audio.play("dll_takas", 1.0, 80)
 		game.fx.word(game.player.center() - Vector2(0, 34), "SIRADA: " + str(meta.tag), meta.tint as Color, 8, 0.55)
 	return true
 
@@ -453,13 +476,13 @@ func delete_dll(me: W3PlayerKat4) -> bool:
 	match kind:
 		"roket":
 			me.start_rocket()
-			game.audio.play("atil", 1.25)
+			game.audio.play("roket")
 		"zipla":
 			me._dash = 0.0
 			me.rocket = 0.0
 			me.ruler = 0.0
 			me.bounce(JUMP_DLL_HEIGHT)
-			game.audio.play("pencere", 1.6)
+			game.audio.play("dll_zipla")
 		"dondur":
 			me._dash = 0.0
 			me.rocket = 0.0
@@ -470,7 +493,7 @@ func delete_dll(me: W3PlayerKat4) -> bool:
 			frozen_pads.append({"box": pad_box, "left": FREEZE_PAD_LIFE})
 			world_freeze = FREEZE_WORLD
 			me.bounce(FREEZE_HOP)
-			game.audio.play("kilit", 1.15)
+			game.audio.play("don")
 	return true
 
 
@@ -492,7 +515,7 @@ func touch(delta: float) -> void:
 				item.taken = true
 				hand.append(kind)
 				var meta: Dictionary = TRACKS.DLLS[kind]
-				game.audio.play("kopya", 1.25)
+				game.audio.play("dll_al")
 				game.fx.ring(item.at as Vector2, meta.tint as Color, 24.0, 0.25)
 				game.fx.word((item.at as Vector2) - Vector2(0, 14), str(meta.label), meta.tint as Color, 9)
 	var prev_stop: int = stop

@@ -14,11 +14,27 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 	var p := game.progress
 	var charge := TdGame.BASE_CHARGE * p.mult("hasar")
 	var total := 0.0
-	var again := 0
+	var again := 0.0
 	var brew := 0.0
 	var boost := 1.0
 	var pace := 1.0
 	var guard := 0.0
+	# Bodrum: TdCellar.prime() ile aynı sıra, en dipten yukarı.
+	for i in range(game.cellar.roots.size() - 1, -1, -1):
+		var root := game.cellar.roots[i]
+		var gang := game.cellar.gang_of(root)
+		match (root.data as TdFloorData).act:
+			Act.TEA:
+				var gain := maxf(brew, root.data.power * gang * p.mult("cay"))
+				charge *= (1.0 + gain) / (1.0 + brew)
+				brew = gain
+			Act.TOKEN:
+				charge += TdGame.BASE_CHARGE * p.mult("hasar") * root.data.power * gang
+			Act.PRAISE:
+				boost = maxf(boost, 1.0 + root.data.power * gang)
+			Act.AGAIN:
+				again = maxf(again, TdCellar.SHARE)
+		charge *= 1.0 + TdCellar.GROW
 	for i in chain.size():
 		var who: TdFloorData = chain[i][0]
 		var level: int = chain[i][1]
@@ -38,9 +54,9 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 		var times := 1.0 + p.total("tekrar_" + who.id)
 		var with := echo
 		if act not in TdGame.GANG:
-			times += mini(TdGame.MOST_AGAIN, again)
+			times += minf(TdGame.MOST_AGAIN, again)
 			with *= boost
-			again = 0
+			again = 0.0
 			boost = 1.0
 		var gang := soft * echo * (p.mult("slop_guc") if body.is_slop() else 1.0)
 		match act:
@@ -51,7 +67,7 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 			Act.TOKEN:
 				charge += TdGame.BASE_CHARGE * p.mult("hasar") * body.power * gang * times
 			Act.AGAIN:
-				again = maxi(again, 1 + int((level - 1) * 0.5))
+				again = maxf(again, 1 + int((level - 1) * 0.5))
 			Act.PRAISE:
 				boost = maxf(boost, 1.0 + body.power * gang)
 			Act.WALL, Act.FILTER:

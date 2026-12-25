@@ -15,4 +15,4 @@ required_upgrade_id = "kes_bant"
 effect_type = "half_life"
 effect_value = 2.5
 min_prestige = 0
-tree_position = Vector2(-127, 299)
+tree_position = Vector2(-39, 231)

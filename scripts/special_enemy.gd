@@ -51,6 +51,8 @@ func _process(delta: float) -> void:
 	_phase += delta
 	CastArt.pose(_sprite, int(_phase * 9.0) % 4)
 	_sprite.rotation = 0.08 * sin(_phase * 14.0)
+	if NightRaid.herd(self, delta):
+		return
 	_action_time += delta
 	match species:
 		Species.CAPACITOR:
@@ -101,7 +103,7 @@ func _squish(electric: bool, parried: bool) -> void:
 	Art.burst(get_parent(), global_position, COLORS[species], true)
 	CastArt.toss_accessory(get_parent(), "acc_enemy", global_position)
 	GameManager.add_xp(14.0 * GameManager.xp_scale)
-	GameManager.on_roach_killed(electric, false, parried, _reward)
+	GameManager.on_roach_killed(electric, false, parried, _reward * NightRaid.pay(self))
 	queue_free()
 
 

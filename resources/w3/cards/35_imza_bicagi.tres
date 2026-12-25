@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "imza_bicagi"
 title = "Sanatçının İmzası"
-description = "Keşfettiğin her karışım bıçağa +%1 hasar katar."
+description = "Keşfettiğin her karışım bıçağa +%1 hasar katar, 28'den sonra +%0.4."
 currency_type = "hata"
 base_cost = 1320.0
 cost_multiplier = 1.7

@@ -116,6 +116,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			talk("kapi_" + str(detail.id))
 		&"copied":
 			talk("kopya")
+			talk("kural_" + str(detail.rule))
 		&"pasted":
 			talk("ilk_yapis")
 			if game.progress.found.size() >= 6:

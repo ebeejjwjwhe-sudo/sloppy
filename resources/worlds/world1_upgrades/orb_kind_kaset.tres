@@ -15,4 +15,4 @@ required_upgrade_id = "orb_tier_3"
 effect_type = "orb_kind"
 effect_value = 5.0
 min_prestige = 1
-tree_position = Vector2(-187, -350)
+tree_position = Vector2(-237, -393)

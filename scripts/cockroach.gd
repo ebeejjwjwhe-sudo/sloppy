@@ -88,7 +88,17 @@ func hp_ratio() -> float:
 
 
 func body_radius() -> float:
-	return RADIUS[kind]
+	return RADIUS[kind] * scale.x
+
+
+## Geceden kaçan böcek sonraki geceye büyüyerek gelir.
+func grow(steps: int) -> void:
+	set_meta(&"boy", steps)
+	scale *= 1.0 + 0.2 * steps
+	max_hp *= pow(1.5, steps)
+	hp = max_hp
+	reward *= pow(1.5, steps)
+	bite_damage *= pow(1.2, steps)
 
 
 func _draw_health(y: float, width: float) -> void:
@@ -117,10 +127,15 @@ func _process(delta: float) -> void:
 	if splat_age < 0.0:
 		delta *= Slime.drag(self)
 	var before := position
+	if splat_age < 0.0 and NightRaid.herd(self, delta):
+		_phase += delta
+		_animate(delta, position - before)
+		return
 	_act(delta)
 	if is_queued_for_deletion() or not is_inside_tree():
 		return
 	if splat_age < 0.0:
+		HudCut.obstruct(self, before, delta)
 		_animate(delta, position - before)
 	elif splat_age < 1.4:
 		queue_redraw()

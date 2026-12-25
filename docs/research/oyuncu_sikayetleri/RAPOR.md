@@ -1,6 +1,7 @@
 # Oyuncular neye slop diyor, neden sıkılıyor? (25.11 - 25.12.2026)
 
 Kaynak: last30days ile 4 arama (Reddit + YouTube) ve 10 Reddit başlığının öne çıkan yorumları. Yorumlar özetlendi, kelimesi kelimesine çeviri değildir. **Öneriler benim yorumumdur, hiçbiri uygulanmadı.**
+> **Güncelleme (25.12.2026):** Daha geniş tarama [RAPOR_2.md](RAPOR_2.md) dosyasındadır. 3. öneri (çatal kart) orada yumuşatıldı.
 
 ## Kısa sonuç
 1. Şikâyet "sayı büyüyor" değil, **"seçimim bir şeyi değiştirmiyor"**.

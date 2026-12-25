@@ -15,4 +15,4 @@ required_upgrade_id = "tekrar"
 effect_type = "turbo"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(226, -272)
+tree_position = Vector2(223, -323)

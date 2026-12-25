@@ -48,4 +48,4 @@ func _spawn(delta: float) -> void:
 func share(item: W3Prey) -> void:
 	if game.progress.board_level("tuval", 2) < int(data.board_row(2)[4]):
 		return
-	game.earn(index - 1, item.value() * 0.5)
+	game.earn(index - 1, item.own_value() * 0.5)

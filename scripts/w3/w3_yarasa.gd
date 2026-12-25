@@ -8,6 +8,10 @@ var mood := Mood.SLEEP
 var home := Vector2.ZERO
 var _left := 0.0
 var _goal := Vector2.ZERO
+## KAVGA'da yuttuğu zip'lerin dosyaları.
+var _more := 0
+
+const MOST_FILES := 10
 
 
 func _born() -> void:
@@ -74,6 +78,25 @@ func _enter(to: Mood, wait: float) -> void:
 	_left = wait
 
 
+## Uyuyan karışmaz, dalışa geçen de.
+func can_fight() -> bool:
+	return mood == Mood.FLY
+
+
+func files() -> int:
+	return mini(MOST_FILES, 3 + game.progress.board_level("zip", 1) + _more)
+
+
+func _won(loser: W3Prey) -> void:
+	_more += (loser as W3Yarasa).files()
+	_enter(Mood.FLY, 2.0)
+
+
+func calm() -> void:
+	super()
+	_more = 0
+
+
 ## Uykuda vurulan iki kat yer.
 func soft() -> bool:
 	return mood == Mood.SLEEP or mood == Mood.STIR
@@ -91,8 +114,10 @@ func die(way: Vector2) -> void:
 	if ghost:
 		return
 	game.audio.play("zipac", randf_range(0.95, 1.1), 90)
-	for i in 3 + game.progress.board_level("zip", 1):
+	for i in files():
 		var file: W3Prey = room.add_prey("cikti", center() + Vector2(randf_range(-8, 8), 4))
 		file.vel = Vector2(randf_range(-150, 150), randf_range(-210, -90))
+		# Kavga primi dosyalara da geçer.
+		file.perks = perks.duplicate()
 		if grow > 0.0:
 			file.set_grow(grow * 0.6)

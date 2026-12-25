@@ -77,11 +77,12 @@ func spores(from: Vector2, to: Vector2, tint: Color) -> void:
 
 
 ## Paralar saçılır, sonra oyuncuya uçar. Değer zaten yazılmıştır.
-func pay(at: Vector2, sheet: String, count: int) -> void:
+## voice: paraların inerken çalacağı oda sesi (boşsa ortak para sesi).
+func pay(at: Vector2, sheet: String, count: int, voice := "") -> void:
 	if quiet():
 		return
 	for i in mini(count, 40 - coins.size()):
-		coins.append({"at": at, "vel": Vector2(_random.randf_range(-90, 90), _random.randf_range(-190, -70)), "sheet": sheet, "age": -_random.randf_range(0.0, 0.12), "phase": _random.randf() * 4.0})
+		coins.append({"at": at, "vel": Vector2(_random.randf_range(-90, 90), _random.randf_range(-190, -70)), "sheet": sheet, "voice": voice, "age": -_random.randf_range(0.0, 0.12), "phase": _random.randf() * 4.0})
 
 
 ## Av bıçağın yönünde ikiye bölünür.
@@ -150,7 +151,7 @@ func tick(delta: float) -> void:
 		coin.at = coin.at.move_toward(goal, (120.0 + 900.0 * (coin.age - 0.34)) * delta)
 		if coin.at.distance_to(goal) < 8.0 or coin.age > 1.6:
 			coins.remove_at(i)
-			game.audio.coin()
+			game.audio.coin(coin.voice)
 	for i in range(halves.size() - 1, -1, -1):
 		var half := halves[i]
 		half.life -= delta

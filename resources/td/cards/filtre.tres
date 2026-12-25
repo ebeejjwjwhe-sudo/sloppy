@@ -15,4 +15,4 @@ required_upgrade_id = "can_1"
 effect_type = "filtre"
 effect_value = 0.06
 min_prestige = 0
-tree_position = Vector2(412, -34)
+tree_position = Vector2(418, -18)

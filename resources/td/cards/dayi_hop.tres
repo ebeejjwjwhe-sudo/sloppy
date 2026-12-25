@@ -15,4 +15,4 @@ required_upgrade_id = "dayi_cift"
 effect_type = "hop"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(-143, 291)
+tree_position = Vector2(-144, 291)

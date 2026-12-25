@@ -15,4 +15,4 @@ required_upgrade_id = "armor"
 effect_type = "recoil"
 effect_value = 0.11
 min_prestige = 1
-tree_position = Vector2(380, 311)
+tree_position = Vector2(467, 301)

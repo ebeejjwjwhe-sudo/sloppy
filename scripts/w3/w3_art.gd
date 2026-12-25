@@ -12,7 +12,7 @@ const FRAMES: Dictionary[String, int] = {
 	"koyun": 7, "koyun_pembe": 7, "koyun_altin": 7, "inek": 7,
 	"tebrik": 4, "yalniz": 4, "virus": 4, "carpi": 2, "saksi": 2,
 	"mp3": 7, "film": 7, "korsan": 7, "yarasa": 7, "cikti": 5, "yavru": 9, "cubuk": 5,
-	"tik": 4, "cerez": 4, "tohum": 4, "dis": 4, "dosya": 5, "buldok": 8, "buldok_k": 4,
+	"tik": 4, "cerez": 4, "tohum": 4, "dis": 4, "dosya": 6, "buldok": 8, "buldok_k": 4,
 	"sihirbaz": 8, "sihirbaz_el": 4, "cop": 2,
 	"portre": 7, "alti_parmak": 7, "altin_kedi": 7, "taslak": 25, "silgi": 9, "basyapit": 14, "yaldiz": 4, "leke": 4,
 	"paket": 7, "beta_paket": 7, "antivirus": 8, "hizlandirici": 8, "yama": 4, "hata": 4,

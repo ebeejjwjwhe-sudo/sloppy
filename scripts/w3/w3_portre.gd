@@ -25,8 +25,8 @@ func out() -> bool:
 	return lean > 0.55
 
 
-func value() -> float:
-	return super() * (2.5 if out() else 1.0)
+func deed() -> float:
+	return 2.5 if out() else 1.0
 
 
 func weak_spot() -> Rect2:
@@ -39,6 +39,17 @@ func weak_bonus() -> float:
 
 func hurt(amount: float, way: Vector2, power := 1.0) -> void:
 	super(amount * (1.0 if out() else 0.5), way, power)
+
+
+# Çerçeveyle kapışır. Kavgadayken sarkmış sayılmaz: 2.5 kat yalnız kazananın sersemliğinde açılır.
+func _wrestle(delta: float) -> void:
+	lean = 0.0
+	_dazed = 0.0
+	super(delta)
+
+
+func _won(_loser: W3Prey) -> void:
+	daze(0.8)
 
 
 func _think(delta: float) -> void:

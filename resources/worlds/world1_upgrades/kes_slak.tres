@@ -15,4 +15,4 @@ required_upgrade_id = "kes_tutkal"
 effect_type = "slak_dmg"
 effect_value = 0.6
 min_prestige = 0
-tree_position = Vector2(155, 221)
+tree_position = Vector2(152, 183)

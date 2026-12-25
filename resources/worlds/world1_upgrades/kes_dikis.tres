@@ -15,4 +15,4 @@ required_upgrade_id = "kes_alkis"
 effect_type = "melez_boom"
 effect_value = 1.5
 min_prestige = 1
-tree_position = Vector2(120, 386)
+tree_position = Vector2(178, 372)

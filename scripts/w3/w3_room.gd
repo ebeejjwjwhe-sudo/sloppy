@@ -28,6 +28,11 @@ var ball: W3Ball
 var haunts: Array[Dictionary] = []
 var dogs: Array[W3Pup] = []
 var rules: Array[String] = []
+## KAVGA: sıradaki kavgaya kalan süre.
+var fight_wait := 0.0
+## KAVGA: ikizini bekleyen av ve ikizden sonraya ertelenen doğum süresi.
+var twin: W3Prey
+var twin_wait := 0.0
 ## Üstünde durulan ve yanında durulan tezgâh (-1 yok); düğmenin inişi 0-1.
 var pad := -1
 var near_pad := -1
@@ -64,7 +69,21 @@ func ledges() -> Array[Rect2]:
 
 
 func refresh_rules() -> void:
-	rules = game.progress.room_rules(data.id)
+	_swap_rules(game.progress.room_rules(data.id))
+
+
+# Sökülen kural arkasını toplar ("removed").
+func _swap_rules(to: Array[String]) -> void:
+	var gone: Array[String] = []
+	for id in rules:
+		if id not in to:
+			gone.append(id)
+	rules = to
+	game.rules.fire(gone, "removed", self, null)
+
+
+func has_rule(id: String) -> bool:
+	return id in rules
 
 
 func is_open() -> bool:
@@ -100,7 +119,10 @@ func fire(event: String, first: Variant, second: Variant) -> void:
 
 func tick(delta: float) -> void:
 	_spawn_left -= delta
+	var before := prey.size()
 	_spawn(delta)
+	if has_rule("kavga"):
+		W3Kavga.pair_up(self, before)
 	fire("tick", self, delta)
 	for item: W3Prey in prey.duplicate():
 		if not item.gone:
@@ -171,6 +193,11 @@ func lose(item: W3Prey) -> void:
 	_remove(item)
 
 
+## KAVGA'da biri yere serildi (arena Boss'u yaralar).
+func knocked(_loser: W3Prey) -> void:
+	pass
+
+
 func _remove(item: W3Prey) -> void:
 	prey.erase(item)
 	item.queue_free()
@@ -192,17 +219,22 @@ func caught(item: W3Prey, way: Vector2) -> void:
 
 
 ## Ödülü yazar, parayı saçar.
+## Ödül paralarının sesi (W3Audio.coin). Boşsa ortak ses.
+func coin_voice() -> String:
+	return ""
+
+
 func pay(at: Vector2, value: float, big := false) -> void:
 	var amount := game.earn(index, value)
 	if game.quiet or not has_player():
 		return
 	game.fx.word(at - Vector2(0, 12), "+" + W3Progress.short(maxf(amount, 0.0)) if amount >= 1.0 else "+%.1f" % amount, data.coin_tint, 13 if big else 10)
-	game.fx.pay(at, data.coin_sheet, clampi(int(1 + value), 1, 9))
+	game.fx.pay(at, data.coin_sheet, clampi(int(1 + value), 1, 9), coin_voice())
 
 
 ## Ölmeden sızan pay (inek sütü).
 func tip(item: W3Prey, value: float) -> void:
-	pay(item.center(), value * item.value() / maxf(1.0, item.worth))
+	pay(item.center(), value * item.own_value() / maxf(1.0, item.worth))
 
 
 # ---------------------------------------------------------------- kuralların odadaki eli

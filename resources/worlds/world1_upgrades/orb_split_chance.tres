@@ -15,4 +15,4 @@ required_upgrade_id = "orb_respawn"
 effect_type = "flag"
 effect_value = 0.09
 min_prestige = 0
-tree_position = Vector2(-330, -210)
+tree_position = Vector2(-268, -251)

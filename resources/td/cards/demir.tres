@@ -15,4 +15,4 @@ required_upgrade_id = "strafor"
 effect_type = "kule_can"
 effect_value = 1.0
 min_prestige = 3
-tree_position = Vector2(479, -278)
+tree_position = Vector2(457, -289)

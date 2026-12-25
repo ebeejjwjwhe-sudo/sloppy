@@ -34,6 +34,8 @@ TREE = {
 "kes_oto": "R 3 1 10 7 u;R 4 2 8 4 e;D 6 4 9 4 l;R 5 9 6 5 o;E 1 9 4 12 w;E 11 9 14 12 w;L 4 12 11 12 w",
 "kes_dmg_2": "R 2 2 11 12 c;R 3 3 9 4 w;R 4 7 7 2 r;R 4 9 7 2 w;R 4 11 7 1 r;D 6 9 8 9 k",
 "kes_dmg_3": "E 1 3 14 13 r;R 2 6 12 2 w;R 3 9 10 2 w;D 4 6 6 6 8 6 10 6 12 6 k;D 5 9 7 9 9 9 11 9 k",
+"gece": "L 7 0 7 4 g;P 3 7 6 4 9 4 12 7 r;E 4 6 11 12 n;D 6 9 9 9 w;L 13 6 13 11 u;D 13 12 y",
+"arayuz": "R 1 2 14 4 d;R 2 3 8 2 l;L 9 6 4 13 g;L 6 6 11 13 g;O 2 10 5 14 r;O 10 10 13 14 r",
 "core_ikiz": "R 1 1 8 9 w;R 5 5 9 9 w;R 5 5 9 2 b;E 2 3 6 7 o;E 7 8 11 12 o",
 "click_damage": "R 4 7 8 7 s;R 4 2 1 6 s;R 6 1 1 7 s;R 8 1 1 7 s;R 10 2 1 6 s;R 12 5 2 3 s;R 1 5 2 2 s;R 3 6 2 2 s;R 5 10 5 1 o",
 "attack_speed": "R 1 3 14 9 u;R 3 5 10 5 r;P 8 5 5 8 7 8 6 10 11 7 8 7 10 5 y;R 2 12 12 1 d",
@@ -125,6 +127,8 @@ TREE = {
 
 # World 2 kartlari (tools/build_world2.py). Dosya adi w2_<kart>.
 TREE2 = {
+"bodrum": "R 1 6 14 8 t;R 3 8 10 6 k;R 4 1 8 5 u;R 6 2 3 3 r;P 5 8 10 8 9 12 6 12 p;D 6 10 9 10 y;L 11 13 13 9 o",
+"kablo": "O 2 2 13 13 o;O 3 3 12 12 y;R 5 6 6 5 w;R 6 3 1 3 g;R 9 3 1 3 g;D 6 8 9 8 k;D 1 12 13 1 c",
 "tornavida": "P 1 11 4 14 9 9 6 6 r;L 3 10 6 7 y;P 8 7 9 8 14 3 13 1 11 2 g;D 14 1 13 2 w",
 "dayi_hasar": "P 6 1 10 2 11 8 8 14 4 13 4 7 a;P 4 6 11 5 11 8 4 9 b;D 6 11 7 12 t;R 11 11 3 3 y",
 "dayi_hiz": "E 2 2 13 13 w;L 7 7 7 4 k;L 7 7 10 9 k;R 6 0 4 2 r;D 3 7 12 7 7 12 d",

@@ -18,6 +18,8 @@ var bottom := ""
 var original := false
 var life := LIFE
 var max_life := LIFE
+## Koluna saat takılı: ömrü akmaz (hud_cut.gd).
+var timeless := false
 var desk: Node2D
 
 var _state := State.RUN
@@ -78,7 +80,8 @@ func _process(delta: float) -> void:
 		return
 	queue_redraw()
 	_birth = minf(1.0, _birth + delta * 3.4)
-	life -= delta
+	if not timeless:
+		life -= delta
 	if life <= 0.0:
 		desk.expire(self)
 		return

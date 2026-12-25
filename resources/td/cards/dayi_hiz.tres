@@ -15,4 +15,4 @@ required_upgrade_id = "dayi_hasar"
 effect_type = "tekrar_dayi"
 effect_value = 0.08
 min_prestige = 0
-tree_position = Vector2(-152, 130)
+tree_position = Vector2(-155, 131)

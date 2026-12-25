@@ -15,4 +15,4 @@ required_upgrade_id = "kes_makas"
 effect_type = "melez_dmg"
 effect_value = 0.2
 min_prestige = 0
-tree_position = Vector2(9, 149)
+tree_position = Vector2(21, 136)

@@ -15,4 +15,4 @@ required_upgrade_id = "orb_kind_kaset"
 effect_type = "orb_kind"
 effect_value = 6.0
 min_prestige = 1
-tree_position = Vector2(-199, -413)
+tree_position = Vector2(-251, -456)

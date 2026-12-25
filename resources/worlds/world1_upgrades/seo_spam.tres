@@ -15,4 +15,4 @@ required_upgrade_id = "byte_mult"
 effect_type = "byte_pct"
 effect_value = 0.25
 min_prestige = 2
-tree_position = Vector2(-406, -141)
+tree_position = Vector2(-424, -139)

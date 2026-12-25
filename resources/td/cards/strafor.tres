@@ -15,4 +15,4 @@ required_upgrade_id = "lehim_2"
 effect_type = "kule_can"
 effect_value = 0.5
 min_prestige = 1
-tree_position = Vector2(395, -225)
+tree_position = Vector2(391, -227)

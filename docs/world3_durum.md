@@ -11,7 +11,7 @@ Film ve Buldok'un tanıtımı, merdiven, 4 oda ve avları, her odanın parkuru (
 ## Kalan
 - İlk 4 parkurun ve 4. katın kendi sesleri yok, var olan w3_ seslerini kullanır.
 - 3. katın Boss'u BAŞYAPIT: resmi ve sesleri hazır, dövüş kodu yok.
-- Yeni dört odanın kendi yapıştırma kuralı yok. Taslaktaki 36 karttan 8'i sadeleştirilip kodlandı.
+- KAVGA beşinci yapıştırma kuralıdır, dosyası Çakışma Arenası'ndadır (toplam 36 karışım). Galeri, Tuval ve Bant odalarının kendi kuralı yok (MIKNATIS, YERÇEKİMİ YOK, RAY yapılmadı). Taslaktaki 36 karttan 8'i sadeleştirilip kodlandı.
 - Manzaraların yüzey yönü (_n) sayfası yok.
 - Arenanın sağ kapısı süstür, yol merdivenin altındadır. Çakışma Arenası şimdilik en diptir.
 - Denge yalnız robotla ölçüldü (Boss'a kadar 26-28 dk, alt dört oda 25-27 dk). Parkurların zorluğunu insan denemedi: robot hepsini bitiriyor ama eli titremez.

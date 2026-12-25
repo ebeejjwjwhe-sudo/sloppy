@@ -15,4 +15,4 @@ required_upgrade_id = "tornavida"
 effect_type = "vinc_kalite"
 effect_value = 0.06
 min_prestige = 0
-tree_position = Vector2(50, -62)
+tree_position = Vector2(51, -62)

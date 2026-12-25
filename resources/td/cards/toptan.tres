@@ -15,4 +15,4 @@ required_upgrade_id = "vinc_kalite"
 effect_type = "baslangic"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(89, -139)
+tree_position = Vector2(121, -140)

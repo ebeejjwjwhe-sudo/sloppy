@@ -15,4 +15,4 @@ required_upgrade_id = "k_macun"
 effect_type = "hasar_macun"
 effect_value = 0.4
 min_prestige = 0
-tree_position = Vector2(-372, 170)
+tree_position = Vector2(-343, 144)

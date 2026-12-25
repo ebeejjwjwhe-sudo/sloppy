@@ -106,7 +106,7 @@ func _tick_dash(delta: float) -> void:
 		grounded = false
 		_boost = true
 		_stretch = Vector2(1.22, 0.82)
-		game.audio.play("zipla", 1.3)
+		game.audio.play("kaydir")
 		game.fx.ring(position, RetroUI.ACCENT_AMBER, 22.0, 0.22)
 		_vertical = INF
 		super._shift(delta)
@@ -148,7 +148,7 @@ func _tick_run(delta: float) -> void:
 func _leap_wall() -> void:
 	super._leap_wall()
 	if _earned("gorev"):
-		_dash_rest = 0.0
+		_renew_dash()
 		_spare = spares()
 		safe = maxf(safe, 0.22)
 
@@ -156,8 +156,15 @@ func _leap_wall() -> void:
 func ceiling_speed(delta: float) -> float:
 	var result: float = super.ceiling_speed(delta)
 	if is_finite(result) and _earned("gorev") and absf(result) < 8.0:
-		_dash_rest = 0.0
+		_renew_dash()
 	return result
+
+
+# GÖREV YÖNETİCİSİ: atılma beklemedeyse hemen yenilenir ve duyurulur.
+func _renew_dash() -> void:
+	if _dash_rest > 0.0:
+		game.audio.play("gorev")
+	_dash_rest = 0.0
 
 
 func _shift(delta: float) -> void:

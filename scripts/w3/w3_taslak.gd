@@ -18,8 +18,8 @@ func _born() -> void:
 	_way = [-1.0, 1.0].pick_random()
 
 
-func value() -> float:
-	return super() * (0.5 + 1.5 * done)
+func deed() -> float:
+	return 0.5 + 1.5 * done
 
 
 func _think(delta: float) -> void:

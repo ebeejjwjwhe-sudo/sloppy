@@ -4,6 +4,9 @@ extends W3Prey
 
 const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
 
+## KAVGA: ağza bu kadar yakın yeni doğan, sırası gelmiş olsa da ikiziyle kapışır.
+const GATE := 70.0
+
 var number := 0
 ## Kaç kez ertelendi.
 var bounces := 0
@@ -14,12 +17,22 @@ func _born() -> void:
 	number = belt().next_number() if belt() != null else 1
 
 
+## Sırası gelen paket yoldayken kavgaya girmez.
+func can_fight() -> bool:
+	return belt() != null and _back <= 0.0 and (number != belt().front() or absf(position.x - room.data.inward(room.data.area.size.x - 26.0)) < GATE)
+
+
+## Kazanan küçük numarayı alır, zincir şaşmaz.
+func _won(loser: W3Prey) -> void:
+	number = mini(number, (loser as W3Paket).number)
+
+
 func belt() -> W3Bant:
 	return room as W3Bant
 
 
-func value() -> float:
-	return super() * (belt().bonus() if belt() != null else 1.0)
+func deed() -> float:
+	return belt().bonus() if belt() != null else 1.0
 
 
 ## 15 dakika ertelendi: bant boyunca geri uçar.
@@ -58,7 +71,7 @@ func _draw() -> void:
 	super()
 	var first := belt() != null and number == belt().front()
 	var at := Vector2(0, -extent().y - 11.0)
-	var word := "v%d" % number
+	var word := ("v%d-FINAL" if wins > 0 else "v%d") % number
 	var wide := FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 6.0
 	draw_rect(Rect2(at - Vector2(wide * 0.5 + 1.0, 9), Vector2(wide + 2.0, 13)), RetroUI.INK_BLACK)
 	draw_rect(Rect2(at - Vector2(wide * 0.5, 8), Vector2(wide, 11)), RetroUI.ACCENT_AMBER if first else RetroUI.HEADER_DARK)

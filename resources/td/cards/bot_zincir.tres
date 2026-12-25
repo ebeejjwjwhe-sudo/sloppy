@@ -15,4 +15,4 @@ required_upgrade_id = "bot_hasar"
 effect_type = "ek_bot"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(-560, 13)
+tree_position = Vector2(-562, 43)

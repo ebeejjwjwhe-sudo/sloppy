@@ -19,6 +19,8 @@ var speed := 0.0
 ## Üstüne oturulacak yükseklik.
 var tall := 24.0
 var asleep := 0.0
+## Ayakta geçirdiği dalga (bodruma inebilmek için, td_cellar.gd).
+var waves := 0
 var shield := 0
 ## Küsen kat: prompt içinden geçer ama iş yapmaz. Diyar olayları verir, kendiliğinden geçer.
 var mute := 0.0

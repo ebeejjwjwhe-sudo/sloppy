@@ -263,8 +263,8 @@ func _choose() -> Dictionary:
 	# Denenmemiş karışım
 	for from in p.opened:
 		for to in p.opened:
-			var rule := game.rooms[from].data.rule
-			if rule != "" and from != to and game.rooms[to].data.id + "+" + rule not in p.found:
+			var rule := game.rooms[from].data.wall_file()
+			if rule != "" and game.rooms[to].data.rule != rule and game.rooms[to].data.id + "+" + rule not in p.found:
 				if p.carried == rule:
 					return {"do": "paste", "room": game.rooms[to], "x": game.rooms[to].data.inward(W3Room.SLOT_AT), "y": game.rooms[to].data.floor_y()}
 				return {"do": "copy", "room": game.rooms[from], "x": game.rooms[from].data.inward(W3Room.FILE_AT), "y": game.rooms[from].data.floor_y()}

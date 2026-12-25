@@ -15,4 +15,4 @@ required_upgrade_id = "click_damage"
 effect_type = "max_hp"
 effect_value = 20.0
 min_prestige = 0
-tree_position = Vector2(110, 67)
+tree_position = Vector2(115, 58)

@@ -14,7 +14,7 @@ const PRESETS := ["default", "modem", "mech", "crt", "laser", "custom"]
 ## Tus atamalari. Arti sayi klavye tusu, eksi sayi fare dugmesidir. InputMap'e bu adlarla yazilir.
 const BINDS := {
 	&"attack": -MOUSE_BUTTON_LEFT, &"rage": KEY_CAPSLOCK, &"finish": KEY_E, &"start": KEY_SPACE,
-	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"spray": KEY_Q, &"pause": KEY_ESCAPE, &"backdrop": KEY_B,
+	&"tree": KEY_TAB, &"slopdex": KEY_I, &"case": KEY_C, &"spray": KEY_Q, &"pause": KEY_ESCAPE, &"backdrop": KEY_B, &"isik": KEY_F,
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_LEFT: "SOL TIK", MOUSE_BUTTON_RIGHT: "SAG TIK", MOUSE_BUTTON_MIDDLE: "ORTA TIK",

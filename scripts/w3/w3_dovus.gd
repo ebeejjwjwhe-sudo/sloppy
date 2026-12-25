@@ -5,22 +5,19 @@ extends W3Prey
 const MOST_WINS := 6
 const REACH := 30.0
 
-var wins := 0
-var _rival: W3Dovus
-var _beat := 0.0
 var _wait := 0.0
 var _way := 1.0
 
 
-func bulk() -> float:
-	return super() * (1.0 + 0.1 * mini(wins, MOST_WINS))
+func brawls_alone() -> bool:
+	return true
 
 
-## Şu an kapıştığı rakip (yoksa null).
-func foe() -> W3Dovus:
-	if _rival != null and (not is_instance_valid(_rival) or _rival.gone):
-		_rival = null
-	return _rival
+## KAVGA açıkken takım renkleri söner, herkesin gözü döner.
+func tick(delta: float) -> void:
+	super(delta)
+	if not gone and not game.quiet and _flash <= 0.0 and room.has_rule("kavga"):
+		body.modulate *= Color(1.05, 0.62, 0.62)
 
 
 func _think(delta: float) -> void:
@@ -74,21 +71,17 @@ func _brawl(delta: float) -> void:
 		return
 	_beat = 0.5
 	var other := _rival
-	other.hp -= other.max_hp * randf_range(0.14, 0.32) * (1.0 + 0.2 * wins)
-	other._flash = FLASH
-	other._squash = 0.8
-	if room.has_player():
-		game.fx.burst((center() + other.center()) * 0.5, RetroUI.STICKER, 4, 90.0)
-		game.audio.play("el_vur", randf_range(0.8, 1.2), 160, -6.0)
+	W3Kavga.blow(self, other, randf_range(0.14, 0.32) * (1.0 + 0.2 * wins))
 	if other.hp <= 0.0 and room is W3Cakisma:
 		_rival = null
-		(room as W3Cakisma).settle(self, other)
+		(room as W3Cakisma).settle(self, other as W3Dovus)
 
 
 func _nearest() -> W3Dovus:
 	var best: W3Dovus = null
+	var all := room.has_rule("kavga")
 	for item in room.prey:
-		if item == self or item.gone or not item is W3Dovus or item.kind == kind or (item as W3Dovus).foe() != null:
+		if item == self or item.gone or not item is W3Dovus or (item.kind == kind and not all) or (item as W3Dovus).foe() != null:
 			continue
 		if best == null or absf(item.position.x - position.x) < absf(best.position.x - position.x):
 			best = item as W3Dovus
@@ -102,14 +95,6 @@ func _at_wall() -> void:
 
 func die(way: Vector2) -> void:
 	if not gone:
-		game.audio.play("carpi", randf_range(0.75, 0.9), 90, -3.0)
+		game.audio.play("dovus_ol", randf_range(0.75, 0.9), 90)
 	super(way)
 
-
-# Şampiyonun kemeri.
-func _draw() -> void:
-	super()
-	for i in mini(wins, MOST_WINS):
-		var at := Vector2((i - (mini(wins, MOST_WINS) - 1) * 0.5) * 7.0, -extent().y - 12.0)
-		draw_circle(at, 3.0, RetroUI.INK_BLACK)
-		draw_circle(at, 2.0, RetroUI.ACCENT_AMBER)

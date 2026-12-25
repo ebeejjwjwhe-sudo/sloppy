@@ -29,6 +29,13 @@ func _ready() -> void:
 	var glue := MelezDesk.new()
 	glue.name = "MelezDesk"
 	add_child(glue)
+	# GECE BASKINI ve ARAYÜZÜ KES: kartları alınana kadar görünmezler.
+	var night := NightRaid.new()
+	night.name = "NightRaid"
+	add_child(night)
+	var scissors := HudCut.new()
+	scissors.name = "HudCut"
+	add_child(scissors)
 	# En sona eklenir: tuşları diğer pencerelerden önce görür.
 	var guide := preload("res://scripts/bittekin_ui.gd").new()
 	guide.name = "BittekinUI"

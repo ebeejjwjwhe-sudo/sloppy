@@ -15,4 +15,4 @@ required_upgrade_id = "imlec_alan"
 effect_type = "islak"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(188, 204)
+tree_position = Vector2(183, 205)

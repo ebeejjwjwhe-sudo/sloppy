@@ -15,4 +15,4 @@ required_upgrade_id = "yazici_hasar"
 effect_type = "tekrar_yazici"
 effect_value = 0.25
 min_prestige = 1
-tree_position = Vector2(-263, 347)
+tree_position = Vector2(-257, 348)

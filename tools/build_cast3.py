@@ -908,11 +908,11 @@ def para(f, kind):
     return s.at()
 
 
-RULES3 = {"yuvarla": "ff9a3c", "buyume": "7ee05a", "tekrar": "6fd6ff", "bulasma": "c77dff"}
+RULES3 = {"yuvarla": "ff9a3c", "buyume": "7ee05a", "tekrar": "6fd6ff", "bulasma": "c77dff", "kavga": "ff5c5c"}
 
 
 def dosya(f):
-    """Duvardaki kural dosyasi: 0 yuvarla, 1 buyume, 2 tekrar, 3 bulasma, 4 bos yuva."""
+    """Duvardaki kural dosyasi: 0 yuvarla, 1 buyume, 2 tekrar, 3 bulasma, 4 bos yuva, 5 kavga."""
     s = Lab3(56, 64)
     if f == 4:
         s.at((0, 2, 0), turn3(.0, .05)).fresh().brick(0, 0, 0, 20, 25, 1.4, "39324a", 1.6).bake().cut()
@@ -920,7 +920,7 @@ def dosya(f):
         for i in range(15): s.fr(-18, -20 + i * 3, 1, 2, "8a80a8").fr(17, -20 + i * 3, 1, 2, "8a80a8")
         s.fr(-1, -6, 3, 15, "8a80a8").fr(-7, 0, 15, 3, "8a80a8").flat()
         return s.at()
-    name = list(RULES3)[f]; c = RULES3[name]
+    name = list(RULES3)[f if f < 4 else f - 1]; c = RULES3[name]
     s.at((0, 2, 0), turn3(.12, .06, -.03)).fresh().plate(0, 0, 0, [(-19, -25), (9, -25), (19, -15), (19, 25), (-19, 25)], 2.2, "fbf3df", .8)
     s.fresh().plate(13, -20, 2, [(-5, -5.4), (6, 5), (-5, 5)], 1.4, mix(c, "ffffff", .3), .4)
     s.fresh().brick(0, 19, 2, 19.4, 5, 1.4, c, .8)
@@ -934,6 +934,12 @@ def dosya(f):
         s.fe(6, -8, 1.4, 1.4, INK).fe(12, -8, 1.4, 1.4, INK).fr(7, -4, 5, 2, INK).flat()
     elif f == 2:
         for i, k in ((0, .7), (1, .35), (2, 0)): s.poly([(-13 + i * 7, -13), (-1 + i * 7, -3), (-13 + i * 7, 8)], mix(c, "fbf3df", k), 1.4).cut()
+    elif f == 5:
+        # Iki surat burun buruna, ortada carpisma yildizi
+        for way in (-1, 1):
+            s.ball(way * 8.5, -2, 7, 7, c if way < 0 else mix(c, "ffb04a", .6)).cut()
+            s.fl(way * 13, -8, way * 6, -5, INK, 2).fe(way * 7, -2.5, 1.6, 1.6, INK).fr(way * 8 - 2, 1, 4, 2, INK).flat()
+        s.fp([(math.cos(i * math.pi / 5) * (6 if i % 2 else 2.6), -10 + math.sin(i * math.pi / 5) * (6 if i % 2 else 2.6)) for i in range(10)], "ffe66a").flat()
     else:
         s.ball(0, -3, 6.4, 6.4, c).cut()
         for i in range(6):
@@ -1146,7 +1152,7 @@ PAGES3 = {
     "tebrik": (W(pencere, kind="tebrik"), 4), "yalniz": (W(pencere, kind="yalniz"), 4), "virus": (W(pencere, kind="virus"), 4), "carpi": (carpi, 2), "saksi": (saksi, 2),
     "mp3": (W(balik, kind="mp3"), 7), "film": (W(balik, kind="film"), 7), "korsan": (W(balik, kind="korsan"), 7),
     "yarasa": (yarasa, 7), "cikti": (cikti, 5), "yavru": (yavru, 9), "cubuk": (cubuk, 5),
-    "tik": (W(para, kind=0), 4), "cerez": (W(para, kind=1), 4), "tohum": (W(para, kind=2), 4), "dis": (W(para, kind=3), 4), "dosya": (dosya, 5),
+    "tik": (W(para, kind=0), 4), "cerez": (W(para, kind=1), 4), "tohum": (W(para, kind=2), 4), "dis": (W(para, kind=3), 4), "dosya": (dosya, 6),
     "sihirbaz": (sihirbaz, 8), "sihirbaz_el": (sihirbaz_el, 4), "cop": (cop, 2), "exe": (exe, 1),
     "buldok": (buldok, 8), "buldok_k": (buldok_k, 4),
 }

@@ -15,4 +15,4 @@ required_upgrade_id = "finger_27"
 effect_type = "dmg_flat"
 effect_value = 70.0
 min_prestige = 3
-tree_position = Vector2(-382, 294)
+tree_position = Vector2(-375, 296)

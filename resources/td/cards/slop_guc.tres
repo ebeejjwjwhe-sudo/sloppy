@@ -15,4 +15,4 @@ required_upgrade_id = "yakala"
 effect_type = "slop_guc"
 effect_value = 0.12
 min_prestige = 1
-tree_position = Vector2(311, -272)
+tree_position = Vector2(307, -323)

@@ -112,6 +112,220 @@ func _cut_paste() -> void:
 
 
 # Kusturmatik ekonomisi: ilk Boss'tan once gardirop, bes Boss'un anahtari, eski kaydin tamamlanmasi.
+# GECE BASKINI, ARAYÜZÜ KES ve Rıfkı'nın can barına oturması.
+func _night_and_cut() -> void:
+	var desk: MelezDesk = get_tree().get_first_node_in_group(MelezDesk.GROUP)
+	var spawner: CockroachSpawner = get_tree().get_first_node_in_group(CockroachSpawner.GROUP)
+	var night := NightRaid.one
+	var cut := HudCut.one
+	desk.scripted_hand = Vector2(40, 330)
+	gm.debug_freeze_timer = true
+	gm.start_run()
+	await _wait(0.6)
+	print("KONTROL kartsiz gorunmez: ", not night._screen.visible and not cut._screen.visible and not night.toggle())
+	_level("gece", 1)
+	_level("arayuz", 1)
+	_level("guard", 1)
+	gm._recalculate_stats()
+	gm.start_run()
+	await _wait(1.2)
+	await _snap("gece_0_lamba")
+	print("KONTROL isik kapandi: ", night.toggle() and gm.lights_out)
+	for i in 14:
+		spawner._spawn([Cockroach.Type.NORMAL, Cockroach.Type.FAST, Cockroach.Type.TANK][i % 3], Vector2(60 + i * 40, 60))
+	await _wait(4.0)
+	desk.snap({"id": "orb_cay", "top": true}, {"id": "orb_fare", "top": false}, Vector2(420, 170))
+	await _wait(0.25)
+	await _snap("gece_1_karanlik")
+	await _wait(1.6)
+	var share := minf(NightRaid.BEST, 1.0 + NightRaid.SHARE * night.age)
+	night.toggle()
+	print("KONTROL carpan ", night.mult, " bekleyen ", snappedf(share, 0.01), " kalabalik ", night._crowd.size())
+	await _wait(0.12)
+	await _snap("gece_2_sucustu")
+	var prey := 0
+	for bug: Cockroach in get_tree().get_nodes_in_group(Cockroach.GROUP):
+		if prey < 3 and bug.can_take_damage():
+			prey += 1
+			bug.take_damage(99999.0)
+	await _wait(0.9)
+	await _snap("gece_3_kacis")
+	await _wait(2.4)
+	print("KONTROL gece bitti: ", night.phase == NightRaid.Phase.DAY, " kacan ", night.escaped.size(), " ezilen ", night.kills)
+	# Makas
+	for id: String in ["can", "canta", "saat"]:
+		cut.rest = 0.0
+		gm.heal_player(9999.0)
+		print("KONTROL kesildi ", id, ": ", cut.slice(id))
+		await _wait(0.2)
+		await _snap("kes_%s_0" % id)
+		for i in 5:
+			spawner._spawn(Cockroach.Type.NORMAL, Vector2(240 + i * 40, 215 if id == "can" else 150))
+		await _wait(2.6)
+		print("KONTROL ", id, " yipranma ", snappedf(cut.wear, 0.1), " / ", snappedf(cut.strength(), 0.1), " saat ", gm.clock_out)
+		await _snap("kes_%s_1" % id)
+		if cut.part == id:
+			cut.release(HudCut.slot(id).get_center())
+		await _wait(0.2)
+		print("KONTROL geri yapisti: ", cut.part.is_empty() and not gm.clock_out)
+	cut.rest = 0.0
+	cut._hold = "can"
+	cut._held = 0.6
+	cut._screen.queue_redraw()
+	var before: float = gm.boss_progress
+	print("KONTROL boss ucu: ", cut.slice("boss"), " ", gm.boss_progress - before)
+	await _wait(0.4)
+	await _snap("kes_boss")
+	await _wait(1.0)
+	# Tahterevalli
+	gm.debug_freeze_timer = false
+	gm.prestige = 0
+	gm.start_boss_fight()
+	await _wait(4.5)
+	var boss: BossCockroach = spawner.boss
+	boss.max_hp *= 40.0
+	boss.hp = boss.max_hp
+	boss._halt()
+	boss._attack("sit")
+	await _wait(1.0)
+	await _snap("otur_0_golge")
+	await _wait(1.6)
+	await _snap("otur_1_oturdu")
+	print("KONTROL oturuyor: ", boss.seated(), " akis x", gm.drain_load)
+	var hp: float = boss.hp
+	for i in 3:
+		var tries := 0
+		while boss._levers.size() <= i and boss.seated() and tries < 60:
+			tries += 1
+			spawner._try_hit(boss.lever())
+			await get_tree().process_frame
+	await _wait(0.3)
+	await _snap("otur_2_firladi")
+	await _wait(1.0)
+	await _snap("otur_3_sersem")
+	print("KONTROL firladi: can payi ", snappedf((hp - boss.hp) / boss.max_hp, 0.01), " sersem ", snappedf(boss.stun, 0.1), " akis x", gm.drain_load)
+
+
+# Cevdet Bey: kovma, toplanti, evrak ve oylama. Imlec boss'un yerine sahte olarak yurutulur.
+func _cevdet() -> void:
+	gm.debug_freeze_timer = true
+	gm.debug_god_mode = true
+	for id: String in ["click_damage", "crit_chance", "attack_speed", "hit_area"]:
+		_level(id, 3)
+	gm.prestige = 1
+	gm._recalculate_stats()
+	gm.start_run()
+	await _wait(0.5)
+	gm.start_boss_fight()
+	await _wait(3.2)
+	var boss: BossCockroach = spawner.boss
+	var act: BossCevdet = boss.act
+	boss.max_hp *= 60.0
+	boss.hp = boss.max_hp
+	boss._halt()
+	_hand_to(Vector2(320, 300))
+	var damage: float = gm.click_damage
+	boss._attack("layoff")
+	await _wait(0.8)
+	await _snap("cevdet_0_damga")
+	await _wait(1.9)
+	print("KONTROL kovulan ", gm.laid_off.size(), " kart, etkisi durdu: ", gm.click_damage < damage or "click_damage" not in gm.laid_off)
+	await _snap("cevdet_1_yuruyor")
+	var hp: float = boss.hp
+	var early := true
+	_hand_to(Vector2(520, 320))
+	while act.mode == BossCevdet.Mode.FIRE:
+		for walker in act.walkers:
+			if not walker.gone and walker.at.x > act.strip() + 12.0:
+				_hand_to(walker.at)
+				if early:
+					early = false
+					await _wait(0.1)
+					await _snap("cevdet_2_tazminat")
+				break
+		await get_tree().process_frame
+	await _wait(0.3)
+	print("KONTROL uc tazminat: ", act.solved == 1, " pay ", snappedf((hp - boss.hp) / boss.max_hp, 0.01), " sersem ", snappedf(boss.stun, 0.1), " iki kat ", gm.severance.size(), " kovulan ", gm.laid_off.size())
+	await _snap("cevdet_3_batti")
+	# Kacirilan kart savas bitene kadar yok.
+	boss.stun = 0.0
+	gm.severance.clear()
+	_hand_to(Vector2(320, 320))
+	boss._attack("layoff")
+	await _wait(8.6)
+	print("KONTROL kacan kart ", gm.laid_off.size(), " numara bitti ", act.mode == BossCevdet.Mode.NONE)
+	await _snap("cevdet_4_kacti")
+	boss.phase = 1
+	boss._halt()
+	boss._attack("meeting")
+	await _wait(2.4)
+	await _snap("cevdet_5_yesil")
+	while not act.red():
+		await get_tree().process_frame
+	gm.attack_cooldown_left = 0.0
+	hp = boss.hp
+	spawner._try_hit(boss.position)
+	print("KONTROL kirmizida vurus cezali: ", act._scold > 0.0 and boss.hp == hp)
+	await _wait(0.1)
+	await _snap("cevdet_6_kirmizi")
+	while not act.file.has_area():
+		await get_tree().process_frame
+	await _wait(0.2)
+	await _snap("cevdet_7_dosya")
+	gm.attack_cooldown_left = 0.0
+	hp = boss.hp
+	spawner._try_hit(act.file.get_center())
+	print("KONTROL dosya: pay ", snappedf((hp - boss.hp) / boss.max_hp, 0.01), " sersem ", snappedf(boss.stun, 0.1))
+	boss.stun = 0.0
+	boss.hp = boss.max_hp * 0.101
+	boss.take_damage(boss.max_hp, false, false, false, true)
+	await _wait(2.9)
+	print("KONTROL gardiyan: ", boss.shielded(), " faz ", boss.phase)
+	while not act.paper_ready():
+		await get_tree().process_frame
+	_hand_to(act.paper.position + Vector2(16, 26))
+	gm.attack_cooldown_left = 0.0
+	spawner._try_hit(act.paper.position + Vector2(16, 26))
+	_hand_to(Vector2(320, 210))
+	while act.seal_warning() < 0.6:
+		await get_tree().process_frame
+	await _snap("cevdet_8_damga_altina")
+	var life: float = boss._guards[0].hp_ratio()
+	while not act._sealed:
+		await get_tree().process_frame
+	print("KONTROL ikisi birden: ", snappedf(life, 0.01), " -> ", boss._guards.map(func(guard: Node2D) -> float: return snappedf(guard.hp_ratio(), 0.01)))
+	while act._form <= 0.0:
+		await get_tree().process_frame
+	await _wait(0.3)
+	_hand_to(Vector2(380, 180))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("KONTROL form kipirdarken engeller: ", act.form_blocks())
+	await _wait(0.5)
+	print("KONTROL form dururken gecer: ", not act.form_blocks())
+	await _snap("cevdet_9_form")
+	boss.debug_kill_guards()
+	boss.take_damage(boss.max_hp, false, false, false, true)
+	await _wait(1.2)
+	for i in 3:
+		gm.attack_cooldown_left = 0.0
+		spawner._try_hit(boss.position)
+	await _wait(0.9)
+	await _snap("cevdet_10_oylama")
+	print("KONTROL oy ", act.votes)
+	await _wait(3.0)
+	print("KONTROL Boss oldu: ", gm.prestige == 2, " kartlar geri: ", gm.laid_off.is_empty() and gm.severance.is_empty())
+
+
+func _hand_to(point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	get_tree().root.push_input(motion, true)
+	if is_instance_valid(spawner.boss) and spawner.boss.act != null:
+		spawner.boss.act.scripted_hand = point
+
+
 func _boss_keys() -> void:
 	var ui := _find("case_hack_ui.gd")
 	gm.reset_save()
@@ -266,6 +480,10 @@ func _play() -> void:
 		tree._center()
 	if _want("kes"):
 		await _cut_paste()
+	if _want("cevdet"):
+		await _cevdet()
+	if _want("gece"):
+		await _night_and_cut()
 	if _want("bit_talk"):
 		await _bit_talk(guide)
 	if _want("bit_meet"):

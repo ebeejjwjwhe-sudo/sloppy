@@ -15,4 +15,4 @@ required_upgrade_id = "slop_farm"
 effect_type = "unlock_orb"
 effect_value = 2.0
 min_prestige = 0
-tree_position = Vector2(-89, -225)
+tree_position = Vector2(-99, -268)

@@ -98,6 +98,9 @@ var lean := 0.0
 var eaten := {}
 ## Unutan Küp kuleyi ters çevirdiyse düzelmesine kalan süre.
 var flipped := 0.0
+## Yıkılan katların kök tuttuğu bodrum ve prompt'u döndüren uzatma kablosu.
+var cellar := TdCellar.new()
+var loop := TdLoop.new()
 ## Eldeki kat: {data, level} ya da boş.
 var hand := {}
 var boss: TdEnemy
@@ -159,6 +162,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if progress == null:
 		progress = TdProgress.load_or_new()
+	cellar.game = self
+	loop.game = self
 	add_child(_world)
 	_world.add_child(_sky)
 	_back.z_index = 2
@@ -298,6 +303,8 @@ func _clear_field() -> void:
 	for list: Array in [pulses, puddles, cards, bodies, offers, _queue, _floats, _rings, _beams, _piles[-1], _piles[1]]:
 		list.clear()
 	hand = {}
+	cellar.reset()
+	loop.reset()
 	boss = null
 	receipt = {}
 	eaten = {}
@@ -454,12 +461,14 @@ func tick(delta: float) -> void:
 	if topple >= 0.0:
 		_tick_topple(delta)
 	else:
-		if event == null or not event.holds_prompt():
+		if (event == null or not event.holds_prompt()):
 			_beat -= delta * tempo()
 		if _beat <= 0.0:
 			_beat += BEAT
 			launch(1.0, false)
 		_tick_pulses(delta)
+		loop.tick(delta)
+	cellar.tick(delta)
 	for shot in shots:
 		shot.tick(delta, self)
 	_tick_puddles(delta)
@@ -672,6 +681,7 @@ func _end_wave() -> void:
 	heat = maxf(0.0, heat - progress.total("dalga_sogut"))
 	for floor_ in floors:
 		floor_.hp = minf(floor_.max_hp, floor_.hp + floor_.max_hp * (HEAL + progress.total("onar")))
+		floor_.waves += 1
 	wave += 1
 	run.wave = wave
 	if wave >= WAVES and not run.overtime:
@@ -1014,6 +1024,7 @@ func _break_floor(at: int) -> void:
 	var floor_ := floors[at]
 	var spot := Vector2(CENTER, GROUND - floor_.lift - floor_.tall * 0.5)
 	puff(spot, "%s ÇÖKTÜ!" % MelezCatalog.upper(floor_.data.title), RetroUI.ACCENT_RED, 1.1)
+	cellar.bury(floor_)
 	if not quiet:
 		Art.burst(_world, spot, floor_.data.tint, true, 16)
 	_remove(floor_)
@@ -1021,6 +1032,7 @@ func _break_floor(at: int) -> void:
 	cue("kirik")
 	shake(5.0, 0.25)
 	_join(at - 1)
+	cellar.rise()
 	refresh()
 
 
@@ -1145,7 +1157,17 @@ func walk_pace() -> float:
 
 
 func launch(share: float, by_hand: bool, from := -1, child := false) -> void:
-	pulses.append({"charge": base_charge() * share * (event.charge(by_hand) if event != null and event.is_live() else 1.0), "at": from, "wait": STEP, "again": 0, "boost": 1.0, "brew": 0.0, "hand": by_hand, "child": child, "alive": true})
+	pulses.append({"charge": base_charge() * share * (event.charge(by_hand) if event != null and event.is_live() else 1.0), "at": from, "wait": STEP, "again": 0, "boost": 1.0, "brew": 0.0, "hand": by_hand, "child": child, "alive": true, "lap": 0})
+	if from < 0:
+		cellar.prime(pulses[-1])
+
+
+func has_cellar() -> bool:
+	return progress.has("bodrum")
+
+
+func has_cable() -> bool:
+	return progress.has("kablo")
 
 
 func click_share() -> float:
@@ -1181,10 +1203,13 @@ func send_prompt() -> void:
 
 func _tick_pulses(delta: float) -> void:
 	for pulse in pulses.duplicate():
-		pulse.wait -= delta * maxf(1.0, tempo())
+		pulse.wait -= delta * (maxf(1.0, tempo()) if pulse.lap == 0 else 1.0)
 		while pulse.wait <= 0.0 and pulse.alive:
-			pulse.wait += STEP
+			pulse.wait += STEP * (1.0 if pulse.lap == 0 else TdLoop.PACE)
 			pulse.at += 1
+			loop.turn(pulse)
+			if not pulse.alive:
+				break
 			if pulse.at >= floors.size():
 				_answer(pulse)
 				pulse.alive = false
@@ -1198,7 +1223,8 @@ func _visit(pulse: Dictionary, floor_: TdFloor, at: int) -> void:
 		pulse.alive = false
 		puff(Vector2(CENTER + 40, GROUND - floor_.lift - 10), "TAKILDI!", Color("f7d878"))
 		return
-	if floor_.mute > 0.0:
+	# Kabloda dönerken destekler yalnız ilk turda çalışır, yoksa çarpanlar patlardı.
+	if floor_.mute > 0.0 or (pulse.lap > 0 and _job(at) in GANG):
 		return
 	floor_.swing = 1.0
 	var times := 1
@@ -1214,9 +1240,10 @@ func _visit(pulse: Dictionary, floor_: TdFloor, at: int) -> void:
 		_act(floor_, floor_.data, floor_, at, pulse, boost)
 	if times > 1 and not pulse.hand:
 		puff(Vector2(CENTER - 44, GROUND - floor_.lift - 12), "x%d" % times, RetroUI.ACCENT_AMBER)
-	pulse.charge *= 1.0 + climb_share()
+	if pulse.lap == 0:
+		pulse.charge *= 1.0 + climb_share()
 	var pair := combo_at(at)
-	if pair != null:
+	if pair != null and pulse.lap == 0:
 		pulse.charge *= 1.0 + pair.power
 	if not quiet:
 		AudioManager.play_kule(at, pulse.hand)
@@ -1926,7 +1953,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		give_up()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			drop_hand()
+			if not loop.cancel():
+				drop_hand()
 		elif event.button_index == MOUSE_BUTTON_LEFT and _click(get_global_mouse_position()):
 			return
 		if event.is_action_pressed(&"attack"):
@@ -1941,6 +1969,8 @@ func _click(point: Vector2) -> bool:
 	if close_card(point):
 		return true
 	if event != null and event.is_live() and event.click(point):
+		return true
+	if loop.click(point):
 		return true
 	var hook := offer_at(point)
 	if hook >= 0:
@@ -2035,6 +2065,7 @@ func _draw_back() -> void:
 	_back.draw_set_transform(Vector2.ZERO)
 	if phase == Phase.HUB:
 		return
+	cellar.draw(_back, _clock)
 	for body in bodies:
 		if body.left < 2.0 and fmod(body.left, 0.3) < 0.12:
 			continue
@@ -2083,6 +2114,8 @@ func _draw_front() -> void:
 		_draw_eaten()
 	if phase != Phase.HUB:
 		_draw_core()
+	if phase == Phase.PLAY:
+		loop.draw(_front, _clock)
 	if phase == Phase.PLAY and event != null:
 		event.front(_front)
 	for beam in _beams:

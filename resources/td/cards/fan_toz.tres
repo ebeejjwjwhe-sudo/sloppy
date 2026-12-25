@@ -15,4 +15,4 @@ required_upgrade_id = "fan_itme"
 effect_type = "alan_fan"
 effect_value = 0.15
 min_prestige = 1
-tree_position = Vector2(-345, 233)
+tree_position = Vector2(-332, 206)

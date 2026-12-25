@@ -15,4 +15,4 @@ required_upgrade_id = "gpu_hasar"
 effect_type = "rampa"
 effect_value = 0.25
 min_prestige = 3
-tree_position = Vector2(-519, 354)
+tree_position = Vector2(-505, 360)

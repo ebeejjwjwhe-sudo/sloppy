@@ -15,4 +15,4 @@ required_upgrade_id = "click_damage"
 effect_type = "half_chance"
 effect_value = 0.06
 min_prestige = 0
-tree_position = Vector2(9, 71)
+tree_position = Vector2(20, 62)

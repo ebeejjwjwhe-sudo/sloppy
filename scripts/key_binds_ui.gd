@@ -5,6 +5,7 @@ const TITLES := {
 	&"attack": "Vur / Parry (basili tut)", &"rage": "CAPS LOCK ofkesi", &"finish": "Turu bitir",
 	&"start": "Yeni tur baslat", &"tree": "Yetenek agaci", &"slopdex": "Slopdex",
 	&"case": "Kusturmatik", &"spray": "Basincli hava (Bolum 2)", &"pause": "Duraklat / Ayarlar (+ESC)", &"backdrop": "Siradaki arkaplan",
+	&"isik": "Lamba (gece baskini)",
 }
 const HINT := "Degistirmek istedigin tusa tikla."
 
@@ -23,12 +24,12 @@ func _ready() -> void:
 	var bar := RetroUI.dress_window(window, "TUŞ ATAMALARI", true)
 	RetroUI.close_button(bar).pressed.connect(close)
 	_panel(Rect2(120, 46, 400, 222), RetroUI.make_group_style())
-	var y := 53
+	var y := 51
 	for action: StringName in TITLES:
-		_label(TITLES[action], Rect2(132, y, 220, 20), 12, INK, false)
-		_buttons[action] = _button("", Rect2(358, y, 150, 20), _listen.bind(action))
+		_label(TITLES[action], Rect2(132, y, 220, 18), 12, INK, false)
+		_buttons[action] = _button("", Rect2(358, y, 150, 18), _listen.bind(action))
 		_buttons[action].focus_mode = Control.FOCUS_NONE
-		y += 21
+		y += 19
 	_status = _label("", Rect2(120, 270, 400, 20), 11, INK)
 	_button("VARSAYILANA DON", Rect2(120, 294, 194, 32), _defaults)
 	_button("TAMAM", Rect2(326, 294, 194, 32), close, GREEN)

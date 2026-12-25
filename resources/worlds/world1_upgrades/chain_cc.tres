@@ -15,4 +15,4 @@ required_upgrade_id = "bot_damage"
 effect_type = "chain"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(339, -279)
+tree_position = Vector2(308, -358)

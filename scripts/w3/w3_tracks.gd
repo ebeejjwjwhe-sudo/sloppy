@@ -48,6 +48,7 @@ const MOVES: Dictionary[String, Dictionary] = {
 const COPY_RULES: Dictionary[String, Dictionary] = {
 	"yuvarla": {"text": "Kopyalar yuvarlanır", "auto": 0.35}, "buyume": {"text": "Kopyalar şişer", "auto": 0.5},
 	"tekrar": {"text": "Kopyaların hayaleti de koşar", "auto": 0.6}, "bulasma": {"text": "Kopyalar birbirine bulaşır", "auto": 0.7},
+	"kavga": {"text": "Kopyalar birbirini iter", "auto": 0.7},
 }
 
 ## need: girmek için gereken hareket. gift: ilk turda kazanılan. worth: turun ödülü (av değeri cinsinden).

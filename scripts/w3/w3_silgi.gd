@@ -38,12 +38,22 @@ func _food() -> W3Prey:
 func _eat(food: W3Prey) -> void:
 	fed += 1
 	_chew = 0.9
-	worth += food.value() * 0.9
+	# KAVGA açıkken yemek de yutmak kadar öder: ikisi üst üste binmez.
+	worth += food.raw() * (W3Kavga.EAT_SHARE if room.has_rule("kavga") else 0.9)
 	if room.has_player():
 		game.fx.burst(food.center(), RetroUI.STICKER, 14, 110.0, Vector2(0, -40))
 		game.fx.word(food.center() - Vector2(0, 26), "SİLİNDİ", RetroUI.ACCENT_RED, 9)
 		game.audio.play("silgi", randf_range(0.95, 1.1), 200)
 	room.lose(food)
+
+
+func appetite() -> float:
+	return W3Kavga.EAT_SHARE
+
+
+func _won(_loser: W3Prey) -> void:
+	fed += 1
+	_chew = W3Kavga.REST
 
 
 func _on_hurt(_amount: float, _way: Vector2) -> void:

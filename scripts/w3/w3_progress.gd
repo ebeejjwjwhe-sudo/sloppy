@@ -15,6 +15,9 @@ const HATCH_Y := 930.0
 const HATCH_COST := 3500.0
 ## İlk kuyunun oda sayısı. Bunların altında Boss kapağı vardır; sonraki odalar arenanın altındaki ikinci kuyudadır.
 const HATCH_ROOMS := 4
+## Bulunan karışımın payı: ilk MIX_FULL tanesi tam, sonrakiler MIX_REST kadar sayılır (karışım sayısı arttıkça ekonomi şişmesin).
+const MIX_FULL := 28
+const MIX_REST := 0.4
 ## Boss ödülü: YÖNETİCİ İZNİ.
 const ADMIN_GAIN := 2.0
 
@@ -605,9 +608,14 @@ func note_mix(room: String, rule: String) -> bool:
 
 # ---------------------------------------------------------------- gelir
 
+## Bulunan karışımların gelire ve bıçağa sayılan puanı. Sayacı değil, bunu oku.
+func mix_score() -> float:
+	return minf(found.size(), MIX_FULL) + MIX_REST * maxf(0.0, found.size() - MIX_FULL)
+
+
 ## Bütün geliri etkileyen çarpan: kartlar, bulunan karışımlar, Boss ödülü.
 func global_gain() -> float:
-	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * found.size() + W3Tracks.GOLD_GAIN * golds.count(true)) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
+	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * mix_score() + W3Tracks.GOLD_GAIN * golds.count(true)) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
 
 
 ## Alt odaların paraları üst odaları büyütür.
@@ -673,7 +681,7 @@ func pup_income(at: int) -> float:
 
 ## Bıçağın hasarı.
 func damage() -> float:
-	return 2.0 * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * found.size())
+	return 2.0 * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * mix_score())
 
 
 func rule_power() -> float:

@@ -48,9 +48,10 @@ func base_hp() -> float:
 
 
 func refresh_rules() -> void:
-	rules.clear()
+	var now: Array[String] = []
 	if not rule.is_empty():
-		rules.append(rule)
+		now.append(rule)
+	_swap_rules(now)
 
 
 func ledges() -> Array[Rect2]:
@@ -137,6 +138,13 @@ func caught(item: W3Prey, way: Vector2) -> void:
 		game.fx.spores(item.center(), game.boss.center(), item.look.spill)
 		game.boss.hurt(game.progress.damage() * share, Vector2.UP)
 	_remove(item)
+
+
+## KAVGA: kopyalar birbirini döver, yere serilenin payı yine Boss'tan çıkar.
+func knocked(loser: W3Prey) -> void:
+	if game.boss != null:
+		game.fx.spores(loser.center(), game.boss.center(), loser.look.spill)
+		game.boss.hurt(game.progress.damage() * 1.2, Vector2.UP)
 
 
 func pay(_at: Vector2, _value: float, _big := false) -> void:

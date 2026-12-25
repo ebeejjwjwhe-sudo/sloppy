@@ -62,6 +62,9 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_hit = maxf(0.0, _hit - delta)
 	queue_redraw()
+	var before := position
+	if NightRaid.herd(self, delta):
+		return
 	if not _scatter.is_zero_approx():
 		position = (position + _scatter * delta).clamp(Vector2(20, 70), Vector2(620, 300))
 		_scatter = _scatter.move_toward(Vector2.ZERO, 900.0 * delta)
@@ -91,6 +94,7 @@ func _process(delta: float) -> void:
 	position = position.move_toward(destination, pace * delta)
 	if species == Species.POPUP:
 		position.x += sin(_phase * 5.0) * 22.0 * delta
+	HudCut.obstruct(self, before, delta)
 
 
 func _reveal() -> void:

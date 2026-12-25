@@ -217,7 +217,7 @@ func _draw_path() -> void:
 	var count := game.floors.size()
 	var step := minf(STEP.x, 452.0 / maxf(1.0, count + 1.0))
 	_paint.draw_string(RetroUI.TITLE_FONT, Vector2(6, 328), "PROMPT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, GOLD)
-	_paint.draw_string(ThemeDB.fallback_font, Vector2(6, 337), "alttan", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, RetroUI.TEXT_DIM)
+	_paint.draw_string(ThemeDB.fallback_font, Vector2(6, 337), "alttan" if game.cellar.roots.is_empty() else "%d bodrum" % game.cellar.roots.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, RetroUI.TEXT_DIM)
 	_paint.draw_string(ThemeDB.fallback_font, Vector2(6, 345), "üste >", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, RetroUI.TEXT_DIM)
 	for i in count:
 		var floor_ := game.floors[i]

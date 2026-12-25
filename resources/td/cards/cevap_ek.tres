@@ -15,4 +15,4 @@ required_upgrade_id = "cevap_alan"
 effect_type = "cevap_ek"
 effect_value = 1.0
 min_prestige = 2
-tree_position = Vector2(-621, -175)
+tree_position = Vector2(-644, -148)

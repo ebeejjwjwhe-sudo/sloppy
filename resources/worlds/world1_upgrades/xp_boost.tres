@@ -15,4 +15,4 @@ required_upgrade_id = "bug_bounty"
 effect_type = "xp_pct"
 effect_value = 0.2
 min_prestige = 0
-tree_position = Vector2(-511, -108)
+tree_position = Vector2(-523, -94)

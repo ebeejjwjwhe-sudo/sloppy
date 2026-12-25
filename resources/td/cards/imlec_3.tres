@@ -15,4 +15,4 @@ required_upgrade_id = "imlec_2"
 effect_type = "imlec"
 effect_value = 0.8
 min_prestige = 3
-tree_position = Vector2(26, 299)
+tree_position = Vector2(25, 299)

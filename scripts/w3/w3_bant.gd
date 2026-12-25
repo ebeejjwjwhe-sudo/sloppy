@@ -23,6 +23,10 @@ func ledges() -> Array[Rect2]:
 	return result
 
 
+func coin_voice() -> String:
+	return data.id
+
+
 func pace() -> float:
 	return (34.0 + 2.4 * mini(chain, CHAIN_MOST)) * (-1.0 if reverse > 0.0 else 1.0)
 
@@ -33,6 +37,8 @@ func _spawn(_delta: float) -> void:
 	_spawn_left = 1.5 - 0.04 * mini(chain, CHAIN_MOST)
 	var beta := randf() < 0.08 * game.progress.board_level("bant", 1)
 	add_prey("beta_paket" if beta else "paket", Vector2(data.inward(data.area.size.x - 26.0), data.floor_y()))
+	if has_player():
+		game.audio.play("paket_dogdu", randf_range(0.94, 1.06))
 
 
 func next_number() -> int:
@@ -56,16 +62,19 @@ func cut(item: W3Paket) -> void:
 		return
 	var before := chain
 	chain += 2 if item.kind == "beta_paket" else 1
+	var major := chain / CHAIN_MOST > before / CHAIN_MOST and game.progress.board_level("bant", 2) >= int(data.board_row(2)[4])
 	if chain / 5 > before / 5 and has_player():
 		game.fx.word(item.center() - Vector2(0, 34), "ZİNCİR x%d" % chain, RetroUI.ACCENT_AMBER, 12)
-		game.audio.play("kilit", 1.0 + minf(chain, 30) * 0.02, 120, -4.0)
-	if chain / CHAIN_MOST > before / CHAIN_MOST and game.progress.board_level("bant", 2) >= int(data.board_row(2)[4]):
+		if not major:
+			game.audio.play("zincir", 1.0 + minf(chain, 30) * 0.02, 120)
+	if major:
 		_major = true
 
 
 func snap(at: Vector2, why: String) -> void:
 	if chain >= 3 and has_player():
 		game.fx.word(at - Vector2(0, 30), why, RetroUI.ACCENT_RED, 10)
+		game.audio.play("zincir_kop")
 	chain = 0
 
 
@@ -80,9 +89,12 @@ func arrived(item: W3Paket) -> void:
 		item.delay()
 		if has_player():
 			game.fx.word(item.center() - Vector2(0, 26), "15 DK SONRA", RetroUI.SHIELD_BLUE, 9)
+			game.audio.play("ertele")
 		return
 	if item.kind == "beta_paket":
 		reverse = 2.5
+		if has_player():
+			game.audio.play("beta_ters")
 	snap(item.center(), "KAÇTI")
 	game.fx.dust(item.position, -data.side(), 5)
 	lose(item)
@@ -94,8 +106,10 @@ func tick(delta: float) -> void:
 	_belt = fposmod(_belt + pace() * delta, 24.0)
 	if _major:
 		_major = false
-		game.fx.word(data.center(), "BÜYÜK SÜRÜM!", RetroUI.ACCENT_AMBER, 18)
+		game.fx.word(data.area.get_center(), "BÜYÜK SÜRÜM!", RetroUI.ACCENT_AMBER, 18)
 		game.jolt(4.0, 0.25)
+		if has_player():
+			game.audio.play("buyuk_surum")
 		for item: W3Prey in prey.duplicate():
 			if not item.gone:
 				game.fx.ring(item.center(), RetroUI.ACCENT_AMBER, 40.0, 0.3)

@@ -15,5 +15,5 @@ required_upgrade_id = "jp_rage_power"
 effect_type = "flag"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(-420, 45)
+tree_position = Vector2(-421, 47)
 jp_costs = Array[int]([4])

@@ -15,4 +15,4 @@ required_upgrade_id = "kes_aile"
 effect_type = "auto_glue"
 effect_value = 0.6
 min_prestige = 2
-tree_position = Vector2(-41, 422)
+tree_position = Vector2(24, 427)

@@ -15,4 +15,4 @@ required_upgrade_id = "run_duration"
 effect_type = "heal_kill"
 effect_value = 0.8
 min_prestige = 0
-tree_position = Vector2(493, 172)
+tree_position = Vector2(429, 108)

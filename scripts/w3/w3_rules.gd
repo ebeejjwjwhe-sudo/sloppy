@@ -2,13 +2,14 @@ class_name W3Rules
 extends RefCounted
 ## FARKLI KAYDET'in bütün kuralları burada durur.
 ## Yeni kural: LIST'e bir satır + aşağıya "_<kural>_<olay>" adında bir işlev. Yeni oda: MIXES'e satırlar.
-## Olaylar: spawned(prey), tick(room, delta), hurt(prey, amount), died(prey, value), boss(boss, delta), boss_hurt(boss, amount)
+## Olaylar: removed(room, null) kural sökülünce, left(room, null) oyuncu odadan çıkınca, spawned(prey), tick(room, delta), hurt(prey, amount), died(prey, value), boss(boss, delta), boss_hurt(boss, amount)
 
 const LIST: Dictionary[String, Dictionary] = {
 	"yuvarla": {"name": "YUVARLA", "file": "yuvarla.dll", "tint": Color("ff9a3c"), "icon": 0, "text": "Ölen av yere yapışır, top olur. Top öbürlerini ezer. Topa vur!"},
 	"buyume": {"name": "BÜYÜME", "file": "buyume.sys", "tint": Color("7ee05a"), "icon": 1, "text": "Bekleyen av şişer. Büyüğü değerlidir ama çarpınca uçurur."},
 	"tekrar": {"name": "TEKRAR", "file": "tekrar(1).bat", "tint": Color("6fd6ff"), "icon": 2, "text": "Ölen av bir saniye sonra hayalet olup bir daha ölür. Bir daha öder."},
 	"bulasma": {"name": "BULAŞMA", "file": "bulasma.vbs", "tint": Color("c77dff"), "icon": 3, "text": "Vurduğun av çürür. Ölünce hastalığı yanındakilere sıçrar."},
+	"kavga": {"name": "KAVGA", "file": "dll_cakismasi.err", "tint": Color("ff5c5c"), "icon": 5, "text": "Çarpışan iki av dövüşür. Kazanan ganimeti yutar, irileşir, sana da vurur."},
 }
 
 ## "oda+kural": ad, şaka, yavru gelirine katkı.
@@ -41,11 +42,23 @@ const MIXES: Dictionary[String, Dictionary] = {
 	"cakisma+buyume": {"name": "BELLEK SIZINTISI", "joke": "Boşta dururken 32 GB RAM yiyor.", "auto": 1.7},
 	"cakisma+tekrar": {"name": "SONSUZ DÖNGÜ", "joke": "Döngüyü yazmış, çıkışı unutmuş.", "auto": 1.7},
 	"cakisma+bulasma": {"name": "ZİNCİRLEME ÇÖKÜŞ", "joke": "Bir program çöktü, görev çubuğu da gitti.", "auto": 1.6},
+	"otlak+kavga": {"name": "KOÇ TOKUŞMASI", "joke": "Masaüstünde yer kalmadı, dövüşüyorlar.", "auto": 1.3},
+	"bahce+kavga": {"name": "POP-UP SAVAŞI", "joke": "Biri kredi satıyor, öbürü şampuan. İkisi de kaybetmesin.", "auto": 1.4},
+	"selale+kavga": {"name": "BANT GENİŞLİĞİ KAVGASI", "joke": "Evde biri 4K açınca öbürünün pingi uçtu.", "auto": 1.5},
+	"zip+kavga": {"name": "WINRAR VS 7-ZIP", "joke": "Deneme süresi 2003'te bitti, hâlâ dövüşüyorlar.", "auto": 1.6},
+	"galeri+kavga": {"name": "TELİF DAVASI", "joke": "İkisi de başkasından çalmış ama çok öfkeliler.", "auto": 1.7},
+	"tuval+kavga": {"name": "SİLGİ VS KALEM", "joke": "Çiziyor, siliyor, yine çiziyor. Gece üç oldu.", "auto": 1.7},
+	"bant+kavga": {"name": "SÜRÜM ÇATIŞMASI", "joke": "v2.1 ile v2.1_yeni birbirini dövüyor.", "auto": 1.7},
+	"cakisma+kavga": {"name": "HERKES HERKESE", "joke": "Antivirüs en sonunda kendini de tehdit olarak işaretledi.", "auto": 1.2},
 }
 ## Arenada (Boss) aynı kuralın adı.
 const ARENA: Dictionary[String, String] = {
 	"yuvarla": "KURULUM GÜLLESİ", "buyume": "ŞİŞİRİLMİŞ KURULUM", "tekrar": "YENİDEN YÜKLE", "bulasma": "TRUVA GRİBİ",
+	"kavga": "KOPYALAR ARASI İSYAN",
 }
+
+## Kuraldan gelen değer primleri toplanır, en çok bu kadar olur: av en çok 3 katına çıkar.
+const BASKET_MOST := 2.0
 
 const GROW_RATE := 0.16
 const GROW_WORTH := 1.5
@@ -78,6 +91,15 @@ func fire(rules: Array[String], event: String, first: Variant, second: Variant) 
 			call(method, first, second)
 
 
+## Prim sepeti: kuralların ava kattığı değer burada TOPLANIR ve av değerine bir kez uygulanır.
+## Yüksek Kalite sepetin içini büyütür, tavanını büyütmez. Yeni kural primi = prey.perks'e bir satır; worth'e çarpan yazma.
+func basket(prey: W3Prey) -> float:
+	var sum := GROW_WORTH * prey.grow
+	for id in prey.perks:
+		sum += prey.perks[id]
+	return 1.0 + minf(BASKET_MOST, sum * game.progress.rule_power())
+
+
 # ---------------------------------------------------------------- YUVARLA
 
 func _yuvarla_died(prey: W3Prey, value: float) -> void:
@@ -103,9 +125,6 @@ func grow_cap() -> float:
 	return 1.0 + game.progress.total("buyume")
 
 
-## Şişmiş avın değer çarpanı.
-func grown(prey: W3Prey) -> float:
-	return 1.0 + GROW_WORTH * prey.grow * game.progress.rule_power()
 
 
 # ---------------------------------------------------------------- TEKRAR
@@ -155,3 +174,24 @@ func _bulasma_boss(boss: W3Boss, delta: float) -> void:
 
 func _bulasma_boss_hurt(boss: W3Boss, _amount: float) -> void:
 	boss.mark = MARK_TIME
+
+
+# ---------------------------------------------------------------- KAVGA
+
+func _kavga_tick(room: W3Room, delta: float) -> void:
+	W3Kavga.tick(room, delta)
+
+
+## Kavga ederken kesilen av rakibini serbest bırakır.
+func _kavga_died(prey: W3Prey, _value: float) -> void:
+	W3Kavga.part(prey)
+
+
+## Oyuncu gidince kavga dağılır, kazanılmış ganimet durur.
+func _kavga_left(room: W3Room, _none: Variant) -> void:
+	for prey in room.prey:
+		W3Kavga.part(prey)
+
+
+func _kavga_removed(room: W3Room, _none: Variant) -> void:
+	W3Kavga.clear(room)

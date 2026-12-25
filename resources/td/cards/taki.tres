@@ -15,4 +15,4 @@ required_upgrade_id = "harclik"
 effect_type = "taki"
 effect_value = 0.6
 min_prestige = 1
-tree_position = Vector2(363, 99)
+tree_position = Vector2(368, 110)

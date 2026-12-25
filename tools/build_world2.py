@@ -225,6 +225,7 @@ pin|Altın Kaplama Pin|Annenin yüzüğünden. (Disket'in cevabı +%35 vurur)|h|
 cevap_alan|Kısa Yazar mısın?|Yazmadı. 14 paragraf. (Cevap patlar: +14 px alan)|h|8|1.7|3|pin|cevap_alan|14|1|
 cevap_ek|Devamını Yaz|Cümlenin ortasında kalmıştı. (Cevap +1 slopa daha gider)|h|14|3.0|2|cevap_alan|cevap_ek|1|2|
 usta|Prompt Mühendisi|'Lütfen' yazınca daha iyi oluyor. (Prompt her katta +%2 daha büyür)|h|10|1.8|4|pin|tirman|0.02|1|
+kablo|Uzatma Kablosu|Kendi kendine takılı, çalışıyor. (İki katı bağla: prompt döner, büyür, ısıtır. Sigortadan önce fişi çek)|h|12|1|1|hiz_1|dongu|1|1|
 hasar_2|Sıvı Azot|Gözlük tak dediler, taktın mı? (+%35 prompt gücü)|h|7|1.55|8|hasar_1|hasar|0.35|2|
 hiz_2|Termal Limit Kaldırıldı|Uyarıyı kapattık, sorun çözüldü. (Prompt +%9 sık gelir)|h|10|1.65|5|hasar_2|hiz|0.09|2|
 boss_hasar|'Bu AI' Yorumu|İlk yorumu sen attın, çöktü. (Büyük slopa +%25 hasar)|h|8|1.6|6|hasar_1|boss|0.25|1|
@@ -246,6 +247,7 @@ lehim_1|Lehim Teli|Kokusu kafa yapar, aç pencereyi. (Katlar +%25 canlı)|h|7|1.
 kat_1|Kat Karşılığı Müteahhit|Üç daire onun, biri senin. O da bodrum. (Kule +1 kat)|h|18|2.4|3|lehim_1|kat|1|0|
 lehim_2|Babanın Havyası|Ucu eğri, kalbi temiz. (Dalga arasında +%8 onarır)|h|12|1.65|5|kat_1|onar|0.08|0|
 kat_2|Kaçak Kat|Belediye gelirse çatı katı deriz. (Kule +1 kat)|h|16|2.6|2|kat_1|kat|1|2|
+bodrum|Zemin Etüdü: Aşağısı Boş|Mühendis düştü, bodrumdan el salladı. (Isırıkla yıkılan eski kat bodruma iner, prompt oradan büyüyerek girer)|h|20|1|1|lehim_1|bodrum|1|0|
 strafor|Strafor Kolon|Mühendis onayladı. Mühendis de AI. (Katlar +%50 canlı)|h|8|1.55|8|lehim_2|kule_can|0.50|1|
 demir|Nervürlü Demir|İçinden pipet çıkmadı bu sefer. (Katlar +%100 canlı)|h|8|1.55|8|strafor|kule_can|1.0|3|
 can_1|Pamukla Alkol|Disketi sildin, biraz da sen kokladın. (+12 dayanma)|h|7|1.45|10|lehim_1|can|12|0|

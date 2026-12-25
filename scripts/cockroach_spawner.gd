@@ -102,14 +102,18 @@ func _process(delta: float) -> void:
 		_window_left = 0
 	if GameManager.boss_active or not GameManager.is_gameplay_active():
 		return
-	_tick_specials(delta)
+	var pace := NightRaid.spawn_pace()
+	if pace <= 0.0:
+		return
+	if pace == 1.0:
+		_tick_specials(delta)
 	var tier := _tier()
 	if _warmup > 0.0:
 		_warmup -= delta
 		if _warmup > 0.0:
 			return
 	else:
-		_elapsed += delta
+		_elapsed += delta * pace
 		if _elapsed < INTERVALS[tier]:
 			return
 	_elapsed = 0.0
@@ -142,6 +146,7 @@ func spawn_minion(species: SlopMinion.Species, origin: Vector2, small := false, 
 	var bug := SlopMinion.new()
 	bug.configure(species, origin, BaseZone.contact_point(origin), small)
 	bug._scatter = scatter
+	NightRaid.raise(bug)
 	bug.died.connect(_on_death)
 	add_child(bug)
 
@@ -271,6 +276,7 @@ func _spawn(kind: Cockroach.Type, origin: Vector2, scatter := Vector2.ZERO, forc
 	var bug := Cockroach.new()
 	bug.position = origin
 	bug.setup(kind, goal, _tier() == 3, scatter)
+	NightRaid.raise(bug)
 	bug.died.connect(_on_death)
 	bug.brood.connect(_spawn_babies)
 	add_child(bug)
@@ -311,6 +317,10 @@ func _try_hit(point: Vector2) -> bool:
 	var world := to_global(point)
 	if boss != null:
 		GameManager.barrier_slow = boss.near_barrier(world)
+		if boss.act != null and boss.act.strike(world):
+			return true
+		if boss.strike_lever(world):
+			return true
 		if boss.strike_material(world):
 			return true
 	for prop: BossHazard in get_tree().get_nodes_in_group(BossHazard.PROPS):

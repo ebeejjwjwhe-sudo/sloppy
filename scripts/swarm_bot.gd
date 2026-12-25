@@ -26,7 +26,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not GameManager.is_gameplay_active():
+	# Karanlıkta botlar kördür.
+	if not GameManager.is_gameplay_active() or GameManager.lights_out:
 		return
 	queue_redraw()
 	_phase += delta * 14.0

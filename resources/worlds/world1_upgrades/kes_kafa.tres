@@ -15,5 +15,5 @@ required_upgrade_id = "kes_tutkal"
 effect_type = "extra_heads"
 effect_value = 1.0
 min_prestige = 0
-tree_position = Vector2(71, 224)
+tree_position = Vector2(130, 247)
 jp_costs = Array[int]([2, 4])

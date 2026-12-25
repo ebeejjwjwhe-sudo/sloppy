@@ -15,4 +15,4 @@ required_upgrade_id = "byte_mult"
 effect_type = "bounty"
 effect_value = 0.3
 min_prestige = 0
-tree_position = Vector2(-415, -203)
+tree_position = Vector2(-424, -202)

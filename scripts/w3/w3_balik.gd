@@ -5,7 +5,11 @@ extends W3Prey
 
 const DROP := 46.0
 
+## KAVGA kazananı bir kez bu kadara dolar.
+const FILLED := 0.9
+
 var _side := 0.0
+var _filled := 0.0
 
 
 func _born() -> void:
@@ -15,12 +19,21 @@ func _born() -> void:
 
 func share() -> float:
 	var top := room.data.area.position.y + 22.0
-	return clampf((position.y - top) / (room.data.floor_y() - 26.0 - top), 0.0, 1.0)
+	return clampf((position.y - top) / (room.data.floor_y() - 26.0 - top), _filled, 1.0)
 
 
-func value() -> float:
+func _won(_loser: W3Prey) -> void:
+	_filled = FILLED
+
+
+func calm() -> void:
+	super()
+	_filled = 0.0
+
+
+func deed() -> float:
 	var k := share()
-	return super() * (0.3 + (1.5 + 1.2 * game.progress.board_gain("selale", 1)) * k * k) * (1.6 if k > 0.86 else 1.0)
+	return (0.3 + (1.5 + 1.2 * game.progress.board_gain("selale", 1)) * k * k) * (1.6 if k > 0.86 else 1.0)
 
 
 func _think(delta: float) -> void:

@@ -54,6 +54,8 @@ var _zip := Label.new()
 ## Barların üstündeki çıkartmalar: kalp ve prize yürüyen Boss kafası.
 var _stickers := Control.new()
 var _beat := 0.0
+## ARAYÜZÜ KES ile sökülen gösterge (hud_cut.gd).
+var _torn := ""
 
 
 func _label(parent: Node, label: Label, bounds: Rect2, pixels: int) -> void:
@@ -86,7 +88,29 @@ func _meter(bar: ProgressBar, bounds: Rect2, tint: Color, shadow := false, outli
 	bar.size = bounds.size
 
 
+## Göstergeyi yerinden söker ya da ("" ile) geri yapıştırır; geri gelen hafif eğri durur.
+func tear(id: String, straight: bool) -> void:
+	var parts := {"can": _hp, "canta": _storage, "saat": _time}
+	for key: String in parts:
+		var control: Control = parts[key]
+		control.pivot_offset = control.size * 0.5
+		if straight:
+			control.rotation = 0.0
+		elif key == _torn and id.is_empty():
+			control.rotation = 0.03 if key != "saat" else -0.05
+	_torn = id
+	_sync_run()
+
+
+## Rıfkı oturunca bar yerinden sarkar ve tahterevalli gibi yatar.
+func seat(drop: float, spin: float) -> void:
+	_hp.pivot_offset = _hp.size * 0.5
+	_hp.position = Vector2(206, 6 + drop)
+	_hp.rotation = spin
+
+
 func _ready() -> void:
+	add_to_group(&"hud")
 	_zip.position = Vector2(454, 45)
 	_zip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zip.modulate = AMBER
@@ -374,6 +398,13 @@ func _process(delta: float) -> void:
 
 
 func _draw_stickers() -> void:
+	# Sarkan barı tavana bağlayan bantlar.
+	if _hp.position.y > 7.0:
+		for x: float in [3.0, 225.0]:
+			var hook := Vector2(206 + x, 13)
+			var end := _hp.get_transform() * Vector2(x, 2)
+			_stickers.draw_line(hook, end, RetroUI.INK_BLACK, 7.0)
+			_stickers.draw_line(hook, end, Color("c9b98a"), 4.0)
 	var thump := pow(maxf(0.0, sin(_beat)), 6.0)
 	_stickers.draw_set_transform(Vector2(203, 14), 0.12 * sin(_beat * 0.5))
 	CastArt.stamp(_stickers, "heart", 1 if thump > 0.4 else 0, 0, CastArt.PX * (1.0 + 0.16 * thump))
@@ -434,7 +465,9 @@ func _sync_run() -> void:
 	_level.position.y = 70
 	_esc.visible = active
 	_update_storage(GameManager.current_bytes, GameManager.max_storage)
-	_hp.visible = active
+	_hp.visible = active and _torn != "can"
+	_time.visible = _torn != "saat"
+	_storage.visible = not GameManager.is_any_panel_open() and _torn != "canta"
 	_xp.position.y = 23
 	_rage.visible = GameManager.rage_unlocked and not GameManager.is_any_panel_open()
 	_rage.position.y = _xp.position.y + 7
@@ -511,7 +544,6 @@ func _open_tree() -> void:
 
 func _on_panel_changed(open: bool) -> void:
 	_sync_run()
-	_storage.visible = not open
 	_xp.visible = not open
 	if open:
 		_level.hide()

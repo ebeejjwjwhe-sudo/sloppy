@@ -25,19 +25,39 @@ func ledges() -> Array[Rect2]:
 
 func _stir(delta: float) -> void:
 	var near: W3Yarasa = null
+	# KAVGA iki uyanık zip ister.
+	var wanted := 2 if has_rule("kavga") else 1
 	for item in prey:
 		var bat := item as W3Yarasa
 		if bat == null or bat.gone or bat.ghost:
 			continue
 		if bat.mood != W3Yarasa.Mood.SLEEP:
-			_calm = 0.0
-			return
+			wanted -= 1
+			if wanted <= 0:
+				_calm = 0.0
+				return
+			continue
 		if near == null or bat.player_gap().length() < near.player_gap().length():
 			near = bat
 	_calm += delta
 	if near != null and _calm > CALM:
 		_calm = 0.0
 		near._enter(W3Yarasa.Mood.STIR, 0.7)
+		if has_rule("kavga"):
+			_rouse_near(near)
+
+
+## KAVGA: uyananın en yakın komşusu da uyanır, dövüşecek biri olsun.
+func _rouse_near(first: W3Yarasa) -> void:
+	var best: W3Yarasa = null
+	for item in prey:
+		var bat := item as W3Yarasa
+		if bat == null or bat == first or bat.gone or bat.ghost or bat.mood != W3Yarasa.Mood.SLEEP:
+			continue
+		if best == null or bat.home.distance_to(first.home) < best.home.distance_to(first.home):
+			best = bat
+	if best != null:
+		best._enter(W3Yarasa.Mood.STIR, 0.7)
 
 
 func _spawn(delta: float) -> void:

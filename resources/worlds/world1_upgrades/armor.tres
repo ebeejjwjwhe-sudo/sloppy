@@ -15,4 +15,4 @@ required_upgrade_id = "max_shield"
 effect_type = "armor"
 effect_value = 0.07
 min_prestige = 0
-tree_position = Vector2(324, 243)
+tree_position = Vector2(320, 238)

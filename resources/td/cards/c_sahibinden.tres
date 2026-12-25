@@ -15,4 +15,4 @@ required_upgrade_id = "hurda_2"
 effect_type = "hurda"
 effect_value = 0.5
 min_prestige = 1
-tree_position = Vector2(273, 235)
+tree_position = Vector2(268, 248)

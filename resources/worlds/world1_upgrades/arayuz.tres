@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "arayuz"
+title = "Makası Ekrana Sokma"
+description = "Göstergeye 1 sn basılı tut, kes, masaya koy. Kestiğini göremezsin. (Can duvar, çanta çuval, saat bilezik olur)"
+currency_type = "byte"
+base_cost = 29600.0
+cost_multiplier = 1.0
+max_level = 1
+required_upgrade_id = "kes_makas"
+effect_type = "arayuz"
+effect_value = 1.0
+min_prestige = 2
+tree_position = Vector2(-109, 293)

@@ -15,4 +15,4 @@ required_upgrade_id = "kes_slak"
 effect_type = "slak_area"
 effect_value = 9.0
 min_prestige = 1
-tree_position = Vector2(126, 295)
+tree_position = Vector2(214, 288)

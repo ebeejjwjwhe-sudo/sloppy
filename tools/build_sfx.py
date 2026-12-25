@@ -523,6 +523,14 @@ def kes_grab(v): return mix((crackle(.08, 260, 620, 2500), 0, .8), (plop(420, 98
 def kes_snap(v): return mix((tek(1250, .05), 0, 1.2), (dum(120, .16, 1.8), 0, 1), (crackle(.05, 700, 500, 2900), .005, .6), (boing(300, .2, 26, 1.8), .03, .7), (clink(1568, .2, .6), .04, .4))
 def kes_new(v): return mix((tune([(note("C5"), 1), (note("E5"), 1), (note("G5"), 1), (note("C6"), 2)], .07, lambda f, d: kazoo([(0, f), (1, f)], d), .9), .05, .8), (jingle(.2), .22, .5))
 def kes_original(v): return mix(*[(saz(note(n), .8, .8), .07 * k, .7) for k, n in enumerate(("C4", "G4", "C5", "E5", "G5"))], (voice([(0, 392), (.3, 523), (1.0, 523)], 1.05, "a", .2, .05, .3), .3, .5), (jingle(.5), .35, .8), (clink(2093, .7), .42, .5), (dum(70, .4, 3), 0, .9))
+def kes_gece(v): return mix((tek(900, .05), 0, 1.1), (dum(70, .35, 3), .03, 1), (plop(500, 90, .3), .03, .5))
+def kes_isik(v): return mix((tek(1700, .05), 0, 1.4), (dum(140, .14, 1.8), 0, 1), (clink(2093, .3, .6), .02, .6), (crackle(.12, 500, 200, 2600), .02, .6))
+def kes_makas(v): return mix((tek(2100, .04), 0, .8), (crackle(.12, 700, 900, 3200), .02, .8), (tek(1500, .06), .14, 1.2), (dum(110, .16), .15, .7))
+def kes_kalp(v): return mix((dum(58, .16, 2), 0, 1), (dum(50, .2, 2), .17, .8))
+def w2_bodrum(v): return mix((plop(420, 70, .35), 0, .8), (dum(46, .4, 4), .22, 1.2), (crackle(.3, 260, 80, 1200), .2, .6))
+def w2_fis(v): return mix((tek(1300, .05), 0, 1.1), (clink(1175, .14, .5), .03, .5), (crackle(.06, 600, 300, 2600), .03, .5))
+def w2_dongu(v): return mix((pulse(330, .05, .25), 0, .4), (pulse(494, .06, .25), .05, .4), (tek(900, .04), 0, .5))
+def w2_sigorta(v): return mix((crackle(.4, 900, 90, 3000), 0, 1.1), (dum(44, .5, 4), .02, 1.3), (soften(noise(.3), .3), .02, .8), (plop(900, 60, .5), .1, .5))
 def kes_pop(v): return mix((crackle(.07, 700, 200, 1900), 0, .8), (plop(700, 200, .09), .02, .9))
 
 

@@ -15,4 +15,4 @@ required_upgrade_id = "cay_guc"
 effect_type = "cay"
 effect_value = 0.15
 min_prestige = 2
-tree_position = Vector2(-660, -113)
+tree_position = Vector2(-676, -86)

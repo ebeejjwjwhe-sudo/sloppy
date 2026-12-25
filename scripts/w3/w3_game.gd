@@ -283,6 +283,8 @@ func _find_room() -> void:
 	if arena.data.area.has_point(spot):
 		here = arena
 	if here != before:
+		if before != null:
+			rules.fire(before.rules, "left", before, null)
 		if here != null:
 			tell(&"room", {"id": here.data.id})
 		_music()
@@ -653,9 +655,9 @@ func stomped(at: Vector2, kind: int) -> void:
 
 # ---------------------------------------------------------------- FARKLI KAYDET
 
-## Duvardaki dosyanın yanında mı? (yalnız kendi kuralı olan odalar)
+## Duvardaki dosyanın yanında mı? (yalnız dosyası olan odalar)
 func near_file() -> bool:
-	return here != null and not here.data.rule.is_empty() and absf(player.position.x - here.data.inward(W3Room.FILE_AT)) < 29.0
+	return here != null and not here.data.wall_file().is_empty() and absf(player.position.x - here.data.inward(W3Room.FILE_AT)) < 29.0
 
 
 func near_slot() -> bool:
@@ -669,7 +671,7 @@ func pasted(room: W3Room) -> String:
 
 func copy() -> void:
 	if near_file():
-		_take(here.data.rule, here.data.inward(W3Room.FILE_AT))
+		_take(here.data.wall_file(), here.data.inward(W3Room.FILE_AT))
 	elif near_slot() and pasted(here) != "":
 		_take(pasted(here), here.data.inward(W3Room.SLOT_AT))
 	else:

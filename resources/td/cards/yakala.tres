@@ -15,4 +15,4 @@ required_upgrade_id = "mesai"
 effect_type = "yakala"
 effect_value = 0.03
 min_prestige = 0
-tree_position = Vector2(261, -209)
+tree_position = Vector2(248, -260)

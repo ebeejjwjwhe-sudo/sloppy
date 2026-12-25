@@ -26,7 +26,7 @@ const NAMES := [
 ## Her Boss'un hamleleri yalnızca onundur; ortak olan tek şey eşya fırlatmaktır (throw, eşyası ve uçuşu yine farklı).
 ## Torba gibi karışık çekilir. %50'nin altında aynı hamlelerin öfkeli biçimi oynanır (_wild).
 const KITS := [
-	["throw", "stomp", "trash", "spray", "charge"],
+	["throw", "stomp", "trash", "spray", "charge", "sit"],
 	["throw", "columns", "meeting", "layoff", "calendar"],
 	["throw", "files", "dash", "barrier", "virus"],
 	["throw", "beam", "clones", "rain", "ring"],
@@ -34,10 +34,12 @@ const KITS := [
 ]
 ## Sakin ve öfkeli duyuru.
 const CAPTIONS := {
+	"meeting": ["ACIL TOPLANTI!", "BENI DUYUYOR MUSUNUZ?"], "layoff": ["KUCULMEYE GIDIYORUZ!", "KUCULMEYE GIDIYORUZ!"],
+	"sit": ["OH BE! BARINA OTURUYOR", "OH BE! BARINA OTURUYOR"],
 	"stomp": ["UCAN TEKME!", "DEPREM TEKMESI! KIRINTILARA DIKKAT"], "trash": ["COPLERI YUVARLIYOR!", "COP KAMYONU DEVRILDI!"],
 	"spray": ["BOCEK ILACI! DURMA, KAC", "ILACI KENDINE SIKTI!"], "charge": ["HEDEFI KIR!", "HEDEFI KIR! ACELE ET"],
-	"columns": ["KPI SUTUNLARI! ARADAN KAC", "KPI HER YONDEN GELIYOR!"], "meeting": ["ACIL TOPLANTI!", "ZORUNLU MESAI!"],
-	"layoff": ["KUCULMEYE GIDIYORUZ: CIKISI BUL!", "TOPLU ISTEN CIKARMA!"], "calendar": ["TAKVIM DOLU! BOS SAATI BUL", "TAKVIM GUNCELLENDI! YINE BUL"],
+	"columns": ["KPI SUTUNLARI! ARADAN KAC", "KPI HER YONDEN GELIYOR!"],
+	"calendar": ["TAKVIM DOLU! BOS SAATI BUL", "TAKVIM GUNCELLENDI! YINE BUL"],
 	"files": ["DOSYALARI SIL, KURULMASINLAR!", "DOSYALAR HER YERDEN GELIYOR!"], "dash": ["SURUCU YUKLENIYOR...", "SURUCU CILDIRDI!"],
 	"barrier": ["GUVENLIK DUVARI ACIK!", "GUVENLIK DUVARI YURUYOR!"], "virus": ["VIRUSLERI TIKLA!", "VIRUS COGALIYOR!"],
 	"beam": ["PROMPT ISINI!", "CIFT PROMPT! YON DEGISTIRIR"], "clones": ["HANGISI GERCEK?", "HEPSI GERCEK OLDUGUNU SOYLUYOR!"],
@@ -45,11 +47,24 @@ const CAPTIONS := {
 	"safe": ["YESIL CEMBERE GIR!", "YESIL CEMBER KACIYOR!"], "net": ["SINIR AGI! BAGLARA DEGME", "DERIN OGRENME! IKI KATMAN"],
 	"echo": ["GECMISIN PESINDE! DURMA", "IKI GECMISIN PESINDE!"], "heat": ["ISINAN ORBLARI KIR!", "SOGUTMA IPTAL! COK HIZLI KIR"],
 }
+## Boss'un oyundan bir parça çaldığı numarası: yalnız kendi fazında gelir ve o fazın açılış hamlesidir.
+const TRICKS := {"sit": 0, "layoff": 0, "meeting": 1}
 const PACE := [2.7, 1.9, 1.8]
 ## Can bu oranlara inince durur ve gösteri başlar: öfke, sonra gardiyanlar.
 const GATES := [0.5, 0.1, 0.0]
 const SHOW := [0.0, 2.2, 2.1]
 const WINDUP := 0.45
+## Rıfkı can barının sağ ucuna çöker; kalkık sol uca SIT_WINDOW içinde SIT_HITS vuruş onu tavana fırlatır.
+const SIT_WARN := 1.4
+const SIT_TIME := 4.5
+const SIT_HITS := 3
+const SIT_WINDOW := 3.0
+const SIT_DRAIN := 1.3
+const SIT_DROP := 98.0
+const SIT_TILT := 0.13
+const SIT_HURT := 0.25
+const SIT_LINES := ["BU CAN BIRAZ COKMUS, KAC YILLIK?", "TERLIGIMI NEREYE KOYAYIM?", "KALKMA KALKMA, BEN OTURURUM"]
+const FLING := 0.85
 const Hazard := preload("res://scripts/boss_hazard.gd")
 const CENTER := Vector2(320, 180)
 const CYAN := Color("5dfaff")
@@ -105,6 +120,16 @@ var _origin := Vector2.ZERO
 var _wave_hit := false
 var _dash_from := Vector2.ZERO
 var _last_state := ""
+var _sit := -1.0
+var _fling := -1.0
+var _bar := 0.0
+var _tilt := 0.0
+var _levers: Array[float] = []
+var flings := 0
+var _lever_kick := 0.0
+## Yalnız Cevdet Bey'de dolu (boss_cevdet.gd).
+var act: BossCevdet
+var _opened := -1
 
 
 func _ready() -> void:
@@ -116,6 +141,10 @@ func _ready() -> void:
 	CastArt.dress(_sprite, "boss")
 	add_child(_sprite)
 	_wings(false)
+	if version() == 1:
+		act = BossCevdet.new()
+		act.setup(self)
+		get_parent().add_child.call_deferred(act)
 	for group in [SlopObject.GROUP, CodeBlock.GROUP]:
 		for item: Node2D in get_tree().get_nodes_in_group(group):
 			if not item.is_queued_for_deletion():
@@ -169,7 +198,11 @@ func hp_ratio() -> float:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(act):
+		act.queue_free()
 	GameManager.boss_cinematic = false
+	GameManager.drain_load = 1.0
+	get_tree().call_group(&"hud", "seat", 0.0, 0.0)
 	AudioManager.music.boss_phase = -1
 	_release_all()
 	Engine.time_scale = 1.0
@@ -231,6 +264,10 @@ func _has(role: Role) -> bool:
 func _state() -> String:
 	if shielded():
 		return "ONCE GARDIYANLARI KES!"
+	if seated():
+		return "BARINDA OTURUYOR: SOL UCA VUR!"
+	if act != null and act.busy():
+		return act.state()
 	if stun > 0:
 		return "SERSEMLEDI: VUR! x2.2"
 	if _crack > 0:
@@ -261,7 +298,9 @@ func take_damage(amount: float, bot := false, electric := false, parry := false,
 		else:
 			AudioManager.play_hit()
 	var dealt := amount * (1.0 if debug else factor)
-	hp = maxf(max_hp * GATES[phase], hp - dealt)
+	# Numara sürerken öfke kapısı bekler; yoksa bot hasarı onu yarıda keserdi.
+	var gate: float = GATES[phase] + (0.01 if (_sit >= 0.0 or (act != null and act.busy())) and not debug else 0.0)
+	hp = maxf(minf(hp, max_hp * gate), hp - dealt)
 	_squash = maxf(_squash, 0.17 if by_hand else 0.05)
 	if by_hand or parry:
 		_hurt = 0.16
@@ -380,6 +419,9 @@ func reflected(finisher: bool) -> void:
 			guard.take_damage(guard.max_hp * (0.7 if finisher else 0.45), false, false, true)
 			return
 	if not can_take_damage():
+		return
+	if seated():
+		_launch()
 		return
 	for slot in _slots.duplicate():
 		if slot.role == Role.SHELL:
@@ -561,6 +603,10 @@ func _process(delta: float) -> void:
 		return
 	queue_redraw()
 	if _dying >= 0.0:
+		if act != null and act.voting():
+			act.tick(delta)
+			_animate(delta)
+			return
 		_die(delta)
 		return
 	if _intro < 1.8:
@@ -572,11 +618,16 @@ func _process(delta: float) -> void:
 	if _last_cursor.is_finite():
 		cursor_velocity = cursor_velocity.lerp((cursor - _last_cursor) / maxf(delta, 0.001), minf(1.0, delta * 9.0)).limit_length(520.0)
 	_last_cursor = cursor
+	if act != null:
+		act.tick(delta)
+		if not GameManager.boss_active:
+			return
 	_flash = maxf(0, _flash - delta)
 	_crack = maxf(0, _crack - delta)
 	_number_wait = maxf(0, _number_wait - delta)
 	stun = maxf(0, stun - delta)
 	_animate(delta)
+	_tick_bar(delta)
 	if _show > 0.0:
 		_tick_show(delta)
 		return
@@ -606,6 +657,131 @@ func _halt() -> void:
 	_moves.clear()
 	_move = {}
 	_shots.clear()
+	_sit = -1.0
+	_fling = -1.0
+	GameManager.drain_load = 1.0
+	if act != null:
+		act.stop()
+
+
+# ---------------------------------------------------------------- can barına oturma
+
+func seated() -> bool:
+	return _sit >= SIT_WARN
+
+
+## Barın kalkık sol ucu.
+func lever() -> Vector2:
+	return Vector2(320, 13 + SIT_DROP * _bar) + Vector2(-106, 0).rotated(_tilt)
+
+
+## Sol uca vuruş. true: vuruş bara gitti.
+func strike_lever(point: Vector2) -> bool:
+	if not seated() or point.distance_to(lever()) > 34.0:
+		return false
+	if not GameManager.consume_player_attack():
+		return false
+	_levers = _levers.filter(func(when: float) -> bool: return _clock - when < SIT_WINDOW)
+	_levers.append(_clock)
+	_lever_kick = 1.0
+	_squash = maxf(_squash, 0.25)
+	AudioManager.play_kes("snap", 0.7 + 0.2 * _levers.size())
+	GameManager.player_slapped.emit(point, _levers.size() >= SIT_HITS)
+	Art.burst(get_parent(), point, Color.GOLD, false, 8)
+	if _levers.size() >= SIT_HITS:
+		_launch()
+	return true
+
+
+# HOOP: bar kalkar, Rıfkı tavana çarpar, kafa üstü düşer.
+func _launch() -> void:
+	_halt()
+	flings += 1
+	_levers.clear()
+	_fling = 0.0
+	_tilt = -SIT_TILT * 1.6
+	_hurt = FLING
+	_popup("HOOP HOP HOP HOOOP!")
+	AudioManager.play_sniper_evade()
+	GameManager.request_screen_shake.emit(7.0, 0.25)
+
+
+func _tick_sit(delta: float) -> void:
+	var before := _sit
+	_sit += delta
+	var goal := Vector2(404, 13 + SIT_DROP - 38.0)
+	if _sit < SIT_WARN:
+		position = position.lerp(goal + Vector2(0, -26), minf(1.0, delta * 5.0))
+		return
+	if before < SIT_WARN:
+		_squash = 0.5
+		_laugh = SIT_TIME
+		_levers.clear()
+		GameManager.drain_load = SIT_DRAIN
+		GameManager.request_screen_shake.emit(8.0, 0.25)
+		AudioManager.play_end_task_slam()
+		_popup("SOL UCA 3 KEZ VUR, FIRLASIN!")
+	position = goal + Vector2(0, 9.0 + 1.5 * sin(_clock * 5.0))
+	if before < SIT_WARN + 2.6 and _sit >= SIT_WARN + 2.6:
+		_popup(SIT_LINES.pick_random())
+	if _sit >= SIT_WARN + SIT_TIME:
+		_sit = -1.0
+		GameManager.drain_load = 1.0
+		_laugh = 0.0
+
+
+func _tick_fling(delta: float) -> void:
+	var before := _fling
+	_fling += delta
+	var t := _fling / FLING
+	if t < 0.4:
+		position.y = lerpf(position.y, -14.0, minf(1.0, delta * 16.0))
+	else:
+		position.y = lerpf(-14.0, 176.0, pow((t - 0.4) / 0.6, 2.0))
+	position.x = move_toward(position.x, 320.0, 150.0 * delta)
+	_sprite.rotation = PI * minf(1.0, t * 2.2)
+	if before / FLING < 0.4 and t >= 0.4:
+		GameManager.request_screen_shake.emit(6.0, 0.15)
+		AudioManager.play_end_task_slam()
+	if t < 1.0:
+		return
+	_fling = -1.0
+	(get_parent() as CockroachSpawner).shockwave(position, 110, Color("ffcf8a"), 0.3)
+	take_damage(max_hp * SIT_HURT, false, false, true, true)
+	if _show <= 0.0 and hp > 0.0:
+		_stagger(3.0)
+	_report()
+
+
+func _tick_bar(delta: float) -> void:
+	_bar = move_toward(_bar, 1.0 if _sit >= 0.0 else 0.0, delta * (1.6 if _sit >= 0.0 else 3.0))
+	_lever_kick = maxf(0.0, _lever_kick - delta * 5.0)
+	_tilt = lerpf(_tilt, SIT_TILT - 0.07 * _lever_kick if seated() else 0.0, minf(1.0, delta * 9.0))
+	if version() == 0:
+		get_tree().call_group(&"hud", "seat", SIT_DROP * _bar, _tilt if _bar > 0.0 else 0.0)
+
+
+# Oturmadan önce barın üstüne gölgesi düşer; otururken can damlar, sol uçta ok ve sayaç durur.
+func _draw_seat() -> void:
+	if _sit < 0.0:
+		return
+	if not seated():
+		draw_set_transform(to_local(Vector2(404, 13 + SIT_DROP * _bar)), 0, Vector2(1, 0.3))
+		draw_circle(Vector2.ZERO, 20.0 + 26.0 * _sit / SIT_WARN, Color(0.05, 0.02, 0.08, 0.6))
+		draw_set_transform(Vector2.ZERO)
+		return
+	var edge := to_local(Vector2(320, 13 + SIT_DROP) + Vector2(114, 4).rotated(_tilt))
+	for i in 5:
+		var fall := fmod(_clock * 1.3 + i * 0.2, 1.0)
+		draw_circle(edge + Vector2(sin(i * 5.0) * 7.0, 90.0 * fall * fall), 3.4 * (1.0 - fall) + 1.0, RetroUI.ACCENT_GREEN)
+	var tip := to_local(lever()) + Vector2(0, -16.0 - 5.0 * absf(sin(_clock * 7.0)))
+	for grow: float in [3.0, 0.0]:
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(0, grow), tip + Vector2(-10 - grow, -13 - grow * 0.5), tip + Vector2(10 + grow, -13 - grow * 0.5)]), RetroUI.INK_BLACK if grow > 0.0 else Color.GOLD)
+	var struck := _levers.filter(func(when: float) -> bool: return _clock - when < SIT_WINDOW).size()
+	for i in SIT_HITS:
+		var pip := to_local(lever()) + Vector2(-14 + i * 14, 20)
+		draw_circle(pip, 5.5, RetroUI.INK_BLACK)
+		draw_circle(pip, 4.0, Color.GOLD if i < struck else Color("5a5370"))
 
 
 # Hasar sayisi: elle vurus buyuk, bot vuruslari kucuk ve seyrek.
@@ -673,6 +849,8 @@ func _begin_death() -> void:
 	AudioManager.play_boss_stun()
 	GameManager.boss_vitals.emit(0.0, "YANIT VERMIYOR", -1)
 	_popup("%s YANIT VERMIYOR..." % title())
+	if act != null:
+		act.vote()
 	for shot in get_tree().get_nodes_in_group(&"raid_bullets"):
 		shot.queue_free()
 
@@ -745,6 +923,15 @@ func _tick_attacks(delta: float) -> void:
 		if shot.wait <= 0.0:
 			_shots.erase(shot)
 			_fire(global_position + shot.offset, shot.fast, shot.block)
+	if _sit >= 0.0:
+		_tick_sit(delta)
+		return
+	if _fling >= 0.0:
+		_tick_fling(delta)
+		return
+	if act != null and act.busy():
+		position = position.move_toward(act.seat(), 230.0 * delta)
+		return
 	if not _has(Role.CHARGE) and not _tick_moves(delta):
 		var goal := Vector2(320 + sin(_clock * 0.85) * (180 if _wild() else 116), 120 + cos(_clock * 1.6) * 24)
 		position = position.move_toward(goal, (190 if _wild() else 104) * delta)
@@ -771,7 +958,13 @@ func _tick_attacks(delta: float) -> void:
 		_bag.shuffle()
 		if _bag.back() == _last_attack:
 			_bag.reverse()
-	_last_attack = _bag.pop_back()
+		for trick: String in TRICKS:
+			if trick in _bag:
+				_bag.erase(trick)
+				if phase == TRICKS[trick]:
+					_bag.insert(_bag.size() if _opened != phase else randi_range(0, _bag.size() - 1), trick)
+		_opened = phase
+	_last_attack = _bag.pop_back() if not _bag.is_empty() else "throw"
 	if CAPTIONS.has(_last_attack):
 		_popup(CAPTIONS[_last_attack][int(_wild())])
 	_attack(_last_attack)
@@ -881,6 +1074,9 @@ func _attack(id: String) -> void:
 			_throw(5 if wild else 3)
 			return
 		# ---- Rıfkı
+		"sit":
+			_sit = 0.0
+			return
 		"stomp":
 			for i in 4 if wild else 3:
 				_moves.append({"slam": true, "time": 0.62 if wild else 0.88, "arc": 74.0})
@@ -912,10 +1108,12 @@ func _attack(id: String) -> void:
 				bar.lead = 0.15 if wild else 0.0
 				bar.caption = "KPI"
 		"meeting":
-			(get_parent() as CockroachSpawner).summon(5 if wild else 3)
-			_formation(Role.SHELL)
-			_throw(2)
+			act.call_meeting()
+			return
 		"layoff":
+			if act.fire():
+				return
+			# Kovulacak kartı olmayan oyuncuya eski duvarlar gelir.
 			var way := -1.0 if randf() < 0.5 else 1.0
 			_wall(Vector2(way * (235.0 if wild else 175.0), 0), 0.0)
 			_wall(Vector2(-way * (235.0 if wild else 175.0), 0), 1.2 if wild else 2.4)
@@ -1082,6 +1280,7 @@ func _draw() -> void:
 			draw_set_transform(shot.offset, -1.2 * grow * signf(shot.offset.x), Vector2.ONE * (0.4 + 0.6 * grow) * (1.35 if shot.block else 1.0))
 			CastArt.stamp(self, "boss_item", 0, version(), 0.8)
 			draw_set_transform(Vector2.ZERO)
+	_draw_seat()
 	if shielded():
 		_draw_shield()
 	for slot in _slots:

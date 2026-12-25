@@ -15,4 +15,4 @@ required_upgrade_id = "k_psu"
 effect_type = "hasar_psu"
 effect_value = 0.35
 min_prestige = 2
-tree_position = Vector2(-528, 90)
+tree_position = Vector2(-556, 106)

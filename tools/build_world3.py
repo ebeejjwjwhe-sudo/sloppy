@@ -87,8 +87,11 @@ sanalram|Sanal Bellek|Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde
 gorevyon|Görev Yöneticisi|Canı azalan avın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten.|yama|1440|1.9|2|kesctrl|infaz|.10|7
 copcu|Çöpçü Yavru|Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar.|yama|1080|1.8|5|kemik|yavru|.35|7
 karsivurus|Hızlı Geri Al|Darbe yedikten sonra 1 sn içinde kesersen şok dalgası yayılır.|hata|720|2.1|2|yedek|karsivurus|1|8
-imza_bicagi|Sanatçının İmzası|Keşfettiğin her karışım bıçağa +%1 hasar katar.|hata|1320|1.7|5|varak|kopru_karisim|.01|8
+imza_bicagi|Sanatçının İmzası|Keşfettiğin her karışım bıçağa +%1 hasar katar, 28'den sonra +%0.4.|hata|1320|1.7|5|varak|kopru_karisim|.01|8
 """
+
+# Duvardan kopyalanan ama kendi odasinda kendiliginden islemeyen kural (ROOMS'taki kural surekli calisir).
+FILES = {"cakisma": "kavga"}
 
 BRANCHES = ["bileme", "ram", "mama", "yagli"]
 
@@ -157,6 +160,7 @@ def data():
         own = ["|".join(b[1:]) for b in boards if b[0] == r[0]]
         write(os.path.join(ROOT, "rooms", f"{i + 1}_{r[0]}.tres"), "resources/w3/w3_room_data.gd", "W3RoomData", [
             ("id", text(r[0])), ("title", text(r[1])), ("path", text(r[2])), ("coin", text(r[3])), ("coin_sheet", text(r[4])), ("coin_tint", color(r[5])), ("rule", text(r[6])),
+            *([("file", text(FILES[r[0]]))] if r[0] in FILES else []),
             ("area", f"Rect2({area})"), ("door_cost", r[8]), ("steps", r[9]), ("step_cost", r[10]), ("step_growth", r[11]), ("worth", r[12]), ("hp", r[13]),
             ("ambient", color(r[14])), ("light", color(r[15])), ("music", text(r[16])), ("pup_cost", r[17]), ("pup_growth", r[18]), ("pup_rate", "0" + r[19]),
             ("board", "PackedStringArray(%s)" % ", ".join(text(b) for b in own))])

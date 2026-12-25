@@ -15,4 +15,4 @@ required_upgrade_id = "bot_hasar"
 effect_type = "tekrar_bot"
 effect_value = 0.08
 min_prestige = 1
-tree_position = Vector2(-549, -49)
+tree_position = Vector2(-556, -19)

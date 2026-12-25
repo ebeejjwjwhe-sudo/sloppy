@@ -15,4 +15,4 @@ required_upgrade_id = "oc_sure"
 effect_type = "oc_guc"
 effect_value = 0.15
 min_prestige = 1
-tree_position = Vector2(-58, 298)
+tree_position = Vector2(-59, 298)

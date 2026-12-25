@@ -26,7 +26,8 @@ func _start() -> void:
 
 
 func _process(delta: float) -> void:
-	if not GameManager.is_gameplay_active():
+	# Karanlıkta botlar kördür.
+	if not GameManager.is_gameplay_active() or GameManager.lights_out:
 		return
 	_phase += delta * 6.0
 	_sent = maxf(0.0, _sent - delta)

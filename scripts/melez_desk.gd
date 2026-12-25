@@ -276,6 +276,7 @@ func snap(a: Dictionary, b: Dictionary, at: Vector2) -> void:
 	var low: String = b.id if a.top else a.id
 	at = at.clamp(AREA.position, AREA.end)
 	streak += 1
+	get_tree().call_group(NightRaid.GROUP, "spark", at)
 	_streak_left = STREAK_TIME
 	var fresh := GameManager.record_melez(top, low)
 	var original := MelezCatalog.is_original(top, low)

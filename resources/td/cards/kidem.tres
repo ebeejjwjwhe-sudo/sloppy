@@ -15,4 +15,4 @@ required_upgrade_id = "toptan"
 effect_type = "kidem"
 effect_value = 1.0
 min_prestige = 1
-tree_position = Vector2(141, -272)
+tree_position = Vector2(138, -265)

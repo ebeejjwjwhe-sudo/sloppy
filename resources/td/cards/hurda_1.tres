@@ -15,4 +15,4 @@ required_upgrade_id = "tornavida"
 effect_type = "hurda"
 effect_value = 0.18
 min_prestige = 0
-tree_position = Vector2(111, 48)
+tree_position = Vector2(111, 51)

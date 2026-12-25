@@ -15,4 +15,4 @@ required_upgrade_id = "kes_dmg"
 effect_type = "melez_speed"
 effect_value = 0.1
 min_prestige = 0
-tree_position = Vector2(-14, 261)
+tree_position = Vector2(45, 225)

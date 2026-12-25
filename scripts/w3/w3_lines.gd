@@ -59,6 +59,7 @@ const TALKS: Dictionary[String, Array] = {
 	"hareket_kaydir": ["s|KAYDIRMA! Atılırken [w3_jump] bas, hızın kesilmesin. Ben karnımın üstünde kaydım. Göbeğim parladı."],
 	"kapi_cakisma": ["s|Bu kapının arkasından kavga sesi geliyor. İki program aynı sandalyeye oturmaya çalışmış."],
 	"cakisma": ["s|Çakışma Arenası! Antivirüsle hızlandırıcı birbirini dövüyor. Bekle, çekirdek getireyim.", "l|Bırak birbirlerini yesinler. Ayakta kalan en ağır ganimeti taşır."],
+	"kural_kavga": ["s|KAVGA kuralı! Sen vurma, bırak birbirini dövsünler. Kazanan şişince yersin. Yani kesersin."],
 	"hareket_gorev": ["s|GÖREV YÖNETİCİSİ! Duvardan zıplayınca atılman yenileniyor. Artık hiç yere inmesen de olur. İn ama, özlüyorum."],
 	"yavru": ["s|YAVRU ALDIN! Benim yeğen! Ya da kardeşim! Sen yokken de avlanır, mamasını kendi bulur."],
 	"kart": ["s|[tree] ile defteri aç, orada kart var. Veresiye yazıyorlar. Ödeyen yok, bilgin olsun."],
@@ -73,7 +74,7 @@ const TITLES: Dictionary[String, String] = {
 	"hareket_duvar": "DUVAR ZIPLAMASI", "hareket_cift": "ÇİFT ZIPLAMA", "hareket_atil": "ATILMA", "hareket_turbo": "TURBO TUŞU", "kopya_kafa": "KENDİ KAFANA BASTIN", "altin_yol": "GİZLİ ALTIN KISAYOL",
 	"altin_madalya": "ALTIN SÜRE", "kazi_kapali": "PRENSİPLİ YEĞEN", "basamak": "İSKELE", "kapi_bahce": "FARKLI KAYDET", "bahce": "PENCERE BAHÇESİ", "kopya": "KOPYALADIN", "ilk_yapis": "İLK YAPIŞTIRMA",
 	"kapi_selale": "SU SESİ", "selale": "İNDİRME ŞELALESİ", "kapi_zip": "SOĞUK ODA", "zip": "ZIP MAĞARASI", "kapak": "BEDAVA KOKUSU", "boss": "KURULUM SİHİRBAZI", "takildi": "%99", "ofke": "YENİDEN BAŞLATIYOR",
-	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "kapi_galeri": "ALTI PARMAK", "galeri": "POZ VERENLER", "hareket_cirt": "CIRT", "kapi_tuval": "ESKİ DEFTERİN KOKUSU", "tuval": "BOŞ TUVAL", "hareket_cetvel": "CETVEL", "kapi_bant": "MAKİNE SESİ", "bant": "SIRAYI BOZMA", "hareket_kaydir": "KAYDIRMA", "kapi_cakisma": "KAPIDAKİ KAVGA", "cakisma": "ÇAKIŞMA ARENASI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
+	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "kapi_galeri": "ALTI PARMAK", "galeri": "POZ VERENLER", "hareket_cirt": "CIRT", "kapi_tuval": "ESKİ DEFTERİN KOKUSU", "tuval": "BOŞ TUVAL", "hareket_cetvel": "CETVEL", "kapi_bant": "MAKİNE SESİ", "bant": "SIRAYI BOZMA", "hareket_kaydir": "KAYDIRMA", "kapi_cakisma": "KAPIDAKİ KAVGA", "cakisma": "ÇAKIŞMA ARENASI", "kural_kavga": "KAVGA KURALI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "ON İKİ KARIŞIM", "altin": "ALTIN KISAYOL",
 }
 ## Buldok'a masaüstünde yaklaşınca.
 const IDLE: Array[String] = [

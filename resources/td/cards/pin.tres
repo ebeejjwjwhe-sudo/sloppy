@@ -15,4 +15,4 @@ required_upgrade_id = "menzil_1"
 effect_type = "cevap"
 effect_value = 0.35
 min_prestige = 0
-tree_position = Vector2(-368, -203)
+tree_position = Vector2(-385, -188)

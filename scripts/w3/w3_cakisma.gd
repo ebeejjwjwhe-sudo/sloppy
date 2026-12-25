@@ -27,6 +27,10 @@ func _spawn(_delta: float) -> void:
 	add_prey(TEAMS[_turn], Vector2(rand_x(190.0), data.floor_y()))
 
 
+func coin_voice() -> String:
+	return data.id
+
+
 func cage() -> float:
 	var level := game.progress.board_level("cakisma", 0)
 	return 34.0 + 16.0 * level if level > 0 else 0.0
@@ -36,19 +40,26 @@ func caged(at: Vector2) -> bool:
 	return absf(at.x - data.inward(326.0)) < cage()
 
 
-## Kavga bitti: kazanan ganimeti yutar.
+## Kavga bitti: kazanan ganimeti yutar. KAVGA yapıştırılmışsa takım yoktur, şampiyon şampiyonu da yutar: prim küçüktür, tavan vardır.
 func settle(winner: W3Dovus, loser: W3Dovus) -> void:
 	var inside := caged(winner.position)
 	if winner.wins < W3Dovus.MOST_WINS:
-		winner.worth += loser.value() * (2.0 if inside else 1.0)
+		var before := winner.worth
+		winner.worth += loser.raw() * (2.0 if inside else 1.0)
+		if has_rule("kavga"):
+			winner.worth = minf(winner.worth, maxf(before, W3Kavga.ARENA_CAP))
 	winner.wins += 1
+	if has_rule("kavga"):
+		W3Kavga.reward(winner)
 	winner.hp = winner.max_hp
 	if game.progress.board_level("cakisma", 2) >= int(data.board_row(2)[4]):
 		pay(loser.center(), loser.value() * 0.5)
 	game.fx.burst(loser.center(), loser.look.spill, 12, 130.0)
 	if has_player():
 		game.fx.word(winner.center() - Vector2(0, 30), "NAKAVT x%d" % winner.wins, RetroUI.ACCENT_AMBER if inside else RetroUI.STICKER, 10)
-		game.audio.play("kilit", 0.8, 200, -5.0)
+		game.audio.play("nakavt", 1.0 + 0.04 * winner.wins, 200)
+		if inside:
+			game.audio.play("kafes")
 	lose(loser)
 
 
@@ -67,12 +78,12 @@ func _whistle(reach: float) -> void:
 		if not item is W3Dovus or item.gone:
 			continue
 		var one := item as W3Dovus
-		var two := one.foe()
+		var two := one.foe() as W3Dovus
 		if two == null or one.position.distance_to(game.player.position) > reach:
 			continue
 		game.fx.ring(one.center(), RetroUI.SHIELD_BLUE, reach, 0.35)
 		game.fx.word(one.center() - Vector2(0, 40), "DİSKALİFİYE!", RetroUI.SHIELD_BLUE, 13)
-		game.audio.play("pencere", 1.5, 200, 4.0)
+		game.audio.play("duduk", 1.0, 200)
 		for side: W3Dovus in [one, two]:
 			side.worth *= 1.5
 			side.die(Vector2.UP)

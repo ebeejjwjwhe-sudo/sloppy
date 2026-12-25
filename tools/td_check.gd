@@ -70,12 +70,12 @@ func _balance(seed_number: int, limit: int) -> void:
 		minutes += game.time / 60.0
 		var gained := p.scrap - before
 		var levels := _shop()
-		print("%3d  %d    %2d%s  %4d  %-9s  +%-3d  x%-7.1f %.1f   kule %d kat, %d birleşme, %d çöküş, şarj %s" % [turn + 1, board + 1, game.run.wave, "*" if game.run.won else " ", int(game.time),
-			TdProgress.short(gained), levels, p.mult("hasar"), minutes, game.run.height, game.run.merges, _fell, TdProgress.short(game.run.peak)])
+		print("%3d  %d    %2d%s  %4d  %-9s  +%-3d  x%-7.1f %.1f   kule %d kat, %d birleşme, %d çöküş, şarj %s, %d fiş, %d kök" % [turn + 1, board + 1, game.run.wave, "*" if game.run.won else " ", int(game.time),
+			TdProgress.short(gained), levels, p.mult("hasar"), minutes, game.run.height, game.run.merges, _fell, TdProgress.short(game.run.peak), game.run.get("fis", 0), game.run.get("kok", 0)])
 		if game.run.won or detail:
 			var share := []
 			for key: String in game.run:
-				if key in ["imlec", "disket", "devril", "atik", "cokme"] or TdProgress.floor_of(key) != null:
+				if key in ["imlec", "disket", "devril", "atik", "cokme", "sigorta"] or TdProgress.floor_of(key) != null:
 					share.append([key, game.run[key]])
 			share.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 			var sum: float = share.reduce(func(total: float, item: Array) -> float: return total + item[1], 0.0)
@@ -222,6 +222,7 @@ func _play() -> void:
 
 
 func _act(early: float) -> void:
+	game.loop.robot()
 	if not game.cards.is_empty() and _random.randf() < 0.7:
 		game.close_card(game.cards[0].at)
 	for floor_ in game.floors:
@@ -257,14 +258,15 @@ func _random_pick() -> void:
 
 # Ağaçtan alışveriş: ucuz ve işe yarayan önce.
 func _shop() -> int:
-	const LOVE := {"hasar": 2.0, "hurda": 1.7, "kule": 1.4, "hiz": 1.6, "tirman": 1.7, "kat": 2.6, "baslangic": 2.0, "imlec": 0.9, "kule_can": 1.4, "boss": 1.2, "cevap": 1.0, "vinc_secenek": 2.0, "mesai": 1.2, "devril": 1.6, "oc": 1.4}
+	const LOVE := {"hasar": 2.0, "hurda": 1.7, "kule": 1.4, "hiz": 1.6, "tirman": 1.7, "kat": 2.6, "baslangic": 2.0, "imlec": 0.9, "kule_can": 1.4, "boss": 1.2, "cevap": 1.0, "vinc_secenek": 2.0, "mesai": 1.2, "devril": 1.6, "oc": 1.4, "bodrum": 1.6, "dongu": 1.6}
 	var p := game.progress
 	var bought := 0
 	while true:
 		var pick: UpgradeData = null
 		var best := 0.0
 		for data: UpgradeData in TdProgress.pool("cards"):
-			if p.can_buy(data):
+			# "sade": iki yeni kart hiç alınmaz, etkileri böyle ölçülür.
+			if p.can_buy(data) and not (data.id in ["bodrum", "kablo"] and "sade" in OS.get_cmdline_user_args()):
 				var love: float = LOVE.get(data.effect_type, 0.8) * _random.randf_range(0.7, 1.3)
 				if data.effect_type.begins_with("hasar_"):
 					love = 0.9
@@ -308,7 +310,7 @@ func _pulse() -> void:
 func _test() -> void:
 	print("World 2 kural denetimi")
 	var cards := TdProgress.pool("cards")
-	_check(cards.size() == 107 and TdProgress.pool("boards").size() == 5 and TdProgress.pool("floors").size() == 18, "veri: 107 kart, 5 diyar, 18 kat (%d, %d)" % [cards.size(), TdProgress.pool("floors").size()])
+	_check(cards.size() == 109 and TdProgress.pool("boards").size() == 5 and TdProgress.pool("floors").size() == 18, "veri: 109 kart, 5 diyar, 18 kat (%d, %d)" % [cards.size(), TdProgress.pool("floors").size()])
 	var used := {}
 	for data: UpgradeData in cards:
 		used[data.effect_type] = true
@@ -452,6 +454,7 @@ func _test() -> void:
 	game.return_to_hub()
 
 	_events(p)
+	_cellar_and_loop()
 
 	# Boss numaraları: kat kaybolmaz, sıra geri gelir.
 	game.start_run()
@@ -520,6 +523,93 @@ func _test() -> void:
 	_check(again.combos == ["dayi+fan"], "bulunan ikililer kayıttan gelir, bozuk olan atlanır")
 	_check(again.events == ["kum", "goz"], "görülen olaylar kayıttan gelir, bozuk olan atlanır")
 	_check(again.level_of("tornavida") == 10 and not again.levels.has("olmayan") and not again.levels.has("hava") and again.cleared == 2, "eski kayıt okunur, bozuk ve kalkmış kartlar atlanır")
+
+
+# KAÇAK BODRUM ve SONSUZ DÖNGÜ kuralları, kendi ilerlemesiyle.
+func _cellar_and_loop() -> void:
+	var main := game
+	var p := TdProgress.new()
+	game = _new_game(p)
+	var build := func(ids: Array) -> void:
+		for floor_ in game.floors:
+			floor_.queue_free()
+		game.floors.clear()
+		for id: String in ids:
+			game.insert(game.floors.size(), TdProgress.floor_of(id), 1)
+		for i in 60:
+			game._tick_floors(0.05)
+		game.pulses.clear()
+	game.start_run()
+	game._auto_wait = INF
+	game.drop_hand()
+	build.call(["cayci", "fan", "dayi", "token", "stajyer"])
+	game.floors[0].waves = 5
+	game._break_floor(0)
+	_check(game.cellar.roots.is_empty() and not game.loop.plug(game.floors[0], game.floors[1]), "kartsız bodrum da kablo da yok")
+	p.levels = {"bodrum": 1, "kablo": 1}
+	p.recount()
+	build.call(["cayci", "fan", "dayi", "token", "stajyer"])
+	game._break_floor(0)
+	_check(game.cellar.roots.is_empty(), "yeni kat bodruma inmez")
+	build.call(["cayci", "fan", "dayi", "token", "stajyer"])
+	var before := TdChain.power_of(game, TdChain.list_of(game).slice(1))
+	game.floors[0].waves = 2
+	game._break_floor(0)
+	_check(game.cellar.roots.size() == 1 and TdChain.power_of(game, TdChain.list_of(game)) > before * 1.1, "eski kat bodruma iner, prompt oradan büyüyerek girer")
+	var track := []
+	TdChain.power_of(game, TdChain.list_of(game), track)
+	game.launch(1.0, false)
+	_check(is_equal_approx(game.pulses[-1].charge, track[0]), "bodrum hesabı oyunla aynı (%.2f / %.2f)" % [game.pulses[-1].charge, track[0]])
+	game.floors[0].waves = 2
+	game._break_floor(0)
+	_check(game.cellar.roots.size() == 2 and game.floors.size() == 3, "ikinci kök")
+	game.floors[0].waves = 2
+	game._break_floor(0)
+	_check(game.cellar.roots.is_empty() and game.floors.size() == 5 and game.floors[0].hp < game.floors[0].max_hp * 0.5, "iki kata inince TERS KULE: kökler yukarı çıkar (%s)" % _names())
+	for i in 3:
+		game.floors[0].waves = 2
+		game._break_floor(0)
+	_check(game.floors.size() == 2 and game.cellar.roots.size() == 3, "ters kule turda bir kez")
+	game.give_up()
+	game.return_to_hub()
+	_check(game.cellar.roots.is_empty(), "tur bitince bodrum boşalır")
+
+	# Kablo: tur sayısı, ısı, fiş, sigorta.
+	for mode in 3:
+		game.start_run()
+		game._auto_wait = INF
+		game.drop_hand()
+		game.wait_left = INF
+		build.call(["dayi", "cayci", "fan", "stajyer"])
+		var foe := game.add_enemy(TdProgress.enemy("ana_model"), 1, Vector2(360, 260))
+		foe.max_hp = 1.0e9
+		foe.hp = 1.0e9
+		foe.errand = true
+		_check(game.loop.plug(game.floors[0], game.floors[3]), "kablo takılır")
+		game.launch(1.0, false)
+		var pulse := game.pulses[-1]
+		var steps := 0
+		while steps < 4000 and pulse.alive and pulse.lap < (4 if mode == 0 else 99):
+			steps += 1
+			game._tick_pulses(0.02)
+			game.loop.tick(0.02)
+			if mode == 2 and pulse.lap == 2 and game.floors.size() == 4:
+				game._remove(game.floors[3])
+		if mode == 0:
+			var plain := game.base_charge()
+			_check(game.loop.busy() and is_equal_approx(game.heat, game.heat_max * 0.14), "dört tur %%14 ısıtır (%.3f)" % (game.heat / game.heat_max))
+			game.loop.pull()
+			_check(is_zero_approx(game.heat), "zamanında çekilen fiş ısısını geri verir")
+			_check(not pulse.alive and not game.loop.on and game.loop.rest > 0.0 and game.shots.size() > 0 and pulse.charge > plain * 2.0, "fiş çekilince birikmiş şarj tek CEVAP olur")
+			_check(not game.loop.plug(game.floors[0], game.floors[3]), "kablo dinlenirken takılmaz")
+		elif mode == 1:
+			_check(pulse.lap == TdLoop.LAPS and game.floors[0].mute > 0.0 and game.floors[3].mute > 0.0 and foe.hp < foe.max_hp and game.phase == TdGame.Phase.PLAY, "sekizinci turda SİGORTA: iki uç susar, dipteki yanar, tur bitmez")
+		else:
+			_check(steps < 4000 and not game.loop.busy() and game.floors.size() == 3, "ucu sökülen kablo prompt'u bırakır")
+		game.give_up()
+		game.return_to_hub()
+	game.queue_free()
+	game = main
 
 
 # Her diyar olayı: başlar, etkisi olur, temiz biter; kat yıkmaz, kalıcı silmez, turu tek başına bitirmez.

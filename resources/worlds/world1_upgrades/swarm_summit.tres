@@ -15,4 +15,4 @@ required_upgrade_id = "intern_more"
 effect_type = "bot_all"
 effect_value = 0.35
 min_prestige = 3
-tree_position = Vector2(233, -341)
+tree_position = Vector2(174, -358)

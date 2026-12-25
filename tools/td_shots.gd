@@ -109,6 +109,8 @@ func _play() -> void:
 		await _boards()
 	if "olaylar" in parts:
 		await _events()
+	if "kablo" in parts:
+		await _cellar_and_cable()
 	if "halis" in parts:
 		await _halis(guide)
 	if "film" in parts:
@@ -280,6 +282,73 @@ func _first_run() -> void:
 	await _wait(0.3)
 	_check(game.phase == TdGame.Phase.HUB and game.progress.scrap > 0.0, "deftere dönülür, Hurda durur")
 	await _snap("17_defter_donus")
+
+
+# KAÇAK BODRUM ve SONSUZ DÖNGÜ, gerçek tıklamayla.
+func _cellar_and_cable() -> void:
+	game.speed = 1
+	game.start_run()
+	await _wait(0.3)
+	_check(not game.has_cable() and not game.has_cellar(), "kartsız kablo ve bodrum yok")
+	await _snap("kablo_0_kartsiz")
+	game.progress.levels["bodrum"] = 1
+	game.progress.levels["kablo"] = 1
+	game.progress.recount()
+	game.drop_hand()
+	game.offers.clear()
+	game.picks = 0
+	for floor_ in game.floors:
+		floor_.queue_free()
+	game.floors.clear()
+	for id: String in ["cayci", "fan", "yalaka", "dayi", "token", "bot", "stajyer", "yazici"]:
+		game.insert(game.floors.size(), TdProgress.floor_of(id), 1 + game.floors.size() % 2)
+	game.heat_max = 400.0
+	game.wave = 4
+	game.call_early()
+	await _wait(1.2)
+	for i in 3:
+		game.floors[0].waves = 3
+		game._break_floor(0)
+		await _wait(0.5)
+	_check(game.cellar.roots.size() == 3, "üç kök")
+	await _snap("kablo_1_bodrum")
+	await _click(TdLoop.REEL)
+	_check(game.loop.held, "makara tıklanınca fiş ele gelir")
+	await _wait(0.1)
+	var spot := func(i: int) -> Vector2: return Vector2(TdGame.CENTER, TdGame.GROUND - game.floors[i].lift - game.floors[i].tall * game.squeeze() * 0.5)
+	await _click(spot.call(0))
+	_move(Vector2(420, 180))
+	await _wait(0.1)
+	await _snap("kablo_2_uc")
+	await _click(spot.call(game.floors.size() - 1))
+	_check(game.loop.on, "iki kata tıklayınca kablo takılır")
+	var waited := 0.0
+	while game.loop.laps() < 4 and waited < 12.0:
+		await _wait(0.05)
+		waited += 0.05
+	await _snap("kablo_3_donuyor")
+	_check(game.loop.laps() >= 4, "prompt döner")
+	await _click(game.loop.middle())
+	_check(not game.loop.on, "kabloya tıklayınca fiş çekilir")
+	await _wait(0.1)
+	await _snap("kablo_4_cekildi")
+	game.loop.rest = 0.0
+	await _click(game.loop.middle())
+	_check(game.loop.on, "dinlenen kablo tek tıkla yeniden takılır")
+	waited = 0.0
+	while game.loop.on and waited < 16.0:
+		await _wait(0.05)
+		waited += 0.05
+	await _wait(0.1)
+	await _snap("kablo_5_sigorta")
+	while game.floors.size() > 3:
+		game._remove(game.floors[-1])
+	game._break_floor(0)
+	await _wait(0.4)
+	await _snap("kablo_6_ters_kule")
+	_check(game.cellar.risen, "ters kule")
+	game.give_up()
+	game.return_to_hub()
 
 
 const TOWERS := [

@@ -60,6 +60,22 @@ var boss_dying := false
 ## Öfke ve gardiyan gösterisi sürerken can akmaz.
 var boss_cinematic := false
 var barrier_slow := false
+## Rıfkı can barına oturunca akış katı.
+var drain_load := 1.0
+## GECE BASKINI: ışık kapalı, botlar kör (night_raid.gd).
+var lights_out := false
+## ARAYÜZÜ KES: saat bir melezin kolunda, Boss çubuğunun ucu kopuk (hud_cut.gd).
+var clock_out := false
+## Cevdet Bey'in kovduğu kartlar (etkisi durur) ve tazminatla dönenler (kalan sn, iki kat). Savaşla biter, kayda yazılmaz.
+var laid_off: Array[String] = []
+var severance: Dictionary[String, float] = {}
+var boss_cut := false
+const DARK_DRAIN := 1.25
+const CUT_FILL := 0.25
+const CUT_BOSS_HP := 0.8
+const CUT_BYTES := 0.75
+## Çubuğu kesilen Boss en erken bu saniyede gelir.
+const CUT_EARLIEST := 60.0
 var victory_open := false
 
 signal upgrades_changed()
@@ -179,10 +195,10 @@ var pressure: float:
 		return pow(1.5, prestige)
 var boss_max_hp: float:
 	get:
-		return 2600.0 * pow(7.6, prestige) * EASE_HP[boss_ease]
+		return (2600.0 if prestige > 0 else 2200.0) * pow(7.6, prestige) * EASE_HP[boss_ease] * (CUT_BOSS_HP if boss_cut else 1.0)
 var drain_per_second: float:
 	get:
-		var amount := BASE_DRAIN * pressure * (1.0 + run_elapsed / 60.0) * (1.0 - drain_resist) * boss_mercy
+		var amount := BASE_DRAIN * pressure * (1.0 + run_elapsed / 60.0) * (1.0 - drain_resist) * boss_mercy * drain_load * (DARK_DRAIN if lights_out else 1.0)
 		return amount * 0.5 if is_rage_active else amount
 var total_runs: int = 0
 
@@ -437,6 +453,7 @@ func _reset_run() -> void:
 	bit_speed_left = 0.0
 	bit_power_left = 0.0
 	boss_progress = 0.0
+	boss_cut = false
 	_revive_used = false
 	_passive_clock = 0.0
 	_turret_clock = 0.0
@@ -598,7 +615,7 @@ func _process(delta: float) -> void:
 			_stop_rage(true)
 		else:
 			_emit_rage()
-	run_elapsed += delta
+	run_elapsed += delta * (2.0 if clock_out else 1.0)
 	run_clock_changed.emit(run_elapsed)
 	_tick_automation(delta)
 	if not boss_active:
@@ -616,7 +633,7 @@ func _tick_automation(delta: float) -> void:
 			_passive_clock -= 1.0
 			add_bytes(stat("passive") * get_current_orb_base_byte() * byte_multiplier)
 	var bolts := int(stat("turret"))
-	if bolts > 0:
+	if bolts > 0 and not lights_out:
 		_turret_clock += delta * bot_speed
 		var wait := 1.7 / (1.0 + stat("turret_rate"))
 		if _turret_clock >= wait:
@@ -627,11 +644,28 @@ func _tick_automation(delta: float) -> void:
 func add_boss_progress(amount: float) -> void:
 	if boss_active or not is_gameplay_active():
 		return
-	boss_progress = minf(1.0, boss_progress + amount)
+	boss_progress = minf(0.999 if boss_cut and run_elapsed < CUT_EARLIEST else 1.0, boss_progress + amount)
 	boss_progress_changed.emit(boss_progress)
 	if boss_progress >= 1.0:
 		# Bar bir oldurmeyle dolabilir: olen dusman isini bitirmeden sahne temizlenmesin.
 		start_boss_fight.call_deferred()
+
+
+## Boss çubuğunun ucu kopar: Boss erken ve az canla gelir, turun geri kalanında Byte azalır.
+func cut_boss_bar() -> void:
+	boss_cut = true
+	add_boss_progress(CUT_FILL)
+
+
+## Delinen çuval: paranın bir payı yere saçılır, toplanabilir.
+func spill(share: float, onto: Node, at: Vector2) -> void:
+	var amount := current_bytes * share
+	if amount <= 0.0 or onto == null:
+		return
+	current_bytes = snappedf(current_bytes - amount, 0.000001)
+	run_bytes_collected = maxf(0.0, run_bytes_collected - amount)
+	storage_changed.emit(current_bytes, max_storage)
+	ByteDrop.scatter(onto, at, amount)
 
 
 func _lose_hp(amount: float) -> void:
@@ -713,6 +747,8 @@ func on_roach_killed(was_electric: bool, was_midair: bool, parried := false, spe
 		add_bytes(special_reward * bounty)
 		return
 	var reward := base_reward * reward_scale * bounty * (2.0 if was_midair else 1.0) * (2.0 if parried else 1.0)
+	if source != null:
+		reward *= NightRaid.pay(source) * HudCut.bag_pay(source.global_position)
 	if was_electric and source != null and source.get_local_mouse_position().length() > magnet_radius:
 		ByteDrop.scatter(source.get_parent(), source.global_position, reward)
 	else:
@@ -737,7 +773,51 @@ func _clear_boss() -> void:
 	boss_dying = false
 	boss_cinematic = false
 	barrier_slow = false
+	drain_load = 1.0
 	parry_unlocked = get_upgrade_level("jp_parry_unlock") > 0
+	restore_cards()
+
+
+## Alınmış ve etkisi bu türlerden olan kartlar.
+func fireable(kinds: Array) -> Array[UpgradeData]:
+	var pool: Array[UpgradeData] = []
+	for data: UpgradeData in _purchased.values():
+		if data.effect_type in kinds and get_upgrade_level(data.id) > 0 and data.id not in laid_off and not severance.has(data.id):
+			pool.append(data)
+	return pool
+
+
+func lay_off(id: String) -> void:
+	if id not in laid_off:
+		laid_off.append(id)
+		_recalculate_stats()
+
+
+func rehire(id: String) -> void:
+	if id in laid_off:
+		laid_off.erase(id)
+		_recalculate_stats()
+
+
+func pay_severance(id: String, seconds: float) -> void:
+	severance[id] = seconds
+	_recalculate_stats()
+
+
+func tick_severance(delta: float) -> void:
+	for id: String in severance.keys():
+		severance[id] -= delta
+		if severance[id] <= 0.0:
+			severance.erase(id)
+			_recalculate_stats()
+
+
+func restore_cards() -> void:
+	if laid_off.is_empty() and severance.is_empty():
+		return
+	laid_off.clear()
+	severance.clear()
+	_recalculate_stats()
 
 
 func defeat_boss() -> void:
@@ -1248,6 +1328,8 @@ func add_bytes(amount: float) -> void:
 
 	if zip_byte_buff_time > 0.0:
 		amount *= 1.25
+	if boss_cut and run_state == RunState.ACTIVE:
+		amount *= CUT_BYTES
 	var previous_bytes := current_bytes
 	current_bytes = snappedf(current_bytes + amount, 0.000001)
 	if not debug_infinite_storage:
@@ -1479,8 +1561,8 @@ func _recalculate_stats() -> void:
 	var gain_mult := 1.0
 	bot_power = 1.0
 	for data: UpgradeData in _purchased.values():
-		var level := get_upgrade_level(data.id)
-		if level <= 0:
+		var level := get_upgrade_level(data.id) * (2 if severance.has(data.id) else 1)
+		if level <= 0 or data.id in laid_off:
 			continue
 		match data.effect_type:
 			"dmg_mult":

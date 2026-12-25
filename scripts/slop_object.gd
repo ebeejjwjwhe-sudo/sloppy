@@ -237,7 +237,7 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		Art.burst(get_parent(), _sprite.global_position, data.color, true)
 		GameManager.request_screen_shake.emit(6.5, 0.22)
 		var charge := 2.0 if is_overcharged else 1.0
-		var reward := data.byte_reward * GameManager.reward_scale * GameManager.byte_multiplier * reward_scale * charge
+		var reward := data.byte_reward * GameManager.reward_scale * GameManager.byte_multiplier * reward_scale * charge * HudCut.bag_pay(global_position)
 		GameManager.add_xp(data.xp_reward * charge * (2.0 if is_golden else 1.0))
 		reward *= 5.0 if is_golden else 1.0
 		GameManager.add_bytes(reward)
@@ -251,6 +251,13 @@ func take_damage(amount: float, is_bot: bool = false, is_electric: bool = false,
 		_health.hide()
 		_hit_tween.tween_property(_sprite, "scale", base * Vector2(1.5, 0.15), 0.07)
 		_hit_tween.tween_callback(queue_free)
+
+
+## Karanlıkta kemirilir; son canı oyuncuya kalır.
+func gnaw(amount: float) -> void:
+	_hp = maxf(minf(_hp, max_hp * 0.05), _hp - amount)
+	_health.value = _hp
+	_health.show()
 
 
 func consume_material() -> void:

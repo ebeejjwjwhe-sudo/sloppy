@@ -15,4 +15,4 @@ required_upgrade_id = "orb_kind_modem"
 effect_type = "orb_kind"
 effect_value = 8.0
 min_prestige = 2
-tree_position = Vector2(-342, -459)
+tree_position = Vector2(-403, -501)

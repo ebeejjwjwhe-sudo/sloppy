@@ -15,4 +15,4 @@ required_upgrade_id = "kat_1"
 effect_type = "onar"
 effect_value = 0.08
 min_prestige = 0
-tree_position = Vector2(258, -147)
+tree_position = Vector2(251, -198)

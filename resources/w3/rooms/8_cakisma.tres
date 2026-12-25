@@ -11,6 +11,7 @@ coin = "HATA"
 coin_sheet = "hata"
 coin_tint = Color(1.0000, 0.3608, 0.3608, 1)
 rule = ""
+file = "kavga"
 area = Rect2(52, 2090, 500, 260)
 door_cost = 9600
 steps = 10

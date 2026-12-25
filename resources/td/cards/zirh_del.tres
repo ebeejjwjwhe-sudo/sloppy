@@ -15,4 +15,4 @@ required_upgrade_id = "kritik"
 effect_type = "zirh_del"
 effect_value = 0.15
 min_prestige = 1
-tree_position = Vector2(-340, -267)
+tree_position = Vector2(-408, -313)

@@ -15,4 +15,4 @@ required_upgrade_id = "devril_guc"
 effect_type = "devril_sersem"
 effect_value = 0.4
 min_prestige = 1
-tree_position = Vector2(217, 356)
+tree_position = Vector2(203, 358)

@@ -124,6 +124,8 @@ kes_geri|Dönüşüm Kutusu|Dağılan melez %12 şansla yarımlarını geri bır
 kes_oto|Yapıştırıcı Stajyer|Parmakları birbirine yapıştı, faydalı olsun dedik. (Yarımları kendi yapıştırır, seviye başına hızlanır)|b|4200|1.8|5|kes_aile|auto_glue|0.6|2
 kes_dmg_2|Protez Diş|Dedenin bardağından çıktı. (Melez hasarı +%45)|b|5200|1.6|6|kes_dmg|melez_dmg|0.45|2
 kes_dmg_3|64 Diş Gülümseme|Resmi çizen model diş saymayı bilmiyor. (Melez hasarı +%90)|b|26000|1.6|6|kes_dmg_2|melez_dmg|0.90|3
+gece|Lambayı Kim Kapattı|Işığı kapat, toplansınlar. Aç, kaçışsınlar. Karanlık uzadıkça ezilen çok öder. (Tavandaki ampul)|b|30|1|1|guard|gece|1|0
+arayuz|Makası Ekrana Sokma|Göstergeye 1 sn basılı tut, kes, masaya koy. Kestiğini göremezsin. (Can duvar, çanta çuval, saat bilezik olur)|b|80|1|1|kes_makas|arayuz|1|2
 core_ikiz|CTRL+C, CTRL+V|Her ŞLAK %35 şansla aynı ucubeden iki tane doğurur.|c|3||1|kes_kafa|twin_melez|0.35|2
 
 core_gpt|Garajda Egitilmis Model|Tek veri seti: amcanin Facebook'u. (Tum hasar x1.5)|c|2||1|jp_rage_unlock|dmg_mult|1.5|1

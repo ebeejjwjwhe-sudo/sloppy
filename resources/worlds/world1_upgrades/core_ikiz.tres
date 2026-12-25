@@ -15,5 +15,5 @@ required_upgrade_id = "kes_kafa"
 effect_type = "twin_melez"
 effect_value = 0.35
 min_prestige = 2
-tree_position = Vector2(42, 323)
+tree_position = Vector2(118, 310)
 jp_costs = Array[int]([3])
