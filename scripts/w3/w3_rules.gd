@@ -2,9 +2,9 @@ class_name W3Rules
 extends RefCounted
 ## FARKLI KAYDET'in bütün kuralları burada durur.
 ## Yeni kural: LIST'e bir satır + aşağıya "_<kural>_<olay>" adında bir işlev. Yeni oda: MIXES'e satırlar.
-## Olaylar: removed(room, null) kural sökülünce, left(room, null) oyuncu odadan çıkınca, spawned(prey), tick(room, delta), hurt(prey, amount), died(prey, value), boss(boss, delta), boss_hurt(boss, amount)
+## Olaylar: removed(room, null) kural sökülünce, left(room, null) oyuncu odadan çıkınca, spawned(prey), tick(room, delta), hurt(prey, amount), died(prey, value), boss(boss, delta), boss_hurt(boss, amount), sliced(boss, cut)
 
-## Boss'a yapıştırılınca: MIKNATIS onu bıçağa çeker, YERÇEKİMİ YOK zıplayışını uzatır (W3Boss, W3Player).
+## Boss'a yapıştırılınca _<kural>_boss, _<kural>_boss_hurt ve _<kural>_sliced işler; YERÇEKİMİ YOK düşen saldırıları süzdürür, YUVARLA yarımları bir kez daha sektirir (W3BossSaldiri, W3Boss._returned).
 const LIST: Dictionary[String, Dictionary] = {
 	"yuvarla": {"name": "YUVARLA", "file": "yuvarla.dll", "tint": Color("ff9a3c"), "icon": 0, "text": "Yakaladığın top olur, yuvarlanır, önüne geleni ezer."},
 	"buyume": {"name": "BÜYÜME", "file": "buyume.sys", "tint": Color("7ee05a"), "icon": 1, "text": "Bekleyen şey şişer. Büyüğü çok daha değerlidir ama belalıdır."},
@@ -95,17 +95,28 @@ func _yuvarla_died(prey: W3Prey, value: float) -> void:
 	prey.room.feed_ball(prey.global_position + Vector2(0, -4), value * 0.5 * (1.0 + game.progress.total("yuvarla")) * game.progress.rule_power(), prey.look.sheet)
 
 
-# Sihirbaz bıçağa çekilir; atılırken çekilmez.
+# Boss bıçağa çekilir (düşerken ve atılırken çekilmez); attıkları da birbirine sokulur, tek çizgiye daha çoğu sığar.
 func _miknatis_boss(boss: W3Boss, delta: float) -> void:
-	if boss.move == W3Boss.Move.NEXT or boss.move == W3Boss.Move.DYING or boss.ridden:
-		return
-	var gap := game.player.position.x - boss.position.x
-	if absf(gap) > 62.0:
-		boss.position.x += signf(gap) * 110.0 * game.progress.rule_power() * delta
+	var here := game.player.position.x
+	if boss.can_hurt() and not boss.move in [W3Boss.Move.SLAM, W3Boss.Move.DRAG, W3Boss.Move.DASH] and absf(here - boss.position.x) > 40.0:
+		boss.position.x = clampf(boss.position.x + signf(here - boss.position.x) * 70.0 * game.progress.rule_power() * delta, -240.0, 240.0)
+	boss.gather(34.0 * game.progress.rule_power() * delta)
 
 
 func _yuvarla_boss(_boss: W3Boss, _delta: float) -> void:
 	game.arena.keep_ball()
+
+
+# Uçan her şey yolda şişer: kaçması zor, kesip geri yollaması çok daha acı.
+func _buyume_boss(boss: W3Boss, delta: float) -> void:
+	for shot in boss.shots:
+		if boss.soft(shot) and not shot.still:
+			shot.size = minf(1.25 + 0.2 * grow_cap(), shot.size + 0.22 * game.progress.rule_power() * delta)
+
+
+# Boss'un attıkları birbirine çarpınca kavga eder, ikisi de parçalanıp ona döner.
+func _kavga_boss(boss: W3Boss, _delta: float) -> void:
+	boss.revolt()
 
 
 # ---------------------------------------------------------------- BÜYÜME
@@ -133,6 +144,15 @@ func _tekrar_died(prey: W3Prey, value: float) -> void:
 
 func _tekrar_boss_hurt(boss: W3Boss, amount: float) -> void:
 	boss.echo(amount * 0.5)
+
+
+## Çizilen kesik bir saniye sonra aynı yerden bedavaya bir daha iner.
+func _tekrar_sliced(boss: W3Boss, cut: Dictionary) -> void:
+	boss.again(cut.from, cut.to)
+
+
+func _bulasma_sliced(boss: W3Boss, _cut: Dictionary) -> void:
+	boss.mark = MARK_TIME * 2.0
 
 
 # ---------------------------------------------------------------- BULAŞMA

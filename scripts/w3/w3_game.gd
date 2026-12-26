@@ -165,7 +165,12 @@ func _process(delta: float) -> void:
 		elif kat != null:
 			tick_kat(delta)
 		else:
-			tick(delta)
+			# Boss'ta sağ tıkla çizerken zaman yavaşlar, kesik inerken durur.
+			var pace := boss.tempo(delta) if boss != null else 1.0
+			if pace > 0.0:
+				tick(delta * pace)
+			else:
+				fx.tick(delta * 0.2)
 			_use(delta)
 	_move_camera(delta)
 
@@ -175,6 +180,8 @@ func _read_input() -> void:
 		player.move = 0.0
 		player.climb = 0.0
 		player.attacking = false
+		if boss != null:
+			boss.stop_aim()
 		if kat != null:
 			kat.pad.clear()
 		return
@@ -195,6 +202,9 @@ func _read_input() -> void:
 	if Input.is_action_just_pressed(&"w3_dash"):
 		player.dash_pressed = true
 	player.attacking = Input.is_action_pressed(&"attack")
+	if boss != null:
+		boss.read(get_global_mouse_position(), Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+		player.attacking = player.attacking and not boss.aiming
 	var way := get_global_mouse_position() - player.center()
 	if way.length() > 4.0:
 		player.aim = way.normalized()
@@ -589,11 +599,7 @@ func shelves(near: Rect2) -> Array[Rect2]:
 	var track := _lane_at(near.get_center())
 	if track != null:
 		return track.shelves(near)
-	var result := _shelves.filter(func(item: Rect2) -> bool: return item.intersects(near))
-	# Boss'un kafası da sahanlıktır.
-	if boss != null and boss.head().intersects(near):
-		result.append(boss.head())
-	return result
+	return _shelves.filter(func(item: Rect2) -> bool: return item.intersects(near))
 
 
 func on_shelf(spot: Vector2) -> bool:
@@ -664,13 +670,8 @@ func strike(from: Vector2, angle: float, far: float, spread: float, amount: floa
 		struck.append(arena)
 		landed += 1
 		arena.poke()
-	if boss != null and boss not in struck and (boss.ridden or _in_arc(boss.box(), from, angle, far, spread)):
-		struck.append(boss)
-		landed += 1
-		var crit := _crits()
-		var hurt := amount * (2.5 if crit else 1.0) * (W3Boss.HEAD_GAIN if boss.ridden else 1.0)
-		_impact(boss.touch_point(from) if not boss.ridden else from + Vector2(0, 16), hurt * boss.softness(), crit, boss.ridden)
-		boss.hurt(hurt, way)
+	if boss != null:
+		landed += boss.strike(from, angle, far, spread, amount, struck)
 	return landed
 
 
@@ -722,7 +723,7 @@ func quake(at: Vector2) -> void:
 	for item: W3Prey in here.prey.duplicate():
 		if not item.gone and item.center().distance_to(at) < 74.0:
 			item.hurt(blade(here) * 1.5, Vector2(signf(item.position.x - at.x) * 0.4, -1.0).normalized(), 1.8)
-	if boss != null and boss.center().distance_to(at) < 90.0:
+	if boss != null and boss.box().grow(50.0).has_point(at):
 		boss.hurt(progress.damage() * 1.5, Vector2.UP)
 
 

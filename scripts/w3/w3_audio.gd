@@ -15,6 +15,8 @@ const DB: Dictionary[String, float] = {
 	"tokat": -17.0, "nakavt": -9.0, "duduk": -11.0, "kafes": -13.0, "dovus_ol": -13.0,
 	"ray_bin": -11.0, "ray_kay": -21.0, "ray_yuz": -9.0, "dll_al": -11.0, "dll_takas": -13.0, "roket": -8.0, "dll_zipla": -10.0, "don": -8.0, "don_biter": -13.0,
 	"matkap": -21.0, "kesildi": -9.0, "pit": -16.0, "buyuk": -9.0, "kalp": -10.0, "hapsu": -5.0, "kirildi": -12.0, "tas": -17.0, "uyandi": -7.0, "firlat": -14.0, "asansor": -11.0, "gulle": -9.0, "sandik": -10.0,
+	"dilim": -7.0, "yavas": -13.0, "makas": -16.0, "bant": -9.0, "cokus": -7.0, "robot": -9.0,
+	"boss_ses": -20.0, "boss_ses_deli": -22.0, "boss_laf": -15.0, "boss_glitch": -17.0, "boss_atil": -11.0, "boss_ciglik": -6.0, "boss_mavi": -9.0,
 	"odak": -17.0, "cakis_uyari": -14.0, "kaydir": -13.0, "gorev": -15.0,
 }
 ## Büyük sürüm sesi sürerken (ms) susan sesler.

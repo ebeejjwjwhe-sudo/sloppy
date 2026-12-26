@@ -26,7 +26,9 @@ func _draw() -> void:
 		return
 	if not room.data.wall_file().is_empty():
 		_draw_file(W3Room.FILE_AT, room.data.wall_file(), true)
-	_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
+	# Dövüşte boş yuva görüşü kapatmaz.
+	if game.boss == null or room != game.arena or game.pasted(room) != "":
+		_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
 	if room != game.arena:
 		_draw_shop()
 		_draw_cabinet()

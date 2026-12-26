@@ -36,7 +36,7 @@ func _ready() -> void:
 			last = _time()
 			if p.hatch_open and p.boss_wins == 0:
 				_extra += FIGHT
-				print("        Boss: bıçak %.0f, can %.0f, saniyede bir kesişle %.0f sn" % [p.damage(), W3Boss.HEALTH, W3Boss.HEALTH / p.damage() / 3.0])
+				print("        Boss: bıçak %.0f (W3Boss.BLADE %.0f). Dövüşün süresi: w3_boss_test" % [p.damage(), W3Boss.BLADE])
 				p.boss_wins = 1
 	print("%5.1f dk  %s hedefi doldu (%.1f dk), genel çarpan x%.1f" % [_time() / 60.0, W3Progress.rooms()[-1].title, (_time() - last) / 60.0, p.global_gain()])
 	print("SON: %.1f dk, %d kat, %d kart, %d geliştirme" % [_time() / 60.0, p.opened, p.levels.size(), _bought()])

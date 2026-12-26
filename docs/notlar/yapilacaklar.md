@@ -19,8 +19,8 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. Genel hüküm: "kurtardık, eskiye göre çok çok iyi."
 
-1. **Dev Madeni** Diş Madeni'nin yerine yazıldı (27.12.2026): kullanıcı "halen çok tırt, mantığını değiştir" dedi. Matkapla yüz, izini kapat, parçayı kopar. Kullanıcının denemesini ve 13 sesin kulak onayını bekliyor (yeni altısını `agy` dinledi, matkap mırıltısı onun uyarısıyla boğuklaştırıldı).
-2. **İlk Boss:** kafasının tepesinde durunca dövüş bitiyor, çok basit. Baştan tasarlanacak (w3_boss.gd). Şu anki `HEAD_GAIN` 1.6 ve 3.4 sn'lik `RIDE` bu yüzden yetersiz.
+1. **Dev Madeni** beğenildi ("Sardı", 27.12.2026): madene dokunma. 13 sesi insan kulağı onayını bekliyor.
+2. **İlk Boss** ikinci kez baştan yazıldı (27.12.2026): MAKAS, attıklarını kes, geri yolla. İlk deneme (DİLİMLE) "hep aynı şey" olduğu için kalktı: düğme kopunca saldırı gidiyor, formlar birbirine benziyordu. Kullanıcının denemesini bekliyor; insan süresi ve zorluğu ölçülmedi (robot 120-165 sn). 13 sesi `agy` dinledi, insan kulağı onayı yok.
 3. **Parkur Salonu:** içerik az. Son parkurların mekanikleri (tablo, el, tuval, ray, DLL) baştan yavaş yavaş öğretilip bölümlere yayılacak.
 4. **İndirme Gölü:** düz Stardew mantığı, çok basit, olay az. Oynanış ve olaylar geliştirilecek.
 5. **Tempo:** gelişim çok hızlı. Sonra yavaşlatılacak.

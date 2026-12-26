@@ -454,11 +454,22 @@ func _draw_boss() -> void:
 	_view.draw_rect(area.grow(2.0), RetroUI.INK_BLACK)
 	_view.draw_rect(area, Color("3a2030"))
 	_view.draw_rect(Rect2(area.position, Vector2(area.size.x * _boss_seen, area.size.y)), Color.WHITE)
-	_view.draw_rect(Rect2(area.position, Vector2(area.size.x * boss.hp / boss.max_hp, area.size.y)), RetroUI.ACCENT_RED if boss.rage else Color("9a8cff"))
-	_view.draw_rect(Rect2(area.get_center().x, area.position.y, 1, area.size.y), RetroUI.INK_BLACK)
-	_say(Vector2(320, 57), "ÜCRETSİZ_FULL_KURULUM.EXE", RetroUI.TEXT_LIGHT, 10)
-	if W3Boss.NAMES.has(boss.move) and boss.clock < 1.6:
-		_say(Vector2(320, 74), W3Boss.NAMES[boss.move], RetroUI.ACCENT_AMBER, 13, minf(1.0, (1.6 - boss.clock) * 3.0))
+	_view.draw_rect(Rect2(area.position, Vector2(area.size.x * boss.hp / boss.max_hp, area.size.y)), [Color("9a8cff"), Color("ff9a5c"), RetroUI.ACCENT_RED][boss.page])
+	for edge: float in [1.0 - W3Boss.SHARES[0], W3Boss.SHARES[2]]:
+		_view.draw_rect(Rect2(area.position.x + area.size.x * edge - 1.0, area.position.y - 2.0, 2, area.size.y + 4.0), RetroUI.INK_BLACK)
+	_say(Vector2(320, 57), "ÜCRETSİZ_FULL_KURULUM.EXE   %s %d/3" % [W3Boss.FORMS[boss.page], boss.page + 1], RetroUI.TEXT_LIGHT, 10)
+	var head := boss.title()
+	if not head.is_empty() and (boss.clock < 1.9 or boss.move == W3Boss.Move.ROBOT):
+		_say(Vector2(320, 76), head.text, head.tint, 14, minf(1.0, (1.9 - boss.clock) * 3.0) if boss.move != W3Boss.Move.ROBOT else 1.0)
+	_draw_cuts(boss)
+	var order := boss.banner()
+	if order != "":
+		var wide := BOLD.get_string_size(order, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 26.0
+		_view.draw_rect(Rect2(320 - wide * 0.5, 86, wide, 22), Color(RetroUI.INK_BLACK, 0.88))
+		_view.draw_rect(Rect2(320 - wide * 0.5, 86, 3, 22), RetroUI.ACCENT_AMBER)
+		_say(Vector2(320, 101), order, RetroUI.ACCENT_AMBER.lerp(Color.WHITE, 0.3 + 0.3 * sin(_clock * 6.0)), 12)
+	elif boss.note_left > 0.0:
+		_say(Vector2(320, 100), boss.note, RetroUI.ACCENT_RED, 12, minf(1.0, boss.note_left * 3.0))
 	for i in game.arena.most_hearts:
 		var spot := Vector2(320 + (i - (game.arena.most_hearts - 1) * 0.5) * 18.0, 312)
 		var full := i < game.arena.hearts
@@ -467,6 +478,30 @@ func _draw_boss() -> void:
 		if full:
 			_view.draw_rect(Rect2(spot - Vector2(3, 6), Vector2(6, 4)), Color("cfd6ea"))
 			_view.draw_rect(Rect2(spot - Vector2(4, 0), Vector2(8, 5)), RetroUI.STICKER)
+
+
+## Beş makas: dolan her biri bir kesik hakkıdır. Üstünde kombo, kalan süresi ve makası kaç kat hızlandırdığı yazar.
+func _draw_cuts(boss: W3Boss) -> void:
+	# Kalplerin solunda durur: ortada olsa yerdeki oyuncunun üstüne binerdi.
+	var right := 320.0 - game.arena.most_hearts * 9.0 - 20.0
+	for i in W3Boss.MOST_CUTS:
+		var spot := Vector2(right + (i - W3Boss.MOST_CUTS + 1) * 20.0, 311)
+		var full := clampf(boss.cuts - i, 0.0, 1.0)
+		W3Art.stamp(_view, "boss_makas", int(full >= 0.999), spot, W3Art.PX * (1.0 if full < 0.999 else 1.12 + 0.04 * sin(_clock * 5.0 + i)))
+		if full > 0.0 and full < 0.999:
+			_view.draw_rect(Rect2(spot + Vector2(-8, 9), Vector2(16, 3)), RetroUI.INK_BLACK)
+			_view.draw_rect(Rect2(spot + Vector2(-7, 10), Vector2(14 * full, 1)), Color("eef2ff"))
+	if boss.combo < 1:
+		return
+	var heat := clampf((boss.speed() - 1.0) / (W3Boss.FASTEST - 1.0), 0.0, 1.0)
+	var tint := Color("eef2ff").lerp(Color("ff9a3c"), heat)
+	var at := Vector2(52, 300)
+	var beat := 1.0 + 0.05 * sin(_clock * (6.0 + 10.0 * heat))
+	_view.draw_rect(Rect2(at - Vector2(40, 27), Vector2(80, 45)), Color(RetroUI.INK_BLACK, 0.82))
+	_view.draw_rect(Rect2(at - Vector2(40, 27), Vector2(3, 45)), tint)
+	_say(at + Vector2(0, -1), "%d KOMBO" % boss.combo, tint, int(15.0 * beat))
+	_say(at + Vector2(0, 11), "MAKAS x%.1f" % boss.speed(), tint, 9)
+	_view.draw_rect(Rect2(at + Vector2(-34, 14), Vector2(68.0 * clampf(boss.combo_left / W3Boss.COMBO_TIME, 0.0, 1.0), 2)), tint)
 
 
 func _draw_stamp() -> void:

@@ -14,7 +14,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 | 2 | parkur | PARKUR SALONU | 8 parkurun hepsi burada, her biri yeni hareket verir | TIK | yercekimsiz |
 | 3 | poligon | SLOP POLİGONU | arkadan görünüşlü nişancı, rehineci, mermi vurma | YALDIZ | kavga |
 | 4 | maden | DEV MADENİ | uyuyan devin içinde matkapla yüz, kendi izini kapat, çevirdiğin parçayı kopar | DİŞ | bulasma |
-| - | arena | Boss | ÜCRETSİZ_FULL_KURULUM.EXE | | |
+| - | arena | Boss | ÜCRETSİZ_FULL_KURULUM.EXE | w3_boss, boss/w3_boss_* | MAKAS: Boss'un attığını sağ tıkla çizip kes, ona geri dönsün |
 | 5 | kuzu | KUZULARIN İNTİKAMI | kesilen koyunlar geri döner; gece boyu hayatta kal, kart seç | YAMA | yuvarla |
 | 6 | piyango | SİSTEM PİYANGOSU | çivili top tahtası, kova, slot, çivi seçme | HATA | miknatis |
 | 7 | bufe | SLOP BÜFE | sipariş yığını diz, pişir, sun | ÇEREZ | buyume |
@@ -42,12 +42,21 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - Denetim: `w3_check` `_test_mine`. Resim: `W3_GORDU=maden_ders3 ... maden resim <klasör> 5 kip3 +0.5 dolu`. Hız: `maden hiz`. Kuralları karşılaştırırken birkaç `W3_TOHUM` dene, tek tohum yanıltır.
 - **Buldok oyun sürerken konuşmaz** (kullanıcı şikâyeti): kat, parkur ve Boss içinde `W3GuideUI.in_play()` doğrudur; `W3Lines.TIPS`'teki kısa ipucu ince şeritte çıkar, boş olan atlanır, geri kalanın en çok üç dört satırı odaya dönünce söylenir. Yeni oyun içi konuşma = `TIPS` satırı.
 - **Müze parkuru:** tablo rayı ve el, W ya da Boşluk basılıyken tutar (w3_track_kat3.gd `stroke`); yanına gelince "[W] BASILI TUT" yazar. Yalnız "yukarıyı tut" yazdığı için kullanıcı bozuk sanmıştı.
-- **Boss'un kafası** sahanlıktır (`W3Boss.head()`): üstündeyken çarpılmazsın, kesiş her yöne vurur ve x1.6 (`HEAD_GAIN`), 3.4 sn sonra silker (`RIDE`). Arenada MIKNATIS Boss'u bıçağa çeker, YERÇEKİMİ YOK süzdürür.
+- **İlk Boss, MAKAS** (27.12.2026; pencereyi durmadan kesen DİLİMLE denemesi kullanıcıya "hep aynı şey" geldi, kalktı). Bıçak (sol tık) Boss'a vurunca makas doldurur, uçan saldırıya işlemez. Makas (sağ tık basılı, zaman 0.06) çizilen çizginin değdiği her şeyi ikiye böler, yarımlar Boss'a döner (`slice`, `halve`, `_returned`). Aynı çizgideki her fazladan şey hepsini %25 güçlendirir (`bonus`, en çok 2 kat).
+  - KOMBO: kesilen her şey +1. Makasın dolma hızı `1 + .22 x kombo`, en çok 4 kat. 6 sn boş kalınca biter, darbe yiyince yarıya iner. 10 şey kesen bir can alır (`PATCH_EVERY`).
+  - Üç form, canın payı `SHARES` (.22/.25/.53). 1 KURULUM SİHİRBAZI: kibirli, bütün pencere. 2 YAMALI SÜRÜM: oyuncunun kestiği biçimde, bantlı, kekeler; kesilen üç parça bacaklanıp kovalar. 3 YANIT VERMİYOR: yalnız kablolu ekran kafa, yerinde duramaz, bağırır, ekranı yırtar.
+  - Pencere yalnız form arasında kesilir (`Move.CUT`, 3 sonra 4 bedava kesik, 9 sn). `split`/`tear` tam çizgiden böler; az kesilirse `_carve` tamamlar. Yenilen, vardığı formun bir gerisinden başlar (`arena.reached`, kayda yazılmaz).
+  - Saldırılar `W3BossSaldiri.ATTACKS` + `_cast`, form torbaları `W3Boss.POOLS`, araya karışan eskiler `EXTRAS`. Her saldırı üç basamaklıdır, her gelişinde zorlaşır. `fury()` (0-3) hızı ve üst üste binmeyi artırır. Altı hamlede bir takılır (2 kat hasar). Son formda atılırken üstünden çizmek KARŞI KESİK'tir (18 vuruş, sersemletir).
+  - Haksızlık kuralları: mavi ekranda boş sütun hep bir yandakidir, uzun maddeler aynı yandan ve eşit hızla gelir, sel 1.7 sn önceden belli olur.
+  - Sözler `w3_boss_soz.gd` (`mangle` harfleri karıştırır). Ekran yırtılması `W3BossCizim.TEAR`, parlaklık değiştirmez ve "flash" ayarı kapalıyken çıkmaz.
+  - Ders üç adımdır, `seen` içinde `boss_makas` olunca bir daha açılmaz. Dosyalar: `w3_boss.gd` kurallar ve formlar; `boss/` içinde `w3_boss_govde` (geometri), `w3_boss_saldiri`, `w3_boss_soz`, `w3_boss_cizim`, `w3_boss_cizim_saldiri`. Resimler `tools/build_boss3.py`, sesler `tools/build_sfx_boss3.py`.
+  - Zamanı `W3Game._process` yavaşlatır (`boss.tempo`); 0 dönerse `tick` atlanır, çünkü gelir hesabı delta'ya böler. Kurallar `_<kural>_boss`, `_<kural>_boss_hurt`, `_<kural>_sliced` ile karışır.
 - **Kayıt sürümü 2:** eski kayıtta yalnız kılık, iz, Baki tanışması, form ve hatıra kalır, kuyu baştan başlar; eski dosya `user://sloppy_world3_eski.json` olarak saklanır.
 
 ## Güncel denge
 
 - `w3_check denge <tohum>` bütün katları sırayla oynar (yürüme ve Boss için sabit süre yazar): Boss kapağı 19-21 dk, son kat hedefi 36-39 dk (tohum 1-5, 27.12.2026). Dev Madeni 3,5-4,9 dk, ortalama 4,1 (robot dalış ortasında da alışveriş eder, insan daha yavaştır). Kapak 500 DİŞ (`HATCH_COST`).
+- Boss süresi `w3_boss_test.tscn -- bot <sayı> [dikkat] [kural]` ile ölçülür: hiç durmayan robot 120-165 sn (form 36/70/34), 14-24 darbe, tek denemede dövüşlerin yaklaşık yarısını kazanır (6 can + form araları + kestikçe). İnsan süresi ölçülmedi. Can bıçağa göredir: `BLADE` altında aynı oranda iner (zayıf bıçak dövüşü uzatmaz), üstünde karekökü kadar çıkar; kapaktaki bıçak değişirse `BLADE` de değişir. `-- canli` gerçek fareyle dersi, form arasını ve son kesiği dener, `-- resim <klasör> <saniye...> [ders] [form2|form3] [kes]` görüntü alır.
 - Bütün geliştirmeler dolunca bir katın kazancı ilk halinin 80 katını aşar; kısmak için poligon ve kuzuda `PAY` sabiti var. Piyangoda altın dakika + Tur Topu tek seferde çok büyük ödeyebilir.
 - Tek katı `sim` ile ölçerken fiyatlar oda `scale`iyle çarpılır ama Boss sonrası çarpan gelmez: alt katlar olduğundan yavaş görünür, son söz `denge`nindir.
 - Tek kat: `w3_kat_test.tscn -- <id> sim [sn] [tohum]` dakikalık geliri ve hedefin saniyesini yazar.
@@ -73,10 +82,10 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 ## Denetim
 
-- Kurallar: `w3_check.tscn -- test 0/4` (dört parça aynı anda, ayrı APPDATA). Kat sabitleri, ses adları, geliştirme ve kombo kodda işleniyor mu, [E] kartı, kayıt, Boss'un kafası hepsi burada.
+- Kurallar: `w3_check.tscn -- test 0/4` (dört parça aynı anda, ayrı APPDATA). Kat sabitleri, ses adları, geliştirme ve kombo kodda işleniyor mu, [E] kartı, kayıt, Boss'un makası, formları ve saldırıları hepsi burada. Tek denetim: `-- test makas`.
 - Kat: `w3_kat_test.tscn -- <id> sim | hepsi | resim <klasör> [sn...] [dolu]` (`W3_EK=tezgah` tezgâh resmi ekler). `hepsi` bütün geliştirme, kural ve formu açıp hata arar.
 - Canlı kontrol için `w3_shots.tscn -- <klasör> canli | koku | karisim n/7 | pist | kilik | sinema | baki_canli | saatci | subaru`. `saatci` gardırobu, beş dalı, ana dala dönüşü, kayıt verisini ve hızlı düşüşü sınar, katları görüntüler. Godot 4.8'de `subaru` 18, `saatci` 14, `kilik` 3, `baki_canli` 28 ve `w3_check.tscn -- test` 1863 kontrolden geçti. `w3_kat_test.tscn -- maden hepsi` 29 senaryoyu çalıştırdı. Çıkışta RID ve ObjectDB kaynak uyarıları sürüyor.
-- Görüntü: masaustu kuyu kapi oda_0..6 yapis boss (kafa) ofke agac katalog tezgah parkur_0..7 delik dip baki... dersler.
+- Görüntü: masaustu kuyu kapi oda_0..6 yapis boss (ilk iki form) ofke (son form) agac katalog tezgah parkur_0..7 delik dip baki... dersler.
 - Parkur bitirilebilir mi: `w3_track_bot` 0-3, `w3_track_bot_kat3` 4|5, `w3_track_bot_kat4` 6|7. Süreler 15.0 / 10.1 / 15.8 / 11.5 / 13.9 / 14.4 / 9.5 / 10.3 sn. Oyuncu hızı ya da pist değişince sekizi de koşulur.
 
 ## Bilinmesi gerekenler

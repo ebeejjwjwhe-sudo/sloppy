@@ -3,7 +3,7 @@ extends W3Room
 ## En alttaki kurulum odası. Simgeyi kesince Boss açılır. Yuvasına yapıştırılan kural dövüşte işler (bellek harcamaz).
 ## Zaferden sonra sağdaki "devamı" kapısı açılır.
 
-const BASE_HEARTS := 4
+const BASE_HEARTS := 6
 const LEDGES := [-205.0, 0.0, 205.0]
 const ICON := Vector2(-96, 0)
 const DOOR_X := 292.0
@@ -14,6 +14,8 @@ var most_hearts := 0
 ## Dövüş bitince geçen süre (zafer sahnesi).
 var after := -1.0
 var _knock := 0
+## Bu oturumda varılan en ileri sayfa: yenilen bir sayfa geriden devam eder.
+var reached := 0
 ## Son Yedek kartı bu dövüşte kullanıldı mı?
 var _restored := false
 var _ball_wait := 0.0
@@ -93,7 +95,7 @@ func start() -> void:
 	for item: W3Prey in prey.duplicate():
 		lose(item)
 	var foe := W3Boss.new()
-	foe.setup(game, Vector2(150, data.floor_y()))
+	foe.setup(game, Vector2(60, data.floor_y()), clampi(reached - 1, 0, 2))
 	add_child(foe)
 	game.boss = foe
 	game.rebuild()
@@ -178,6 +180,15 @@ func _clear() -> void:
 		drop_ball(ball)
 
 
+## Sayfa yırtılınca bir can geri gelir.
+func heal() -> void:
+	if hearts < most_hearts:
+		hearts += 1
+		game.fx.word(game.player.center() - Vector2(0, 30), "+1 YEDEK", RetroUI.ACCENT_GREEN, 12, 1.2)
+		game.audio.play("al", 1.2)
+	game.changed.emit()
+
+
 func hit_player() -> void:
 	hearts -= 1
 	if hearts <= 0 and not _restored and game.progress.has("son_yedek"):
@@ -213,6 +224,7 @@ func _lose() -> void:
 func win() -> void:
 	var first := game.progress.boss_wins == 0
 	game.boss = null
+	reached = 0
 	_clear()
 	after = 0.0
 	game.progress.boss_wins += 1

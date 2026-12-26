@@ -147,9 +147,8 @@ func _shops() -> void:
 
 func _win() -> void:
 	if game.boss != null:
-		game.boss.move = W3Boss.Move.REST
-		game.boss.rage = true
-		game.boss.hurt(game.boss.max_hp * 2.0, Vector2.UP)
+		game.boss.finish()
+		game.boss._split_wizard(-0.8)
 
 
 func _baki() -> void:

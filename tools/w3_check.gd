@@ -2,6 +2,7 @@ extends Node
 ## World 3 denetimi (ekransız). Kendi APPDATA kopyasında çalışır (yolu "sloppy_sim" içermeli).
 ##   ... --headless res://tools/w3_check.tscn -- test            kurallar, odalar, kayıt, Boss
 ##   ... --headless res://tools/w3_check.tscn -- test 0/4        denetimlerin dörtte biri (parçalar aynı anda, ayrı APPDATA ile koşar)
+##   ... --headless res://tools/w3_check.tscn -- test boss      yalnız adı böyle başlayan denetim
 ##   ... --headless res://tools/w3_check.tscn -- denge [tohum]   bütün katları sırayla oynayan robot: kapıların, Boss'un dakikası. Tek katın dengesi: w3_kat_test
 
 const STEP := 1.0 / 60.0
@@ -22,8 +23,9 @@ func _ready() -> void:
 		seed(int(args[1]) if args.size() > 1 else 7)
 		add_child(load("res://tools/w3_check_bot.gd").new())
 		return
-	var part := args[1].split("/") if args.size() > 1 else PackedStringArray(["0", "1"])
-	var names := get_method_list().map(func(method: Dictionary) -> String: return method.name).filter(func(id: String) -> bool: return id.begins_with("_test_"))
+	var only := args[1] if args.size() > 1 and not args[1].contains("/") else ""
+	var part := args[1].split("/") if args.size() > 1 and only == "" else PackedStringArray(["0", "1"])
+	var names := get_method_list().map(func(method: Dictionary) -> String: return method.name).filter(func(id: String) -> bool: return id.begins_with("_test_" + only))
 	for i in names.size():
 		if i % int(part[1]) == int(part[0]):
 			var from := Time.get_ticks_msec()
@@ -481,6 +483,8 @@ func _open_boss() -> void:
 	fresh(4)
 	game.progress.steps = W3Progress.steps_above(W3Progress.HATCH_ROOMS)
 	game.progress.hatch_open = true
+	if W3Boss.SEEN not in game.progress.seen:
+		game.progress.seen.append(W3Boss.SEEN)
 	game.shaft.depth = game.shaft.target()
 	game.rebuild()
 	game.player.position = Vector2(-60, game.arena.data.floor_y())
@@ -499,17 +503,23 @@ func _test_boss() -> void:
 	check(game.boss != null, "simge kesilince Boss açılır")
 	if game.boss == null:
 		return
-	var seen := {}
 	var god := game.player
-	for i in int(70.0 / STEP):
-		god.safe = 1.0
-		game.tick(STEP)
-		seen[game.boss.move] = true
-	check(seen.has(W3Boss.Move.NEXT) and seen.has(W3Boss.Move.BARS) and seen.has(W3Boss.Move.DEAL) and seen.has(W3Boss.Move.HANDS) and seen.has(W3Boss.Move.STUCK), "beş hamle de görülür: %s" % [seen.keys()])
-	game.boss.move = W3Boss.Move.REST
-	game.boss.hurt(game.boss.max_hp * 0.55, Vector2.LEFT)
-	check(game.boss.rage and game.boss.move == W3Boss.Move.RAGE, "yarıda öfke")
-	run(3.0)
+	var foe := game.boss
+	run(1.5)
+	for part in 3:
+		for i in int(30.0 / STEP):
+			god.safe = 1.0
+			game.tick(STEP)
+		var missing: Array = W3Boss.POOLS[part].filter(func(id: String) -> bool: return not foe.tally.seen.has(id))
+		check(missing.is_empty(), "%d. formun saldırıları gelir (eksik: %s)" % [part + 1, missing])
+		if part < 2:
+			foe._enter(W3Boss.Move.REST)
+			foe.hurt(1e9, Vector2.LEFT)
+			check(foe.move == W3Boss.Move.CUT and foe.page == part and is_equal_approx(foe.hp, foe.page_floor()) and foe.free == W3Boss.FREE[part], "%d. form biter, pencere kesilmeyi bekler" % (part + 1))
+			run(W3Boss.CUT_TIME + 2.0)
+			check(foe.page == part + 1 and game.arena.reached == part + 1 and is_equal_approx(foe.hp, foe.max_hp * foe.page_top()), "sıradaki form açılır")
+			check(foe.body_share() < (0.75 if part == 0 else 0.01), "kesilmese de pencere küçülür: %.2f" % foe.body_share())
+	check(foe.rage and foe.parts.is_empty(), "son formda yalnız kafa kalır")
 	for rule: String in W3Rules.LIST:
 		game.arena.set_rule(rule)
 		for i in int(9.0 / STEP):
@@ -520,10 +530,15 @@ func _test_boss() -> void:
 					item.hurt(9999.0, Vector2.UP)
 		check(game.boss != null, "arenada " + rule)
 	var gain := game.progress.global_gain()
-	game.boss.move = W3Boss.Move.REST
-	game.boss.hurt(1e9, Vector2.UP)
+	foe._enter(W3Boss.Move.REST)
+	foe.hurt(1e9, Vector2.UP)
+	check(foe.move == W3Boss.Move.LAST and foe.hp <= 0.0, "can bitince son kesik beklenir")
+	run(4.0)
+	check(game.boss != null, "son kesik atılmadan ölmez")
+	check(not foe.slice(foe.position + Vector2(200, -50), foe.position + Vector2(200, 50)), "son kesik sihirbazdan geçmeli")
+	check(foe.slice(foe.position + Vector2(-60, -40), foe.position + Vector2(60, 40)), "son kesik atılır")
 	run(3.0)
-	check(game.boss == null and game.progress.boss_wins == 1, "Boss ölür")
+	check(game.boss == null and game.progress.boss_wins == 1 and game.arena.reached == 0, "Boss ölür")
 	check(game.progress.global_gain() > gain * 1.9, "kalıcı ödül")
 	check(game.progress.capacity() == 2, "ödül: bir kopya daha")
 	game.player.position = Vector2(W3Arena.DOOR_X, game.arena.data.floor_y())
@@ -538,6 +553,10 @@ func _test_boss() -> void:
 		game.shove(game.player.position + Vector2(5, 0), 1.0)
 		await_frame()
 	check(game.boss == null or game.arena.hearts <= 0, "can bitince dövüş biter")
+	game.arena._lose()
+	game.arena.reached = 2
+	game.arena.start()
+	check(game.boss.page == 1 and is_equal_approx(game.boss.hp, game.boss.max_hp * game.boss.page_top()), "yenilen, vardığı formun bir gerisinden başlar")
 
 
 func await_frame() -> void:
@@ -975,31 +994,245 @@ func _test_pastes() -> void:
 	check(not game.progress.pastes.has("gol"), "sökülür")
 
 
-func _test_head() -> void:
-	_open_boss()
-	game.arena.start()
+## Makas: atılan şey kesilir ve döner, kombo makası hızlandırır, pencere form arasında kesilir, soru, kurallar, ders.
+func _test_makas() -> void:
+	var foe := _fight()
 	var me := game.player
-	var foe := game.boss
-	game.arena.hearts = 99
-	foe._enter(W3Boss.Move.STUCK)
-	me.position = Vector2(foe.position.x, foe.box().position.y - 40.0)
-	me.vel = Vector2.ZERO
-	me.grounded = false
-	run(0.8)
-	check(foe.ridden and me.grounded, "Boss'un kafasında durulur")
-	var hearts := game.arena.hearts
+	# Bıçak saldırıya işlemez, makas işler.
+	for i in 3:
+		foe.shoot("ileri", Vector2(-200.0 + 70.0 * i, foe.ground() - 100.0), 0.0, {"way": 1.0, "still": true})
+	foe.strike(Vector2(-200, foe.ground() - 100.0), 0.0, 47.0, PI, 100.0, ["govde"])
+	check(foe.shots.size() == 3, "bıçak uçan saldırıya işlemez")
+	foe.cuts = 0.5
+	var row := [Vector2(-250, foe.ground() - 100.0), Vector2(-20, foe.ground() - 100.0)]
+	check(not foe.slice(row[0], row[1]) and foe.shots.size() == 3, "makas dolmadan kesilmez")
+	foe.cuts = 1.0
+	check(not foe.slice(Vector2(-300, foe.ground() - 20.0), Vector2(-100, foe.ground() - 20.0)) and foe.cuts >= 1.0 and foe.note != "", "boşa çizilen çizgi makas yemez")
 	var hp := foe.hp
-	me.aim = Vector2.UP
-	me.attacking = true
+	foe.position = Vector2(200, foe.ground() - 110.0)
+	check(foe.slice(row[0], row[1]) and foe.shots.is_empty() and foe.halves.size() == 6 and foe.cuts < 0.01, "tek çizgi üç düğmeyi de ikiye böler")
+	check(foe.combo == 3 and is_equal_approx(foe.speed(), 1.0 + 3.0 * W3Boss.BY_COMBO), "kesilen kadar kombo")
+	run(1.6)
+	var back := hp - foe.hp
+	check(foe.halves.is_empty() and back > game.progress.damage() * W3Boss.RETURN * 3.0, "yarımlar Boss'a döner, üçü üç taneden çok acıtır")
+	check(W3Boss.bonus(1) == 1.0 and W3Boss.bonus(3) > W3Boss.bonus(2) and W3Boss.bonus(50) == W3Boss.MOST_GAIN, "çarpan artar, tavanı vardır")
+	# Kombo makası hızlandırır; darbe ve oyalanmak bozar.
+	foe.cuts = 0.0
+	foe.combo = 0
+	foe.strike(foe.position, 0.0, 60.0, PI, 1.0, [])
+	var slow := foe.cuts
+	foe.cuts = 0.0
+	foe._link(8)
+	foe.strike(foe.position, 0.0, 60.0, PI, 1.0, [])
+	check(slow > 0.0 and foe.cuts > slow * 2.0, "kombo makası hızlı doldurur: %.3f -> %.3f" % [slow, foe.cuts])
+	foe._link(100)
+	check(foe.speed() == W3Boss.FASTEST, "hızın tavanı vardır")
+	foe.combo = 9
+	foe.player_hit()
+	check(foe.combo == 4 and me.safe > 1.0, "darbe komboyu yarıya indirir, kısa süre korur")
+	foe.combo_left = 0.1
+	run(0.3)
+	check(foe.combo == 0, "oyalanan komboyu yitirir")
+	# Boss'un üstünden geçen çizgi iz bırakır; atılırken yakalanan sersemler.
+	foe = _fight(2)
+	foe.cuts = 2.0
+	foe.position = Vector2(0, foe.ground() - 60.0)
+	check(foe.slice(foe.position + Vector2(-60, 0), foe.position + Vector2(60, 0)) and foe.scars.size() == 1, "çizgi Boss'un kendisini de keser")
+	foe._enter(W3Boss.Move.DASH)
+	foe.slice(foe.position + Vector2(-60, 0), foe.position + Vector2(60, 0))
+	check(foe.move == W3Boss.Move.STUCK and foe.softness() == 2.0 and foe.tally.counters == 1, "atılırken kesilen Boss sersemler, yumuşar")
+	# Her saldırı: başlar, biter, kesilebilen kesilir.
+	for page in 3:
+		foe = _fight(page)
+		for id: String in W3BossSaldiri.ATTACKS:
+			for level in 3:
+				foe.shots.clear()
+				foe._cast(id, level)
+				check(not foe.shots.is_empty(), "%s %d. basamak bir şey atar" % [id, level])
+				if page > 0 and level < 2:
+					continue
+				var cut := 0
+				for i in int(9.0 / STEP):
+					game.player.safe = 1.0
+					foe.clock = -5.0
+					game.tick(STEP)
+					if i % 40 == 0:
+						foe.cuts = 5.0
+						for shot: Dictionary in foe.shots.duplicate():
+							if foe.soft(shot) and shot in foe.shots:
+								var spot: Vector2 = shot.at if shot.kind != "kablo" else (shot.from as Vector2).lerp(shot.at, 0.5)
+								var side: Vector2 = Vector2(0, 30) if shot.kind != "kablo" else ((shot.at as Vector2) - shot.from).orthogonal().normalized() * 30.0
+								foe.slice(spot - side, spot + side)
+								cut += 1
+								break
+					if foe.shots.is_empty():
+						break
+				check(foe.shots.is_empty(), "%s %d. basamak biter" % [id, level])
+				check(cut > 0 or id in ["sozlesme", "isin"], "%s makasla kesilir" % id)
+	# Mavi ekranda boş sütun hep bir yandakidir.
+	var fair := true
+	for i in 60:
+		foe.shots.clear()
+		game.player.position.x = randf_range(-300, 300)
+		foe._cast("isin", 2)
+		var near := roundi(game.player.position.x / W3BossSaldiri.COLUMN) + 3
+		for wave in 4:
+			var full := foe.shots.slice(wave * 6, wave * 6 + 6).map(func(shot: Dictionary) -> int: return roundi(shot.at.x / W3BossSaldiri.COLUMN) + 3)
+			var hole: int = range(7).filter(func(k: int) -> bool: return not k in full)[0]
+			fair = fair and full.size() == 6 and absi(hole - near) == 1
+			near = hole
+	foe.shots.clear()
+	check(fair, "mavi ekranda boş yer hep bir adım ötededir")
+	# Zaman: nişanda yavaşlar, bırakınca keser.
+	foe = _fight()
+	foe.cuts = 3.0
+	foe.shoot("ileri", Vector2(0, foe.ground() - 20.0), 0.0, {"way": 1.0, "still": true})
+	foe.read(Vector2(-60, foe.ground() - 20.0), true)
+	check(foe.aiming and is_equal_approx(foe.tempo(STEP), W3Boss.AIM_PACE), "sağ tık zamanı yavaşlatır")
+	foe.read(Vector2(60, foe.ground() - 20.0), true)
+	foe.read(Vector2(60, foe.ground() - 20.0), false)
+	check(not foe.aiming and foe.tally.slices == 1 and is_equal_approx(foe.tempo(STEP), 1.0), "bırakınca keser, zaman düzelir")
+	foe.cuts = 0.2
+	foe.read(foe.position, true)
+	check(not foe.aiming and foe.note_left > 0.0, "makas boşken nişan alınmaz, söyler")
+	foe.read(foe.position, false)
+	foe.cuts = 2.0
+	foe.note_left = 0.0
+	game.player.stun = 0.3
+	foe.read(foe.position, true)
+	check(not foe.aiming and foe.note_left <= 0.0, "sersemken nişan bekler, yanlış uyarı çıkmaz")
+	game.player.stun = 0.0
+	foe.read(foe.position, true)
+	check(foe.aiming, "kendine gelince nişan başlar")
+	foe.stop_aim()
+	# Form arası: pencere tam çizgiden bölünür, düşenler ikinci formda peşine takılır.
+	foe = _fight()
+	foe.hurt(1e9, Vector2.UP)
+	foe.clock = 1.0
+	foe.tilt = 0.0
+	var at := foe.position
+	check(absf(foe.split(at + Vector2(60, -40), at + Vector2(60, 40)).share - 56.0 / 232.0) < 0.02, "pay, çizginin ayırdığı kadardır")
+	var hearts := game.arena.hearts
+	check(foe.slice(at + Vector2(60, -40), at + Vector2(60, 40)) and foe.slice(at + Vector2(-70, -40), at + Vector2(-60, 40)) and foe.slice(at + Vector2(-40, 45), at + Vector2(40, 40)), "üç kesik de pencereye iner")
+	var shape := foe.body_share()
+	check(foe.free == 0 and not foe.slice(at + Vector2(0, -40), at + Vector2(0, 40)) and foe.chunks.size() == 3, "üçten fazlası olmaz")
+	for i in int(2.0 / STEP):
+		game.tick(STEP)
+		if foe.page == 1:
+			break
+	check(foe.page == 1 and is_equal_approx(foe.body_share(), shape) and foe.parts.all(func(part: Dictionary) -> bool: return part.page == 1) and not foe.tapes.is_empty(), "ikinci form, oyuncunun kestiği biçimdedir")
+	check(foe.chunks.any(func(chunk: Dictionary) -> bool: return chunk.wild), "kesilen parçalar bacaklanır")
+	var wild: Dictionary = foe.chunks.filter(func(chunk: Dictionary) -> bool: return chunk.wild)[0]
+	wild.state = "run"
+	for i in 2:
+		foe.strike(wild.at, 0.0, 60.0, PI, 0.0, ["govde"])
+	check(wild not in foe.chunks and foe.halves.size() == 1, "iki vuruş bacaklı parçayı geri yollar")
+	check(hearts <= game.arena.hearts, "form arasında can gelir")
+	# Rastgele kesikte alan korunur.
+	foe = _fight()
+	seed(11)
+	var good := true
+	for i in 60:
+		var before := foe.body_share()
+		var spot := foe.position + Vector2(randf_range(-110, 110), randf_range(-60, 60))
+		var cut := foe.split(spot, spot + Vector2.from_angle(randf() * TAU) * 50.0)
+		good = good and absf(cut.share + _share(foe, cut.keep) - before) < 0.02
+		if i % 6 == 0:
+			foe.new_window()
+		else:
+			foe.tear(cut, Vector2.UP)
+	check(good, "altmış rastgele kesikte alan korunur")
+	# Pencere düşerken kesilmiş boşluğun altı güvenlidir.
+	for hole: bool in [true, false]:
+		foe = _fight()
+		me = game.player
+		foe.position.x = 0.0
+		if hole:
+			foe.tilt = 0.0
+			foe.tear(foe.split(foe.position + Vector2(36, -40), foe.position + Vector2(36, 40)), Vector2.UP)
+			foe.chunks.clear()
+		foe._enter(W3Boss.Move.SLAM)
+		foe.clock = 1.0
+		foe.position.x = 0.0
+		me.position = Vector2(80, foe.ground())
+		me.vel = Vector2.ZERO
+		me.move = 0.0
+		me.safe = 0.0
+		var hits: int = foe.tally.hits
+		for i in 90:
+			foe.shots.clear()
+			game.arena.prey.clear()
+			game.tick(STEP)
+			if foe._down:
+				break
+		check((foe.tally.hits == hits) == hole, "düşen pencere: %s" % ("boşluğun altı güvenli" if hole else "altında kalan ezilir"))
+	# Robot sorusu
+	foe = _fight(1)
+	foe._enter(W3Boss.Move.ROBOT)
+	foe.cuts = 0.0
+	var right: Dictionary = foe.boxes.filter(func(item: Dictionary) -> bool: return item.pick == foe.asked)[0]
+	foe.strike(right.at + Vector2(-30, 0), 0.0, 47.0, 0.9, 10.0, [])
+	check(foe.move == W3Boss.Move.REST and foe.cuts >= 2.0 and foe.boxes.is_empty(), "doğru resim iki makas verir")
+	# Kurallar
+	foe = _fight()
+	game.arena.set_rule("tekrar")
+	foe.cuts = 5.0
+	foe.shoot("ileri", Vector2(-150, foe.ground() - 20.0), 0.0, {"way": 1.0, "still": true})
+	foe.slice(Vector2(-150, foe.ground() - 60.0), Vector2(-150, foe.ground()))
+	check(foe._again.size() == 1, "TEKRAR kesiği bir daha indirir")
+	game.arena.set_rule("kavga")
+	foe.halves.clear()
+	foe.shoot("ileri", Vector2(-150, foe.ground() - 70.0), 0.0, {"way": 1.0, "still": true})
+	foe.shoot("cubuk", Vector2(-140, foe.ground() - 70.0), 0.0, {"still": true})
+	foe.revolt()
+	check(foe.shots.is_empty() and foe.halves.size() == 4, "KAVGA: çarpışan iki saldırı birbirini böler")
+	game.arena.set_rule("buyume")
+	var fat := foe.shoot("cerez", Vector2(-250, foe.ground() - 90.0), 0.0, {"fuse": 9.0})
 	run(1.0)
-	me.attacking = false
-	check(foe.hp < hp and game.arena.hearts == hearts, "kafasındayken her yöne kesilir, çarpılmaz")
-	run(2.6)
-	check(not foe.ridden, "sonunda silkeler")
-	check(game.arena.hearts == hearts, "silkelenen can kaybetmez")
-	foe._enter(W3Boss.Move.NEXT)
-	me.position = Vector2(foe.position.x, foe.box().position.y)
-	me.vel = Vector2.ZERO
-	me.grounded = true
-	run(0.75)
-	check(foe.ridden, "atılırken de üstünde gidilir")
+	check(fat.size > 1.1, "BÜYÜME: uçan şey şişer")
+	# Zayıf bıçakla dövüş uzamaz: can bıçakla aynı oranda düşer.
+	var per: float = foe.max_hp / game.progress.damage()
+	check(per <= W3Boss.HEALTH / W3Boss.BLADE + 0.5, "zayıf bıçakla da aynı uzunlukta: %.0f vuruş" % per)
+	# Sözler: her formda, her durumda, boş satır yok.
+	var words := true
+	for page: Dictionary in W3BossSoz.LINES:
+		for kind: String in ["basla", "saldiri", "kesildi", "vurdu", "takildi", "form"]:
+			words = words and page.has(kind) and not (page[kind] as Array).is_empty()
+	check(words and W3BossSoz.LINES.size() == 3, "üç formun da sözleri tam")
+	var dice := RandomNumberGenerator.new()
+	check(W3BossSoz.mangle("YENEMEZ", 0.0, dice) == "YENEMEZ" and W3BossSoz.mangle("YENEMEZ YENEMEZ", 1.0, dice).length() == 15, "harf karıştırma uzunluğu bozmaz")
+	# Ders: çiz, doldur, başla.
+	_open_boss()
+	game.progress.seen.erase(W3Boss.SEEN)
+	game.arena.start()
+	foe = game.boss
+	me = game.player
+	run(1.5)
+	var guide := foe.guide_line()
+	check(foe.lesson == 1 and foe.can_aim() and foe.shots.size() == 3 and foe.slice(guide[0], guide[1]), "ders: üç düğme tek çizgide")
+	check(foe.tally.cut == 3, "ders: çizgi üçünden de geçer")
+	run(0.5)
+	check(foe.lesson == 2 and foe.cuts < 0.01 and foe.banner() != "", "ders: makas doldur")
+	foe.charge(1.0)
+	run(4.0)
+	check(foe.lesson == 0 and W3Boss.SEEN in game.progress.seen, "ders biter, bir daha açılmaz")
+	run(12.0)
+
+
+func _fight(page := 0) -> W3Boss:
+	_open_boss()
+	game.arena.reached = page + 1 if page > 0 else 0
+	game.arena.start()
+	game.arena.hearts = 99
+	var foe := game.boss
+	foe._enter(W3Boss.Move.REST)
+	foe.clock = -5.0
+	return foe
+
+
+func _share(foe: W3Boss, list: Array) -> float:
+	var typed: Array[Dictionary] = []
+	typed.assign(list)
+	return foe.share_of(typed)
+
+

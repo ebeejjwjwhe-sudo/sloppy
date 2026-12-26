@@ -19,6 +19,7 @@ const FRAMES: Dictionary[String, int] = {
 	"kapan_el": 8, "miknatis": 4, "tablo_raf": 1, "boya_damla": 6, "silgi_blok": 3, "firca_izi": 4,
 	"maden_dis": 12, "maden_esya": 25, "maden_matkap": 4, "maden_yaratik": 15, "maden_yutulan": 14, "maden_kalp": 4,
 	"baki": 18, "baki_kart": 6, "baki_buyuk": 6,
+	"boss_pencere": 3, "boss_yama": 6, "boss_ok": 2, "boss_cerez": 2, "boss_makas": 2, "boss_robot": 4, "boss_laf": 12, "boss_madde": 6, "boss_kopya": 1, "boss_kafa": 8,
 }
 
 static var _plain: Dictionary[String, Texture2D] = {}

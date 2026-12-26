@@ -94,6 +94,15 @@ func _run(seconds: float) -> void:
 		left -= 1.0 / 60.0
 
 
+# Oyunun kendi adımı dururken: zamanı Boss'un yavaşlatmasıyla ve kamerayla birlikte yürütür.
+func _act(seconds: float) -> void:
+	for i in int(seconds * 60.0):
+		var pace := _game.boss.tempo(1.0 / 60.0) if _game.boss != null else 1.0
+		if pace > 0.0:
+			_game.tick(pace / 60.0)
+		_game._move_camera(1.0 / 60.0)
+
+
 func _place(room: int, distance: float) -> void:
 	var data := W3Progress.rooms()[room]
 	_game.player.position = Vector2(data.inward(distance), data.floor_y())
@@ -323,6 +332,7 @@ func _live_mixes(slice := "0/1") -> void:
 		_game.player.position = Vector2(0, _game.arena.data.floor_y())
 		_game._find_room()
 		_game.arena.set_rule(rule)
+		_game.progress.seen.append(W3Boss.SEEN)
 		_game.arena.start()
 		var full := _game.boss.max_hp
 		await _brawl(900, true)
@@ -960,34 +970,79 @@ func _shoot(scene: String) -> void:
 			_run(0.2)
 			if scene == "boss":
 				await _save("arena")
+			_game.progress.seen.append(W3Boss.SEEN)
 			_game.arena.start()
 			_game.arena.hearts = 999
-			_game.boss._enter(W3Boss.Move.BARS)
-			_run(1.0)
-			await _save(scene)
-			_game.boss.bars.clear()
+			var foe := _game.boss
+			# Gerçek fare araya girmesin: adımı bu araç atar.
+			_game.set_process(false)
 			if scene == "ofke":
-				_game.boss.hurt(_game.boss.max_hp * 0.55, Vector2.RIGHT)
-				_run(0.4)
-				await _save(scene + "_1")
+				for i in 2:
+					foe.page = i
+					foe._close_cut()
+				foe.hp = foe.max_hp * foe.page_top()
+			_act(2.8)
+			foe._enter(W3Boss.Move.REST)
+			foe.clock = -99.0
+			foe.shots.clear()
+			foe.cuts = 5.0
+			foe.position.x = 60.0
+			for i in 4:
+				foe.shoot(["ileri", "el", "cubuk", "ileri"][i] if scene == "boss" else "laf", Vector2(-250.0 + 62.0 * i, foe.ground() - 40.0 - 26.0 * i), 0.0, {"way": 1.0, "still": true, "frame": i * 2 if scene == "ofke" else 0})
+			_act(0.1)
+			await _save(scene)
+			foe.read(Vector2(-290, foe.ground() - 24.0), true)
+			foe.read(Vector2(-20, foe.ground() - 134.0), true)
+			await _save(scene + "_nisan")
+			foe.read(foe.mouse, false)
+			_act(0.35)
+			await _save(scene + "_kesik")
+			_act(1.0)
 			if scene == "boss":
-				_game.boss._enter(W3Boss.Move.STUCK)
-				_game.player.position = Vector2(_game.boss.position.x, _game.boss.head().position.y)
-				_game.player.vel = Vector2.ZERO
-				_game.player.grounded = true
-				_run(0.6)
-				_game.player.aim = Vector2.RIGHT
-				_game.player.attacking = true
-				_run(0.12)
-				await _save("kafa")
-				_game.player.attacking = false
-				_game.player.position = Vector2(-150, _game.arena.data.floor_y())
-			_game.boss._enter(W3Boss.Move.DEAL)
-			_run(2.0)
-			await _save(scene + "_sozlesme")
-			_game.boss._enter(W3Boss.Move.STUCK)
-			_run(1.5)
-			await _save(scene + "_99")
+				foe.speak("saldiri")
+				_act(1.2)
+				await _save("boss_soz")
+				foe.hurt(1e9, Vector2.UP)
+				_act(0.8)
+				foe.read(foe.position + Vector2(30, -90), true)
+				foe.read(foe.position + Vector2(84, 40), true)
+				await _save("boss_pencere_nisan")
+				foe.read(foe.mouse, false)
+				_act(1.0)
+				foe.slice(foe.position + Vector2(-100, 0), foe.position + Vector2(-20, -70))
+				_act(1.0)
+				foe.slice(foe.position + Vector2(-80, 62), foe.position + Vector2(60, 38))
+				_act(3.6)
+				await _save("boss_yamali")
+				foe._enter(W3Boss.Move.ROBOT)
+				_act(1.0)
+				await _save("boss_robot")
+				foe._answer(true, foe.boxes[0].at)
+				foe._enter(W3Boss.Move.DRAG)
+				_act(1.7)
+				await _save("boss_kopyalar")
+				foe._enter(W3Boss.Move.REST)
+				foe.clock = -99.0
+				foe._cast("sozlesme", 0)
+				foe._cast("cerez", 0)
+				_act(1.9)
+				await _save("boss_sozlesme")
+			if scene == "ofke":
+				for id: String in ["laf", "hata", "kablo", "isin"]:
+					foe.shots.clear()
+					foe._cast(id, 1)
+					_act(1.35)
+					await _save("ofke_" + id)
+				foe.shots.clear()
+				foe._enter(W3Boss.Move.DASH)
+				_act(0.35)
+				await _save("ofke_atil")
+				foe._enter(W3Boss.Move.STUCK)
+				_act(1.0)
+				await _save("ofke_99")
+				foe.finish()
+				_act(1.5)
+				await _save("ofke_son")
 		"konus", "kilit":
 			_new_game(1)
 			var guide: Node = _game.get_node("Guide")

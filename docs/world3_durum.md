@@ -8,7 +8,7 @@ Tasarım: docs/world3_tasarim.md. Kurallar ve denetim komutları: docs/notlar/wo
 - FARKLI KAYDET: 7 kural, 42 karışım; Buldok ikinci katta göstererek anlatır.
 - KATALOG [I] her şeyi yazar. Defterde [TAB] 42 kart var. Gardıropta varsayılan Disket dışında 22 kostüm ve 9 iz var. Yine Şakir ve Saatçi, Baki'nin beş formuyla değişir. SİNEMA.
 - Dev Madeni'nde beş katman, 14 yutulmuş dev eşya, 5 yaratık, 8 olay, 16 geliştirme, Hapşu ve Taş Kalp var. Kalbi çalınca başka renkte, daha sert bir dev gelir.
-- Boss'un kafasına çıkılıp oradan kesilir.
+- İlk Boss kurulum penceresi: attığı her şey sağ tıkla çizilip kesilir ve ona döner; kestikçe kombo uzar, makas hızlanır. Üç form, her formda pencere kesilir, sonunda deliren bir ekran kafa kalır. İlk girişte oynatarak öğretir.
 - Merdivende BAKİ.BAK: 5 form, 7 kart, ders.
 
 ## Kalan
