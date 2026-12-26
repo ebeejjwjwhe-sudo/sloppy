@@ -28,6 +28,8 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - **FARKLI KAYDET:** 7 kural, 42 karışım; her katın `RULES` tablosu kuralın orada ne yaptığını yazar, kod `rule("...")` ile sorar. İkinci odaya ilk girişte Buldok odadaki dosyayı, boş yuvayı ve RAM'i göstererek anlatır (`kopya_ders`, 9 satır, w3_ders_ui.gd `_outside`), SİNEMA'dan yeniden izlenir.
 - **KATALOG [I]:** w3_katalog_ui.gd. KATLAR, UCUBELER, KOMBOLAR, BAKİ KOMBO (yalnız tanışınca), KURALLAR, KARIŞIMLAR, BULUNANLAR, HAREKETLER. Bulunmayan "???" görünür, ipucu verir.
 - **Parkur:** ucubelerin olayları w3_cilgin.gd (W3Cilgin). Kopya geliri `COPY_SHARE` 0.08 ve `LAP_SHARE` 0.4; bu ikisi büyürse kat para basar.
+- **Buldok oyun sürerken konuşmaz** (kullanıcı şikâyeti): kat, parkur ve Boss içinde `W3GuideUI.in_play()` doğrudur; `W3Lines.TIPS`'teki kısa ipucu ince şeritte çıkar, boş olan atlanır, geri kalanın en çok üç dört satırı odaya dönünce söylenir. Yeni oyun içi konuşma = `TIPS` satırı.
+- **Müze parkuru:** tablo rayı ve el, W ya da Boşluk basılıyken tutar (w3_track_kat3.gd `stroke`); yanına gelince "[W] BASILI TUT" yazar. Yalnız "yukarıyı tut" yazdığı için kullanıcı bozuk sanmıştı.
 - **Boss'un kafası** sahanlıktır (`W3Boss.head()`): üstündeyken çarpılmazsın, kesiş her yöne vurur ve x1.6 (`HEAD_GAIN`), 3.4 sn sonra silker (`RIDE`). Arenada MIKNATIS Boss'u bıçağa çeker, YERÇEKİMİ YOK süzdürür.
 - **Kayıt sürümü 2:** eski kayıtta yalnız kılık, iz, Baki tanışması, form ve hatıra kalır, kuyu baştan başlar; eski dosya `user://sloppy_world3_eski.json` olarak saklanır.
 

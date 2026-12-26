@@ -319,9 +319,9 @@ func _live_lanes() -> void:
 	for i in 1500:
 		guide._age = 99.0
 		await get_tree().process_frame
-		if not guide.busy() and "hareket_duvar" in p.seen:
+		if guide._tips.is_empty() and "hareket_duvar" in p.seen:
 			break
-	_say("ilk tur: kopya, yeni hareket ve konuşma, oyun açık kalır", p.copies(0) >= 1 and p.can_move("duvar") and "ilk_tur" in p.seen and "hareket_duvar" in p.seen and not _game.held and not guide.busy())
+	_say("ilk tur: kopya ve yeni hareket; Buldok araya girmez, oyun açık kalır", p.copies(0) >= 1 and p.can_move("duvar") and "ilk_tur" in p.seen and "hareket_duvar" in p.seen and not _game.held and guide._line == "")
 	await _tap(KEY_Q)
 	await _wait(0.4)
 	_say("[Q] salona döndürür", _game.lane == null and _game.kat != null and _game.kat.id == "parkur")

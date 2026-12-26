@@ -6,7 +6,7 @@ extends RefCounted
 ## Kestirmeyi ele veren incecik altın yaldız hariç altına giden para dizisi yok.
 
 const MOVES: Dictionary[String, Dictionary] = {
-	"cirt": {"name": "CIRT", "text": "Yukarıyı tut. Artık düz tavana da yapışırsın."},
+	"cirt": {"name": "CIRT", "text": "[W] basılı tut. Artık düz tavana da yapışırsın."},
 	"cetvel": {"name": "CETVEL", "text": "Havada atıl. Zıplamayı tutarsan biraz daha düz gidersin."},
 }
 
@@ -17,7 +17,7 @@ const LIST: Array[Dictionary] = [
 		"copy": [770.0, 1.85], "prize": [570.0, 1.55],
 		"parts": [
 			# Resme dokunmak yasak. Resim sana dokunabilir.
-			["blok", -480, 0, 816, 116], ["yazi", 172, 146, "YUKARIYI TUT. TABLO SENİ ÇEKSİN."],
+			["blok", -480, 0, 816, 116], ["yazi", 172, 146, "[w3_up] BASILI TUT, TABLO SENİ ÇEKSİN"],
 			["tirnak", 108, 42, 268, 60, 86], ["bit", 164, 70, 5, 36, 8],
 			["blok", 336, 64, 162, 180], ["kayit", 420, 64],
 			# Çukurun ötesindeki çerçeveye kafa atanın cezası yalnızca alnında imza.
@@ -27,7 +27,7 @@ const LIST: Array[Dictionary] = [
 			# Paspartunun altında fazladan bir başparmak. Altına inip parmağı çıtlat.
 			["blok", 880, -68, 122, 48], ["citlat", 941, -32, 80, 316], ["altin", 941, 174],
 			["blok", 1002, 0, 230, 116], ["kayit", 1042, 0],
-			["yazi", 1124, 164, "AVUÇTA TUT, BIRAKINCA ÇIT!"],
+			["yazi", 1124, 164, "AVUÇTA [w3_up] TUT, BIRAKINCA ÇIT!"],
 			["citlat", 1170, 34, 82, 102], ["bit", 1200, 82, 3, 24, 24],
 			["blok", 1264, 108, 386, 224], ["kayit", 1362, 108],
 			["yazi", 1450, 170, "BEŞİ POZ VERİYOR. BİRİ ÇALIŞIYOR."],
@@ -70,7 +70,7 @@ const LIST: Array[Dictionary] = [
 			["yazi", 1498, 138, "TUVAL BİTTİ. KENARA ÇİZ."], ["bit", 1582, 74, 6, 0, 36],
 			# Silgi yatay. Dönüşte tavanı cetvel yapıp boyanın üstünden geç.
 			["silgi", 1504, 302, 154, 26], ["blok", 1038, 380, 366, 20],
-			["yazi", 1270, 398, "YUKARIYI TUT. CIRT!"], ["leke", 1118, 204, 192, 84],
+			["yazi", 1270, 398, "[w3_up] TUT. CIRT!"], ["leke", 1118, 204, 192, 84],
 			["bit", 1160, 344, 5, 44, 0],
 			["blok", -38, 204, 912, 16], ["kayit", 788, 204], ["silgi", 814, 204, 34, 80],
 			# İmza. Bir alttan, bir üstten, sonra tek çizgide bırak.

@@ -8,11 +8,14 @@ const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")
 ## Bir harfin yazılma süresi ve okunma payı.
 const LETTER := 0.022
 const READ := 0.042
+const TIP_TIME := 4.5
 
 var game: W3Game
 var _view := Control.new()
 var _queue: Array[String] = []
 var _line := ""
+var _tips: Array[String] = []
+var _tip_age := 0.0
 var _lock := false
 var _age := 0.0
 var _slide := 0.0
@@ -93,8 +96,26 @@ func talk(id: String) -> void:
 	if id in game.progress.seen or not W3Lines.TALKS.has(id):
 		return
 	game.progress.seen.append(id)
+	if in_play():
+		# Oyun sürerken Buldok araya girmez: gerekli olan kısa ipucu olur, anlık şakalar atlanır, gerisi odaya dönünce söylenir.
+		if id.begins_with("hareket_"):
+			var move: Dictionary = W3Tracks.MOVES[id.trim_prefix("hareket_")]
+			_tips.append(W3Lines.fill("%s: %s" % [move.name, move.text]))
+			return
+		if W3Lines.TIPS.has(id):
+			if W3Lines.TIPS[id] != "":
+				_tips.append(W3Lines.fill(W3Lines.TIPS[id]))
+			return
+		# Odaya dönünce üst üste konuşmasın.
+		if _queue.size() >= 3:
+			return
 	for words: String in W3Lines.TALKS[id]:
 		_queue.append(words)
+
+
+## Bir katın, parkurun ya da Boss dövüşünün içinde miyiz?
+func in_play() -> bool:
+	return game.kat != null or game.lane != null or game.boss != null
 
 
 ## Sinema için: şimdiye kadar anlattıkları, [[id, başlık], ...].
@@ -234,8 +255,16 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	Ink.warm()
+	if not _tips.is_empty() and not game.held:
+		_tip_age += delta
+		if _tip_age > TIP_TIME or not in_play():
+			_tips.pop_front()
+			_tip_age = 0.0
+	if _line != "" and in_play():
+		_line = ""
+		_unlock()
 	if _line == "":
-		if not _queue.is_empty() and not game.held:
+		if not _queue.is_empty() and not game.held and not in_play():
 			_next()
 	else:
 		_age += delta
@@ -296,6 +325,18 @@ func _draw_view() -> void:
 		_paint_lock()
 	if _slide > 0.0:
 		_paint_goof()
+	if not _tips.is_empty() and not game.held:
+		_paint_tip(_tips[0])
+
+
+# Oyun içi ipucu: ince şerit. Katta üst şeridin altında, parkurda ve Boss'ta altta.
+func _paint_tip(words: String) -> void:
+	var size := 9
+	var wide := BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var show := clampf(minf(_tip_age, TIP_TIME - _tip_age) * 5.0, 0.0, 1.0)
+	var at := Vector2(320.0 - wide * 0.5, 25.0 if game.kat != null else 312.0)
+	_view.draw_rect(Rect2(at, Vector2(wide, 13)).grow_individual(7, 0, 7, 0), Color(RetroUI.INK_BLACK, 0.85 * show))
+	_view.draw_string(BOLD, at + Vector2(0, 10), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(RetroUI.ACCENT_AMBER, show))
 
 
 func _paint_goof() -> void:

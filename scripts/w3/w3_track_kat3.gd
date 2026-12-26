@@ -1,7 +1,7 @@
 class_name W3TrackKat3
 extends W3Track
 ## Resimlerim. Alışveriş, tur, para, kayıt ve kopyalar üst sınıfta kalır.
-## Tırnak ve avuç yalnız yukarıyı tutunca çalışır. Parmak Disket'i duvardan geçiremez.
+## Tırnak ve avuç yukarıyı ya da zıplamayı basılı tutunca çalışır; yanına gelince tuşu yazar. Parmak Disket'i duvardan geçiremez.
 
 const BRUSH := 148.0
 const PULL := 304.0
@@ -14,6 +14,8 @@ var stains: Array[Rect2] = []
 var paper: Rect2
 var grip: int = -1
 var charged: bool = false
+## Tutulabilecek bir parça yakında mı (tuş ipucu için).
+var near_piece := false
 var nail: int = -1
 var pen: float = 0.0
 var up_next: bool = true
@@ -47,6 +49,7 @@ func _build() -> void:
 
 
 func _clear() -> void:
+	near_piece = false
 	grip = -1
 	charged = false
 	nail = -1
@@ -137,9 +140,11 @@ func stroke(me: W3PlayerKat3, delta: float) -> float:
 	var v := over(me.position.y)
 	var was := nail
 	nail = -1
+	var hold := me.climb < 0.0 or me.jump_held
+	near_piece = false
 	if grip >= 0:
 		var hand := hands[grip]
-		if me.climb >= 0.0:
+		if not hold:
 			grip = -1
 			if charged:
 				me.bounce(hand[4])
@@ -155,7 +160,15 @@ func stroke(me: W3PlayerKat3, delta: float) -> float:
 			game.fx.word(me.center(), "BIRAK!", RetroUI.ACCENT_GREEN, 10)
 			game.audio.play("birak")
 		return clampf((v - hand[2]) / delta, -PULL, PULL)
-	if me.climb >= 0.0:
+	for i in hands.size():
+		var hand := hands[i]
+		if absf(a - hand[1]) <= hand[3] and absf(v - hand[2]) < 70.0:
+			near_piece = true
+	for bar: Array in nails:
+		var share: float = (a - bar[1]) / bar[3]
+		if share > -0.1 and share < 0.95 and absf(bar[2] + bar[4] * share - v) < bar[5] + 30.0:
+			near_piece = true
+	if not hold:
 		return INF
 	for i in hands.size():
 		var hand := hands[i]
@@ -206,6 +219,12 @@ func _draw() -> void:
 		var tip := Vector2(me.position.x, spot(0, v + 38.0).y)
 		draw_line(tip, me.center(), RetroUI.STICKER, 2.0)
 		draw_rect(Rect2(tip - Vector2(6, 3), Vector2(12, 5)), RetroUI.SHIELD_BLUE)
+	if near_piece and nail < 0 and grip < 0:
+		var words := "[%s] BASILI TUT" % W3Lines.key_name("w3_up")
+		var wide := W3Fx.FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var at := me.position + Vector2(-wide * 0.5, -52)
+		draw_string_outline(W3Fx.FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, RetroUI.INK_BLACK)
+		draw_string(W3Fx.FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, RetroUI.ACCENT_GREEN)
 	if grip >= 0:
 		draw_arc(me.center(), 26.0, clock * 4.0, clock * 4.0 + (TAU if charged else PI), 24, RetroUI.ACCENT_GREEN if charged else RetroUI.ACCENT_AMBER, 2.0)
 	if painting:

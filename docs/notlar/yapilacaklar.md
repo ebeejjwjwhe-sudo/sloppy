@@ -7,7 +7,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - İnsan zorluk denemesi üç dünyada da yapılmadı; bütün denge yalnız robotla ölçüldü. World 1'de önce ilk savaşa bak (`boss_max_hp` içindeki 2200).
 - 5 kişilik oynatma denemesi yapılmadı; form: docs/oynatma_denemesi/izleme_formu.html.
 - İnsan kulağı onayı bekleyen sesler: Görev 73'ün 8 sesi, World 3'ün 44 sesi, 4. katın 26 sesi.
-- World 3'ün 7 yeni katını insan denemedi: önce İndirme Gölü'nün çekme çubuğu, Slop Poligonu'nun nişanı ve Kuzu gecesinin zorluğu.
+- World 3'ün yeni halini kullanıcı 26.12.2026'da baştan sona oynadı, notları aşağıda "World 3" bölümünde. Kopya (Ctrl+C/V) ve kombolara hiç dokunmadı.
 
 ## World 1 ve 2
 
@@ -16,6 +16,20 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - Görev 74: Yapılmadı: yeni ses (eskiler kullanılıyor), öbür Boss'lar (Hasan, Hamam, AGI, W2'nin beşi), insan denemesi.
 
 ## World 3
+
+Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. Genel hüküm: "kurtardık, eskiye göre çok çok iyi."
+
+1. **Zip Madeni (ilk iş):** teması güzel, ama grafikler ve oynanış çok eksik, en sıkıcı kat. Yeniden ele alınacak (w3_kat_maden.gd).
+2. **İlk Boss:** kafasının tepesinde durunca dövüş bitiyor, çok basit. Baştan tasarlanacak (w3_boss.gd). Şu anki `HEAD_GAIN` 1.6 ve 3.4 sn'lik `RIDE` bu yüzden yetersiz.
+3. **Parkur Salonu:** içerik az. Son parkurların mekanikleri (tablo, el, tuval, ray, DLL) baştan yavaş yavaş öğretilip bölümlere yayılacak.
+4. **İndirme Gölü:** düz Stardew mantığı, çok basit, olay az. Oynanış ve olaylar geliştirilecek.
+5. **Tempo:** gelişim çok hızlı. Sonra yavaşlatılacak.
+6. **Görev (quest) sistemi:** aşağı inerken istenen şey ve miktarların (kat hedefi, basamak, kapı, kapak fiyatı) hepsi gözden geçirilecek.
+7. **Kopya ve kombolar:** oyuncu hiç fark etmeden bitirdi, yani dikkat çekmiyor. Nasıl entegre edileceği düşünülüyor, karar verilmedi; sormadan yapma.
+8. **Beğendiği, bozma:** Slop Poligonu'nun kaosu ve olayları ("baya sardı"). Koyun geliştirmesi bedelini okumadan alınca canını yaktı ama "sorun değil, mermi sektirebiliyoruz" dedi.
+
+Yapıldı: müzede tablo ve eller Boşlukla da tutar ve tuşu yazar; Buldok oyun sürerken konuşmaz.
+
 
 - İkinci kuyunun Boss'u yok: BAŞYAPIT `origin/duet`'te eski düzene göre yazılmış duruyor.
 - Yeni katların kendi sesi yok (balık, tüfek, kazı, top, ocak); kullanıcı isterse yapılır.

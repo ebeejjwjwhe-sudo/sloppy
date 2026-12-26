@@ -11,7 +11,7 @@ Tasarım: docs/world3_tasarim.md. Kurallar ve denetim komutları: docs/notlar/wo
 - Merdivende BAKİ.BAK: 5 form, 7 kart, ders.
 
 ## Kalan
-- Hiçbir katı insan denemedi; süre ve zorluk yalnız robotla ölçüldü.
+- Kullanıcı baştan sona oynadı; sıralı iş listesi docs/notlar/yapilacaklar.md "World 3". Süre yalnız robotla ölçüldü.
 - Yeni katların kendi sesi yok, var olan w3_ sesleri çalıyor. Baki'nin de kendi sesi yok.
 - İkinci kuyunun Boss'u BAŞYAPIT `main`'de yok (`origin/duet`'te bitmiş hali var, eski düzene göre yazılmış).
 - Oyun kapanınca kaybolanlar: göldeki rekor boylar, piyangoda çaktığın çivilerin yeri, madenin numarası ve en derin yer. Para, geliştirme, buluntu ve hedef kalır.

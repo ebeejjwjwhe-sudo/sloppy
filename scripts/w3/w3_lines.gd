@@ -120,6 +120,21 @@ const LESSONS: Dictionary[String, Array] = {
 	],
 }
 ## Sinema penceresinde görünen adlar (replay_ui.gd).
+## Oyun sürerken Buldok'un konuşması yerine geçen kısa ipucu; boş olan hiç söylenmez (SİNEMA'dan dinlenir).
+const TIPS: Dictionary[String, String] = {
+	"kat_gol": "Sol tık basılı tut, bırak: olta uçar. [!] çıkınca tıkla.",
+	"kat_poligon": "Fareyle nişan al, sol tık ateş. Mermiyi havada vur, rehineyi vurma.",
+	"kat_maden": "[w3_down] kazar, [w3_up] uçar. Pil bitmeden yüzeye çık.",
+	"kat_kuzu": "Sen kaç, silahlar kendi vurur. Kırıntı topla, kart seç.",
+	"kat_piyango": "Nişan al, sol tıkla at. Sağ tık tahtayı dürter.",
+	"kat_bufe": "Balondaki yığını rakamlarla aşağıdan yukarı diz, müşteriye tıkla.",
+	"kosu": "Yeşil kapıdan geçince süre başlar. [w3_act] tezgâh, [w3_out] salon.",
+	"cok_dusus": "[w3_strip]: Buldok seni sonraki noktaya taşır (+8 sn).",
+	"boss": "Atılınca üstünden zıpla. Kafasına çıkıp kesersen daha çok acır.",
+	"takildi": "%99'DA TAKILDI! ŞİMDİ KES!",
+	"ilk_dusus": "", "tasindi": "", "kopya_kafa": "", "ofke": "", "carpti": "",
+}
+
 const TITLES: Dictionary[String, String] = {
 	"tanisma": "BULDOK: HAV!", "ilk_dusus": "İLK DÜŞÜŞ", "cok_dusus": "TAŞIYAYIM MI?", "tasindi": "ENSEDEN TAŞIMA", "ilk_tur": "SEN - KOPYA",
 	"hareket_duvar": "DUVAR ZIPLAMASI", "hareket_cift": "ÇİFT ZIPLAMA", "hareket_atil": "ATILMA", "hareket_turbo": "TURBO TUŞU", "kopya_kafa": "KENDİ KAFANA BASTIN", "altin_yol": "GİZLİ ALTIN KISAYOL",
