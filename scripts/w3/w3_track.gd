@@ -132,7 +132,7 @@ func _build() -> void:
 					bits.append({"at": spot(a + i * float(part[4]), v + i * float(part[5])), "taken": false})
 	# Odanın duvarı (kapı aralığıyla), tavan ve uzak duvar
 	var edge := -W3Tracks.PLAZA - 8.0
-	_walls.append(slab(edge, info.top + 12.0, 8.0, info.top + 12.0 - W3Tracks.DOOR))
+	_walls.append(slab(edge, info.top + 12.0, 8.0, info.top + 12.0))
 	_walls.append(slab(edge, info.top + 12.0, W3Tracks.PLAZA + info.far + 20.0, 12.0))
 	_walls.append(slab(info.far, info.top + 12.0, 12.0, info.top - info.pit + 12.0))
 	_gate = slab(0.0, info.top, 8.0, info.top)
@@ -291,14 +291,15 @@ func touch(delta: float) -> void:
 					return
 	if running:
 		for bit in bits:
-			if not bit.taken and body.grow(5.0).has_point(bit.at):
+			if not bit.taken and body.grow(game.cilgin.grab()).has_point(bit.at):
 				bit.taken = true
-				_gather(bit.at)
+				game.cilgin.bit(bit.at)
 		# Kestirmeden gelen aradaki noktayı atlayabilir; bitiş için sonuncusu şarttır.
 		for i in range(stop, stops.size()):
 			if body.intersects(Rect2(stops[i] - Vector2(16, 62), Vector2(32, 64))):
 				stop = i + 1
 				stuck = 0
+				game.cilgin.reached()
 				game.audio.play("kopya", 1.3)
 				game.fx.ring(stops[i] - Vector2(0, 16), RetroUI.ACCENT_GREEN, 34.0, 0.35)
 				game.fx.word(stops[i] - Vector2(0, 46), "KAYDEDİLDİ", RetroUI.ACCENT_GREEN, 10)
@@ -308,12 +309,6 @@ func touch(delta: float) -> void:
 	if gold != Vector2.INF and not game.progress.golds[index] and body.grow(6.0).has_point(gold):
 		game.found_gold(self)
 	_stomp()
-
-
-func _gather(at: Vector2) -> void:
-	game.earn(index, 0.5)
-	game.audio.coin(room.data.id)
-	game.fx.burst(at, room.data.coin_tint, 4, 70.0)
 
 
 ## Balon patlar, zıplatır.
@@ -355,6 +350,7 @@ func begin() -> void:
 	_tape_left = 0.0
 	for bit in bits:
 		bit.taken = false
+	game.cilgin.start(self)
 	game.audio.play("ileri", 1.2)
 	game.tell(&"lap_start", {"id": room.data.id})
 
@@ -370,6 +366,7 @@ func fail() -> void:
 	if running:
 		falls += 1
 		stuck += 1
+		game.cilgin.fell()
 	var back := _rewind_spot()
 	me.arrive(back if back != Vector2.INF else home())
 	if back != Vector2.INF:
@@ -458,7 +455,7 @@ func finish() -> void:
 	if record:
 		p.best[index] = time
 		p.tapes[index] = Array(tape)
-	var paid := game.earn(index, p.lap_worth(index, medal))
+	var paid := game.earn(W3Progress.PARKUR, p.lap_worth(index, medal) * game.cilgin.finish(self))
 	game.finished_lap(self, {"id": room.data.id, "at": index, "time": time, "medal": medal, "first": first, "record": record, "paid": paid, "falls": falls})
 
 
@@ -514,5 +511,6 @@ func _stomp() -> void:
 		if absf(copy.at.x - me.position.x) < 15.0 and me.position.y > head - 3.0 and me.position.y < head + 12.0:
 			_heads[copy.kind] = 1.0
 			me.bounce(84.0)
+			game.cilgin.stomped(copy.at)
 			game.stomped(copy.at, copy.kind)
 			return

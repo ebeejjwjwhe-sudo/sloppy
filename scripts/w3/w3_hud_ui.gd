@@ -4,6 +4,8 @@ extends CanvasLayer
 const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
 const STAMP := 3.4
+## Nadirlik renkleri (0 sıradan, 5 efsane ötesi).
+const RARE: Array[Color] = [Color("d5dfe8"), Color("8ed454"), Color("4a9be0"), Color("c77dff"), Color("f7c331"), Color("ff7fb0")]
 
 var game: W3Game
 var _view := Control.new()
@@ -15,6 +17,12 @@ var _stamp := {}
 var _stamp_age := 99.0
 var _clock := 0.0
 var _boss_seen := 1.0
+var _later: Array[Dictionary] = []
+var _finds: Array[Dictionary] = []
+var _shout := {}
+var _shout_age := 99.0
+var _wipe := 0.0
+var _card := 0.0
 
 
 func _ready() -> void:
@@ -35,7 +43,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			_note_left = 2.2
 		&"pasted":
 			if detail.fresh:
-				_stamp = {"name": W3Rules.MIXES[detail.id + "+" + detail.rule].name, "joke": W3Rules.MIXES[detail.id + "+" + detail.rule].joke, "tint": W3Rules.tint(detail.rule), "top": "YENİ KARIŞIM  %d/%d" % [game.progress.found.size(), W3Rules.MIXES.size()]}
+				_stamp = {"name": W3Rules.mix(detail.id + "+" + detail.rule).get("name", "?"), "joke": W3Rules.mix(detail.id + "+" + detail.rule).get("text", ""), "tint": W3Rules.tint(detail.rule), "top": "YENİ KARIŞIM  %d/%d" % [game.progress.found.size(), W3Rules.all_mixes().size()]}
 				_stamp_age = 0.0
 			elif detail.id == "kurulum":
 				_stamp = {"name": W3Rules.ARENA[detail.rule], "joke": "Kural arenada da geçerli.", "tint": W3Rules.tint(detail.rule), "top": "ARENAYA YAPIŞTI"}
@@ -53,14 +61,46 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 				_note = "%s   en iyi %.1f" % [medal, game.progress.best[detail.at]]
 				_note_left = 2.6
 		&"gold":
-			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Progress.COINS]}
+			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Tracks.LIST.size()]}
 			_stamp_age = 0.0
+		&"combo":
+			_queue_stamp({"name": detail.name, "joke": detail.text, "tint": W3Forms.tint(game.progress.form) if detail.baki else Color("d79bff"), "top": "BAKİ KOMBOSU" if detail.baki else "YENİ KOMBO"})
+		&"cleared":
+			_queue_stamp({"name": "KAT HEDEFİ TAMAM", "joke": "Altındaki basamaklar açıldı. İstediğin kadar kalabilirsin.", "tint": RetroUI.ACCENT_GREEN, "top": str(W3Kats.fact(detail.id, "NAME"))})
+		&"found":
+			_finds.append({"name": detail.name, "text": detail.text, "rare": detail.rare, "left": 3.2})
+			if _finds.size() > 3:
+				_finds.pop_front()
+		&"shout":
+			_shout = detail
+			_shout_age = 0.0
+		&"kat", &"kat_out":
+			_wipe = 1.0
+
+
+## Aynı anda gelen damgalar sıraya girer.
+func _queue_stamp(what: Dictionary) -> void:
+	if _stamp_age < STAMP:
+		_later.append(what)
+	else:
+		_stamp = what
+		_stamp_age = 0.0
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	_note_left -= delta
 	_stamp_age += delta
+	_shout_age += delta
+	_wipe = maxf(0.0, _wipe - delta * 2.6)
+	_card = move_toward(_card, 0.0 if game.prompt.is_empty() else 1.0, delta * 8.0)
+	if _stamp_age >= STAMP and not _later.is_empty():
+		_stamp = _later.pop_front()
+		_stamp_age = 0.0
+	for i in range(_finds.size() - 1, -1, -1):
+		_finds[i].left -= delta
+		if _finds[i].left <= 0.0:
+			_finds.remove_at(i)
 	for i in W3Progress.COINS:
 		var goal := game.progress.wallet[i]
 		if goal > _shown[i] + 0.5:
@@ -71,25 +111,114 @@ func _process(delta: float) -> void:
 		_boss_seen = lerpf(_boss_seen, game.boss.hp / game.boss.max_hp, 1.0 - exp(-4.0 * delta))
 	else:
 		_boss_seen = 1.0
-	_view.visible = not game.held or _stamp_age < STAMP
+	_view.visible = not game.held or _stamp_age < STAMP or game.has_node("Ders") and (game.get_node("Ders") as W3DersUI).shows_world()
 	_view.queue_redraw()
 
 
 func _draw_view() -> void:
+	if game.kat != null:
+		_draw_kat()
+		_draw_news()
+		return
 	_draw_purses()
 	_draw_path()
 	_draw_depth()
 	_draw_clipboard()
 	_draw_keys()
-	# Tezgâh kartı açıkken aynı yerde tur paneli durmaz.
-	if game.lane != null and game.lane.room.near_pad < 0:
+	if game.lane != null:
 		_draw_lap()
+		_say(Vector2(320, 346), "[%s] TEZGÂH    [%s] SALONA DÖN" % [W3Lines.key_name("w3_act"), W3Lines.key_name("w3_out")], RetroUI.TEXT_DIM, 9)
 	if game.boss != null:
 		_draw_boss()
+	elif not game.prompt.is_empty() and not game.held:
+		_draw_prompt()
+	_draw_news()
+
+
+func _draw_news() -> void:
+	if _shout_age < 1.5:
+		var pop := 1.0 + 0.6 * pow(1.0 - clampf(_shout_age / 0.18, 0.0, 1.0), 2.0)
+		_say(Vector2(320, 92), _shout.text, _shout.tint, int(17.0 * pop), clampf((1.5 - _shout_age) * 3.0, 0.0, 1.0))
+	for i in _finds.size():
+		var item := _finds[i]
+		var slide := 1.0 - clampf(minf(3.2 - item.left, item.left) * 5.0, 0.0, 1.0)
+		var area := Rect2(454 + 190.0 * slide, 30 + i * 36, 178, 32)
+		var tint: Color = RARE[mini(int(item.rare), 5)]
+		_plate(area, 0.92)
+		_view.draw_rect(Rect2(area.position, Vector2(3, 32)), tint)
+		_text(area.position + Vector2(9, 12), "YENİ: " + str(item.name), tint, 9)
+		_view.draw_multiline_string(THIN, area.position + Vector2(9, 21), str(item.text), HORIZONTAL_ALIGNMENT_LEFT, 166, 7, 2, RetroUI.TEXT_LIGHT)
 	if _note_left > 0.0:
 		_say(Vector2(320, 262), _note, RetroUI.ACCENT_AMBER, 11, minf(1.0, _note_left * 3.0))
 	if _stamp_age < STAMP:
 		_draw_stamp()
+	if _wipe > 0.0:
+		for i in 9:
+			var tall := 41.0 * clampf(_wipe * 2.2 - i * 0.13, 0.0, 1.0)
+			_view.draw_rect(Rect2(0, i * 40.0, 640, tall), RetroUI.INK_BLACK)
+
+
+## Kat oynanırken üstteki ortak şerit: para, hedef, tuşlar.
+func _draw_kat() -> void:
+	var at := game.kat.index
+	var data := W3Progress.rooms()[at]
+	var p := game.progress
+	_view.draw_rect(Rect2(0, 0, 640, 22), RetroUI.INK_BLACK)
+	_view.draw_rect(Rect2(0, 0, 640, 20), RetroUI.HEADER_DARK)
+	_view.draw_rect(Rect2(0, 20, 640, 1), data.coin_tint)
+	W3Art.stamp(_view, data.coin_sheet, int(_clock * 7.0) % 4, Vector2(14, 10), W3Art.PX * (1.0 + 0.3 * _pop[at]))
+	var purse := W3Progress.short(floorf(_shown[at]))
+	_text(Vector2(26, 15), purse, data.coin_tint.lerp(Color.WHITE, _pop[at]), 13)
+	_text(Vector2(34 + BOLD.get_string_size(purse, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 14), "+%s/sn" % (W3Progress.short(game.rate[at]) if game.rate[at] >= 10.0 else "%.1f" % game.rate[at]), RetroUI.TEXT_DIM, 8, THIN)
+	var goal := float(W3Kats.fact(data.id, "GOAL"))
+	if p.cleared(at):
+		_say(Vector2(320, 14), "%s: HEDEF TAMAM" % W3Kats.fact(data.id, "NAME"), RetroUI.ACCENT_GREEN, 9)
+	else:
+		var words := "%s  %d/%d" % [W3Kats.fact(data.id, "GOAL_TEXT"), int(p.feat(data.id)), int(goal)]
+		var bar := Rect2(220, 3, 200, 14)
+		_view.draw_rect(bar, RetroUI.INK_BLACK)
+		_view.draw_rect(Rect2(bar.position, Vector2(200.0 * clampf(p.feat(data.id) / goal, 0.0, 1.0), 14)), RetroUI.ACCENT_GREEN.darkened(0.35))
+		_say(Vector2(320, 14), words, RetroUI.TEXT_LIGHT, 9)
+	var ready := 0
+	for item: Dictionary in W3Kats.board(data.id):
+		if p.row_shown(data.id, item) and p.row_cost(data.id, item) <= p.wallet[at]:
+			ready += 1
+	var shop := "[%s] TEZGÂH" % W3Lines.key_name("w3_act") + (" (%d)" % ready if ready > 0 else "")
+	_text(Vector2(484, 14), shop, RetroUI.ACCENT_GREEN.lerp(Color.WHITE, 0.3 + 0.3 * sin(_clock * 5.0)) if ready > 0 else RetroUI.TEXT_DIM, 9)
+	_text(Vector2(592, 14), "[%s] ÇIK" % W3Lines.key_name("w3_out"), RetroUI.TEXT_DIM, 9)
+
+
+## [E] kartı: ne satıldığı, kaça olduğu ve alıp alamayacağın. Almak için basmak gerekir.
+func _draw_prompt() -> void:
+	var item := game.prompt
+	var text := str(item.text)
+	var wide := clampf(maxf(THIN.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x, BOLD.get_string_size(item.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 24.0, 200.0, 420.0)
+	var lift := 1.0 - pow(1.0 - _card, 3.0)
+	var area := Rect2(roundf(320.0 - wide * 0.5), 44.0 - 24.0 * (1.0 - lift), wide, 52)
+	_view.draw_rect(Rect2(area.position + Vector2(3, 3), area.size), Color(0, 0, 0, 0.35))
+	_view.draw_rect(area.grow(2.0), RetroUI.INK_BLACK)
+	_view.draw_rect(area, RetroUI.PANEL_BEIGE)
+	_view.draw_rect(Rect2(area.position, Vector2(wide, 17)), RetroUI.HEADER_DARK)
+	_text(area.position + Vector2(8, 13), item.title, RetroUI.TEXT_LIGHT, 12)
+	_text(area.position + Vector2(8, 28), text, RetroUI.TEXT_DARK, 9, THIN)
+	var key := "[%s] " % W3Lines.key_name("w3_act")
+	if item.has("cost"):
+		var data := W3Progress.rooms()[item.coin]
+		var rich: bool = game.progress.wallet[item.coin] >= item.cost
+		W3Art.stamp(_view, data.coin_sheet, 0, area.position + Vector2(14, 41), W3Art.PX * 0.9)
+		_text(area.position + Vector2(24, 45), "%s %s" % [W3Progress.short(item.cost), data.coin], RetroUI.TEXT_DARK, 10)
+		var words: String = key + "ÖDE" if rich else "%s eksik" % W3Progress.short(ceilf(item.cost - game.progress.wallet[item.coin]))
+		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), words, RetroUI.ACCENT_GREEN if rich else RetroUI.PEN_RED)
+	elif item.has("act"):
+		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), key + ("OYNA" if item.id == "kat" else "AÇ"), RetroUI.ACCENT_GREEN)
+
+
+func _key_chip(right: Vector2, words: String, tint: Color) -> void:
+	var wide := BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 12.0
+	var area := Rect2(right - Vector2(wide, 0), Vector2(wide, 14))
+	_view.draw_rect(area.grow(1.0), RetroUI.INK_BLACK)
+	_view.draw_rect(area, tint)
+	_text(area.position + Vector2(6, 11), words, RetroUI.INK_BLACK if tint == RetroUI.ACCENT_GREEN else Color.WHITE, 10)
 
 
 func _plate(area: Rect2, alpha := 0.82) -> void:
@@ -111,7 +240,11 @@ func _say(at: Vector2, words: String, tint: Color, size: int, alpha := 1.0) -> v
 
 func _draw_purses() -> void:
 	var count := game.progress.opened
-	_plate(Rect2(8, 8, 122, 6 + count * 17))
+	var wide := 72
+	for i in count:
+		if game.progress.passive(i) > 0.0:
+			wide = 122
+	_plate(Rect2(8, 8, wide, 6 + count * 17))
 	for i in count:
 		var data := W3Progress.rooms()[i]
 		var y := 20.0 + i * 17.0
@@ -165,6 +298,11 @@ func _draw_depth() -> void:
 	_view.draw_rect(Rect2(X - 3, TOP + TALL * pit / full - 4, 8, 8), RetroUI.ACCENT_RED if game.progress.boss_wins == 0 else RetroUI.ACCENT_GREEN)
 	var me := TOP + TALL * clampf(game.player.position.y / full, 0.0, 1.0)
 	_view.draw_colored_polygon(PackedVector2Array([Vector2(X - 5, me), Vector2(X - 12, me - 4), Vector2(X - 12, me + 4)]), RetroUI.ACCENT_AMBER)
+
+
+## Buldok'un dersinde gösterilir.
+func ram_area() -> Rect2:
+	return Rect2(326, 328, 78, 22)
 
 
 # Pano: elde taşınan kural. Yanında RAM: her kutu bir kopya.
@@ -235,7 +373,7 @@ func _draw_keys() -> void:
 		tint = RetroUI.ACCENT_GREEN.lerp(Color.WHITE, 0.3 + 0.3 * sin(_clock * 5.0))
 	_plate(Rect2(494, 318, 138, 34), 0.7)
 	_text(Vector2(500, 331), words, tint, 8)
-	_text(Vector2(500, 345), "[%s] KARIŞIM  %d/%d" % [SettingsManager.key_name(&"slopdex"), game.progress.found.size(), W3Rules.MIXES.size()], RetroUI.TEXT_DIM, 8)
+	_text(Vector2(500, 345), "[%s] KATALOG" % SettingsManager.key_name(&"slopdex"), RetroUI.TEXT_DIM, 8)
 
 
 func _draw_boss() -> void:

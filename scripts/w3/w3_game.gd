@@ -1,8 +1,8 @@
 class_name W3Game
 extends Node2D
 ## World 3, "Masaüstü Avı". Ekran bilgisayarın kesitidir: ortada merdiven boşluğu, iki yanında klasör odaları.
-## Asıl iş PARKURDUR: her odanın dışında bir parkur vardır, bitirdiğin tur kaydedilir ve kopyaların onu senin yerine koşar (W3Track).
-## Aradaki odada av kesilir, odanın kuralı kopyalanıp başka odaya yapıştırılır (FARKLI KAYDET).
+## Her oda BAŞKA BİR OYUNUN kapısıdır (W3Kat): balık, parkur, arkadan nişancı, maden, kuzu gecesi, pachinko, büfe.
+## Odanın kuralı kopyalanıp başka kata yapıştırılır (FARKLI KAYDET). Hiçbir şey kendiliğinden satın alınmaz: yanına gelince kart açılır, [E] alır (prompt).
 ## Bu dosya yalnız ev sahibidir: kurar, adımlar, olayları dağıtır. Para W3Progress, kurallar W3Rules, görünüş W3Stage'dedir.
 ## Oyunun adımı tick()'tir; tools/w3_check.gd aynı adımı ekransız sürer (quiet).
 
@@ -23,6 +23,7 @@ var audio := W3Audio.new()
 var player: W3Player = W3PlayerKat4.new()
 var shaft := W3Shaft.new()
 var baki := W3Baki.new()
+var cilgin := W3Cilgin.new()
 var stage: W3Stage
 var rooms: Array[W3Room] = []
 var lanes: Array[W3Track] = []
@@ -30,6 +31,14 @@ var lanes: Array[W3Track] = []
 var lane: W3Track
 var arena: W3Arena
 var boss: W3Boss
+## Oynanan kat (bütün ekran); yoksa null.
+var kat: W3Kat
+## [E] ile yapılabilecek iş: {title, text, coin, cost, act}; yoksa boş.
+var prompt := {}
+## [E] basılı tutulunca basamaklar art arda gelir.
+var _use_wait := 0.0
+var _use_pace := 0.3
+var _kat_layer: CanvasLayer
 ## Oyuncunun içinde olduğu oda; boşluk ve masaüstünde null.
 var here: W3Room
 var quiet := false
@@ -65,9 +74,13 @@ func _ready() -> void:
 	audio.quiet = quiet
 	add_child(audio)
 	for i in W3Progress.rooms().size():
-		_add_room(_room_script(W3Progress.rooms()[i].id), i, W3Progress.rooms()[i])
+		_add_room(W3Room.new(), i, W3Progress.rooms()[i])
+	for i in W3Progress.pists().size():
+		var place := W3PistRoom.new()
+		place.setup(self, i, W3Progress.pists()[i])
+		add_child(place)
 		var track := _track_script(i)
-		track.setup(self, rooms[i])
+		track.setup(self, place)
 		lanes.append(track)
 		add_child(track)
 	arena = W3Arena.new()
@@ -78,6 +91,8 @@ func _ready() -> void:
 	baki.setup(self)
 	add_child(baki)
 	add_child(player)
+	cilgin.setup(self)
+	add_child(cilgin)
 	add_child(fx)
 	player.position = Vector2(-150, 0) if progress.seconds < 1.0 else Vector2(0, 0)
 	rebuild()
@@ -101,32 +116,11 @@ func _ready() -> void:
 	_music()
 
 
-func _room_script(id: String) -> W3Room:
-	match id:
-		"otlak":
-			return W3Otlak.new()
-		"bahce":
-			return W3Bahce.new()
-		"selale":
-			return W3Selale.new()
-		"zip":
-			return W3Zip.new()
-		"galeri":
-			return W3Galeri.new()
-		"tuval":
-			return W3Tuval.new()
-		"bant":
-			return W3Bant.new()
-		"cakisma":
-			return W3Cakisma.new()
-	return W3Room.new()
-
-
 # Her katın parkurunun kendi tuzakları vardır.
 func _track_script(at: int) -> W3Track:
 	if at >= 6:
 		return W3TrackKat4.new()
-	return W3TrackKat3.new() if at >= W3Progress.HATCH_ROOMS else W3Track.new()
+	return W3TrackKat3.new() if at >= 4 else W3Track.new()
 
 
 func _add_room(room: W3Room, at: int, data: W3RoomData) -> void:
@@ -168,8 +162,11 @@ func _process(delta: float) -> void:
 		if _freeze > 0.0:
 			_freeze -= delta
 			fx.tick(delta * 0.15)
+		elif kat != null:
+			tick_kat(delta)
 		else:
 			tick(delta)
+			_use(delta)
 	_move_camera(delta)
 
 
@@ -178,6 +175,17 @@ func _read_input() -> void:
 		player.move = 0.0
 		player.climb = 0.0
 		player.attacking = false
+		if kat != null:
+			kat.pad.clear()
+		return
+	if kat != null:
+		_read_kat()
+		return
+	if lane != null and Input.is_action_just_pressed(&"w3_out"):
+		leave_lane()
+		return
+	if lane != null and Input.is_action_just_pressed(&"w3_act"):
+		open_shop("parkur")
 		return
 	player.move = Input.get_axis(&"w3_left", &"w3_right")
 	player.climb = Input.get_axis(&"w3_up", &"w3_down")
@@ -208,7 +216,7 @@ const REVENGE := 110.0
 
 ## Oyuncu bıçağını savurdu: kartların kesişe eklediği her şey burada.
 func slashed(from: Vector2, angle: float, far: float, spread: float, amount: float) -> void:
-	if lane != null or here == null:
+	if lane != null or here != arena:
 		return
 	if progress.has("katmaniz"):
 		echoes.append({"from": from, "angle": angle, "far": far, "spread": spread, "amount": amount * progress.total("katmaniz"), "left": ECHO_WAIT})
@@ -243,13 +251,29 @@ func tick(delta: float) -> void:
 	_find_room()
 	if lane != null:
 		lane.touch(delta)
-		lane.room.tick_pads(delta)
+	cilgin.tick(delta)
 	shaft.tick(delta)
 	baki.tick(delta)
 	for room in rooms:
 		if room == here or (not quiet and room.data.area.intersects(view.grow(20.0))):
 			room.tick(delta)
 	arena.tick(delta)
+	_tick_income(delta)
+	_find_prompt()
+	if not quiet:
+		fx.tick(delta)
+
+
+## Katın içindeki adım: dünya durur, para ve Baki işler.
+func tick_kat(delta: float) -> void:
+	time += delta
+	progress.seconds += delta
+	_tick_income(delta)
+	baki.tick(delta)
+	kat.tick(delta)
+
+
+func _tick_income(delta: float) -> void:
 	for i in W3Progress.COINS:
 		var income := progress.passive(i) * delta
 		if income > 0.0:
@@ -257,8 +281,6 @@ func tick(delta: float) -> void:
 			_recent[i] += income
 		rate[i] = lerpf(rate[i], _recent[i] / delta, 1.0 - exp(-delta * 0.35))
 		_recent[i] = 0.0
-	if not quiet:
-		fx.tick(delta)
 	_save_left -= delta
 	if _save_left <= 0.0:
 		_save_left = SAVE_EVERY
@@ -277,7 +299,6 @@ func _find_room() -> void:
 	if from != lane:
 		if from != null:
 			from.running = false
-			from.room.leave_pads()
 		if lane != null:
 			lane._was = lane.along(player.position.x)
 			tell(&"lane", {"id": lane.room.data.id})
@@ -295,6 +316,163 @@ func _find_room() -> void:
 			tell(&"room", {"id": here.data.id})
 		_music()
 		changed.emit()
+
+
+# ---------------------------------------------------------------- [E]: kat, tezgâh, basamak, kapı
+
+func _find_prompt() -> void:
+	var before: String = prompt.get("id", "")
+	prompt = {}
+	if boss != null or not player.grounded:
+		return
+	if here != null and here != arena:
+		var data := here.data
+		if absf(player.position.x - data.inward(W3Room.SHOP_AT)) < 34.0:
+			prompt = {"id": "shop", "title": "%s TEZGÂHI" % W3Kats.fact(data.id, "NAME"), "text": "Geliştirmeleri oku, beğendiğini al.", "act": open_shop.bind(data.id)}
+		elif absf(player.position.x - data.inward(W3Room.PLAY_AT)) < 52.0:
+			prompt = {"id": "kat", "title": str(W3Kats.fact(data.id, "NAME")), "text": str((W3Kats.fact(data.id, "HOW") as Array)[0]), "act": enter_kat.bind(here)}
+	elif here == null and lane == null:
+		prompt = shaft.offer()
+	if prompt.get("id", "") != before:
+		_use_wait = 0.0
+		_use_pace = 0.3
+		if not prompt.is_empty():
+			audio.play("odak", 1.2, 200)
+
+
+# Basılı tutunca yalnız basamak art arda alınır.
+func _use(delta: float) -> void:
+	_use_wait -= delta
+	if prompt.is_empty() or not Input.is_action_pressed(&"w3_act"):
+		_use_pace = 0.3
+		return
+	if Input.is_action_just_pressed(&"w3_act") or prompt.id == "step" and _use_wait <= 0.0:
+		_use_wait = _use_pace
+		_use_pace = maxf(0.09, _use_pace * 0.86)
+		use()
+
+
+func use() -> void:
+	if prompt.is_empty():
+		return
+	if prompt.has("cost") and progress.wallet[prompt.coin] < prompt.cost:
+		_deny("%s %s eksik. Bu katı oyna, kazan." % [W3Progress.short(ceilf(prompt.cost - progress.wallet[prompt.coin])), W3Progress.rooms()[prompt.coin].coin])
+		return
+	if prompt.has("act"):
+		(prompt.act as Callable).call()
+
+
+func enter_kat(room: W3Room) -> void:
+	if kat != null or not room.is_open():
+		return
+	kat = W3Kats.script_of(room.data.id).new() as W3Kat
+	kat.setup(self, room)
+	if quiet:
+		add_child(kat)
+	else:
+		_kat_layer = CanvasLayer.new()
+		_kat_layer.layer = 2
+		add_child(_kat_layer)
+		_kat_layer.add_child(kat)
+	audio.play("kapi", 1.3)
+	prompt = {}
+	_music()
+	tell(&"kat", {"id": room.data.id})
+	changed.emit()
+
+
+func leave_kat() -> void:
+	if kat == null:
+		return
+	kat.finish()
+	kat.queue_free()
+	if _kat_layer != null:
+		_kat_layer.queue_free()
+		_kat_layer = null
+	kat = null
+	player.safe = 0.3
+	_music()
+	tell(&"kat_out", {})
+	progress.save()
+	changed.emit()
+
+
+func open_shop(id := "") -> void:
+	tell(&"shop", {"id": id if not id.is_empty() else kat.id})
+
+
+## Tezgâhtan alındı.
+func bought(id: String, up: Dictionary) -> void:
+	audio.play("al", 1.0 + 0.04 * mini(12, progress.kat_level(id, up.id)), 30)
+	if up.get("kind", "") == "u":
+		audio.play("karisim", 1.2)
+	tell(&"bought", {"id": id, "up": up.id, "name": up.name, "ucube": up.get("kind", "") == "u"})
+	check_combos()
+	changed.emit()
+
+
+## Yeni kombo açıldı mı? Tezgâhtan, defterden ve form değişince bakılır.
+func check_combos() -> void:
+	for item in progress.fresh_combos():
+		tell(&"combo", item)
+
+
+## Parkur salonundan bir parkura.
+func enter_lane(at: int) -> void:
+	leave_kat()
+	var track := lanes[at]
+	player.arrive(track.spot(-70.0, 0.0))
+	player.face = track.side
+	lane = track
+	track._was = track.along(player.position.x)
+	_look = _aim_camera()
+	tell(&"lane", {"id": track.room.data.id})
+	_music()
+	changed.emit()
+
+
+func leave_lane() -> void:
+	if lane == null:
+		return
+	lane.running = false
+	lane = null
+	var home := rooms[W3Progress.PARKUR].data
+	player.arrive(Vector2(home.inward(W3Room.PLAY_AT), home.floor_y()))
+	_find_room()
+	_look = _aim_camera()
+	audio.play("kapi", 1.4)
+	enter_kat(rooms[W3Progress.PARKUR])
+
+
+## YERÇEKİMİ YOK: düşerken zıplamayı basılı tutan süzülür (parkurda ya da Boss'a yapıştırılınca).
+func floats() -> bool:
+	return "yercekimsiz" in progress.room_rules("parkur") if lane != null else here == arena and arena.has_rule("yercekimsiz")
+
+
+func _read_kat() -> void:
+	var pad := kat.pad
+	pad.move = Vector2(Input.get_axis(&"w3_left", &"w3_right"), Input.get_axis(&"w3_up", &"w3_down"))
+	pad.aim = kat.get_local_mouse_position()
+	pad.fire = Input.is_action_pressed(&"attack")
+	pad.jump = Input.is_action_pressed(&"w3_jump")
+	pad.tap = pad.tap or Input.is_action_just_pressed(&"attack")
+	pad.hop = pad.hop or Input.is_action_just_pressed(&"w3_jump")
+	pad.dash = pad.dash or Input.is_action_just_pressed(&"w3_dash")
+	if Input.is_action_just_pressed(&"w3_out"):
+		leave_kat()
+	elif Input.is_action_just_pressed(&"w3_act"):
+		open_shop()
+	elif Input.is_action_just_pressed(&"w3_form"):
+		baki.ask()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if kat == null or held:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		kat.pad.alt = true
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
+		kat.pad.digit = event.physical_keycode - KEY_0
 
 
 func _music() -> void:
@@ -333,7 +511,7 @@ func rebuild() -> void:
 		_shaft_wall(side, 16.0, arena.data.area.position.y, 0, W3Progress.HATCH_ROOMS)
 		_shaft_wall(side, arena.data.area.end.y + 24.0, rooms[-1].data.floor_y() + 30.0, W3Progress.HATCH_ROOMS, rooms.size())
 	for room in rooms:
-		_box_in(room.data.area, room.data.side(), room.is_open())
+		_box_in(room.data.area)
 		var y := room.data.floor_y()
 		_shelves.append(Rect2(10.0 if room.data.side() > 0 else -half, y, half - 10.0, 4))
 		_shelves.append_array(room.ledges())
@@ -376,11 +554,12 @@ func pit_open() -> bool:
 	return progress.below_open() and boss == null
 
 
-# Açık odanın uzak duvarında parkur kapısı vardır.
-func _box_in(area: Rect2, side: int, open: bool) -> void:
+# Uzak duvarın ardı kapalıdır; parkurlara salondan girilir.
+func _box_in(area: Rect2) -> void:
+	var side := -1 if area.position.x < 0.0 else 1
 	_solids.append(Rect2(area.position.x - 8, area.end.y, area.size.x + 16, 16))
 	_solids.append(Rect2(area.position.x, area.position.y - 8, area.size.x, 22))
-	_solids.append(Rect2(area.end.x if side > 0 else area.position.x - 8, area.position.y, 8, area.size.y - (W3Tracks.DOOR if open else 0.0)))
+	_solids.append(Rect2(area.end.x if side > 0 else area.position.x - 8, area.position.y, 8, area.size.y))
 
 
 # Parkurun kendi listesi vardır: hem hızlıdır hem kıpırdayan zemini bilir.
@@ -404,7 +583,11 @@ func shelves(near: Rect2) -> Array[Rect2]:
 	var track := _lane_at(near.get_center())
 	if track != null:
 		return track.shelves(near)
-	return _shelves.filter(func(item: Rect2) -> bool: return item.intersects(near))
+	var result := _shelves.filter(func(item: Rect2) -> bool: return item.intersects(near))
+	# Boss'un kafası da sahanlıktır.
+	if boss != null and boss.head().intersects(near):
+		result.append(boss.head())
+	return result
 
 
 func on_shelf(spot: Vector2) -> bool:
@@ -447,11 +630,8 @@ func ladder_below(spot: Vector2) -> bool:
 
 # ---------------------------------------------------------------- av
 
-func blade(room: W3Room) -> float:
-	var extra := 1.0
-	if room != null and room.data.id == "zip":
-		extra += progress.board_gain("zip", 2)
-	return progress.damage() * extra
+func blade(_room: W3Room) -> float:
+	return progress.damage()
 
 
 ## Bir kesişin alanındaki herkesi keser; struck bu kesişte zaten yenenlerdir.
@@ -478,12 +658,12 @@ func strike(from: Vector2, angle: float, far: float, spread: float, amount: floa
 		struck.append(arena)
 		landed += 1
 		arena.poke()
-	if boss != null and boss not in struck and _in_arc(boss.box(), from, angle, far, spread):
+	if boss != null and boss not in struck and (boss.ridden or _in_arc(boss.box(), from, angle, far, spread)):
 		struck.append(boss)
 		landed += 1
 		var crit := _crits()
-		var hurt := amount * (2.5 if crit else 1.0)
-		_impact(boss.touch_point(from), hurt * boss.softness(), crit, false)
+		var hurt := amount * (2.5 if crit else 1.0) * (W3Boss.HEAD_GAIN if boss.ridden else 1.0)
+		_impact(boss.touch_point(from) if not boss.ridden else from + Vector2(0, 16), hurt * boss.softness(), crit, boss.ridden)
 		boss.hurt(hurt, way)
 	return landed
 
@@ -493,9 +673,6 @@ func _cut(item: W3Prey, from: Vector2, way: Vector2, angle: float, far: float, a
 	var bull := weak.size.x > 0.0 and _in_arc(weak, from, angle, far, 0.62)
 	var crit := _crits()
 	var hurt := amount * (2.5 if crit else 1.0) * (item.weak_bonus() if bull else 1.0)
-	if item is W3Yarasa and (item as W3Yarasa).soft():
-		hurt *= 2.0
-		crit = true
 	_impact(weak.get_center() if bull else item.center() - way * 8.0, hurt, crit, bull)
 	if bull:
 		item.worth *= 1.12
@@ -580,21 +757,10 @@ func earn(at: int, value: float) -> float:
 
 func lantern_reach() -> float:
 	var base := 105.0
-	if here != null and here.data.id == "zip":
-		base += 13.0 * progress.board_level("zip", 0)
 	return base * (1.0 + progress.total("isik"))
 
 
 # ---------------------------------------------------------------- satın alma olayları
-
-func bought(room: W3Room, at: int) -> void:
-	audio.play("al", 1.0 + 0.04 * mini(12, progress.pad_level(room.data, at)), 30)
-	fx.ring(Vector2(room.pad_x(at), room.data.floor_y() - 2.0), room.data.coin_tint, 26.0, 0.22)
-	fx.burst(Vector2(room.pad_x(at), room.data.floor_y() - 4.0), room.data.coin_tint, 8, 120.0, Vector2(0, -60))
-	jolt(1.6, 0.08)
-	tell(&"bought", {"id": room.data.id, "at": at})
-	changed.emit()
-
 
 func stepped() -> void:
 	audio.play("basamak", randf_range(0.92, 1.08), 30)
@@ -631,7 +797,12 @@ func finished_lap(track: W3Track, detail: Dictionary) -> void:
 	freeze(0.12 if detail.record else 0.06)
 	fx.ring(track.goal - Vector2(0, 24), W3Tracks.MEDAL_TINTS[detail.medal], 80.0, 0.45)
 	fx.burst(track.goal - Vector2(0, 24), W3Tracks.MEDAL_TINTS[detail.medal], 34, 230.0)
-	fx.pay(track.goal - Vector2(0, 24), track.room.data.coin_sheet, 12)
+	fx.pay(track.goal - Vector2(0, 24), W3Progress.rooms()[W3Progress.PARKUR].coin_sheet, 12)
+	if detail.first:
+		var was := progress.cleared(W3Progress.PARKUR)
+		progress.feats["parkur"] = progress.feat("parkur") + 1.0
+		if not was and progress.cleared(W3Progress.PARKUR):
+			tell(&"cleared", {"id": "parkur"})
 	fx.word(track.goal - Vector2(0, 62), "+" + W3Progress.short(detail.paid), track.room.data.coin_tint, 16, 1.2)
 	tell(&"lap", detail)
 	if detail.first or detail.record:
@@ -641,7 +812,7 @@ func finished_lap(track: W3Track, detail: Dictionary) -> void:
 
 func found_gold(track: W3Track) -> void:
 	progress.golds[track.index] = true
-	earn(track.index, 40.0)
+	earn(W3Progress.PARKUR, 40.0)
 	audio.play("karisim", 1.4)
 	freeze(0.1)
 	fx.ring(track.gold, RetroUI.ACCENT_AMBER, 90.0, 0.6)
@@ -776,6 +947,10 @@ func jolt(strength: float, seconds: float) -> void:
 	_shake_full = maxf(0.01, seconds)
 
 
+func shake_now() -> Vector2:
+	return Vector2.from_angle(randf() * TAU) * _shake * _shake_left / _shake_full if _shake_left > 0.0 else Vector2.ZERO
+
+
 func _aim_camera() -> Vector2:
 	var spot := player.position + Vector2(player.face * 26.0, -34.0 + clampf(player.vel.y * 0.16, -20.0, 46.0))
 	if here == arena:
@@ -797,6 +972,6 @@ func _aim_camera() -> Vector2:
 func _move_camera(delta: float) -> void:
 	_look = _look.lerp(_aim_camera(), 1.0 - exp(-6.5 * delta))
 	_shake_left = maxf(0.0, _shake_left - delta)
-	var push := Vector2.from_angle(randf() * TAU) * _shake * _shake_left / _shake_full if _shake_left > 0.0 else Vector2.ZERO
+	var push := shake_now()
 	_camera.position = ((_look + push) * 3.0).round() / 3.0
 	view = Rect2(_camera.position - Vector2(320, 180), Vector2(640, 360))

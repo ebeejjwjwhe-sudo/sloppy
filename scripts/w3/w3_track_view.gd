@@ -12,7 +12,6 @@ const COPY_NAMES: Array[String] = ["SEN - Kopya", "SEN - Kopya (2)", "SEN - Kopy
 
 var game: W3Game
 var track: W3Track
-var stand := W3Stand.new()
 var _still := Node2D.new()
 var _live := Node2D.new()
 var _far := Node2D.new()
@@ -47,8 +46,6 @@ func setup(to_game: W3Game, to_track: W3Track) -> void:
 	_live.z_index = 2
 	_live.draw.connect(_draw_live)
 	add_child(_live)
-	stand.setup(game, track)
-	add_child(stand)
 	for part: Array in W3Tracks.parts(track.index, "yazi"):
 		_signs.append({"at": track.spot(part[1], part[2]), "text": part[3]})
 	SettingsManager.binds_changed.connect(_still.queue_redraw)
@@ -64,7 +61,6 @@ func refresh(delta: float) -> void:
 		_still.queue_redraw()
 	_far.queue_redraw()
 	_live.queue_redraw()
-	stand.refresh(delta)
 
 
 # ---------------------------------------------------------------- uzak: dev pencereler ve kayan baytlar
@@ -106,7 +102,7 @@ func _draw_still() -> void:
 	var count := 0
 	for part: Array in track.info.parts:
 		if part[0] == "blok":
-			_window(track.slab(part[1], part[2], part[3], part[4]), "tezgah_ve_baslangic" if count == 0 else NAMES[(count * 5 + track.index * 3) % NAMES.size()])
+			_window(track.slab(part[1], part[2], part[3], part[4]), "baslangic_cizgisi" if count == 0 else NAMES[(count * 5 + track.index * 3) % NAMES.size()])
 			count += 1
 		elif part[0] == "raf":
 			var plank := track.slab(part[1], part[2], part[3], 5)
@@ -447,7 +443,7 @@ func _draw_gold() -> void:
 func _draw_copy(copy: Dictionary) -> void:
 	var kind: int = copy.kind
 	var page := W3Art.texture("disket")
-	var rule: String = game.progress.pastes.get(track.room.data.id, "")
+	var rule: String = game.progress.pastes.get("parkur", "")
 	var tint: Color = COPY_TINTS[kind % COPY_TINTS.size()]
 	if rule == "bulasma":
 		tint = tint.lerp(W3Rules.tint(rule), 0.45 + 0.2 * sin(_clock * 5.0 + kind))

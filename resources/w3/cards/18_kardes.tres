@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "kardes"
 title = "Kardeşi de Gelsin"
-description = "Açık her odada bir bedava yavru daha."
-currency_type = "tohum"
+description = "Açık her katta bir bedava yavru daha."
+currency_type = "yaldiz"
 base_cost = 110.0
 cost_multiplier = 4.0
 max_level = 2

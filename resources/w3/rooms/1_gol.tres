@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gol"
+title = "İndirme Gölü"
+look = "selale"
+path = "C:\\İndirilenler"
+coin = "TOHUM"
+coin_sheet = "tohum"
+coin_tint = Color(0.4941, 0.8784, 0.3529, 1)
+rule = "tekrar"
+area = Rect2(-532, 56, 480, 260)
+door_cost = 0
+steps = 5
+step_cost = 6
+step_growth = 1.25
+worth = 1
+hp = 1
+ambient = Color(0.4353, 0.5255, 0.7216, 1)
+light = Color(0.7490, 0.9098, 1.0000, 1)
+music = "run_2"
+scale = 1
+pup_rate = 0.1

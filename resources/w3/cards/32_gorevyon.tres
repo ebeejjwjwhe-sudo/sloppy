@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "gorevyon"
 title = "Görev Yöneticisi"
-description = "Canı azalan avın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten."
-currency_type = "yama"
+description = "Canı azalan düşmanın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten."
+currency_type = "cerez"
 base_cost = 1440.0
 cost_multiplier = 1.9
 max_level = 2

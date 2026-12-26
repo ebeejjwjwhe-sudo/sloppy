@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kuzu"
+title = "Kuzuların İntikamı"
+look = "otlak"
+path = "C:\\Masaüstü\\Kısayollar"
+coin = "YAMA"
+coin_sheet = "yama"
+coin_tint = Color(1.0000, 0.6627, 0.3020, 1)
+rule = "yuvarla"
+area = Rect2(-532, 1240, 480, 194)
+door_cost = 900
+steps = 6
+step_cost = 60
+step_growth = 1.25
+worth = 1
+hp = 1
+ambient = Color(0.4157, 0.4157, 0.6275, 1)
+light = Color(1.0000, 0.9412, 0.7216, 1)
+music = "run_0"
+scale = 4
+pup_rate = 0.1

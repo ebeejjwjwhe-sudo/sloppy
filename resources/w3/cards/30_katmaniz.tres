@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "katmaniz"
 title = "Hayalet Katman"
-description = "Kesişin havada asılı kalır, az sonra bir daha keser (+%25 hasarla)."
-currency_type = "leke"
+description = "Her kazancın havada asılı kalır, az sonra %25'ini bir daha öder."
+currency_type = "hata"
 base_cost = 960.0
 cost_multiplier = 1.9
 max_level = 3

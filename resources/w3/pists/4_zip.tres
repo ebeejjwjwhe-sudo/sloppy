@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "zip"
+title = "Zip Mağarası"
+look = "zip"
+path = "C:\\İndirilenler\\yeni klasör (4)"
+coin = "DİŞ"
+coin_sheet = "dis"
+coin_tint = Color(0.5608, 0.8627, 1.0000, 1)
+rule = "bulasma"
+area = Rect2(52, 626, 500, 224)
+door_cost = 200
+steps = 6
+step_cost = 30
+step_growth = 1.32
+worth = 1
+hp = 1
+ambient = Color(0.4549, 0.4078, 0.6745, 1)
+light = Color(1.0000, 0.8157, 0.4784, 1)
+music = "run_1"
+scale = 1
+pup_rate = 0.1

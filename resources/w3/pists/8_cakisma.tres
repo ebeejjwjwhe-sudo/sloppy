@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cakisma"
+title = "Çakışma Arenası"
+look = "cakisma"
+path = "C:\\Program Dosyaları\\Çakışmalar"
+coin = "HATA"
+coin_sheet = "hata"
+coin_tint = Color(1.0000, 0.3608, 0.3608, 1)
+rule = ""
+area = Rect2(52, 2090, 500, 260)
+door_cost = 9600
+steps = 10
+step_cost = 660
+step_growth = 1.25
+worth = 1
+hp = 1
+ambient = Color(0.4157, 0.2824, 0.4078, 1)
+light = Color(1.0000, 0.7843, 0.7843, 1)
+music = "run_1"
+scale = 1
+pup_rate = 0.1

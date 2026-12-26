@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: String
 @export var title: String
+## Oda resimlerinin adı (assets/sprites/w3/oda_<look>_*.png); boşsa id.
+@export var look: String
 ## Derinlik göstergesindeki yol.
 @export var path: String
 ## Paranın adı ve kare sayfası.
@@ -28,10 +30,8 @@ extends Resource
 ## Karartma ve lamba rengi.
 @export var ambient: Color
 @export var light: Color
-## Pano: ad|açıklama|ücret|büyüme|en çok|değer
-@export var board: PackedStringArray
-@export var pup_cost: float
-@export var pup_growth: float
+## Kat tezgâhındaki fiyatların çarpanı (geliştirmeler scripts/w3/kat/ içindedir).
+@export var scale := 1.0
 ## Bir yavrunun saniyede yakaladığı av.
 @export var pup_rate: float
 @export var music: String
@@ -60,5 +60,5 @@ func inward(distance: float) -> float:
 	return door_x() + side() * distance
 
 
-func board_row(at: int) -> PackedStringArray:
-	return board[at].split("|")
+func art() -> String:
+	return id if look.is_empty() else look

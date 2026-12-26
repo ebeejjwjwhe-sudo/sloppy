@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "toptan"
 title = "Toptan Alım"
-description = "Basmalı av tezgâhları %6 ucuz."
-currency_type = "cerez"
+description = "Bütün kat tezgâhları %6 ucuz."
+currency_type = "tik"
 base_cost = 110.0
 cost_multiplier = 1.9
 max_level = 5

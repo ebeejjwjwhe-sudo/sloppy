@@ -203,8 +203,8 @@ func finish() -> void:
 	if record:
 		p.best[index] = time
 		p.tapes[index] = Array(tape)
-	var lap_val: float = float(info.worth) * W3Tracks.MEDAL_PAY[medal] * (1.0 + W3Tracks.PRIZE_GAIN * p.prizes[index])
-	var paid: float = game.earn(index, lap_val)
+	var lap_val: float = p.lap_worth(index, medal)
+	var paid: float = game.earn(W3Progress.PARKUR, lap_val)
 	game.finished_lap(self, {
 		"id": room.data.id,
 		"at": index,

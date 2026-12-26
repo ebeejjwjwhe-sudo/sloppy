@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "bileme"
 title = "Bileği Taşı"
-description = "Bıçak +%20 hasar. Mouse altlığına sürtülerek yapılır."
-currency_type = "tik"
+description = "Her katta vuruş +%20: tüfek, kazma, çan, Boss bıçağı. Mouse altlığına sürtülerek yapılır."
+currency_type = "tohum"
 base_cost = 40.0
 cost_multiplier = 1.9
 max_level = 6

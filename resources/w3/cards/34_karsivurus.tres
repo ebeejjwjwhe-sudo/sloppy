@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "karsivurus"
 title = "Hızlı Geri Al"
-description = "Darbe yedikten sonra 1 sn içinde kesersen şok dalgası yayılır."
-currency_type = "hata"
+description = "Darbe yedikten az sonraki ilk kazancın iki kat öder."
+currency_type = "cerez"
 base_cost = 720.0
 cost_multiplier = 2.1
 max_level = 2
 required_upgrade_id = "yedek"
 effect_type = "karsivurus"
 effect_value = 1.0
-min_prestige = 8
+min_prestige = 7
 tree_position = Vector2(-471, 203)

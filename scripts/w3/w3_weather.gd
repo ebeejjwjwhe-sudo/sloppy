@@ -24,9 +24,9 @@ var _fall := false
 
 func setup(room: W3Room) -> void:
 	material = W3Art.bright()
-	_look = KINDS.get(room.data.id, KINDS["zip"])
+	_look = KINDS.get(room.data.art(), KINDS["zip"])
 	_area = room.data.area.size
-	_fall = room.data.id == "selale"
+	_fall = room.data.art() == "selale"
 	for i in _look.count:
 		_spots.append(Vector2(randf(), randf()) * _area)
 

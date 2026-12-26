@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "uzun"
 title = "Uzun İmleç"
-description = "Menzil +%10. Boyut önemliymiş."
-currency_type = "tik"
+description = "Menzil +%10: bıçak, mıknatıs, patlama. Boyut önemliymiş."
+currency_type = "tohum"
 base_cost = 70.0
 cost_multiplier = 2.2
 max_level = 3

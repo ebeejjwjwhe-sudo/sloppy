@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bant"
+title = "Güncelleme Bandı"
+look = "bant"
+path = "C:\\Program Dosyaları\\Güncelleme"
+coin = "YAMA"
+coin_sheet = "yama"
+coin_tint = Color(1.0000, 0.6627, 0.3020, 1)
+rule = ""
+area = Rect2(-552, 1860, 500, 240)
+door_cost = 7200
+steps = 10
+step_cost = 540
+step_growth = 1.25
+worth = 1
+hp = 1
+ambient = Color(0.3608, 0.4235, 0.5647, 1)
+light = Color(1.0000, 0.8863, 0.7216, 1)
+music = "run_2"
+scale = 1
+pup_rate = 0.1

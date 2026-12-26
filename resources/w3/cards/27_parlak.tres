@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "parlak"
 title = "Ekran Parlaklığı"
-description = "Fenerin +%15 uzağı görür, bütün gelir +%8."
+description = "Fenerin +%15 uzağı görür (maden dahil), bütün gelir +%8."
 currency_type = "dis"
 base_cost = 35.0
 cost_multiplier = 1.9

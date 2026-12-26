@@ -15,8 +15,8 @@ func _ready() -> void:
 	var actions := [
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
 		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
-		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her oda)", _pups], ["BOSS'U YEN", _win], ["ALTIN KISAYOL", _gold],
-		["PARKURLARI BİTİR", _laps], ["KOPYA +1 (her oda)", _clones], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki],
+		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her kat)", _pups], ["BOSS'U YEN", _win], ["TEZGÂHLAR DOLU", _shops],
+		["PARKURLARI BİTİR", _laps], ["KAT HEDEFLERİ", _goals], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
@@ -111,7 +111,7 @@ func _rule() -> void:
 
 
 func _mixes() -> void:
-	game.progress.found.assign(W3Rules.MIXES.keys())
+	game.progress.found.assign(W3Rules.all_mixes())
 
 
 func _all_cards() -> void:
@@ -127,15 +127,22 @@ func _pups() -> void:
 
 ## Kaydı olmayan parkura düz bir koşu yazar: kopyalar görünsün.
 func _laps() -> void:
-	for i in W3Progress.COINS:
+	for i in W3Tracks.LIST.size():
 		if game.progress.laps[i] == 0:
 			game.progress.laps[i] = 1
 			game.progress.best[i] = W3Tracks.data(i).times[0]
 
 
-func _clones() -> void:
-	for i in W3Progress.COINS:
-		game.progress.clones[i] = mini(W3Tracks.MOST_COPIES - 1, game.progress.clones[i] + 1)
+func _goals() -> void:
+	for data in W3Progress.rooms():
+		game.progress.feats[data.id] = maxf(game.progress.feat(data.id), 999.0)
+
+
+func _shops() -> void:
+	for data in W3Progress.rooms():
+		for item: Dictionary in W3Kats.fact(data.id, "BOARD"):
+			game.progress.boards[data.id + ":" + item.id] = int(item.most)
+	game.check_combos()
 
 
 func _win() -> void:
@@ -143,10 +150,6 @@ func _win() -> void:
 		game.boss.move = W3Boss.Move.REST
 		game.boss.rage = true
 		game.boss.hurt(game.boss.max_hp * 2.0, Vector2.UP)
-
-
-func _gold() -> void:
-	game.rooms[0].add_prey("altin", Vector2(game.rooms[0].rand_x(), game.rooms[0].data.floor_y()))
 
 
 func _baki() -> void:

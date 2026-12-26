@@ -7,7 +7,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - İnsan zorluk denemesi üç dünyada da yapılmadı; bütün denge yalnız robotla ölçüldü. World 1'de önce ilk savaşa bak (`boss_max_hp` içindeki 2200).
 - 5 kişilik oynatma denemesi yapılmadı; form: docs/oynatma_denemesi/izleme_formu.html.
 - İnsan kulağı onayı bekleyen sesler: Görev 73'ün 8 sesi, World 3'ün 44 sesi, 4. katın 26 sesi.
-- Denge robotu, "bant" 2. tezgâhı (BÜYÜK SÜRÜM) düzeldikten sonra yeniden koşulmadı.
+- World 3'ün 7 yeni katını insan denemedi: önce İndirme Gölü'nün çekme çubuğu, Slop Poligonu'nun nişanı ve Kuzu gecesinin zorluğu.
 
 ## World 1 ve 2
 
@@ -17,10 +17,8 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 ## World 3
 
-- Görev 70: Yapılmadı: 3. katın Boss'u BAŞYAPIT (resmi ve sesleri var, dövüş kodu yok), miknatis / yerçekimsiz / ray yapıştırma kuralları (kavga Görev 72'de geldi), insan zorluk denemesi. docs/bekleyen_w3/ artık yalnız kaynak arşividir.
-- Görev 72: Yapılmadı: 5 KAVGA kartı, öteki 3 kural, insan denemesi.
-- Görev 66: Sesler iki yapay zekâya dinletildi (agy, codex); insan kulağı onayı bekliyor.
-
-## World 3 parkur öncesi not (Görev 65)
-
-- Eksik: ön paralaks, "Devamı" kapısının ardı (3. kat). Denge yalnız robotla ölçüldü (son ölçüm Görev 67). (3. kat Görev 70'te yapıldı; ön paralaks bekliyor.)
+- İkinci kuyunun Boss'u yok: BAŞYAPIT `origin/duet`'te eski düzene göre yazılmış duruyor.
+- Yeni katların kendi sesi yok (balık, tüfek, kazı, top, ocak); kullanıcı isterse yapılır.
+- RAY yapıştırma kuralı yapılmadı.
+- 44 + 26 ses iki yapay zekâya dinletildi (agy, codex); insan kulağı onayı bekliyor.
+- docs/bekleyen_w3/ yalnız kaynak arşividir.

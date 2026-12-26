@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "cifttik"
 title = "Çift Tık"
-description = "%8 daha hızlı kes. İşletim sistemi yetişmeye çalışıyor."
-currency_type = "cerez"
+description = "Ateş, kazı, sarma, servis ve bıçak %8 daha hızlı. İşletim sistemi yetişmeye çalışıyor."
+currency_type = "tik"
 base_cost = 24.0
 cost_multiplier = 1.8
 max_level = 5

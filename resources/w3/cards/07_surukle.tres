@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "surukle"
 title = "Sürükle ve Bırak"
-description = "Aşağı keserek yere inersen çevredekiler havaya uçar."
-currency_type = "tohum"
+description = "Boss dövüşünde aşağı keserek inersen yer sarsılır."
+currency_type = "yaldiz"
 base_cost = 40.0
 cost_multiplier = 1.0
 max_level = 1

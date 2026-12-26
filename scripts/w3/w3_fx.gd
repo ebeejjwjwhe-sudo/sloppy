@@ -8,6 +8,8 @@ const MOST_BITS := 260
 const MOST_HALVES := 14
 
 var game: W3Game
+## Paraların uçtuğu yer; INF ise oyuncu.
+var goal := Vector2.INF
 ## {at, vel, tint, size, life, full, fall, spin}
 var bits: Array[Dictionary] = []
 var rings: Array[Dictionary] = []
@@ -147,9 +149,9 @@ func tick(delta: float) -> void:
 			coin.vel.y += 620.0 * delta
 			coin.at += coin.vel * delta
 			continue
-		var goal: Vector2 = game.player.center()
-		coin.at = coin.at.move_toward(goal, (120.0 + 900.0 * (coin.age - 0.34)) * delta)
-		if coin.at.distance_to(goal) < 8.0 or coin.age > 1.6:
+		var home: Vector2 = game.player.center() if goal == Vector2.INF else goal
+		coin.at = coin.at.move_toward(home, (120.0 + 900.0 * (coin.age - 0.34)) * delta)
+		if coin.at.distance_to(home) < 8.0 or coin.age > 1.6:
 			coins.remove_at(i)
 			game.audio.coin(coin.voice)
 	for i in range(halves.size() - 1, -1, -1):

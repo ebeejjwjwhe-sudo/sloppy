@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "kemik"
 title = "Gömülü Kemik"
-description = "Alt odalar üsttekileri %20 daha çok büyütür."
+description = "Alt katlar üsttekileri %20 daha çok büyütür."
 currency_type = "dis"
 base_cost = 40.0
 cost_multiplier = 2.0

@@ -16,12 +16,20 @@ Ekran bilgisayarın **kesitidir**, karınca yuvası gibi. Ortada aşağı inen m
 
 **Çizim nesli 3:** World 2'nin hacmi üstüne gerçek zamanlı ışık ve gölge (PointLight2D, CanvasModulate), ön ve arka derinlik katmanları, akıcı kare animasyonu (koşu en az 6 kare).
 
-## Kontrol
-A/D ya da ok tuşları yürür, W/S iner çıkar, fare yönü keser, sol tık bıçak (basılı tutunca sürer). Merdivende basamak satın almak ve kapı açmak: üstüne yürü, otomatik öder.
+## Güncel karar (26.12.2026)
+Kullanıcı parkurun her katta tekrar etmesini sıkıcı buldu ve sevilen türlerin ucube halini istedi: balık tutma, tek katta parkur, arkadan nişancı; kalan dördünü bana bıraktı. Bu yüzden her kat ayrı bir oyundur (tablo: docs/notlar/world3.md "Yeni düzen"). İskelet aynı kaldı: merdiven, oda başına para, kural kopyalama, Boss, Baki.
+- Kat = bilinen bir tür + o türü bozan tek kaotik fikir + 4-6 dakikalık ilerleme.
+- Geliştirme yalnız sayı değildir: her katta 6 UCUBE geliştirme oyunun içine olay sokar ve bir bedeli vardır.
+- İki geliştirme (KOMBO) ya da form + geliştirme (BAKİ KOMBO) yeni bir davranış açar.
+- Hiçbir şey üstüne basınca alınmaz: oku, sonra [E].
+- "Klasik" bölümler aşağıda yalnız kaynak için durur; çelişirse bu bölüm geçerlidir.
 
-## Ana mekanik: PARKUR (25.12.2026, kullanıcı isteği)
+## Kontrol
+A/D ya da ok tuşları yürür, W/S iner çıkar, fare yönü keser, sol tık bıçak (basılı tutunca sürer). Basamak, kapı, tezgâh ve kat makinesi [E] ile kullanılır.
+
+## PARKUR (yalnız 2. kat; 25.12.2026 kararı, 26.12.2026'da daraltıldı)
 Kullanıcı World 3'ün baştan sona kesmekten ibaret olmasını istemedi; IGTAP gibi parkurun incremental ile iç içe geçmesini istedi. Yalnız fikir alınır: isim, pist, karakter kopyalanmaz.
-- Her odanın uzak duvarında bir parkur vardır. Zeminler dosya pencereleri, tuzaklar kırmızı X, yükleniyor çemberi, ZIP presi, güvenlik duvarı, 99+ balonu. Düşen son disket noktasına döner, saat durmaz.
+- Sekiz parkur Parkur Salonu'nun haritasından seçilir. Zeminler dosya pencereleri, tuzaklar kırmızı X, yükleniyor çemberi, ZIP presi, güvenlik duvarı, 99+ balonu. Düşen son disket noktasına döner, saat durmaz.
 - İlk tur bir HAREKET verir; sıradaki parkur onsuz açılmaz: duvar zıplaması, çift zıplama, atılma, turbo.
 - İlk tur aynı zamanda **SEN - Kopya** doğurur: en iyi turunu senin yerine koşar ve para basar. Hızlanırsan kopyalar da hızlanır. Kopyanın kopyası gitgide bozulur (ters kafa, fazla göz). Son Boss "SEN - Kopya (2)"yi buradan duyururuz.
 - Kopyanın kafasına basınca zıplarsın: satın aldığın kopya aynı zamanda merdivendir.
@@ -30,7 +38,7 @@ Kullanıcı World 3'ün baştan sona kesmekten ibaret olmasını istemedi; IGTAP
 - Her pistte bir gizli altın kısayol: bütün gelir kalıcı +%10.
 
 ## Tezgâhlar
-Geliştirmeler parkurun başındaki basmalı düğmelerdir. Uzaktan resim, ad ve fiyat okunur; yanına gelince ne yaptığını ve "şimdi > sonra" sayısını yazan kart açılır; Buldok en kârlısına pati koyar. Birer birer açılırlar, ilk seçim tek seçenektir.
+Odadaki tezgâhta ve katın içinde [E] ile açılan pencere: resim, ad, fiyat, "şimdi > sonra", ucubenin bedeli. Buldok en uygununa pati koyar.
 
 ## İkinci mekanik: FARKLI KAYDET
 Her odanın bir **KURALI** vardır. Disket odanın duvarındaki dosyadan kuralı KOPYALAR [C], başka odada YAPIŞTIRIR [V]. Kural orada da çalışır ve oda onun rengine bürünür.
@@ -47,25 +55,11 @@ Her odanın bir **KURALI** vardır. Disket odanın duvarındaki dosyadan kuralı
 | BULAŞMA | Vurulan av işaretlenir, ölünce işareti yanındakilere sıçrar |
 | MIKNATIS | Ganimet ve küçük avlar sana çekilir |
 | YERÇEKİMİ YOK | Her şey havada süzülür, vuruş savurur |
-| RAY | Avlar bir hatta dizilip kendiliğinden bıçağa gelir |
 | KAVGA | Çarpışan iki av kapışır, kazanan ikisinin ganimetini taşır |
 
-## Katlar
-| # | Klasör | Odalar ve kuralları | Boss |
-|---|---|---|---|
-| 1 | Masaüstü | Kısayol Otlağı (YUVARLA), Pencere Bahçesi (BÜYÜME) | ÜCRETSİZ_FULL_KURULUM.EXE |
-| 2 | İndirilenler | İndirme Şelalesi (TEKRAR), Zip Mağarası (BULAŞMA) | |
-| 3 | Resimlerim | Altı Parmak Galerisi (MIKNATIS), Boş Tuval (YERÇEKİMİ YOK) | |
-| 4 | Program Dosyaları | Güncelleme Bandı (RAY), Çakışma Arenası (KAVGA) | |
-| 5 | Sistem | iki kural birden kabul eden oda | SEN - Kopya (2) SON |
-
-Her katta ayrıca: geliştirme panosu (duvarda, üstüne yürünür), yürünerek alınan ağaç, YAVRU (otomatik avlanan köpek yavrusu), kat sonunda BİÇİMLENDİR (katı sil, kalıcı çarpan al).
 
 ## Anlatıcı: BULDOK
 BUL + .DOC. Sarkık yanaklı, gözleri ayrı yere bakan, büyüteci ters tutan arama köpeği. Aradığını değil yanındakini getirir. LOCK IN olunca gerçek bir av köpeği: gergin, keskin, tek cümle konuşur.
-
-## İlk oynanır parça (önce bu)
-Masaüstü ve İndirilenler: merdiven, 4 oda, 4 kural (12 karışım, hepsinin adı var), her odanın parası ve 3'er geliştirmesi, YAVRU, ağaç (en az 20 kart), ilk Boss, Buldok'un tanıtımı. İlk tur ilk iki dakikada, ilk yapıştırma dördüncü dakikadan önce yaşanır. Hedef süre 20-30 dakika.
 
 ## Teknik
 - Kendi sahnesi `scenes/world3.tscn`, kodu `scripts/w3/`, kaydı `user://sloppy_world3.json`, verisi `resources/w3/` (üreticisi `tools/build_world3.py`), çizimi `assets/sprites/w3/` (üreticisi `tools/build_cast3.py`).

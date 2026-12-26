@@ -2,12 +2,16 @@ class_name W3Boss
 extends Node2D
 ## ÜCRETSİZ_FULL_KURULUM.EXE'nin Kurulum Sihirbazı. Hamleleri:
 ## İLERİ (üç atılış, üstünden zıpla), ARAÇ ÇUBUĞU (yağar, yavru olur), SÖZLEŞME (taban metinle dolar, kutucuğa çık),
+## Kafası sahanlıktır: üstüne inen çarpılmaz, orada durup kestiği her yöne vurur (HEAD_GAIN), RIDE sonra silkelenip atılır.
 ## ELLER (iki boydan uçan el), %99 (takılır: yumuşar). Yarı canda YENİDEN BAŞLATMA: hızlanır, %99 bu kez %100 olup patlar.
 
 enum Move { REST, NEXT, BARS, DEAL, HANDS, STUCK, RAGE, DYING }
 
 const HEALTH := 10000.0
 const REST_TIME := 0.85
+const HEAD_GAIN := 1.6
+const RIDE := 3.4
+const RIDE_WARN := 2.3
 const NAMES := {Move.NEXT: "İLERİ  >  İLERİ  >  İLERİ", Move.BARS: "ARAÇ ÇUBUĞU DA GELSİN Mİ?", Move.DEAL: "SÖZLEŞMEYİ OKU", Move.HANDS: "ELDEN KURULUM", Move.STUCK: "%99", Move.RAGE: "YENİDEN BAŞLATMA GEREKİYOR"}
 
 var game: W3Game
@@ -24,6 +28,9 @@ var vel := Vector2.ZERO
 var bars: Array[Dictionary] = []
 var hands: Array[Dictionary] = []
 var flood := 0.0
+## Disket kafasının üstünde mi?
+var ridden := false
+var _ride := 0.0
 var _order: Array[Move] = []
 var _dash := 0
 var _dash_way := -1
@@ -73,6 +80,13 @@ func box() -> Rect2:
 ## Oyuncuya değen yer: atılırken eğilir, üstünden atlanabilir.
 func bite_box() -> Rect2:
 	return Rect2(position.x - 26, position.y - 84, 52, 84) if not low() else Rect2(position.x - 28, position.y - 34, 56, 34)
+
+
+## Kafanın üstü (basılan yer). Ölürken ve yeniden başlarken yoktur.
+func head() -> Rect2:
+	if move == Move.DYING or move == Move.RAGE:
+		return Rect2()
+	return Rect2(position.x - 26, box().position.y, 52, 5)
 
 
 func touch_point(from: Vector2) -> Vector2:
@@ -171,6 +185,9 @@ func tick(delta: float) -> void:
 	_touch -= delta
 	clock += delta * pace()
 	var hunter := game.player
+	var from_x := position.x
+	var top := head()
+	ridden = top.has_area() and hunter.grounded and absf(hunter.position.y - top.position.y) < 1.5 and absf(hunter.position.x - position.x) < 26.0 + W3Player.HALF
 	if move != Move.NEXT and move != Move.DYING:
 		face = 1 if hunter.position.x > position.x else -1
 	match move:
@@ -202,6 +219,7 @@ func tick(delta: float) -> void:
 				_die()
 				return
 	position.x = clampf(position.x + vel.x * delta, -292.0, 292.0)
+	_carry(delta, position.x - from_x)
 	_move_bars(delta)
 	_move_hands(delta)
 	for i in range(_echoes.size() - 1, -1, -1):
@@ -212,11 +230,39 @@ func tick(delta: float) -> void:
 			hp -= blow
 			game.fx.slash(center(), randf() * TAU, 46.0, 1.0, W3Rules.tint("tekrar"), 0.2)
 			_check()
-	if move != Move.DYING and move != Move.RAGE and move != Move.STUCK and _touch <= 0.0 and bite_box().intersects(hunter.box()):
+	if move != Move.DYING and move != Move.RAGE and move != Move.STUCK and _touch <= 0.0 and not ridden and hunter.position.y > box().position.y + 18.0 and bite_box().intersects(hunter.box()):
 		_touch = 0.5
 		game.shove(center(), 1.2)
 	if not game.quiet:
 		_dress(delta)
+
+
+# Kafasındakini taşır, sonra silkeler.
+func _carry(delta: float, moved: float) -> void:
+	if not ridden:
+		_ride = maxf(0.0, _ride - delta * 1.5)
+		return
+	var me := game.player
+	var top := head()
+	if not top.has_area():
+		return
+	if _ride <= 0.0:
+		game.tell(&"riding")
+	me.position = Vector2(me.position.x + moved, top.position.y)
+	var before := _ride
+	_ride += delta
+	if before < RIDE_WARN and _ride >= RIDE_WARN:
+		game.audio.play("ret", 0.7)
+		game.fx.word(me.center() - Vector2(0, 34), "SİLKELENİYOR!", RetroUI.ACCENT_RED, 11, 0.9)
+	if _ride >= RIDE:
+		_ride = 0.0
+		ridden = false
+		me.bounce(92.0)
+		me.vel.x = -face * 150.0
+		me.safe = maxf(me.safe, 0.4)
+		game.audio.play("top", 0.8)
+		game.jolt(3.0, 0.15)
+		game.fx.ring(me.position, Color("9a8cff"), 46.0, 0.3)
 
 
 # Ok yönü yanar, sonra atılır; öfkede dört kez.
@@ -358,7 +404,7 @@ func _dress(_delta: float) -> void:
 	W3Art.show_frame(_body, pose)
 	var tall := _body.texture.get_height() * W3Art.PX if _body.texture != null else 120.0
 	var bob := 3.0 * sin(_age * 2.4) if move != Move.STUCK else 0.0
-	_body.position = Vector2(randf_range(-2, 2) if move in [Move.RAGE, Move.DYING] else 0.0, -tall * 0.5 + bob)
+	_body.position = Vector2(randf_range(-2, 2) if move in [Move.RAGE, Move.DYING] or ridden and _ride > RIDE_WARN else 0.0, -tall * 0.5 + bob)
 	_body.scale = Vector2(face, 1.0) * W3Art.PX
 	_body.rotation = vel.x * 0.0004
 	_body.modulate = Color(5, 5, 5) if _flash > 0.0 else (Color(1.25, 0.82, 0.86) if rage else Color.WHITE)

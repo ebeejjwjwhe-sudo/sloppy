@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "sagtik"
 title = "Sağ Tık"
-description = "Her kesişte +%5 ihtimalle x2.5 hasar. Menüsü de var."
-currency_type = "cerez"
+description = "Her kazancın +%5 ihtimalle iki kat öder. Menüsü de var."
+currency_type = "tik"
 base_cost = 50.0
 cost_multiplier = 1.8
 max_level = 5

@@ -240,7 +240,9 @@ func _tick_run(delta: float) -> void:
 		heavy = 1.9
 	elif absf(vel.y) < 46.0:
 		heavy = 0.62
-	vel.y = minf(FALL_LIMIT, vel.y + GRAVITY * heavy * delta)
+	elif jump_held and vel.y > 0.0 and game.floats():
+		heavy = 0.5
+	vel.y = minf(FALL_LIMIT if heavy != 0.5 else FALL_LIMIT * 0.5, vel.y + GRAVITY * heavy * delta)
 	if wall != 0 and vel.y > WALL_SLIP:
 		vel.y = WALL_SLIP
 		if fmod(_age, 0.08) < delta:

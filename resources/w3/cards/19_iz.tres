@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "iz"
 title = "İz Sürme"
-description = "Altın kısayol ve nadir av ihtimali +%50."
-currency_type = "tik"
+description = "Nadir balık, nadir maden, altın hedef: hepsinin şansı +%50."
+currency_type = "tohum"
 base_cost = 260.0
 cost_multiplier = 2.0
 max_level = 4

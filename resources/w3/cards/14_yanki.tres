@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "yanki"
 title = "Yankının Yankısı"
-description = "TEKRAR hayaletleri +%20 öder."
-currency_type = "tohum"
+description = "Yapıştırdığın bütün kurallar %10 daha güçlü. güçlü. güçlü."
+currency_type = "yaldiz"
 base_cost = 90.0
 cost_multiplier = 2.0
 max_level = 4
 required_upgrade_id = "kalite"
-effect_type = "tekrar"
-effect_value = 0.2
+effect_type = "kural"
+effect_value = 0.1
 min_prestige = 0
 tree_position = Vector2(190, -327)

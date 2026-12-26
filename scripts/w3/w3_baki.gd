@@ -117,7 +117,7 @@ func ask() -> void:
 		return
 	if game.boss != null:
 		game._deny("Dövüşün ortasında dal değişmez.")
-	elif is_near() or p.has("tasinir"):
+	elif game.kat == null and is_near() or p.has("tasinir"):
 		game.tell(&"baki_open")
 	else:
 		game._deny("Form değiştirmek için merdivendeki Baki'ye git.")
@@ -139,6 +139,7 @@ func wear(id: String) -> bool:
 	game.jolt(4.0, 0.25)
 	if not id.is_empty():
 		game.tell(&"form", {"id": id})
+	game.check_combos()
 	game.changed.emit()
 	p.save()
 	return true

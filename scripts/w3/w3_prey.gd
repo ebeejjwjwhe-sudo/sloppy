@@ -5,28 +5,6 @@ extends Node2D
 
 ## Ad -> sayfa, boy (mantık pikseli), can, değer, ağırlık, dökülen baytların rengi.
 const LOOKS: Dictionary[String, Dictionary] = {
-	"koyun": {"sheet": "koyun", "size": Vector2(28, 28), "hp": 1.0, "worth": 1.0, "weight": 1.0, "spill": Color("f2eefc")},
-	"pembe": {"sheet": "koyun_pembe", "size": Vector2(28, 28), "hp": 1.6, "worth": 2.0, "weight": 1.0, "spill": Color("ffc4dc")},
-	"altin": {"sheet": "koyun_altin", "size": Vector2(28, 28), "hp": 2.4, "worth": 14.0, "weight": 1.3, "spill": Color("ffd84a")},
-	"inek": {"sheet": "inek", "size": Vector2(50, 40), "hp": 7.0, "worth": 7.0, "weight": 5.0, "spill": Color("f7c93e"), "swell": 0.7},
-	"tebrik": {"sheet": "tebrik", "size": Vector2(58, 46), "hp": 1.0, "worth": 1.0, "weight": 3.0, "spill": Color("f0a51e"), "fly": true},
-	"yalniz": {"sheet": "yalniz", "size": Vector2(58, 46), "hp": 1.7, "worth": 1.9, "weight": 3.0, "spill": Color("e0528e"), "fly": true},
-	"virus": {"sheet": "virus", "size": Vector2(58, 46), "hp": 1.3, "worth": 2.4, "weight": 2.0, "spill": Color("d8362e"), "fly": true},
-	"mp3": {"sheet": "mp3", "size": Vector2(38, 22), "hp": 1.0, "worth": 1.0, "weight": 1.0, "spill": Color("ef8432"), "fly": true},
-	"film": {"sheet": "film", "size": Vector2(54, 30), "hp": 3.6, "worth": 4.4, "weight": 2.4, "spill": Color("7a8cc8"), "fly": true},
-	"korsan": {"sheet": "korsan", "size": Vector2(44, 28), "hp": 1.6, "worth": 3.0, "weight": 1.2, "spill": Color("8a5ad0"), "fly": true},
-	"yarasa": {"sheet": "yarasa", "size": Vector2(34, 30), "hp": 1.0, "worth": 1.0, "weight": 1.4, "spill": Color("e8b83e"), "fly": true},
-	"cikti": {"sheet": "cikti", "size": Vector2(16, 20), "hp": 0.22, "worth": 0.42, "weight": 0.6, "spill": Color("f4ecdc")},
-	"portre": {"sheet": "portre", "size": Vector2(38, 42), "hp": 1.0, "worth": 1.0, "weight": 3.0, "spill": Color("ffc45a"), "fly": true},
-	"alti_parmak": {"sheet": "alti_parmak", "size": Vector2(42, 37), "hp": 1.3, "worth": 1.4, "weight": 1.2, "spill": Color("f2a07c")},
-	"altin_kedi": {"sheet": "altin_kedi", "size": Vector2(52, 41), "hp": 2.4, "worth": 14.0, "weight": 1.4, "spill": Color("ffd84a")},
-	"taslak": {"sheet": "taslak", "size": Vector2(34, 48), "hp": 1.0, "worth": 1.0, "weight": 1.0, "spill": Color("f4ecdc")},
-	"silgi": {"sheet": "silgi", "size": Vector2(48, 37), "hp": 3.2, "worth": 2.4, "weight": 2.6, "spill": Color("ff9ab8"), "swell": 0.6},
-	"kova": {"sheet": "boya_damla", "size": Vector2(28, 28), "hp": 0.3, "worth": 0.4, "weight": 2.0, "spill": Color("6fb8ff"), "fly": true},
-	"paket": {"sheet": "paket", "size": Vector2(28, 35), "hp": 1.0, "worth": 1.0, "weight": 1.6, "spill": Color("8fd0ff")},
-	"beta_paket": {"sheet": "beta_paket", "size": Vector2(28, 35), "hp": 1.3, "worth": 3.0, "weight": 1.3, "spill": Color("d09cff")},
-	"antivirus": {"sheet": "antivirus", "size": Vector2(32, 35), "hp": 1.4, "worth": 1.5, "weight": 1.8, "spill": Color("8ff0b0")},
-	"hizlandirici": {"sheet": "hizlandirici", "size": Vector2(32, 35), "hp": 1.2, "worth": 1.5, "weight": 1.4, "spill": Color("ffc07a")},
 	"cubuk": {"sheet": "cubuk", "size": Vector2(38, 18), "hp": 1.0, "worth": 0.0, "weight": 1.0, "spill": Color("c4cbe4")},
 }
 const GRAVITY := 900.0
@@ -102,7 +80,7 @@ func bulk() -> float:
 
 ## Kazandıkça irileşir.
 func brawn() -> float:
-	return 1.0 + 0.1 * mini(wins, W3Dovus.MOST_WINS)
+	return 1.0 + 0.1 * mini(wins, W3Kavga.MOST_WINS)
 
 
 func extent() -> Vector2:

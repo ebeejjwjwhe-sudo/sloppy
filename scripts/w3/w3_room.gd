@@ -1,24 +1,14 @@
 class_name W3Room
 extends Node2D
-## Bir klasör odası: avlar, YUVARLA topu, TEKRAR hayaletleri, duvardaki kural dosyası, yavrular.
-## Odanın öbür ucundaki kapıdan parkura çıkılır; tezgâhlar parkurun başındadır (W3Track, çizimi W3Stand).
-## Neyin nasıl çıktığı alt sınıflardadır (_spawn). Görünüş W3Stage'dedir.
+## Bir klasör odası, yani katın girişi: duvardaki kural dosyası, boş yuva, TEZGÂH ve katın oyununu açan MAKİNE.
+## Katın kendi oyunu W3Kat'tadır. Av, top ve hayalet yalnız Boss arenasında (W3Arena) kullanılır. Görünüş W3Stage'dedir.
 
-## Tezgâhlar odanın uzak duvarından sonra dizilir.
-const PADS := 6
-const PAD_FIRST := 42.0
-const PAD_STEP := 60.0
-const PAD_WIDE := 34.0
-## Bu kadar yaklaşınca bilgi kartı açılır.
-const PAD_NEAR := 29.0
 const FILE_AT := 44.0
 const SLOT_AT := 104.0
+const SHOP_AT := 196.0
+const PLAY_AT := 320.0
 const WALL_Y := 66.0
 const HUNT_FROM := 156.0
-## Tezgâhta durunca düğme yavaşça iner, dibe değince alır; durdukça hızlanır. Üstüne zıplayan hemen alır.
-const PAD_WAIT := 0.55
-const PAD_STOMP := 150.0
-const PAD_FASTEST := 0.07
 
 var game: W3Game
 var index := 0
@@ -33,16 +23,7 @@ var fight_wait := 0.0
 ## KAVGA: ikizini bekleyen av ve ikizden sonraya ertelenen doğum süresi.
 var twin: W3Prey
 var twin_wait := 0.0
-## Üstünde durulan ve yanında durulan tezgâh (-1 yok); düğmenin inişi 0-1.
-var pad := -1
-var near_pad := -1
-var pad_push := 0.0
-var pad_flash := -1.0
-var last_pad := -1
-var _pad_left := 0.0
-var _pad_pace := PAD_WAIT
 var _spawn_left := 0.0
-var _refused := 0.0
 
 
 func setup(to_game: W3Game, at: int, info: W3RoomData) -> void:
@@ -107,10 +88,6 @@ func rand_x(from := HUNT_FROM) -> float:
 	return data.inward(randf_range(from, data.area.size.x - 24.0))
 
 
-func pad_x(at: int) -> float:
-	return data.inward(data.area.size.x + 8.0 + PAD_FIRST + at * PAD_STEP)
-
-
 func fire(event: String, first: Variant, second: Variant) -> void:
 	game.rules.fire(rules, event, first, second)
 
@@ -149,34 +126,7 @@ func add_prey(kind: String, at: Vector2) -> W3Prey:
 
 
 func _make(kind: String) -> W3Prey:
-	match kind:
-		"koyun", "pembe", "altin", "inek":
-			return W3Koyun.new()
-		"tebrik", "yalniz", "virus":
-			return W3Pencere.new()
-		"mp3", "film", "korsan":
-			return W3Balik.new()
-		"yarasa":
-			return W3Yarasa.new()
-		"cikti":
-			return W3Cikti.new()
-		"cubuk":
-			return W3Cubuk.new()
-		"portre":
-			return W3Portre.new()
-		"alti_parmak", "altin_kedi":
-			return W3El.new()
-		"taslak":
-			return W3Taslak.new()
-		"silgi":
-			return W3Silgi.new()
-		"kova":
-			return W3Kova.new()
-		"paket", "beta_paket":
-			return W3Paket.new()
-		"antivirus", "hizlandirici":
-			return W3Dovus.new()
-	return W3Prey.new()
+	return W3Cubuk.new() if kind == "cubuk" else W3Prey.new()
 
 
 func count(kinds: Array) -> int:
@@ -271,57 +221,6 @@ func _replay(ghost: Dictionary) -> void:
 	for item: W3Prey in prey.duplicate():
 		if not item.gone and item.center().distance_to(ghost.at) < 40.0:
 			item.hurt(game.blade(self) * 0.5 * game.progress.rule_power(), Vector2.from_angle(ghost.angle), 0.5)
-
-
-# ---------------------------------------------------------------- pano
-
-## Oyuncu parkurdayken W3Game çağırır.
-func tick_pads(delta: float) -> void:
-	_refused = maxf(0.0, _refused - delta)
-	pad_flash -= delta
-	var me := game.player
-	var level := absf(me.position.y - data.floor_y()) < 40.0
-	near_pad = -1
-	for i in PADS:
-		if level and absf(me.position.x - pad_x(i)) < PAD_NEAR and game.progress.pad_shown(data, i):
-			near_pad = i
-	var spot := near_pad if near_pad >= 0 and me.grounded and absf(me.position.x - pad_x(near_pad)) < PAD_WIDE * 0.5 else -1
-	if spot != pad:
-		pad = spot
-		_pad_left = PAD_WAIT
-		_pad_pace = PAD_WAIT
-	# Koşup geçerken alışveriş yapılmaz.
-	if pad < 0:
-		pad_push = 0.0
-		return
-	if me.landed > PAD_STOMP:
-		_pad_left = 0.0
-	elif absf(me.vel.x) > 60.0:
-		_pad_left = _pad_pace
-		pad_push = 0.0
-		return
-	_pad_left -= delta
-	pad_push = clampf(1.0 - _pad_left / _pad_pace, 0.0, 1.0)
-	if _pad_left > 0.0:
-		return
-	if game.progress.buy_pad(data, pad):
-		_pad_pace = maxf(PAD_FASTEST, _pad_pace * 0.82)
-		_pad_left = _pad_pace
-		pad_flash = 0.18
-		last_pad = pad
-		game.bought(self, pad)
-	else:
-		_pad_left = _pad_pace
-		if _refused <= 0.0 and game.progress.pad_cost(data, pad) < INF:
-			_refused = 1.4
-			game.audio.play("ret", 1.0, 900)
-
-
-## Oyuncu tezgâhlardan çıktı.
-func leave_pads() -> void:
-	pad = -1
-	near_pad = -1
-	pad_push = 0.0
 
 
 # ---------------------------------------------------------------- yavrular

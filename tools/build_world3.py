@@ -12,7 +12,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "resources", "w3"))
 
 # id|ad|yol|para|kare sayfasi|para rengi|kural|x,y,g,y|kapi|basamak|ucret|buyume|deger|can|karartma|isik|muzik|yavru ucreti|buyume|hiz
+# Katlar. Geliştirmeleri, kural ve kombo yazıları scripts/w3/kat/w3_kat_<id>.gd içindedir.
+# id|ad|yol|para|para sayfasi|renk|kural|alan|kapi|basamak|basamak ucreti|buyume|ortam|isik|muzik|oda resmi|fiyat carpani
 ROOMS = """
+gol|İndirme Gölü|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,56,480,260|0|5|6|1.25|6f86b8|bfe8ff|run_2|selale|1
+parkur|Parkur Salonu|C:\\Oyunlar|TIK|tik|ffd84a|yercekimsiz|52,250,480,224|60|5|9|1.25|8a80b0|ffd0e6|run_1|bahce|1
+poligon|Slop Poligonu|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a|kavga|-552,400,500,240|110|5|12|1.25|7c6896|ffd8ec|run_0|galeri|1.3
+maden|Zip Madeni|C:\\İndirilenler\\yeni klasör (4)|DİŞ|dis|8fdcff|bulasma|52,600,500,224|160|5|16|1.25|7468ac|ffd07a|run_1|zip|1.7
+kuzu|Kuzuların İntikamı|C:\\Masaüstü\\Kısayollar|YAMA|yama|ffa94d|yuvarla|-532,1240,480,194|900|6|60|1.25|6a6aa0|fff0b8|run_0|otlak|4
+piyango|Sistem Piyangosu|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c|miknatis|52,1360,500,260|700|6|75|1.25|6a4868|ffc8c8|run_1|cakisma|5
+bufe|Slop Büfe|C:\\Program Dosyaları\\Güncelleme|ÇEREZ|cerez|e8a45a|buyume|-552,1560,500,240|900|0|90|1.25|5c6c90|ffe2b8|run_2|bant|6
+"""
+
+# Parkurların yeri ve rengi: eski odaların dış yanı (sıra W3Tracks.LIST). Yalnız alan, renk ve ışık okunur.
+PISTS = """
 otlak|Kısayol Otlağı|C:\\Masaüstü\\Kısayollar|TIK|tik|ffd84a|yuvarla|-532,56,480,194|0|6|3|1.22|1|4|8f8fb4|fff0b8|run_0|45|2.1|.30
 bahce|Pencere Bahçesi|C:\\Masaüstü\\Açılır Pencereler|ÇEREZ|cerez|e8a45a|buyume|52,206,480,224|14|6|6|1.20|1|10|8a80b0|ffd0e6|run_1|70|2.1|.24
 selale|İndirme Şelalesi|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,420,480,260|60|6|10|1.22|1|22|6f86b8|bfe8ff|run_2|90|2.1|.24
@@ -23,82 +36,51 @@ bant|Güncelleme Bandı|C:\\Program Dosyaları\\Güncelleme|YAMA|yama|ffa94d||-5
 cakisma|Çakışma Arenası|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c||52,2090,500,260|9600|10|660|1.25|1|570|6a4868|ffc8c8|run_1|2400|2.0|.18
 """
 
-# oda|ad|aciklama|ucret|buyume|en cok|deger
-BOARDS = """
-otlak|KESKİN İMLEÇ|Bıçağın her yerde daha derin keser.|5|1.42|20|.45
-otlak|SÜRÜ ÇANI|Otlakta bir koyun daha. Kimse çağırmadı, geldiler.|14|2.1|6|1
-otlak|YÜN PRİMİ|Kısayollar daha çok TIK bırakır.|12|1.50|20|.40
-bahce|YENİ SAKSI|Bir saksı daha. Kapattıkça açılıyorlar.|16|2.2|4|1
-bahce|EKRAN GÜBRESİ|Pencereler çabuk olgunlaşır, değerlenir.|14|1.55|14|.22
-bahce|X MERCEĞİ|Çarpıya isabet daha çok keser ve kazandırır.|18|1.52|15|.40
-selale|BANT GENİŞLİĞİ|Saniyede daha çok dosya düşer.|18|1.65|12|.16
-selale|SABIR BONUSU|Son anda kesilen indirme daha değerli.|22|1.52|15|.35
-selale|DALGAKIRAN|Dosyalar daha yavaş iner, kesmeye vakit kalır.|30|1.8|6|.10
-zip|FENER PİLİ|Işığın büyür, karanlıkta para görünür.|22|1.55|12|.25
-zip|SIKIŞTIRMA|Her zip'ten bir dosya daha dökülür.|40|2.1|5|1
-zip|FERMUAR DİŞLİSİ|Mağarada bıçağın daha derin keser.|26|1.52|15|.40
-galeri|ÇERÇEVE TUZAĞI|Yere altın çerçeve kurar. İçinden geçen bekçi donar, iki kat eder.|264|2.25|3|1
-galeri|YEDİNCİ PARMAK|Fazladan parmak çıkarırlar. Her kesişte biraz YALDIZ sızar.|456|2.05|4|1
-galeri|FLAŞLI ÇEKİM|Her av daha çok YALDIZ. Dolunca her 5. avda flaş patlar.|312|1.42|10|.35
-tuval|BOYA KOVASI|Tavana kova asar. Kes, patlasın: boyanan av değerlenir.|312|2.25|3|1
-tuval|LASTİK ÇERÇEVE|Savurduğun taslak duvardan seker, her sekişte yaralanır.|432|1.85|5|.30
-tuval|CMYK PALETİ|Her av daha çok LEKE. Dolunca biten taslak YALDIZ da verir.|360|1.42|10|.35
-bant|15 DK ERTELE|Kaçan paket düşmez, bandın başına geri seker.|360|2.25|3|1
-bant|BETA KANALI|Üç kat eden beta paketleri gelir. Zinciri iki uzatırlar.|528|2.00|4|1
-bant|FİBER YAMA|Her av daha çok YAMA. Dolunca her 15 zincirde BÜYÜK SÜRÜM patlar.|408|1.42|10|.32
-cakisma|SİSTEM KAFESİ|Ortaya elektrikli kafes kurar. İçinde kazanan iki kat ganimet yutar.|408|2.20|3|1
-cakisma|MAVİ EKRAN DÜDÜĞÜ|Kavganın üstüne dalarsan ikisi de diskalifiye olur, bir buçuk kat öder.|576|1.95|4|1
-cakisma|HATA GÜNLÜĞÜ|Her av daha çok HATA. Dolunca nakavt olan da öder.|432|1.40|10|.35
-"""
-
 # id|ad|aciklama|para|ucret|buyume|en cok|onceki|etki|deger|kac oda acik
 CARDS = """
-klasor|Yeni Klasör|Her büyük av boş bir klasörle başlar. Bütün gelir +%10.|tik|15|1|1||gelir|.10|0
-bileme|Bileği Taşı|Bıçak +%20 hasar. Mouse altlığına sürtülerek yapılır.|tik|40|1.9|6|klasor|hasar|.20|0
-uzun|Uzun İmleç|Menzil +%10. Boyut önemliymiş.|tik|70|2.2|3|bileme|menzil|.10|0
-cifttik|Çift Tık|%8 daha hızlı kes. İşletim sistemi yetişmeye çalışıyor.|cerez|24|1.8|5|bileme|hiz|.08|0
-sagtik|Sağ Tık|Her kesişte +%5 ihtimalle x2.5 hasar. Menüsü de var.|cerez|50|1.8|5|cifttik|kritik|.05|0
-ucuncu|Kes, Kes, Kes|Her üçüncü kesiş kocamandır, x2 vurur.|cerez|90|1|1|cifttik|ucuncu|1|0
-surukle|Sürükle ve Bırak|Aşağı keserek yere inersen çevredekiler havaya uçar.|tohum|40|1|1|ucuncu|dalis|1|0
-kesctrl|Ctrl+X|[Shift] ile ileri atıl, yolundakini kes. Zaten atılıyorsan iki kat çabuk dolar.|tohum|80|1|1|sagtik|atilma|1|0
-ram|Ek RAM|Bir kopya daha yapıştırırsın (+64 KB). Tarayıcı fark etmesin.|cerez|60|7|2|klasor|ram|1|0
-kalite|Yüksek Kalite|Yapıştırdığın kurallar %15 daha güçlü.|cerez|80|1.9|5|ram|kural|.15|0
-kasif|Meraklı Kopya|Yeni karışım bulunca iki kat ödül.|tik|220|1|1|ram|kasif|1|0
-cig|Kartopu Etkisi|YUVARLA topları +%25 değerli.|tik|400|2|4|kalite|yuvarla|.25|0
-sinirsiz|Sınırsız Büyüme|BÜYÜME %15 daha ileri gider.|cerez|200|2|4|kalite|buyume|.15|0
-yanki|Yankının Yankısı|TEKRAR hayaletleri +%20 öder.|tohum|90|2|4|kalite|tekrar|.20|0
-salgin|Bağışıklık Yok|BULAŞMA bir av fazla sıçrar.|dis|50|2.4|3|kalite|bulasma|1|0
-mama|Kuru Mama|Yavrular +%25 kazanır. Ambalajında 'ödül .zip' yazıyor.|tik|110|1.8|6|klasor|yavru|.25|0
-tasma|Tasmayı Çöz|Yavrular +%30 kazanır, terbiyeleri -%30.|cerez|120|1.9|5|mama|yavru|.30|0
-kardes|Kardeşi de Gelsin|Açık her odada bir bedava yavru daha.|tohum|110|4|2|tasma|kardes|1|0
-iz|İz Sürme|Altın kısayol ve nadir av ihtimali +%50.|tik|260|2|4|mama|nadir|.5|0
-kemik|Gömülü Kemik|Alt odalar üsttekileri %20 daha çok büyütür.|dis|40|2|5|tasma|derin|.20|0
-yagli|Yağlı Merdiven|%10 daha hızlı koş, tırman, kay.|tik|50|1.9|3|klasor|kosu|.10|0
-geri|Geri Al|Havada bir kez daha zıpla. Ctrl+Z ayak için.|tik|130|1|1|yagli|zipla|1|0
-kacak|Kaçak İşçilik|Basamaklar %8 ucuz. Ustası sigortasız.|cerez|45|1.9|5|yagli|basamak|.08|0
-toptan|Toptan Alım|Basmalı av tezgâhları %6 ucuz.|cerez|110|1.9|5|kacak|pano|.06|0
-yedek|Yedek Al|Avlar çarpınca artık para düşürmezsin.|tohum|60|1|1|geri|yedek|1|0
-kask|Sektör Kalkanı|Boss dövüşünde bir can daha.|dis|40|1.9|3|yedek|can|1|0
-parlak|Ekran Parlaklığı|Fenerin +%15 uzağı görür, bütün gelir +%8.|dis|35|1.9|4|toptan|isik|.15|0
-varak|Altın Varak|Bıçağı yaldıza batırdın, +%25 hasar. Çerçeveci hâlâ arıyor.|yaldiz|720|1.8|5|uzun|hasar|.25|5
-altin_kopru|Altın Kısayol Ağı|Bulduğun her gizli altın kısayol yavrulara +%6 kazandırır.|yaldiz|1080|1.7|4|iz|kopru_altin|.06|5
-katmaniz|Hayalet Katman|Kesişin havada asılı kalır, az sonra bir daha keser (+%25 hasarla).|leke|960|1.9|3|surukle|katmaniz|.25|6
-sanalram|Sanal Bellek|Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var.|leke|2100|1|1|yanki|ram|1|6
-gorevyon|Görev Yöneticisi|Canı azalan avın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten.|yama|1440|1.9|2|kesctrl|infaz|.10|7
-copcu|Çöpçü Yavru|Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar.|yama|1080|1.8|5|kemik|yavru|.35|7
-karsivurus|Hızlı Geri Al|Darbe yedikten sonra 1 sn içinde kesersen şok dalgası yayılır.|hata|720|2.1|2|yedek|karsivurus|1|8
-imza_bicagi|Sanatçının İmzası|Keşfettiğin her karışım bıçağa +%1 hasar katar, 28'den sonra +%0.4.|hata|1320|1.7|5|varak|kopru_karisim|.01|8
-geri_sar|Geri Sar|Turda düşünce diskete değil, son bastığın sağlam yere dönersin. Tur başına +1 kez.|cerez|70|2.6|3|klasor|geri_sar|1|1
-hatira|Hatıra Kutusu|Hatıralar %50 daha çabuk birikir. Kutunun içinde başka kutu var.|tik|180|2.2|2|geri_sar|hatira|.50|1
-oldukce|Öldükçe Öğren|Her 10 hatıra bütün gelire +%1 katar (kart başına en çok +%10).|tohum|70|2.2|3|hatira|hatirla|.01|2
-dal_guc|Kalın Dal|Giydiğin formun iyi yanı %15 daha güçlü.|cerez|130|1.9|4|geri_sar|dal_guc|.15|1
-dal_bedel|Ucuz Atlattın|Giydiğin formun bedeli %20 daha hafif. Fişini isteme.|tohum|75|2|3|dal_guc|dal_bedel|.20|2
-tasinir|Taşınabilir Yedek|[R] ile formunu her yerde değiştirirsin. Baki artık cebinde, biraz terliyor.|tohum|110|1|1|dal_guc|tasinir|1|2
+klasor|Yeni Klasör|Her büyük av boş bir klasörle başlar. Bütün gelir +%10.|tohum|15|1|1||gelir|.10|0
+bileme|Bileği Taşı|Her katta vuruş +%20: tüfek, kazma, çan, Boss bıçağı. Mouse altlığına sürtülerek yapılır.|tohum|40|1.9|6|klasor|hasar|.20|0
+uzun|Uzun İmleç|Menzil +%10: bıçak, mıknatıs, patlama. Boyut önemliymiş.|tohum|70|2.2|3|bileme|menzil|.10|0
+cifttik|Çift Tık|Ateş, kazı, sarma, servis ve bıçak %8 daha hızlı. İşletim sistemi yetişmeye çalışıyor.|tik|24|1.8|5|bileme|hiz|.08|0
+sagtik|Sağ Tık|Her kazancın +%5 ihtimalle iki kat öder. Menüsü de var.|tik|50|1.8|5|cifttik|kritik|.05|0
+ucuncu|Kes, Kes, Kes|Her üçüncü kazancın iki kat öder. Boss'ta her üçüncü kesiş kocamandır.|tik|90|1|1|cifttik|ucuncu|1|0
+surukle|Sürükle ve Bırak|Boss dövüşünde aşağı keserek inersen yer sarsılır.|yaldiz|40|1|1|ucuncu|dalis|1|0
+kesctrl|Ctrl+X|[Shift] ile ileri atıl, yolundakini kes. Zaten atılıyorsan iki kat çabuk dolar.|yaldiz|80|1|1|sagtik|atilma|1|0
+ram|Ek RAM|Bir kopya daha yapıştırırsın (+64 KB). Tarayıcı fark etmesin.|tik|60|7|2|klasor|ram|1|0
+kalite|Yüksek Kalite|Yapıştırdığın kurallar %15 daha güçlü.|tik|80|1.9|5|ram|kural|.15|0
+kasif|Meraklı Kopya|Yeni karışım bulunca iki kat ödül.|tohum|220|1|1|ram|kasif|1|0
+cig|Kartopu Etkisi|Yapıştırdığın bütün kurallar %10 daha güçlü. Yuvarlandıkça büyüyor.|tohum|400|2|4|kalite|kural|.10|0
+sinirsiz|Sınırsız Büyüme|Yapıştırdığın bütün kurallar %8 daha güçlü. Sınır koyan klasör silindi.|tik|200|2|4|kalite|kural|.08|0
+yanki|Yankının Yankısı|Yapıştırdığın bütün kurallar %10 daha güçlü. güçlü. güçlü.|yaldiz|90|2|4|kalite|kural|.10|0
+salgin|Bağışıklık Yok|Yapıştırdığın bütün kurallar %10 daha güçlü. Aşısı yok.|dis|50|2.4|3|kalite|kural|.10|0
+mama|Kuru Mama|Yavrular +%25 kazanır. Ambalajında 'ödül .zip' yazıyor.|tohum|110|1.8|6|klasor|yavru|.25|0
+tasma|Tasmayı Çöz|Yavrular +%30 kazanır, terbiyeleri -%30.|tik|120|1.9|5|mama|yavru|.30|0
+kardes|Kardeşi de Gelsin|Açık her katta bir bedava yavru daha.|yaldiz|110|4|2|tasma|kardes|1|0
+iz|İz Sürme|Nadir balık, nadir maden, altın hedef: hepsinin şansı +%50.|tohum|260|2|4|mama|nadir|.5|0
+kemik|Gömülü Kemik|Alt katlar üsttekileri %20 daha çok büyütür.|dis|40|2|5|tasma|derin|.20|0
+yagli|Yağlı Merdiven|%10 daha hızlı koş, tırman, kay.|tohum|50|1.9|3|klasor|kosu|.10|0
+geri|Geri Al|Havada bir kez daha zıpla. Ctrl+Z ayak için.|tohum|130|1|1|yagli|zipla|1|0
+kacak|Kaçak İşçilik|Basamaklar %8 ucuz. Ustası sigortasız.|tik|45|1.9|5|yagli|basamak|.08|0
+toptan|Toptan Alım|Bütün kat tezgâhları %6 ucuz.|tik|110|1.9|5|kacak|pano|.06|0
+yedek|Yedek Al|Bir şey sana çarpınca artık para düşürmezsin.|yaldiz|60|1|1|geri|yedek|1|0
+kask|Sektör Kalkanı|Boss dövüşünde ve KUZU gecesinde bir can daha.|dis|40|1.9|3|yedek|can|1|0
+parlak|Ekran Parlaklığı|Fenerin +%15 uzağı görür (maden dahil), bütün gelir +%8.|dis|35|1.9|4|toptan|isik|.15|0
+varak|Altın Varak|Bıçağı yaldıza batırdın, +%25 hasar. Çerçeveci hâlâ arıyor.|yama|720|1.8|5|uzun|hasar|.25|5
+altin_kopru|Altın Kısayol Ağı|Bulduğun her gizli altın kısayol yavrulara +%6 kazandırır.|yama|1080|1.7|4|iz|kopru_altin|.06|5
+katmaniz|Hayalet Katman|Her kazancın havada asılı kalır, az sonra %25'ini bir daha öder.|hata|960|1.9|3|surukle|katmaniz|.25|6
+sanalram|Sanal Bellek|Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var.|hata|2100|1|1|yanki|ram|1|6
+gorevyon|Görev Yöneticisi|Canı azalan düşmanın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten.|cerez|1440|1.9|2|kesctrl|infaz|.10|7
+copcu|Çöpçü Yavru|Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar.|cerez|1080|1.8|5|kemik|yavru|.35|7
+karsivurus|Hızlı Geri Al|Darbe yedikten az sonraki ilk kazancın iki kat öder.|cerez|720|2.1|2|yedek|karsivurus|1|7
+imza_bicagi|Sanatçının İmzası|Keşfettiğin her karışım bıçağa +%1 hasar katar, 28'den sonra +%0.4.|cerez|1320|1.7|5|varak|kopru_karisim|.01|7
+geri_sar|Geri Sar|Turda düşünce diskete değil, son bastığın sağlam yere dönersin. Tur başına +1 kez.|tik|70|2.6|3|klasor|geri_sar|1|1
+hatira|Hatıra Kutusu|Hatıralar %50 daha çabuk birikir. Kutunun içinde başka kutu var.|tohum|180|2.2|2|geri_sar|hatira|.50|1
+oldukce|Öldükçe Öğren|Her 10 hatıra bütün gelire +%1 katar (kart başına en çok +%10).|yaldiz|70|2.2|3|hatira|hatirla|.01|2
+dal_guc|Kalın Dal|Giydiğin formun iyi yanı %15 daha güçlü.|tik|130|1.9|4|geri_sar|dal_guc|.15|1
+dal_bedel|Ucuz Atlattın|Giydiğin formun bedeli %20 daha hafif. Fişini isteme.|yaldiz|75|2|3|dal_guc|dal_bedel|.20|2
+tasinir|Taşınabilir Yedek|[R] ile formunu her yerde değiştirirsin. Baki artık cebinde, biraz terliyor.|yaldiz|110|1|1|dal_guc|tasinir|1|2
 son_yedek|Son Yedek|Boss dövüşünde son canın gidince bir kez 1 canla geri yüklenirsin.|dis|90|1|1|oldukce|son_yedek|1|3
 """
-
-# Duvardan kopyalanan ama kendi odasinda kendiliginden islemeyen kural (ROOMS'taki kural surekli calisir).
-FILES = {"cakisma": "kavga"}
 
 BRANCHES = ["bileme", "ram", "mama", "geri_sar", "yagli"]
 
@@ -161,16 +143,15 @@ def layout():
 
 def data():
     for old in glob.glob(os.path.join(ROOT, "*", "*.tres")): os.remove(old)
-    boards = rows(BOARDS)
-    for i, r in enumerate(rows(ROOMS.replace("\\\\", "\\"))):
+    def room(folder, i, r, look, scale):
         area = ", ".join(r[7].split(","))
-        own = ["|".join(b[1:]) for b in boards if b[0] == r[0]]
-        write(os.path.join(ROOT, "rooms", f"{i + 1}_{r[0]}.tres"), "resources/w3/w3_room_data.gd", "W3RoomData", [
-            ("id", text(r[0])), ("title", text(r[1])), ("path", text(r[2])), ("coin", text(r[3])), ("coin_sheet", text(r[4])), ("coin_tint", color(r[5])), ("rule", text(r[6])),
-            *([("file", text(FILES[r[0]]))] if r[0] in FILES else []),
-            ("area", f"Rect2({area})"), ("door_cost", r[8]), ("steps", r[9]), ("step_cost", r[10]), ("step_growth", r[11]), ("worth", r[12]), ("hp", r[13]),
-            ("ambient", color(r[14])), ("light", color(r[15])), ("music", text(r[16])), ("pup_cost", r[17]), ("pup_growth", r[18]), ("pup_rate", "0" + r[19]),
-            ("board", "PackedStringArray(%s)" % ", ".join(text(b) for b in own))])
+        write(os.path.join(ROOT, folder, f"{i + 1}_{r[0]}.tres"), "resources/w3/w3_room_data.gd", "W3RoomData", [
+            ("id", text(r[0])), ("title", text(r[1])), ("look", text(look)), ("path", text(r[2])), ("coin", text(r[3])), ("coin_sheet", text(r[4])), ("coin_tint", color(r[5])), ("rule", text(r[6])),
+            ("area", f"Rect2({area})"), ("door_cost", r[8]), ("steps", r[9]), ("step_cost", r[10]), ("step_growth", r[11]), ("worth", 1), ("hp", 1),
+            ("ambient", color(r[12 if folder == "rooms" else 14])), ("light", color(r[13 if folder == "rooms" else 15])), ("music", text(r[14 if folder == "rooms" else 16])), ("scale", scale), ("pup_rate", .10)])
+    for i, r in enumerate(rows(ROOMS.replace("\\\\", "\\"))):
+        room("rooms", i, r, r[15], r[16])
+    for i, r in enumerate(rows(PISTS.replace("\\\\", "\\"))): room("pists", i, r, r[0], 1)
     cards, spot = layout()
     for i, r in enumerate(cards.values()):
         x, y = spot[r[0]]
@@ -195,7 +176,7 @@ from pixel_scene import Scene, field, steps
 ART = os.path.normpath(os.path.join(HERE, "..", "assets", "sprites", "w3"))
 AREAS, TITLES = {}, {}
 for _r in ROOMS.replace("\\\\", "\\").strip().split("\n"):
-    _c = _r.split("|"); AREAS[_c[0]] = tuple(int(v) for v in _c[7].split(",")); TITLES[_c[0]] = _c[2]
+    _c = _r.split("|"); AREAS[_c[15]] = tuple(int(v) for v in _c[7].split(",")); TITLES[_c[15]] = _c[2]
 AREAS["kurulum"], TITLES["kurulum"] = (-330, 950, 660, 230), "ÜCRETSİZ_FULL_KURULUM.EXE (yanıt vermiyor)"
 # cubuk rengi, zemin ustu, zemin alti
 LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "zip": ("5a3f9a", "6a5a86", "352a52"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}

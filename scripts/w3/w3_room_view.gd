@@ -43,7 +43,7 @@ func setup(to_game: W3Game, to_room: W3Room) -> void:
 	game = to_game
 	room = to_room
 	var area := room.data.area
-	var id := room.data.id
+	var id := room.data.art()
 	var behind := _window(area, 0)
 	_back.texture = W3Art.texture("oda_%s_arka" % id)
 	_back.scale = Vector2.ONE * W3Art.PX

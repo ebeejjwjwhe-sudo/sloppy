@@ -1,0 +1,267 @@
+class_name W3Kat
+extends Node2D
+## Bir katın oyunu: bütün ekranı kaplar (640x360), kendi kuralı ve kendi görünüşü vardır. Odadaki makinede [E] ile başlar, [Q] ile çıkılır, [E] tezgâhı açar.
+## Alt sınıf dosyası: scripts/w3/kat/w3_kat_<id>.gd. Üstteki 22 piksel ortak şeridindir (W3HudUI), oraya çizme.
+##
+## Alt sınıfın sabitleri:
+##   NAME: String, HOW: Array[String] (nasıl oynanır, en çok 4 kısa satır), GOAL: float ve GOAL_TEXT: String (altındaki basamaklar bu işten sonra açılır; feat() sayar)
+##   BOARD: [{id, name, text, cost, grow, most, value, unit, sheet, frame, base?, kind?: "u" (ucube: oyunu değiştirir), bad?: bedeli, need?: feat bu sayıya gelmeden görünmez}]
+##   DEX: [{id, name, text, rare: 0-5, sheet, frame}]    bulunan şeyler (note() ile yazılır)
+##   RULES: {kural: {name, text}}    yedi yapıştırma kuralının bu kattaki gerçek etkisi; kod rule("...") ile sorar
+##   COMBOS: [{id, a, b, name, text}]    iki geliştirme birlikte; b "kat:geliştirme" olabilir; kod combo("...") ile sorar
+##   BAKI: {form: {need, name, text}}    form giyiliyken ve geliştirme alınmışken; kod baki("...") ile sorar
+##
+## Alt sınıfın işlevleri: begin(), step(delta), bot(delta), _draw(). step() quiet iken de tam çalışır, yalnız gösteri yapmaz.
+
+const SCREEN := Vector2(640, 360)
+const TOP := 22.0
+const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")
+const THIN := preload("res://assets/fonts/sloppy.ttf")
+const ECHO_WAIT := 0.4
+const SORE_TIME := 1.5
+
+var game: W3Game
+var room: W3Room
+var id := ""
+var index := 0
+var quiet := false
+var pad := W3Pad.new()
+var fx := W3Fx.new()
+var clock := 0.0
+## Bu girişte kazanılan para.
+var gained := 0.0
+var _count := 0
+var _sore := 0.0
+var _echoes: Array[Dictionary] = []
+
+
+func setup(to_game: W3Game, to_room: W3Room) -> void:
+	game = to_game
+	room = to_room
+	id = room.data.id
+	index = room.index
+	quiet = game.quiet
+	name = "Kat_" + id
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.game = game
+	# Paralar ortak şeritteki cüzdana uçar.
+	fx.goal = Vector2(18, 11)
+	add_child(fx)
+	begin()
+
+
+## Kat kurulurken bir kez.
+func begin() -> void:
+	pass
+
+
+func step(_delta: float) -> void:
+	pass
+
+
+## Deneme robotu: pad'i doldurur. Orta karar bir oyuncu gibi oynamalı.
+func bot(_delta: float) -> void:
+	pass
+
+
+## Kattan çıkılırken.
+func finish() -> void:
+	pass
+
+
+## W3Game çağırır.
+func tick(delta: float) -> void:
+	clock += delta
+	_sore = maxf(0.0, _sore - delta)
+	for i in range(_echoes.size() - 1, -1, -1):
+		_echoes[i].left -= delta
+		if _echoes[i].left <= 0.0:
+			var echo := _echoes[i]
+			_echoes.remove_at(i)
+			_give(echo.at, echo.value, false, RetroUI.SHIELD_BLUE)
+	step(delta)
+	pad.settle()
+	if not quiet:
+		fx.tick(delta)
+		queue_redraw()
+
+
+# ---------------------------------------------------------------- kazanç
+
+## Bütün kazanç buradan geçer: kritik, "Kes, Kes, Kes", "Hayalet Katman" ve "Hızlı Geri Al" kartları her katta işler.
+func pay(at: Vector2, value: float, big := false) -> float:
+	var p := game.progress
+	_count += 1
+	var worth := value
+	var loud := big
+	if p.has("ucuncu") and _count % 3 == 0:
+		worth *= 2.0
+		loud = true
+	if _sore > 0.0 and p.has("karsivurus"):
+		worth *= 2.0
+		_sore = 0.0
+	if randf() < p.total("kritik") + p.form_power("kritik"):
+		worth *= 2.0
+		loud = true
+	if p.has("katmaniz"):
+		_echoes.append({"left": ECHO_WAIT, "at": at + Vector2(0, -14), "value": worth * p.total("katmaniz")})
+	return _give(at, worth, loud, room.data.coin_tint)
+
+
+func _give(at: Vector2, value: float, loud: bool, tint: Color) -> float:
+	var amount := game.earn(index, value)
+	gained += amount
+	if not quiet:
+		fx.word(at - Vector2(0, 10), "+" + (W3Progress.short(amount) if amount >= 10.0 else "%.1f" % amount), tint, 15 if loud else 10)
+		fx.pay(at, room.data.coin_sheet, clampi(int(1.0 + value), 1, 8))
+	return amount
+
+
+## Kat hedefine sayar (GOAL).
+func feat(amount := 1.0) -> void:
+	var p := game.progress
+	var before := p.feat(id)
+	p.feats[id] = before + amount
+	if before < float(W3Kats.fact(id, "GOAL")) and p.cleared(index):
+		game.tell(&"cleared", {"id": id})
+		p.save()
+
+
+## DEX'e yazar; ilk buluşta true döner, ödülünü verir.
+func note(entry: String, at := Vector2(320, 180)) -> bool:
+	var p := game.progress
+	var key := id + ":" + entry
+	p.dex[key] = int(p.dex.get(key, 0)) + 1
+	if p.dex[key] > 1:
+		return false
+	for item: Dictionary in W3Kats.fact(id, "DEX"):
+		if item.id == entry:
+			_give(at, 3.0 + 4.0 * float(item.rare), true, RetroUI.ACCENT_AMBER)
+			game.tell(&"found", {"id": id, "name": item.name, "text": item.text, "rare": item.rare})
+	return true
+
+
+## Oyuncu darbe yedi: cepten para düşer (Yedek Al kartı yoksa).
+func ouch(at: Vector2, share := 0.03) -> void:
+	_sore = SORE_TIME
+	var p := game.progress
+	var lost := p.wallet[index] * share
+	if lost >= 1.0 and not p.has("yedek"):
+		p.wallet[index] -= lost
+		fx.word(at, "-" + W3Progress.short(lost), RetroUI.ACCENT_RED, 11)
+	play("vur")
+
+
+# ---------------------------------------------------------------- geliştirme, kural, kombo
+
+## Bu katın geliştirme seviyesi.
+func lv(up: String) -> int:
+	return game.progress.kat_level(id, up)
+
+
+## Seviye x değer.
+func up(name_id: String) -> float:
+	return lv(name_id) * float(W3Kats.row(id, name_id).get("value", 1.0))
+
+
+func has_up(name_id: String) -> bool:
+	return lv(name_id) > 0
+
+
+## Kural bu katta işliyor mu (kendi kuralı ya da yapıştırılmış)?
+func rule(name_id: String) -> bool:
+	return room.has_rule(name_id)
+
+
+func rule_power() -> float:
+	return game.progress.rule_power()
+
+
+func combo(name_id: String) -> bool:
+	return game.progress.has_combo(id, name_id)
+
+
+func baki(form: String) -> bool:
+	return game.progress.has_baki(id, form)
+
+
+## Kartlardan ve formdan gelen genel güçler: vuruş, hız, şans, menzil.
+func strength() -> float:
+	return game.progress.strength()
+
+
+func swift() -> float:
+	return maxf(0.4, 1.0 + game.progress.total("hiz") + game.progress.form_power("hiz"))
+
+
+func luck() -> float:
+	return 1.0 + game.progress.total("nadir")
+
+
+func reach() -> float:
+	return maxf(0.5, 1.0 + game.progress.total("menzil") + game.progress.form_power("menzil"))
+
+
+## Parkurdan kazanılan hareket (duvar, cift, atil, turbo...).
+func can_move(move: String) -> bool:
+	return game.progress.can_move(move)
+
+
+## OBUR formunu doyurur; öldürme, tutma, servis gibi her başarıda çağır.
+func score(kind := "") -> void:
+	game.progress.kills += 1
+	game.tell(&"kill", {"kind": kind})
+
+
+# ---------------------------------------------------------------- gösteri
+
+func play(cue: String, pitch := 1.0, gap := 45, db := 0.0) -> void:
+	game.audio.play(cue, pitch, gap, db)
+
+
+## Ekranı sallar (ayara uyar). _draw içinde shift() eklenir ya da draw_set_transform ile kullanılır.
+func jolt(strong: float, seconds := 0.15) -> void:
+	game.jolt(strong, seconds)
+
+
+func shift() -> Vector2:
+	return game.shake_now()
+
+
+## Ekranın ortasında kısa haber.
+func shout(words: String, tint := RetroUI.ACCENT_AMBER) -> void:
+	if not quiet:
+		game.tell(&"shout", {"text": words, "tint": tint})
+
+
+func text(at: Vector2, words: String, size := 10, tint := RetroUI.TEXT_LIGHT, centered := true, outline := 3) -> void:
+	if centered:
+		at.x -= BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5
+	at = at.round()
+	if outline > 0:
+		draw_string_outline(BOLD, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(RetroUI.INK_BLACK, tint.a))
+	draw_string(BOLD, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tint)
+
+
+## Mürekkep çerçeveli kutu.
+func box(area: Rect2, tint: Color, line := 1.5) -> void:
+	draw_rect(area.grow(line), RetroUI.INK_BLACK)
+	draw_rect(area, tint)
+
+
+func gauge(area: Rect2, share: float, tint: Color) -> void:
+	draw_rect(area.grow(1.5), RetroUI.INK_BLACK)
+	draw_rect(area, RetroUI.HEADER_DARK)
+	draw_rect(Rect2(area.position, Vector2(area.size.x * clampf(share, 0.0, 1.0), area.size.y)), tint)
+	draw_rect(Rect2(area.position, Vector2(area.size.x * clampf(share, 0.0, 1.0), minf(2.0, area.size.y))), tint.lightened(0.45))
+
+
+## W3Art sayfasından bir kare; turn radyan, flip aynalar.
+func stamp(sheet: String, frame: int, at: Vector2, size := 1.0, tint := Color.WHITE, turn := 0.0, flip := false) -> void:
+	var page := W3Art.texture(sheet)
+	if page == null:
+		return
+	var from := W3Art.cell(sheet, frame)
+	draw_set_transform(at, turn, Vector2(-1.0 if flip else 1.0, 1.0) * W3Art.PX * size)
+	draw_texture_rect_region(page, Rect2(-from.size * 0.5, from.size), from, tint)
+	draw_set_transform(Vector2.ZERO)

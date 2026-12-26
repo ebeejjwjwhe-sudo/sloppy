@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "yedek"
 title = "Yedek Al"
-description = "Avlar çarpınca artık para düşürmezsin."
-currency_type = "tohum"
+description = "Bir şey sana çarpınca artık para düşürmezsin."
+currency_type = "yaldiz"
 base_cost = 60.0
 cost_multiplier = 1.0
 max_level = 1

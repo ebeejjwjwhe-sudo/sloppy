@@ -47,7 +47,7 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "otlak", "bahce", "selale", "zip", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "defter", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "bant", "cakisma", "kopyalar", "ilk_tur", "galeri", "tuval", "delik", "dip", "kavga", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "baki_ders"]:
+	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler"]:
 		if want.is_empty() or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -70,9 +70,10 @@ func _new_game(rooms: int, steps := -1) -> W3Game:
 	count = W3Progress.steps_above(rooms - 1)
 	p.steps = count if steps < 0 else steps
 	for i in rooms:
-		p.wallet[i] = [184.0, 96.0, 61.0, 38.0, 27.0, 19.0, 14.0, 11.0][i]
+		p.wallet[i] = 184.0 / (i + 1)
 		p.earned[i] = 400.0
-	p.boards = {"otlak:0": 5, "otlak:1": 3, "otlak:2": 4, "bahce:0": 2, "bahce:1": 2, "bahce:2": 3, "selale:0": 3, "zip:0": 2, "galeri:0": 2, "galeri:1": 1, "tuval:0": 2, "tuval:1": 1, "bant:1": 2, "cakisma:0": 2}
+		for item: Dictionary in W3Kats.fact(W3Progress.rooms()[i].id, "BOARD").slice(0, 3):
+			p.boards[W3Progress.rooms()[i].id + ":" + str(item.id)] = 2
 	_game.progress = p
 	_view.add_child(_game)
 	return _game
@@ -92,7 +93,7 @@ func _place(room: int, distance: float) -> void:
 
 
 func _save(title: String) -> void:
-	for i in 90:
+	for i in 45:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	_view.get_texture().get_image().save_png(_folder + "/" + title + ".png")
@@ -129,7 +130,7 @@ func _live() -> void:
 	await _wait(0.5)
 	Input.action_release(&"w3_right")
 	_say("tuşla yürür (%.0f)" % (_game.player.position.x - from), _game.player.position.x > from + 25.0)
-	for layer: String in ["Tree", "Notebook"]:
+	for layer: String in ["Tree", "Katalog"]:
 		_game.get_node(layer).toggle()
 		await _wait(0.2)
 		var shut := _game.held
@@ -145,28 +146,10 @@ func _live() -> void:
 	DirAccess.remove_absolute(W3Progress.PATH)
 
 
-# Her karışım ve arena kuralı gerçek karelerle oynanır: ölen av ancak kare arasında silinir, ekransız denetim bunu göremez.
+# Her kural arenada gerçek karelerle oynanır. Katların karışımları tools/w3_kat_test.gd "hepsi" iledir.
 func _live_mixes(slice := "0/1") -> void:
 	var part := slice.split("/") if slice.contains("/") else PackedStringArray(["0", "1"])
 	var turn := -1
-	for i in W3Progress.COINS:
-		for rule: String in W3Rules.LIST:
-			if rule == W3Progress.rooms()[i].rule:
-				continue
-			turn += 1
-			if turn % int(part[1]) != int(part[0]):
-				continue
-			_new_game(maxi(4, i + 1))
-			_place(i, 104.0)
-			_game._find_room()
-			_game.progress.carried = rule
-			_game.paste()
-			_place(i, 250.0)
-			await _brawl(1500 if i in [3, 7] else 420)
-			var room := _game.rooms[i]
-			_say("%s+%s: %d av" % [room.data.id, rule, _game.progress.kills], _game.progress.kills > 0)
-			if _game.progress.kills == 0:
-				print("   iz: ben=%s oda=%s top=%s avlar=%s" % [_game.player.position.round(), _game.here.data.id if _game.here != null else "-", room.ball.position.round() if room.ball != null else "-", room.prey.map(func(item: W3Prey) -> String: return "%s %s can %.0f/%.0f" % [item.kind, item.position.round(), item.hp, item.max_hp])])
 	for rule: String in W3Rules.LIST:
 		turn += 1
 		if turn % int(part[1]) != int(part[0]):
@@ -185,9 +168,10 @@ func _live_mixes(slice := "0/1") -> void:
 		_say("arena+%s: Boss %%%d" % [rule, int(100.0 * _game.boss.hp / full) if _game.boss != null else 0], _game.boss != null and _game.boss.hp < full)
 
 
+
 func _brawl(steps: int, safe := false) -> void:
 	_game.held = true
-	_game.progress.boards["otlak:0"] = 18 if _game.here == null or _game.here.index < W3Progress.HATCH_ROOMS else 90
+	_game.progress.boards["gol:" + str(W3Kats.fact("gol", "BOARD")[0].id)] = 18
 	for step in steps:
 		var me := _game.player
 		me.aim = Vector2.from_angle(step * 0.13)
@@ -234,7 +218,7 @@ func _live_admin() -> void:
 	admin.Lock.unlocked = true
 	_view.push_input(f1)
 	_say("F1 açılır", admin.visible)
-	for action: String in ["_pay", "_times", "_next_door", "_all_rooms", "_rule", "_mixes", "_all_cards", "_pups", "_gold", "_hatch", "_fight"]:
+	for action: String in ["_pay", "_times", "_next_door", "_all_rooms", "_rule", "_mixes", "_all_cards", "_pups", "_goals", "_shops", "_hatch", "_fight"]:
 		if action == "_pay":
 			admin._pay(500.0)
 		else:
@@ -281,61 +265,81 @@ func _say(title: String, ok: bool) -> void:
 
 # Parkur gerçek tuşlarla ve gerçek karelerle: tezgâh, başlangıç, düşüş, ilk tur konuşması, sekiz kopyalı dört pistte gelişigüzel koşu.
 func _live_lanes() -> void:
-	_new_game(1)
+	_new_game(2)
 	var p := _game.progress
 	var guide: Node = _game.get_node("Guide")
 	p.seen.clear()
-	p.seen.append_array(["tanisma", "otlak"])
+	p.seen.append_array(["tanisma", "parkur", "kopya_ders"])
 	p.boards.clear()
-	p.wallet[0] = 5.0
-	var track := _game.lanes[0]
-	_game.player.position = Vector2(_game.rooms[0].pad_x(0) + 40.0, _game.rooms[0].data.floor_y())
+	p.wallet[1] = 60.0
+	_place(1, W3Room.SHOP_AT)
+	await _wait(0.4)
+	_say("tezgâhın önünde yalnız kart çıkar, para gitmez", _game.prompt.get("id", "") == "shop" and p.wallet[1] >= 60.0)
+	await _tap(KEY_E)
+	await _wait(0.4)
+	_say("[E] tezgâhı açar, oyun durur", _game.get_node("Tezgah").visible and _game.held)
+	await _tap(KEY_E)
+	await _wait(0.2)
+	_say("ikinci [E] satın alır", p.wallet[1] < 60.0)
+	await _tap(KEY_Q)
+	await _wait(0.2)
+	_say("[Q] kapatır", not _game.held and _game.kat == null)
+	_place(1, W3Room.PLAY_AT)
 	await _wait(0.3)
-	Input.action_press(&"w3_left")
-	for i in 200:
-		await get_tree().process_frame
-		if absf(_game.player.position.x - _game.rooms[0].pad_x(0)) < 4.0:
-			break
-	Input.action_release(&"w3_left")
-	await _wait(1.0)
-	_say("tuşla yürünüp tezgâhta durunca alınır (seviye %d)" % p.board_level("otlak", 0), p.board_level("otlak", 0) == 1)
-	_say("Buldok tezgâhı anlatır", "parkur" in p.seen and guide.busy())
-	Input.action_press(&"w3_left")
-	for i in 600:
+	await _tap(KEY_E)
+	await _wait(0.3)
+	_say("makinede [E] katı açar", _game.kat != null)
+	await _wait(0.4)
+	await _tap(KEY_SPACE)
+	await _wait(0.8)
+	var track := _game.lanes[0]
+	_say("salondan parkura girilir", _game.kat == null and _game.lane == track)
+	var ahead := &"w3_left" if track.side < 0 else &"w3_right"
+	var home := &"w3_right" if track.side < 0 else &"w3_left"
+	Input.action_press(ahead)
+	for i in 900:
 		await get_tree().process_frame
 		if track.falls > 0:
 			break
-	Input.action_release(&"w3_left")
+	Input.action_release(ahead)
 	_say("kapıdan geçip çukura düşen geri döner, tur sürer", track.running and track.falls == 1 and _game.player.position.y < track.spot(0, -30).y)
 	await _wait(0.6)
 	_say("düştükten sonra tur iptal olmaz", track.running)
 	track.stop = track.stops.size()
 	_game.player.arrive(track.goal + Vector2(track.side * 40.0, 0))
 	_game.player.move = 0.0
-	Input.action_press(&"w3_right")
+	Input.action_press(home)
 	for i in 200:
 		await get_tree().process_frame
 		if p.laps[0] > 0:
 			break
-	Input.action_release(&"w3_right")
+	Input.action_release(home)
 	await _wait(0.4)
 	await _save("pist_ilk_tur")
-	for i in 900:
+	for i in 1500:
 		guide._age = 99.0
 		await get_tree().process_frame
 		if not guide.busy() and "hareket_duvar" in p.seen:
 			break
-	_say("ilk tur: kopya, yeni hareket ve konuşma, oyun açık kalır", p.copies(0) == 1 and p.can_move("duvar") and "ilk_tur" in p.seen and "hareket_duvar" in p.seen and not _game.held and not guide.busy())
+	_say("ilk tur: kopya, yeni hareket ve konuşma, oyun açık kalır", p.copies(0) >= 1 and p.can_move("duvar") and "ilk_tur" in p.seen and "hareket_duvar" in p.seen and not _game.held and not guide.busy())
+	await _tap(KEY_Q)
+	await _wait(0.4)
+	_say("[Q] salona döndürür", _game.lane == null and _game.kat != null and _game.kat.id == "parkur")
+	await _tap(KEY_Q)
+	await _wait(0.4)
+	_say("[Q] odaya döndürür", _game.kat == null and _game.here == _game.rooms[1])
 	_new_game(W3Progress.COINS)
 	p = _game.progress
-	for i in W3Progress.COINS:
+	for item: Dictionary in W3Kats.fact("parkur", "BOARD"):
+		p.boards["parkur:" + str(item.id)] = int(item.most)
+	for i in W3Tracks.LIST.size():
 		_fake_tape(i)
-		p.clones[i] = 7
-	for i in W3Progress.COINS:
+	for i in W3Tracks.LIST.size():
 		track = _game.lanes[i]
-		p.pastes = {W3Progress.rooms()[i].id: ["bulasma", "yuvarla", "buyume", "tekrar"][i % 4]}
+		p.pastes = {"parkur": ["bulasma", "yuvarla", "buyume", "tekrar", "miknatis", "kavga"][i % 6]}
+		p.form = ["istif", "hinc", "uyku", "kibir", "obur"][i % 5]
 		_game.player.arrive(track.spot(-30.0, 0.0))
-		var ahead := &"w3_left" if track.side < 0 else &"w3_right"
+		ahead = &"w3_left" if track.side < 0 else &"w3_right"
 		Input.action_press(ahead)
 		var frames := 0
 		var slowest := 0.0
@@ -358,14 +362,18 @@ func _live_lanes() -> void:
 				Input.action_release(&"w3_dash")
 			if track.along(_game.player.position.x) > 700.0 or frames % 500 == 499:
 				_game.player.arrive(track.spot(W3Tracks.data(i).way[8][0], W3Tracks.data(i).way[8][1]))
+		await _save("pist_%d" % i)
 		Input.action_release(ahead)
 		Input.action_release(&"w3_jump")
 		_say("%s koşulur, %d kopya, ortalama %.1f ms, en yavaş %.1f ms" % [track.info.name, track.copies().size(), 5000.0 / frames, slowest], _game.lane == track and 5000.0 / frames < 20.0)
 
 
+
 # Gardırop: defterden açılır, seçilen kılık giyilir, kayda geçer, oyun yeniden açılınca üstündedir.
 func _live_wardrobe() -> void:
 	DirAccess.remove_absolute(W3Progress.PATH)
+	# Temiz profilde açılış filmi girmesin.
+	GameManager.guide_seen.append_array(["w3_film", "w3_baki"])
 	_new_game(3)
 	_game.progress.on_disk = true
 	await _wait(0.3)
@@ -623,7 +631,7 @@ func _shoot(scene: String) -> void:
 	if scene.begins_with("parkur_"):
 		var at := int(scene.right(1))
 		_new_game(maxi(4, at + 1))
-		for i in W3Progress.COINS:
+		for i in W3Tracks.LIST.size():
 			_game.progress.laps[i] = 1
 			_game.progress.best[i] = 30.0
 		var way: Array = W3Tracks.data(at).way
@@ -632,34 +640,15 @@ func _shoot(scene: String) -> void:
 		return
 	match scene:
 		"tezgah":
-			_new_game(1)
-			_game.progress.boards.clear()
-			_game.progress.wallet[0] = 9.0
-			await _on_track(0, _game.lanes[0].along(_game.rooms[0].pad_x(0)), 0.0, "tezgah_ilk")
-			_new_game(1)
-			_fake_tape(0)
-			_game.progress.clones[0] = 2
-			_game.progress.wallet[0] = 184.0
-			await _on_track(0, _game.lanes[0].along(_game.rooms[0].pad_x(4)), 0.0, "tezgah_kopya")
-			await _on_track(0, _game.lanes[0].along(_game.rooms[0].pad_x(1)), 0.0, "tezgah_suru")
-		"kopyalar":
-			_new_game(1)
-			_fake_tape(0)
-			_game.progress.clones[0] = 7
-			for i in 2:
-				await _on_track(0, [250.0, 880.0][i], [0.0, -40.0][i], "kopyalar_%d" % i)
-		"ilk_tur":
-			_new_game(1)
-			var track := _game.lanes[0]
-			_game.player.position = track.spot(60.0, 0.0)
-			_game._find_room()
-			track.begin()
-			_run(0.6)
-			track.time = 33.0
-			track.stop = track.stops.size()
-			_game.player.position = track.goal
-			_run(0.4)
-			await _save("ilk_tur")
+			for i in W3Progress.COINS:
+				_new_game(i + 1)
+				_game.progress.met_baki = true
+				_game.progress.memories = 60.0
+				_game.progress.feats[W3Progress.rooms()[i].id] = 999.0
+				_game.progress.wallet[i] = 400.0
+				_game.open_shop(W3Progress.rooms()[i].id)
+				_game.get_node("Tezgah")._at = 7
+				await _save("tezgah_%d" % i)
 		"baki":
 			for rooms: int in [2, 3, 5]:
 				_new_game(rooms)
@@ -702,9 +691,12 @@ func _shoot(scene: String) -> void:
 				_game.progress.recount()
 				_game.get_node("Tree").toggle()
 				await _save("baki_agac_%d" % int(met))
-		"baki_ders":
+		"dersler":
 			for id: String in W3Lines.LESSONS:
 				_new_game(3)
+				if id == "kopya_ders":
+					_place(1, 74.0)
+					_run(0.3)
 				_game.progress.met_baki = true
 				_game.progress.memories = 3.0 if id == "baki_ders" else 60.0
 				var lesson := _game.get_node("Ders") as W3DersUI
@@ -746,8 +738,8 @@ func _shoot(scene: String) -> void:
 			_run(0.3)
 			await _save(scene)
 		"delik", "dip":
-			_new_game(4 if scene == "delik" else 8)
-			_game.progress.steps = W3Progress.steps_above(4 if scene == "delik" else 8)
+			_new_game(4 if scene == "delik" else W3Progress.COINS)
+			_game.progress.steps = W3Progress.steps_above(4 if scene == "delik" else W3Progress.COINS)
 			_game.progress.hatch_open = true
 			_game.progress.boss_wins = 1
 			_game.shaft.depth = _game.shaft.target()
@@ -755,38 +747,27 @@ func _shoot(scene: String) -> void:
 			_game.player.position = Vector2(-60, _game.arena.data.floor_y()) if scene == "delik" else Vector2(20, _game.shaft.depth)
 			_run(0.4)
 			await _save(scene)
-		"otlak", "bahce", "selale", "zip", "galeri", "tuval", "bant", "cakisma":
-			var at := ["otlak", "bahce", "selale", "zip", "galeri", "tuval", "bant", "cakisma"].find(scene)
+		"kapi":
+			_new_game(1, 0)
+			_game.progress.feats["gol"] = 999.0
+			_game.player.position = Vector2(12, _game.shaft.depth)
+			_run(0.3)
+			await _save("basamak_karti")
+			_game.progress.steps = W3Progress.leg_steps(0)
+			_game.shaft.depth = _game.shaft.target()
+			_game.rebuild()
+			_game.player.position = Vector2(12, _game.shaft.depth)
+			_run(0.3)
+			await _save("kapi_karti")
+		"oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6":
+			var at := int(scene.trim_prefix("oda_"))
 			_new_game(at + 1)
-			_place(at, 210.0)
-			_run(5.0)
-			_place(at, 210.0)
-			for i in 14:
-				_game.player.aim = Vector2(W3Progress.rooms()[at].side(), -0.35).normalized()
-				_game.player.attacking = i < 3
-				_game.tick(1.0 / 60.0)
+			_place(at, W3Room.PLAY_AT)
+			_run(1.0)
 			await _save(scene)
-			_place(at, 60.0)
+			_place(at, 74.0)
 			_run(0.4)
 			await _save(scene + "_pano")
-		"kavga":
-			# Her odada kapışma ve kazanan yan yana.
-			for at in W3Progress.COINS:
-				_new_game(W3Progress.COINS)
-				var room := _game.rooms[at]
-				_game.progress.pastes[room.data.id] = "kavga"
-				room.refresh_rules()
-				_place(at, 250.0)
-				_game.player.safe = 1e6
-				for i in 40 * 60:
-					_game.tick(1.0 / 60.0)
-					if at == 3 and i == 60:
-						for item in room.prey:
-							(item as W3Yarasa)._enter(W3Yarasa.Mood.FLY, 9.0)
-					var busy := room.prey.any(func(item: W3Prey) -> bool: return item.foe() != null and item._bout > 0.6 or item is W3Dovus and item.foe() != null)
-					if busy and (room.prey.any(func(item: W3Prey) -> bool: return item.wins > 0) or i > 20 * 60):
-						break
-				await _save("kavga_" + room.data.id)
 		"kilitli":
 			_new_game(1, 9)
 			_game.player.position = Vector2(20, _game.shaft.depth)
@@ -794,19 +775,12 @@ func _shoot(scene: String) -> void:
 			await _save(scene)
 		"yapis":
 			_new_game(2)
-			_place(1, 104.0)
-			_game.progress.carried = "yuvarla"
-			_run(4.0)
-			_place(1, 104.0)
-			_game._find_room()
+			_place(1, W3Room.SLOT_AT)
+			_game.progress.carried = "tekrar"
+			_run(0.4)
 			_game.paste()
 			_run(0.4)
 			await _save(scene)
-			for item: W3Prey in _game.rooms[1].prey.duplicate():
-				item.hurt(500.0, Vector2(1, -0.4), 1.0)
-			_run(1.2)
-			_place(1, 170.0)
-			await _save(scene + "_sonra")
 		"boss", "ofke":
 			_new_game(4)
 			_game.progress.steps = W3Progress.steps_above(4)
@@ -827,6 +801,18 @@ func _shoot(scene: String) -> void:
 				_game.boss.hurt(_game.boss.max_hp * 0.55, Vector2.RIGHT)
 				_run(0.4)
 				await _save(scene + "_1")
+			if scene == "boss":
+				_game.boss._enter(W3Boss.Move.STUCK)
+				_game.player.position = Vector2(_game.boss.position.x, _game.boss.head().position.y)
+				_game.player.vel = Vector2.ZERO
+				_game.player.grounded = true
+				_run(0.6)
+				_game.player.aim = Vector2.RIGHT
+				_game.player.attacking = true
+				_run(0.12)
+				await _save("kafa")
+				_game.player.attacking = false
+				_game.player.position = Vector2(-150, _game.arena.data.floor_y())
 			_game.boss._enter(W3Boss.Move.DEAL)
 			_run(2.0)
 			await _save(scene + "_sozlesme")
@@ -852,13 +838,22 @@ func _shoot(scene: String) -> void:
 			_game.progress.recount()
 			_game.get_node("Tree").toggle()
 			await _save(scene)
-		"defter":
-			_new_game(3)
-			_game.progress.found.assign(["otlak+buyume", "bahce+yuvarla", "selale+yuvarla", "bahce+tekrar"])
-			_game.get_node("Notebook").toggle()
-			await _save(scene)
-			# Hepsi bulunmuş: uzun adlar hücreye sığmalı.
-			_new_game(W3Progress.COINS)
-			_game.progress.found.assign(W3Rules.MIXES.keys())
-			_game.get_node("Notebook").toggle()
-			await _save("defter_dolu")
+		"katalog":
+			_new_game(4)
+			var p := _game.progress
+			p.met_baki = true
+			p.memories = 20.0
+			for data in W3Progress.rooms().slice(0, 4):
+				p.feats[data.id] = 60.0
+				for item: Dictionary in W3Kats.fact(data.id, "BOARD").slice(0, 9):
+					p.boards[data.id + ":" + str(item.id)] = 1
+				for item: Dictionary in W3Kats.fact(data.id, "DEX").slice(0, 7):
+					p.dex[data.id + ":" + str(item.id)] = 2
+			p.laps[0] = 1
+			p.laps[1] = 1
+			p.found.assign(W3Rules.all_mixes().slice(0, 9))
+			var ui := _game.get_node("Katalog") as W3KatalogUI
+			ui.toggle()
+			for i in ui._tabs.size():
+				ui.show_tab(i)
+				await _save("katalog_%d" % i)

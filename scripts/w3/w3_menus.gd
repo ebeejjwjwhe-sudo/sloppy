@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func build(game: W3Game) -> void:
-	for part: Array in [["hud", 3], ["notebook", 9], ["tree", 8], ["guide", 6], ["gardirop", 10], ["baki", 11], ["ders", 12]]:
+	for part: Array in [["hud", 3], ["katalog", 9], ["tezgah", 9], ["tree", 8], ["guide", 6], ["gardirop", 10], ["baki", 11], ["ders", 12]]:
 		var layer: CanvasLayer = load("res://scripts/w3/w3_%s_ui.gd" % part[0]).new()
 		layer.name = str(part[0]).capitalize()
 		layer.set("game", game)

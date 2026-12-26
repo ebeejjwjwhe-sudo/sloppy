@@ -1,7 +1,6 @@
 class_name W3Paper
 extends Node2D
-## Odanın okunması gereken şeyleri: duvardaki kural dosyası, yapıştırma yuvası, uzak duvardaki parkur tabelası. Karanlıktan etkilenmez.
-## Basmalı tezgâhlar parkurun başındadır (W3Stand).
+## Odanın okunması gereken şeyleri: duvardaki kural dosyası, yapıştırma yuvası, tezgâh ve katın oyununu açan makine. Karanlıktan etkilenmez.
 
 const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
@@ -29,7 +28,8 @@ func _draw() -> void:
 		_draw_file(W3Room.FILE_AT, room.data.wall_file(), true)
 	_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
 	if room != game.arena:
-		_draw_way_out()
+		_draw_shop()
+		_draw_cabinet()
 
 
 # Kendi dosyası canlı renkte asılıdır; yuva boşsa kesik çizgili.
@@ -57,15 +57,67 @@ func _draw_file(at: float, rule: String, own: bool) -> void:
 		_chip(spot + lift, line, W3Rules.tint(rule if own else (game.progress.carried if line.begins_with("[V]") else rule)))
 
 
-# Odanın öbür ucu parkurdur: ok ve son durum.
-func _draw_way_out() -> void:
-	var side := room.data.side()
-	var spot := Vector2(room.data.inward(room.data.area.size.x - 46.0), room.data.floor_y() - 74.0)
-	var fresh: bool = game.progress.laps[room.index] == 0
-	_chip(spot, "PARKUR", RetroUI.ACCENT_AMBER if fresh else RetroUI.SHIELD_BLUE)
-	var tip := spot + Vector2(side * (34.0 + (5.0 * absf(sin(_clock * 4.0)) if fresh else 0.0)), -1)
-	draw_colored_polygon(PackedVector2Array([tip + Vector2(side * 9, 0), tip + Vector2(0, -7), tip + Vector2(0, 7)]), RetroUI.ACCENT_AMBER)
-	_text(spot + Vector2(0, 17), "tezgâhlar da orada" if fresh else "%d tur, %d kopya" % [game.progress.laps[room.index], game.progress.copies(room.index)], 8, RetroUI.TEXT_LIGHT, true)
+# Tezgâh: tente, kasa, üstünde katın üç geliştirmesi.
+func _draw_shop() -> void:
+	var foot := Vector2(room.data.inward(W3Room.SHOP_AT), room.data.floor_y())
+	var tint := room.data.coin_tint
+	for x: float in [-33.0, 30.0]:
+		draw_rect(Rect2(foot + Vector2(x, -70), Vector2(4, 70)), RetroUI.INK_BLACK)
+		draw_rect(Rect2(foot + Vector2(x + 1, -70), Vector2(2, 70)), RetroUI.WOOD)
+	draw_rect(Rect2(foot + Vector2(-36, -73), Vector2(73, 13)), RetroUI.INK_BLACK)
+	for i in 6:
+		var tone := tint if i % 2 == 0 else RetroUI.STICKER
+		draw_rect(Rect2(foot + Vector2(-34.5 + i * 11.6, -71), Vector2(11.6, 8)), tone)
+		draw_circle(foot + Vector2(-28.7 + i * 11.6, -63), 5.8, tone)
+	draw_rect(Rect2(foot + Vector2(-37, -24), Vector2(75, 24)), RetroUI.INK_BLACK)
+	draw_rect(Rect2(foot + Vector2(-35.5, -22.5), Vector2(72, 21)), RetroUI.WOOD)
+	draw_rect(Rect2(foot + Vector2(-35.5, -22.5), Vector2(72, 4)), RetroUI.WOOD.lightened(0.3))
+	var rows := W3Kats.board(room.data.id)
+	for i in 3:
+		W3Art.stamp(self, rows[i].sheet, rows[i].get("frame", 0), foot + Vector2(-23 + i * 23, -33 + sin(_clock * 2.0 + i)), W3Art.PX * 0.5)
+	var ready := 0
+	for item: Dictionary in rows:
+		if game.progress.row_shown(room.data.id, item) and game.progress.row_cost(room.data.id, item) <= game.progress.wallet[room.index]:
+			ready += 1
+	_text(foot + Vector2(0, -8), "TEZGÂH", 9, RetroUI.TEXT_LIGHT, true)
+	if ready > 0:
+		_chip(foot + Vector2(0, -84 - 2.0 * absf(sin(_clock * 4.0))), "%d ALINIR" % ready, RetroUI.ACCENT_GREEN)
+
+
+# Katın oyunu: eski bir atari dolabı, ekranında o katın kahramanı oynar.
+func _draw_cabinet() -> void:
+	var data := room.data
+	var foot := Vector2(data.inward(W3Room.PLAY_AT), data.floor_y())
+	var tint := data.coin_tint
+	var lit := 0.5 + 0.5 * sin(_clock * 5.0)
+	draw_circle(foot + Vector2(0, -56), 58.0 + 3.0 * lit, Color(tint, 0.10))
+	draw_colored_polygon(PackedVector2Array([foot + Vector2(-46, 0), foot + Vector2(-46, -96), foot + Vector2(-38, -106), foot + Vector2(38, -106), foot + Vector2(46, -96), foot + Vector2(46, 0)]), RetroUI.INK_BLACK)
+	draw_rect(Rect2(foot + Vector2(-43, -95), Vector2(86, 95)), RetroUI.HEADER_DARK.lerp(tint, 0.25))
+	draw_rect(Rect2(foot + Vector2(-43, -95), Vector2(5, 95)), tint.darkened(0.2))
+	draw_rect(Rect2(foot + Vector2(38, -95), Vector2(5, 95)), tint.darkened(0.45))
+	draw_rect(Rect2(foot + Vector2(-38, -103), Vector2(76, 14)), tint)
+	draw_rect(Rect2(foot + Vector2(-38, -103), Vector2(76, 3)), tint.lightened(0.5))
+	var title := str(W3Kats.fact(data.id, "NAME"))
+	var size := 9
+	while size > 6 and FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 74.0:
+		size -= 1
+	draw_string(FONT, (foot + Vector2(-FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, -92)).round(), title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, RetroUI.INK_BLACK)
+	var glass := Rect2(foot + Vector2(-33, -85), Vector2(66, 46))
+	draw_rect(glass.grow(2.0), RetroUI.INK_BLACK)
+	draw_rect(glass, Color("101830").lerp(tint, 0.2))
+	var icon: Array = W3Kats.fact(data.id, "ICON")
+	W3Art.stamp(self, icon[0], icon[1] + int(_clock * 5.0) % int(icon[3]), glass.get_center() + Vector2(9.0 * sin(_clock * 1.6), 3.0 * sin(_clock * 3.1)), W3Art.PX * float(icon[2]))
+	for i in 11:
+		draw_rect(Rect2(glass.position + Vector2(0, i * 4.2), Vector2(glass.size.x, 1)), Color(0, 0, 0, 0.22))
+	draw_rect(Rect2(foot + Vector2(-38, -34), Vector2(76, 9)), RetroUI.CHIP)
+	draw_line(foot + Vector2(-20, -34), foot + Vector2(-20 + 3.0 * sin(_clock * 2.0), -44), RetroUI.INK_BLACK, 3.0)
+	draw_circle(foot + Vector2(-20 + 3.0 * sin(_clock * 2.0), -45), 4.0, RetroUI.ACCENT_RED)
+	for i in 3:
+		draw_circle(foot + Vector2(4 + i * 12, -30), 3.4, [RetroUI.ACCENT_AMBER, RetroUI.ACCENT_GREEN, RetroUI.SHIELD_BLUE][i])
+	if not game.progress.cleared(room.index):
+		_text(foot + Vector2(0, -12), "HEDEF %d/%d" % [int(game.progress.feat(data.id)), int(W3Kats.fact(data.id, "GOAL"))], 9, RetroUI.ACCENT_AMBER, true)
+	else:
+		_text(foot + Vector2(0, -12), "HEDEF TAMAM", 9, RetroUI.ACCENT_GREEN, true)
 
 
 func _chip(at: Vector2, words: String, tint: Color) -> void:

@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "salgin"
 title = "Bağışıklık Yok"
-description = "BULAŞMA bir av fazla sıçrar."
+description = "Yapıştırdığın bütün kurallar %10 daha güçlü. Aşısı yok."
 currency_type = "dis"
 base_cost = 50.0
 cost_multiplier = 2.4
 max_level = 3
 required_upgrade_id = "kalite"
-effect_type = "bulasma"
-effect_value = 1.0
+effect_type = "kural"
+effect_value = 0.1
 min_prestige = 0
 tree_position = Vector2(283, -262)

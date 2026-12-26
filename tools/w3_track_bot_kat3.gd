@@ -53,7 +53,7 @@ func _mount() -> void:
 	seed(3)
 	game = STUDIO.new()
 	add_child(game)
-	track = game.start(_at)
+	track = game.start(_at) as W3TrackKat3
 	me = game.player as W3PlayerKat3
 
 

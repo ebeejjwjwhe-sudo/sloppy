@@ -2,6 +2,7 @@ class_name W3DersUI
 extends CanvasLayer
 ## BULDOK'un dersi: Baki'nin penceresini kendi açar, anlattığı yeri kalemle çizer, form kartına oyuncuyu tıklatır.
 ## Satırlar W3Lines.LESSONS'tadır: "s@hedef|" salak hali, "l@hedef|" kilitli hali. Hedefi olmayan kilitli satır bütün ekranı kaplar.
+## "kopya_ders" pencere açmaz: odadaki dosyayı ve yuvayı gösterir (_world_spot).
 ## Hedeflerin yeri w3_baki_ui.gd target()'ta, koşullu satırlar (!gift, !press, !worn) _useless()'tadır.
 
 const Ink := preload("res://scripts/avci_ink.gd")
@@ -24,6 +25,8 @@ var _again := false
 var _active := false
 ## Form giyildi, tanıtım kesmesinin bitmesi bekleniyor.
 var _cutting := false
+## Dünyayı gösteren ders: Baki penceresi açılmaz.
+var _outside := false
 var _age := 0.0
 var _clock := 0.0
 var _beep := 0
@@ -51,6 +54,11 @@ func busy() -> bool:
 	return _active
 
 
+## Dünyayı gösteren ders sürüyor: av ekranı da görünür kalır.
+func shows_world() -> bool:
+	return _active and _outside
+
+
 func _ui() -> CanvasLayer:
 	return game.get_node("Baki")
 
@@ -73,7 +81,7 @@ func play(id: String, again := false) -> void:
 	var p := game.progress
 	if not again:
 		for old: String in W3Lines.LESSONS:
-			if old not in p.seen and (old == id or id != "baki_ders" and p.form_open(old.trim_prefix("ders_"))):
+			if old not in p.seen and (old == id or id.begins_with("ders_") and p.form_open(old.trim_prefix("ders_"))):
 				p.seen.append(old)
 		p.save()
 	_active = true
@@ -82,8 +90,9 @@ func play(id: String, again := false) -> void:
 	_queue = (W3Lines.LESSONS[id] as Array).duplicate()
 	_enter = 0.0
 	_spot = Rect2()
+	_outside = id == "kopya_ders"
 	game.held = false
-	if not _ui().is_open():
+	if not _outside and not _ui().is_open():
 		_ui().toggle()
 	game.held = true
 	GameManager.guide_open = true
@@ -98,9 +107,20 @@ func _finish() -> void:
 	_queue.clear()
 	GameManager.guide_open = false
 	hide()
-	if _again and _ui().is_open():
+	if _again and not _outside and _ui().is_open():
 		_ui().toggle()
 	game.held = _ui().is_open() or not _ui()._cut.is_empty()
+
+
+# Odadaki eşyanın ekrandaki yeri; odada değilse boş.
+func _world_spot(aim: String) -> Rect2:
+	if aim == "ram":
+		return game.get_node("Hud").call("ram_area")
+	if game.here == null or aim not in ["file", "slot"]:
+		return Rect2()
+	var data := game.here.data
+	var at := Vector2(data.inward(W3Room.FILE_AT if aim == "file" else W3Room.SLOT_AT), data.floor_y() - W3Room.WALL_Y)
+	return Rect2(at - game.view.position - Vector2(24, 28), Vector2(48, 56))
 
 
 # ---------------------------------------------------------------- satırlar
@@ -178,7 +198,7 @@ func _process(delta: float) -> void:
 			game.audio.play("buldok_0", randf_range(0.48, 0.56), 60, 2.0)
 		else:
 			game.audio.vary("buldok", randf_range(0.9, 1.2))
-	var goal: Rect2 = ui.target(_aim)
+	var goal: Rect2 = _world_spot(_aim) if _outside else ui.target(_aim)
 	if goal.has_area():
 		if not _spot.has_area():
 			_spot = Rect2(goal.get_center(), Vector2.ZERO)

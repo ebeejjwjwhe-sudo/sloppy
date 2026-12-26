@@ -1,7 +1,7 @@
 class_name W3Kavga
 extends RefCounted
 ## KAVGA kuralının eli: çarpışan iki av dövüşür, kazanan kaybedenin ganimetini yutar, irileşir ve sana daha sert vurur.
-## Ganimet taşınır (W3Prey.loot), kazananın primi (prize) sepete girer ve sepetin tavanına uyar. Çakışma Arenası kendi kavgasını yapar (W3Dovus), buradan yalnız vuruşu alır.
+## Ganimet taşınır (W3Prey.loot), kazananın primi (prize) sepete girer ve sepetin tavanına uyar. Yalnız Boss arenasında işler; katlar kendi kavgasını kendi yapar.
 
 ## Gövde ortaları bu kadar yaklaşınca kapışırlar.
 const REACH := 30.0
@@ -13,6 +13,7 @@ const BITE_HIGH := 0.30
 const SHARE := 1.0
 const EAT_SHARE := 0.5
 const WINS := 3
+const MOST_WINS := 3
 ## Taşınan toplam, iki tarafın kendi değerinden büyük olanının en çok bu kadar katıdır.
 const CAP := 6.0
 ## Arenada şampiyon şampiyonu yutarken değerin tavanı.
@@ -26,14 +27,6 @@ const REST := 1.0
 ## Oda başına: kimler dövüşür. reach, wins, pairs, time (süre dolunca canı çok olan kazanır), wait (iki kavganın arası),
 ## seek (bu kadar uzaktan görüp üstüne koşar, yumruk yine REACH'te başlar), rivals (yalnız farklı tür), prize (galibiyet başına sepete giren prim), twin (avlar ikişer doğar; sayı aynı, ara iki katı), lift (galibiyet noktalarının yüksekliği), start/end: kavga başı ve sonu sözü.
 const RINGS: Dictionary[String, Dictionary] = {
-	"otlak": {"kinds": ["koyun", "pembe"], "seek": 150.0, "twin": true, "time": 0.6, "prize": 1.6, "start": "MEEE!", "end": "KOÇ OLDU"},
-	"bahce": {"kinds": ["tebrik", "yalniz", "virus"], "reach": 98.0, "pairs": 1, "start": "ÖNE BEN GEÇECEĞİM!", "end": "TAM EKRAN REKLAM"},
-	"selale": {"kinds": ["mp3", "film", "korsan"], "wins": 1, "time": 0.8, "prize": 0.25, "start": "BANT BENİM!", "end": "%90'A DOLDU"},
-	"zip": {"kinds": ["yarasa"], "seek": 150.0, "wins": 2, "time": 1.0, "prize": 1.2, "start": "SIKIŞTIRIRIM SENİ!", "end": "DENEME SÜRESİ (4000. GÜN)"},
-	"galeri": {"kinds": ["portre"], "reach": 80.0, "prize": 0.7, "start": "İTİRAZ!", "end": "TELİF BENDE"},
-	"tuval": {"kinds": ["taslak", "silgi"], "rivals": true, "prize": 1.5, "lift": 22.0, "start": "SİLEMEZSİN!", "end": "SON DÜZELTME"},
-	"bant": {"kinds": ["paket", "beta_paket"], "reach": 58.0, "wait": 3.0, "twin": true, "time": 0.6, "prize": 1.6, "lift": 24.0, "start": "ESKİ SÜRÜM SENSİN!", "end": "v9.9.9-FINAL"},
-	"cakisma": {"prize": 0.08},
 	"kurulum": {"kinds": ["cubuk"], "start": "ASIL KOPYA BENİM!", "end": "İSYAN!"},
 }
 
@@ -131,10 +124,7 @@ static func blow(from: W3Prey, to: W3Prey, share: float) -> void:
 	to._squash = 0.8
 	if from.room.has_player():
 		from.game.fx.burst((from.center() + to.center()) * 0.5, RetroUI.STICKER, 4, 90.0)
-		if from is W3Dovus:
-			from.game.audio.play("tokat", randf_range(0.8, 1.2), 160)
-		else:
-			from.game.audio.play("el_vur", randf_range(0.8, 1.2), 160, -6.0)
+		from.game.audio.play("el_vur", randf_range(0.8, 1.2), 160, -6.0)
 
 
 ## İki tarafı da bırakır.
@@ -193,7 +183,7 @@ static func draw_on(item: W3Prey) -> void:
 		for i in 7:
 			line.append(near.lerp(far, i / 6.0) + (Vector2(randf_range(-3, 3), randf_range(-4, 4)) if i % 6 != 0 else Vector2.ZERO))
 		draw_wire(item, line)
-	var count := mini(item.wins, W3Dovus.MOST_WINS)
+	var count := mini(item.wins, MOST_WINS)
 	var top := (-item.extent().y * 0.5 if item.flies() else -item.extent().y) - float(ring(item.room).get("lift", 12.0))
 	for i in count:
 		var at := Vector2((i - (count - 1) * 0.5) * 7.0, top)

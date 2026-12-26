@@ -6,13 +6,20 @@ extends RefCounted
 const PATH := "user://sloppy_world3.json"
 const ROOT := "res://resources/w3/"
 ## Para sayısı = oda sayısı (resources/w3/rooms).
-const COINS := 8
+const COINS := 7
+## Parkur katının sırası; parkurların parası oradadır.
+const PARKUR := 1
+## Parkur verisindeki tur değerleri bu payla ödenir (katların para dengesi).
+const LAP_SHARE := 0.4
+## Kaydın biçimi. Eski (odada av kesilen) kayıtların ilerlemesi bu düzene taşınamaz; dolap, Baki ve hatıra taşınır.
+const VERSION := 2
+const OLD_COPY := "user://sloppy_world3_eski.json"
 ## Bir kopyanın boyu (KB).
 const COPY_KB := 64
 const MOST_PUPS := 8
 ## Hatch: son basamağın indiği yer (Boss odasının kapağı).
 const HATCH_Y := 930.0
-const HATCH_COST := 3500.0
+const HATCH_COST := 500.0
 ## İlk kuyunun oda sayısı. Bunların altında Boss kapağı vardır; sonraki odalar arenanın altındaki ikinci kuyudadır.
 const HATCH_ROOMS := 4
 ## Bulunan karışımın payı: ilk MIX_FULL tanesi tam, sonrakiler MIX_REST kadar sayılır (karışım sayısı arttıkça ekonomi şişmesin).
@@ -22,6 +29,7 @@ const MIX_REST := 0.4
 const ADMIN_GAIN := 2.0
 
 static var _rooms: Array[W3RoomData] = []
+static var _pists: Array[W3RoomData] = []
 static var _cards: Array[UpgradeData] = []
 
 var wallet: Array[float] = []
@@ -32,7 +40,7 @@ var steps := 0
 var opened := 1
 var door_paid := 0.0
 var hatch_open := false
-## "oda:sıra" -> seviye
+## "kat:geliştirme" -> seviye
 var boards: Dictionary[String, int] = {}
 var pups: Array[int] = []
 var levels: Dictionary[String, int] = {}
@@ -42,12 +50,14 @@ var pastes: Dictionary[String, String] = {}
 var carried := ""
 ## Bulunan karışımlar: "oda+kural"
 var found: Array[String] = []
-## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, satın alınan kopya ve ödül, bulunan gizli altın.
+## Kat hedefi sayacı, bulunan şeyler ("kat:kim" -> adet), bulunan kombolar ("kat:kombo", "kat:baki:form").
+var feats: Dictionary[String, float] = {}
+var dex: Dictionary[String, int] = {}
+var combos: Array[String] = []
+## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, bulunan gizli altın.
 var laps: Array[int] = []
 var best: Array[float] = []
 var tapes: Array[Array] = []
-var clones: Array[int] = []
-var prizes: Array[int] = []
 var golds: Array[bool] = []
 var boss_wins := 0
 var kills := 0
@@ -72,11 +82,10 @@ func _init() -> void:
 	for i in COINS:
 		wallet.append(0.0)
 		earned.append(0.0)
-		best.append(0.0)
 		pups.append(0)
+	for i in W3Tracks.LIST.size():
+		best.append(0.0)
 		laps.append(0)
-		clones.append(0)
-		prizes.append(0)
 		golds.append(false)
 		tapes.append([])
 
@@ -88,6 +97,14 @@ static func rooms() -> Array[W3RoomData]:
 		for item: Resource in _load_all("rooms"):
 			_rooms.append(item as W3RoomData)
 	return _rooms
+
+
+## Parkurların yeri ve rengi (sıra W3Tracks.LIST ile aynı).
+static func pists() -> Array[W3RoomData]:
+	if _pists.is_empty():
+		for item: Resource in _load_all("pists"):
+			_pists.append(item as W3RoomData)
+	return _pists
 
 
 static func cards() -> Array[UpgradeData]:
@@ -140,6 +157,14 @@ static func load_or_new() -> W3Progress:
 
 
 func restore(state: Dictionary) -> void:
+	if not state.is_empty() and int(_number(state, "v")) < VERSION:
+		if on_disk and FileAccess.file_exists(PATH) and not FileAccess.file_exists(OLD_COPY):
+			DirAccess.copy_absolute(PATH, OLD_COPY)
+		var kept := {"v": VERSION}
+		for key: String in ["skin", "trail", "met_baki", "form", "memories"]:
+			if state.has(key):
+				kept[key] = state[key]
+		state = kept
 	var purse := _list(state, "wallet")
 	var total_in := _list(state, "earned")
 	var dogs := _list(state, "pups")
@@ -162,11 +187,23 @@ func restore(state: Dictionary) -> void:
 	seconds = maxf(0.0, _number(state, "seconds"))
 	boards.clear()
 	var panel := _table(state, "boards")
+	feats.clear()
+	dex.clear()
+	combos.clear()
+	var done := _table(state, "feats")
+	var book := _table(state, "dex")
 	for data in rooms():
-		for i in data.board.size():
-			var level := clampi(int(_number(panel, "%s:%d" % [data.id, i])), 0, int(data.board_row(i)[4]))
+		for item: Dictionary in W3Kats.fact(data.id, "BOARD"):
+			var level := clampi(int(_number(panel, data.id + ":" + item.id)), 0, int(item.most))
 			if level > 0:
-				boards["%s:%d" % [data.id, i]] = level
+				boards[data.id + ":" + item.id] = level
+		feats[data.id] = maxf(0.0, _number(done, data.id))
+		for item: Dictionary in W3Kats.fact(data.id, "DEX"):
+			var count := int(_number(book, data.id + ":" + item.id))
+			if count > 0:
+				dex[data.id + ":" + item.id] = count
+	for id: Variant in _list(state, "combos"):
+		combos.append(str(id))
 	levels.clear()
 	var tree := _table(state, "levels")
 	for card in cards():
@@ -176,7 +213,7 @@ func restore(state: Dictionary) -> void:
 	recount()
 	found.clear()
 	for id: Variant in _list(state, "found"):
-		if W3Rules.MIXES.has(str(id)) and str(id) not in found:
+		if W3Rules.has_mix(str(id)) and str(id) not in found:
 			found.append(str(id))
 	pastes.clear()
 	var glued := _table(state, "pastes")
@@ -206,17 +243,15 @@ func restore(state: Dictionary) -> void:
 
 func _restore_tracks(state: Dictionary) -> void:
 	var lists := {}
-	for key: String in ["laps", "best", "tapes", "clones", "prizes", "golds"]:
+	for key: String in ["laps", "best", "tapes", "golds"]:
 		lists[key] = _list(state, key)
-		(lists[key] as Array).resize(COINS)
-	for i in COINS:
+		(lists[key] as Array).resize(laps.size())
+	for i in laps.size():
 		laps[i] = clampi(int(_clean(lists.laps[i])), 0, 1 << 30)
 		best[i] = clampf(_clean(lists.best[i]), 0.0, 3600.0)
 		# Süresiz tur olmaz: bozuk kayıtta tur silinmez, bronz sayılır.
 		if laps[i] > 0 and best[i] < 3.0:
 			best[i] = 60.0
-		clones[i] = clampi(int(_clean(lists.clones[i])), 0, W3Tracks.MOST_COPIES - 1)
-		prizes[i] = clampi(int(_clean(lists.prizes[i])), 0, W3Tracks.MOST_PRIZE)
 		golds[i] = lists.golds[i] is bool and lists.golds[i]
 		var tape: Array = []
 		if lists.tapes[i] is Array:
@@ -250,9 +285,9 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 
 func state() -> Dictionary:
-	return {"wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
+	return {"v": VERSION, "feats": feats, "dex": dex, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
-		"laps": laps, "best": best, "tapes": tapes, "clones": clones, "prizes": prizes, "golds": golds, "skin": skin, "trail": trail,
+		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
 
 
@@ -322,84 +357,83 @@ func buy_card(card: UpgradeData) -> bool:
 	return true
 
 
-# ---------------------------------------------------------------- pano ve yavru
+# ---------------------------------------------------------------- tezgâh
 
-func board_level(room: String, at: int) -> int:
-	return boards.get("%s:%d" % [room, at], 0)
-
-
-## Seviye x değer.
-func board_gain(room: String, at: int) -> float:
-	var data := rooms()[room_index(room)]
-	return board_level(room, at) * float(data.board_row(at)[5])
+func kat_level(kat: String, up: String) -> int:
+	return pups[room_index(kat)] if up == "yavru" else boards.get(kat + ":" + up, 0)
 
 
-## Tezgâh ancak sırası gelince açılır: ilk seçim tek seçenektir, sonrakiler birer birer gelir.
-func pad_shown(data: W3RoomData, at: int) -> bool:
-	var room := room_index(data.id)
-	if at >= 4:
-		return laps[room] > 0
-	return at == 0 or pad_level(data, at) > 0 or pad_level(data, at - 1) > 0
+func feat(kat: String) -> float:
+	return feats.get(kat, 0.0)
 
 
-func pad_level(data: W3RoomData, at: int) -> int:
-	var room := room_index(data.id)
-	match at:
-		3:
-			return pups[room]
-		4:
-			return copies(room)
-		5:
-			return prizes[room]
-	return board_level(data.id, at)
+## Kat hedefi tamam mı? Altındaki basamaklar bunu bekler.
+func cleared(at: int) -> bool:
+	var id := rooms()[at].id
+	return feat(id) >= float(W3Kats.fact(id, "GOAL"))
 
 
-func pad_most(data: W3RoomData, at: int) -> int:
-	return [0, 0, 0, MOST_PUPS, W3Tracks.MOST_COPIES, W3Tracks.MOST_PRIZE][at] if at >= 3 else int(data.board_row(at)[4])
+## Ucube geliştirmeler o katta yeterince iş görülmeden hiç görünmez.
+func row_shown(kat: String, item: Dictionary) -> bool:
+	return feat(kat) >= float(item.get("need", 0.0)) or kat_level(kat, item.id) > 0
 
 
-## at 0-2 av panosu, 3 yavru, 4 kopya, 5 tur ödülü. Dolu ise INF.
-func pad_cost(data: W3RoomData, at: int) -> float:
-	return _dearer(_pad_price(data, at))
-
-
-## İSTİF formu her şeyi biraz pahalı alır.
-func _dearer(price: float) -> float:
-	var extra := form_power("pahali")
-	return ceilf(price * (1.0 + extra)) if extra > 0.0 else price
-
-
-func _pad_price(data: W3RoomData, at: int) -> float:
-	if at >= 4:
-		if pad_level(data, at) >= pad_most(data, at):
-			return INF
-		var row: Array = W3Tracks.data(room_index(data.id))["copy" if at == 4 else "prize"]
-		return ceilf(row[0] * pow(row[1], clones[room_index(data.id)] if at == 4 else prizes[room_index(data.id)]))
-	if at == 3:
-		var dogs := pups[room_index(data.id)]
-		return INF if dogs >= MOST_PUPS else floorf(data.pup_cost * pow(data.pup_growth, dogs))
-	var row := data.board_row(at)
-	var level := board_level(data.id, at)
-	if level >= int(row[4]):
+## Dolu ise INF.
+func row_cost(kat: String, item: Dictionary) -> float:
+	var level := kat_level(kat, item.id)
+	if level >= int(item.most):
 		return INF
-	return ceilf(float(row[2]) * pow(float(row[3]), level) * (1.0 - minf(0.5, total("pano"))))
+	var price := float(item.cost) * rooms()[room_index(kat)].scale * pow(float(item.grow), level) * (1.0 - minf(0.5, total("pano")))
+	return ceilf(price * (1.0 + form_power("pahali")))
 
 
-func buy_pad(data: W3RoomData, at: int) -> bool:
-	var price := pad_cost(data, at)
-	var purse := room_index(data.id)
-	if price > wallet[purse] or not pad_shown(data, at):
+func buy_row(kat: String, item: Dictionary) -> bool:
+	var at := room_index(kat)
+	var price := row_cost(kat, item)
+	if price > wallet[at] or not row_shown(kat, item):
 		return false
-	wallet[purse] -= price
-	if at == 3:
-		pups[purse] += 1
-	elif at == 4:
-		clones[purse] += 1
-	elif at == 5:
-		prizes[purse] += 1
+	wallet[at] -= price
+	if item.id == "yavru":
+		pups[at] += 1
 	else:
-		boards["%s:%d" % [data.id, at]] = board_level(data.id, at) + 1
+		boards[kat + ":" + item.id] = kat_level(kat, item.id) + 1
 	return true
+
+
+## "geliştirme" ya da "kat:geliştirme" alınmış mı?
+func owns(kat: String, up: String) -> bool:
+	return kat_level(up.get_slice(":", 0), up.get_slice(":", 1)) > 0 if ":" in up else kat_level(kat, up) > 0
+
+
+func has_combo(kat: String, combo: String) -> bool:
+	for item: Dictionary in W3Kats.fact(kat, "COMBOS"):
+		if item.id == combo:
+			return owns(kat, item.a) and owns(kat, item.b)
+	return false
+
+
+func has_baki(kat: String, worn: String) -> bool:
+	if form != worn or worn.is_empty():
+		return false
+	var item: Dictionary = (W3Kats.fact(kat, "BAKI") as Dictionary).get(worn, {})
+	return not item.is_empty() and owns(kat, item.need)
+
+
+## Yeni açılan kombolar: [{name, text, baki}]; bulunanlar listesine yazar.
+func fresh_combos() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for data in rooms().slice(0, opened):
+		for item: Dictionary in W3Kats.fact(data.id, "COMBOS"):
+			var key: String = data.id + ":" + item.id
+			if key not in combos and has_combo(data.id, item.id):
+				combos.append(key)
+				result.append({"name": item.name, "text": item.text, "baki": false})
+		var key: String = data.id + ":baki:" + form
+		if key not in combos and has_baki(data.id, form):
+			combos.append(key)
+			var item: Dictionary = (W3Kats.fact(data.id, "BAKI") as Dictionary)[form]
+			result.append({"name": item.name, "text": item.text, "baki": true})
+	return result
 
 
 # ---------------------------------------------------------------- parkur
@@ -410,76 +444,33 @@ func can_move(id: String) -> bool:
 	return id.is_empty() or giver >= 0 and laps[giver] > 0
 
 
-## İlk tur bir kopya doğurur, gerisi satın alınır.
+## İlk tur bir kopya doğurur, KOPYA geliştirmesi bütün parkurlara birer tane ekler.
 func copies(at: int) -> int:
-	return 1 + clones[at] if laps[at] > 0 else 0
+	return mini(W3Tracks.MOST_COPIES, 1 + kat_level("parkur", "kopya")) if laps[at] > 0 else 0
 
 
 ## Yuvarlanan kopya hızlı koşar.
-func copy_pace(at: int) -> float:
-	return 1.35 if pastes.get(rooms()[at].id, "") == "yuvarla" else 1.0
+func copy_pace(_at: int) -> float:
+	return 1.35 if "yuvarla" in room_rules("parkur") else 1.0
 
 
 ## Bir turun ödülü (av değeri cinsinden).
 func lap_worth(at: int, medal: int) -> float:
-	return W3Tracks.data(at).worth * W3Tracks.MEDAL_PAY[medal] * (1.0 + W3Tracks.PRIZE_GAIN * prizes[at])
+	var extra := 1.0 + float(W3Kats.row("parkur", "odul").value) * kat_level("parkur", "odul")
+	return W3Tracks.data(at).worth * LAP_SHARE * W3Tracks.MEDAL_PAY[medal] * extra
 
 
 ## Kopyaların saniyede kazandırdığı: en iyi turun ne kadar kısaysa o kadar çok.
 func copy_income(at: int) -> float:
-	if copies(at) == 0 or at >= opened:
+	if copies(at) == 0 or PARKUR >= opened:
 		return 0.0
 	var bonus := 1.0
-	var rule: String = pastes.get(rooms()[at].id, "")
-	if W3Tracks.COPY_RULES.has(rule):
-		bonus += W3Tracks.COPY_RULES[rule].auto * (1.0 + total("kural"))
-	return copies(at) * lap_worth(at, W3Tracks.medal(at, best[at])) * W3Tracks.COPY_SHARE * unit(at) * bonus / maxf(8.0, best[at])
-
-
-## Hangi tezgâh parasını en çabuk çıkarır? Alınabilen yoksa biriktirmeye değen (ikinci değer false).
-func advice(data: W3RoomData) -> Array:
-	var room := room_index(data.id)
-	var now := _worth_rate(room)
-	var pick := -1
-	var ready := false
-	var top := 0.0
-	for at in 6:
-		var price := pad_cost(data, at)
-		if price == INF or not pad_shown(data, at):
-			continue
-		var rich := price <= wallet[room]
-		if ready and not rich:
-			continue
-		_bump(room, at, 1)
-		var gain := maxf(_worth_rate(room) - now, now * 0.03) / price
-		_bump(room, at, -1)
-		if (rich and not ready) or gain > top:
-			pick = at
-			top = gain
-			ready = rich
-	return [pick, ready]
-
-
-func _bump(room: int, at: int, by: int) -> void:
-	match at:
-		3:
-			pups[room] += by
-		4:
-			clones[room] += by
-		5:
-			prizes[room] += by
-		_:
-			var id := rooms()[room].id
-			boards["%s:%d" % [id, at]] = board_level(id, at) + by
-			if board_level(id, at) == 0:
-				boards.erase("%s:%d" % [id, at])
-
-
-# Odanın kabaca saniyelik değeri: yavru + kopya + senin koştuğun tur + elle av.
-func _worth_rate(room: int) -> float:
-	var reach := clampf(damage() / rooms()[room].hp, 0.1, 1.0)
-	var lap := lap_worth(room, W3Tracks.medal(room, best[room])) / maxf(20.0, best[room]) if laps[room] > 0 else 0.0
-	return passive(room) + unit(room) * (lap + 0.5 * reach)
+	for rule in room_rules("parkur"):
+		if W3Tracks.COPY_RULES.has(rule):
+			bonus += W3Tracks.COPY_RULES[rule].auto * (1.0 + total("kural"))
+	if has_baki("parkur", "uyku"):
+		bonus += 0.6
+	return copies(at) * lap_worth(at, W3Tracks.medal(at, best[at])) * W3Tracks.COPY_SHARE * unit(PARKUR) * bonus / maxf(8.0, best[at])
 
 
 # ---------------------------------------------------------------- merdiven
@@ -541,12 +532,12 @@ func at_hatch_depth() -> bool:
 
 ## Kapısı açılmamış ya da parkuru bitirilmemiş odanın altına inilmez.
 func can_dig() -> bool:
-	return leg() >= 0 and leg() < opened and laps[leg()] > 0
+	return leg() >= 0 and leg() < opened and cleared(leg())
 
 
 ## Kazıyı bekleten parkur (yoksa -1).
 func dig_block() -> int:
-	return leg() if leg() >= 0 and leg() < opened and laps[leg()] == 0 else -1
+	return leg() if leg() >= 0 and leg() < opened and not cleared(leg()) else -1
 
 
 func step_price() -> float:
@@ -556,7 +547,7 @@ func step_price() -> float:
 	var count := steps
 	for i in at:
 		count -= leg_steps(i)
-	return _dearer(ceilf(rooms()[at].step_cost * pow(rooms()[at].step_growth, count) * (1.0 - minf(0.6, total("basamak")))))
+	return ceilf(rooms()[at].step_cost * pow(rooms()[at].step_growth, count) * (1.0 - minf(0.6, total("basamak"))) * (1.0 + form_power("pahali")))
 
 
 func buy_step() -> bool:
@@ -633,7 +624,7 @@ func paste(room: String) -> String:
 
 func note_mix(room: String, rule: String) -> bool:
 	var id := room + "+" + rule
-	if id in found or not W3Rules.MIXES.has(id):
+	if id in found or not W3Rules.has_mix(id):
 		return false
 	found.append(id)
 	return true
@@ -659,31 +650,9 @@ func depth_gain(at: int) -> float:
 	return gain
 
 
-## Odanın panosundan gelen değer çarpanı.
-func room_gain(at: int) -> float:
-	match rooms()[at].id:
-		"otlak":
-			return 1.0 + board_gain("otlak", 2)
-		"bahce":
-			return 1.0 + board_gain("bahce", 1) + 0.4 * board_gain("bahce", 2)
-		"selale":
-			return 1.0 + 0.6 * board_gain("selale", 1) + board_gain("selale", 2)
-		"zip":
-			return 1.0 + board_gain("zip", 0) + 0.12 * board_level("zip", 1)
-		"galeri":
-			return 1.0 + board_gain("galeri", 2) + 0.12 * board_level("galeri", 0)
-		"tuval":
-			return 1.0 + board_gain("tuval", 2) + 0.12 * board_level("tuval", 0)
-		"bant":
-			return 1.0 + board_gain("bant", 2)
-		"cakisma":
-			return 1.0 + board_gain("cakisma", 2)
-	return 1.0
-
-
-## Bu odada değeri 1 olan bir avın ödülü.
+## Bu katta değeri 1 olan bir işin ödülü.
 func unit(at: int) -> float:
-	return rooms()[at].worth * room_gain(at) * depth_gain(at) * global_gain()
+	return rooms()[at].worth * depth_gain(at) * global_gain()
 
 
 func gain(at: int, amount: float) -> void:
@@ -695,9 +664,13 @@ func dogs(at: int) -> int:
 	return pups[at] + int(total("kardes")) if at < opened else 0
 
 
-## Sen yokken gelen: kopyalar ve yavrular.
+## Sen yokken gelen: yavrular, parkurda bir de kopyalar.
 func passive(at: int) -> float:
-	return (copy_income(at) + pup_income(at)) * (1.0 + form_power("pasif"))
+	var sum := pup_income(at)
+	if at == PARKUR:
+		for i in laps.size():
+			sum += copy_income(i)
+	return sum * (1.0 + form_power("pasif"))
 
 
 ## Yavruların saniyede kazandırdığı. Yapıştırılan kuralın payı toplanır.
@@ -712,9 +685,17 @@ func pup_income(at: int) -> float:
 	return count * rooms()[at].pup_rate * unit(at) * bonus
 
 
-## Bıçağın hasarı.
+## Kartların ve formun vuruş gücü; her kat kendi silahını bununla çarpar.
+func strength() -> float:
+	return (1.0 + form_power("hasar")) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * mix_score())
+
+
+## Bıçağın hasarı (Boss): katlarda alınan her geliştirme bıçağı biraz biler.
 func damage() -> float:
-	return 2.0 * (1.0 + form_power("hasar")) * (1.0 + board_gain("otlak", 0)) * (1.0 + total("hasar")) * (1.0 + total("kopru_karisim") * mix_score())
+	var sharp := 0
+	for key in boards:
+		sharp += boards[key]
+	return 6.0 * strength() * (1.0 + 0.09 * sharp)
 
 
 func rule_power() -> float:

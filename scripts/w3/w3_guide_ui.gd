@@ -75,6 +75,15 @@ func _meet_baki() -> void:
 		_ders().play(lesson)
 
 
+# İkinci odaya ilk giriş: FARKLI KAYDET dersi. Odanın sözü bitsin, oyuncu yere bassın diye bekler.
+func _teach_copy() -> void:
+	while _line != "" or not _queue.is_empty() or game.held or not game.player.grounded:
+		await get_tree().create_timer(0.2, false).timeout
+		if game.here == null or game.here.data.id != "parkur":
+			return
+	_ders().play("kopya_ders")
+
+
 func _ders() -> W3DersUI:
 	return game.get_node("Ders") as W3DersUI
 
@@ -115,8 +124,12 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 	match event:
 		&"room":
 			talk(detail.id)
+			if detail.id == "parkur" and "kopya_ders" not in game.progress.seen:
+				_teach_copy()
+		&"kat":
+			talk("kat_" + str(detail.id))
 		&"lane":
-			talk("parkur")
+			talk("kosu")
 		&"fell":
 			talk("ilk_dusus")
 			if detail.stuck >= W3Track.CARRY_AFTER:
@@ -134,8 +147,14 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 		&"gold":
 			talk("altin_yol")
 		&"bought":
-			if detail.at == 3:
+			if detail.up == "yavru":
 				talk("yavru")
+			if detail.ucube:
+				talk("ucube")
+		&"cleared":
+			talk("hedef")
+		&"combo":
+			talk("baki_kombo" if detail.baki else "kombo")
 		&"step":
 			talk("basamak")
 		&"door":
@@ -147,7 +166,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			talk("ilk_yapis")
 			if game.progress.found.size() >= 6:
 				talk("karisim_6")
-			if game.progress.found.size() >= 12:
+			if game.progress.found.size() >= 20:
 				talk("karisim_12")
 		&"hatch":
 			talk("kapak")

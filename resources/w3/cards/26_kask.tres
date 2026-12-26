@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "kask"
 title = "Sektör Kalkanı"
-description = "Boss dövüşünde bir can daha."
+description = "Boss dövüşünde ve KUZU gecesinde bir can daha."
 currency_type = "dis"
 base_cost = 40.0
 cost_multiplier = 1.9

@@ -162,7 +162,7 @@ func _refresh() -> void:
 	if not visible:
 		return
 	var p := game.progress
-	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.MIXES.size()])
+	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.all_mixes().size()])
 	for i in W3Progress.COINS:
 		_purses[i].text = W3Progress.short(p.wallet[i]) if i < p.opened else "???"
 	for label in _regions:
@@ -230,6 +230,7 @@ func _buy(data: UpgradeData) -> void:
 	if game.progress.buy_card(data):
 		_celebrate(data)
 		AudioManager.play_upgrade()
+		game.check_combos()
 		game.changed.emit()
 		return
 	if _level_of(data.id) >= data.max_level:

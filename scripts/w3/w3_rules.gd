@@ -4,57 +4,21 @@ extends RefCounted
 ## Yeni kural: LIST'e bir satır + aşağıya "_<kural>_<olay>" adında bir işlev. Yeni oda: MIXES'e satırlar.
 ## Olaylar: removed(room, null) kural sökülünce, left(room, null) oyuncu odadan çıkınca, spawned(prey), tick(room, delta), hurt(prey, amount), died(prey, value), boss(boss, delta), boss_hurt(boss, amount)
 
+## Boss'a yapıştırılınca: MIKNATIS onu bıçağa çeker, YERÇEKİMİ YOK zıplayışını uzatır (W3Boss, W3Player).
 const LIST: Dictionary[String, Dictionary] = {
-	"yuvarla": {"name": "YUVARLA", "file": "yuvarla.dll", "tint": Color("ff9a3c"), "icon": 0, "text": "Ölen av yere yapışır, top olur. Top öbürlerini ezer. Topa vur!"},
-	"buyume": {"name": "BÜYÜME", "file": "buyume.sys", "tint": Color("7ee05a"), "icon": 1, "text": "Bekleyen av şişer. Büyüğü değerlidir ama çarpınca uçurur."},
-	"tekrar": {"name": "TEKRAR", "file": "tekrar(1).bat", "tint": Color("6fd6ff"), "icon": 2, "text": "Ölen av bir saniye sonra hayalet olup bir daha ölür. Bir daha öder."},
-	"bulasma": {"name": "BULAŞMA", "file": "bulasma.vbs", "tint": Color("c77dff"), "icon": 3, "text": "Vurduğun av çürür. Ölünce hastalığı yanındakilere sıçrar."},
-	"kavga": {"name": "KAVGA", "file": "dll_cakismasi.err", "tint": Color("ff5c5c"), "icon": 5, "text": "Çarpışan iki av dövüşür. Kazanan ganimeti yutar, irileşir, sana da vurur."},
+	"yuvarla": {"name": "YUVARLA", "file": "yuvarla.dll", "tint": Color("ff9a3c"), "icon": 0, "text": "Yakaladığın top olur, yuvarlanır, önüne geleni ezer."},
+	"buyume": {"name": "BÜYÜME", "file": "buyume.sys", "tint": Color("7ee05a"), "icon": 1, "text": "Bekleyen şey şişer. Büyüğü çok daha değerlidir ama belalıdır."},
+	"tekrar": {"name": "TEKRAR", "file": "tekrar(1).bat", "tint": Color("6fd6ff"), "icon": 2, "text": "Olan şey az sonra hayalet olup bir daha olur. Bir daha öder."},
+	"bulasma": {"name": "BULAŞMA", "file": "bulasma.vbs", "tint": Color("c77dff"), "icon": 3, "text": "Bir şeye olan, yanındakilere de bulaşır."},
+	"kavga": {"name": "KAVGA", "file": "dll_cakismasi.err", "tint": Color("ff5c5c"), "icon": 5, "text": "Yan yana gelen iki şey dövüşür. Kazanan ganimeti yutar, irileşir."},
+	"miknatis": {"name": "MIKNATIS", "file": "cek.dll", "tint": Color("ff7fb0"), "icon": 6, "text": "Para eden ne varsa sana doğru çekilir."},
+	"yercekimsiz": {"name": "YERÇEKİMİ YOK", "file": "newton.sil", "tint": Color("b8c4ff"), "icon": 7, "text": "Her şey ağırlığını unutur: yavaş düşer, uzağa süzülür."},
 }
 
-## "oda+kural": ad, şaka, yavru gelirine katkı.
-const MIXES: Dictionary[String, Dictionary] = {
-	"otlak+buyume": {"name": "GÖBEKLİ KISAYOL", "joke": "Kısayoldu, uzadı.", "auto": 0.9},
-	"otlak+tekrar": {"name": "KISAYOLUN KISAYOLU", "joke": "Nereye gittiğini o da bilmiyor.", "auto": 0.7},
-	"otlak+bulasma": {"name": "KISAYOL VİRÜSÜ", "joke": "USB bellekten bulaşmış.", "auto": 1.1},
-	"bahce+yuvarla": {"name": "REKLAM YUMAĞI", "joke": "Kapatınca toplanıp geri geliyor.", "auto": 1.0},
-	"bahce+tekrar": {"name": "KAPANMAYAN PENCERE", "joke": "Kapatmak istediğine emin misin? Peki şimdi?", "auto": 1.2},
-	"bahce+bulasma": {"name": "TOPLU ÇEREZ İZNİ", "joke": "Birini kabul edince hepsini kabul ettin.", "auto": 0.8},
-	"selale+yuvarla": {"name": "İNDİRME ÇIĞI", "joke": "Kota bitti, dağ indi.", "auto": 0.8},
-	"selale+buyume": {"name": "4K SÜRÜMÜ", "joke": "Aynı film, 90 GB daha.", "auto": 1.3},
-	"selale+bulasma": {"name": "KEYGEN GRİBİ", "joke": "Arkada müzik çalıyor, kapanmıyor.", "auto": 1.0},
-	"zip+yuvarla": {"name": "ZIP İÇİNDE ZIP", "joke": "İçinden zip çıktı. Onun içinden de.", "auto": 0.9},
-	"zip+buyume": {"name": "ZIP BOMBASI", "joke": "42 KB. Açma. AÇMA DEDİM.", "auto": 1.1},
-	"zip+tekrar": {"name": "SON (2) GERÇEK SON.ZIP", "joke": "Bu son. Gerçekten. Bundan sonra yok.", "auto": 1.4},
-	"galeri+yuvarla": {"name": "KOLAJ TOPAĞI", "joke": "İçinde yirmi el, üç burun ve bir at ayağı var.", "auto": 1.3},
-	"galeri+buyume": {"name": "YÜKSEK ÇÖZÜNÜRLÜK (8K)", "joke": "Detay arttıkça korku da artıyor.", "auto": 1.4},
-	"galeri+tekrar": {"name": "SÜRÜM (2) SON_DUZELTME.JPG", "joke": "Her kayıtta biraz daha çamurlaştı.", "auto": 1.3},
-	"galeri+bulasma": {"name": "STİL KOPYALAMA", "joke": "Aynı komutla kırk resim çizmişler.", "auto": 1.4},
-	"tuval+yuvarla": {"name": "BOYA KÜRESİ", "joke": "Kova devrildi. Kova da topa girdi.", "auto": 1.4},
-	"tuval+buyume": {"name": "FIRÇA BOYUTU: 999 PX", "joke": "Yanlışlıkla Ctrl+Artı'ya bastın.", "auto": 1.5},
-	"tuval+tekrar": {"name": "KATMAN KOPYASI (17)", "joke": "Hangi katmana çizdiğini kimse bilmiyor.", "auto": 1.4},
-	"tuval+bulasma": {"name": "BOYA KOVASI DOLDURMA", "joke": "Çizgiyi 1 piksel açık bırakmışsın, her yer kırmızı oldu.", "auto": 1.6},
-	"bant+yuvarla": {"name": "TOPLU GÜNCELLEME PAKETİ", "joke": "47 güncelleme tek pakette. Bilgisayarı kapatmayın.", "auto": 1.5},
-	"bant+buyume": {"name": "İLK GÜN YAMASI", "joke": "Oyunun kendisi 4 GB, yaması 140 GB.", "auto": 1.6},
-	"bant+tekrar": {"name": "BAŞARISIZ, GERİ ALINIYOR", "joke": "Lütfen bekleyin. %35... %34... %33...", "auto": 1.6},
-	"bant+bulasma": {"name": "ZORUNLU BAĞIMLILIK", "joke": "Bunu kurmak için 14 başka şey daha lazım.", "auto": 1.5},
-	"cakisma+yuvarla": {"name": "KAVGA YUMAĞI", "joke": "İçeriden tekme, kol ve 'DLL eksik' sesleri geliyor.", "auto": 1.6},
-	"cakisma+buyume": {"name": "BELLEK SIZINTISI", "joke": "Boşta dururken 32 GB RAM yiyor.", "auto": 1.7},
-	"cakisma+tekrar": {"name": "SONSUZ DÖNGÜ", "joke": "Döngüyü yazmış, çıkışı unutmuş.", "auto": 1.7},
-	"cakisma+bulasma": {"name": "ZİNCİRLEME ÇÖKÜŞ", "joke": "Bir program çöktü, görev çubuğu da gitti.", "auto": 1.6},
-	"otlak+kavga": {"name": "KOÇ TOKUŞMASI", "joke": "Masaüstünde yer kalmadı, dövüşüyorlar.", "auto": 1.3},
-	"bahce+kavga": {"name": "POP-UP SAVAŞI", "joke": "Biri kredi satıyor, öbürü şampuan. İkisi de kaybetmesin.", "auto": 1.4},
-	"selale+kavga": {"name": "BANT GENİŞLİĞİ KAVGASI", "joke": "Evde biri 4K açınca öbürünün pingi uçtu.", "auto": 1.5},
-	"zip+kavga": {"name": "WINRAR VS 7-ZIP", "joke": "Deneme süresi 2003'te bitti, hâlâ dövüşüyorlar.", "auto": 1.6},
-	"galeri+kavga": {"name": "TELİF DAVASI", "joke": "İkisi de başkasından çalmış ama çok öfkeliler.", "auto": 1.7},
-	"tuval+kavga": {"name": "SİLGİ VS KALEM", "joke": "Çiziyor, siliyor, yine çiziyor. Gece üç oldu.", "auto": 1.7},
-	"bant+kavga": {"name": "SÜRÜM ÇATIŞMASI", "joke": "v2.1 ile v2.1_yeni birbirini dövüyor.", "auto": 1.7},
-	"cakisma+kavga": {"name": "HERKES HERKESE", "joke": "Antivirüs en sonunda kendini de tehdit olarak işaretledi.", "auto": 1.2},
-}
 ## Arenada (Boss) aynı kuralın adı.
 const ARENA: Dictionary[String, String] = {
 	"yuvarla": "KURULUM GÜLLESİ", "buyume": "ŞİŞİRİLMİŞ KURULUM", "tekrar": "YENİDEN YÜKLE", "bulasma": "TRUVA GRİBİ",
-	"kavga": "KOPYALAR ARASI İSYAN",
+	"kavga": "KOPYALAR ARASI İSYAN", "miknatis": "BIÇAĞA YAPIŞAN SİHİRBAZ", "yercekimsiz": "UÇAN KURULUM",
 }
 
 ## Kuraldan gelen değer primleri toplanır, en çok bu kadar olur: av en çok 3 katına çıkar.
@@ -68,6 +32,8 @@ const MARK_TIME := 3.2
 const MARK_BITE := 0.55
 const JUMP_REACH := 110.0
 
+static var _mixes: Array[String] = []
+
 var game: W3Game
 
 
@@ -75,8 +41,29 @@ func _init(owner: W3Game) -> void:
 	game = owner
 
 
-static func auto_bonus(room: String, rule: String) -> float:
-	return MIXES.get(room + "+" + rule, {"auto": 0.0}).auto
+## Yapıştırılan kuralın yavru gelirine katkısı.
+static func auto_bonus(_room: String, _rule: String) -> float:
+	return 0.6
+
+
+## "kat+kural": adı ve o katta ne yaptığı (katın kendi dosyasındaki RULES).
+static func mix(id: String) -> Dictionary:
+	var parts := id.split("+")
+	return (W3Kats.fact(parts[0], "RULES") as Dictionary).get(parts[1], {}) if parts.size() == 2 else {}
+
+
+## Katın kendi kuralı karışım sayılmaz.
+static func has_mix(id: String) -> bool:
+	return id in all_mixes()
+
+
+static func all_mixes() -> Array[String]:
+	if _mixes.is_empty():
+		for data in W3Progress.rooms():
+			for rule: String in LIST:
+				if rule != data.rule:
+					_mixes.append(data.id + "+" + rule)
+	return _mixes
 
 
 static func tint(rule: String) -> Color:
@@ -106,6 +93,15 @@ func _yuvarla_died(prey: W3Prey, value: float) -> void:
 	if prey.kind == "top":
 		return
 	prey.room.feed_ball(prey.global_position + Vector2(0, -4), value * 0.5 * (1.0 + game.progress.total("yuvarla")) * game.progress.rule_power(), prey.look.sheet)
+
+
+# Sihirbaz bıçağa çekilir; atılırken çekilmez.
+func _miknatis_boss(boss: W3Boss, delta: float) -> void:
+	if boss.move == W3Boss.Move.NEXT or boss.move == W3Boss.Move.DYING or boss.ridden:
+		return
+	var gap := game.player.position.x - boss.position.x
+	if absf(gap) > 62.0:
+		boss.position.x += signf(gap) * 110.0 * game.progress.rule_power() * delta
 
 
 func _yuvarla_boss(_boss: W3Boss, _delta: float) -> void:
