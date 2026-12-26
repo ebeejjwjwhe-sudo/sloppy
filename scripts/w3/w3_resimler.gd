@@ -895,9 +895,8 @@ class Kat3View extends Node2D:
 	func _draw_copies(near: Rect2) -> void:
 		if track.game == null or track.index >= track.game.progress.tapes.size() or track.index >= track.game.progress.laps.size():
 			return
-		var page: Texture2D = W3Art.texture("disket")
-		if page == null:
-			return
+		var p := track.game.progress
+		var look := W3Skins.resolve(p.skin, p.form)
 		for copy: Dictionary in track.copies():
 			var at: Vector2 = copy.at
 			if not near.has_point(at):
@@ -906,12 +905,11 @@ class Kat3View extends Node2D:
 			var pose: int = int(copy.pose)
 			var face: float = float(copy.face)
 			var squash: float = float(copy.squash)
-			var from: Rect2 = W3Art.cell("disket", pose)
 			var sc: Vector2 = Vector2(face, 1.0 - 0.35 * squash) * W3Art.PX
 			var tint: Color = Color(COPY_TINTS[kind % COPY_TINTS.size()], 0.85)
 			var mid: Vector2 = at - Vector2(0.0, 44.0 * absf(sc.y))
 			draw_set_transform(mid, 0.0, sc)
-			draw_texture_rect_region(page, Rect2(-from.size * 0.5, from.size), from, tint)
+			W3Skins.draw_part(self, look, "disket", pose, _clock, tint)
 			draw_set_transform(Vector2.ZERO)
 
 	func _draw_signs(near: Rect2) -> void:

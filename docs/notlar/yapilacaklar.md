@@ -19,7 +19,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. Genel hüküm: "kurtardık, eskiye göre çok çok iyi."
 
-1. **Zip Madeni (ilk iş):** teması güzel, ama grafikler ve oynanış çok eksik, en sıkıcı kat. Yeniden ele alınacak (w3_kat_maden.gd).
+1. **Zip Madeni** Kullanıcı temayı sevdi ama katı sıkıcı buldu. Yüzey, bloklar, ışık ve araç yenilendi. Oynanışı yeniden ele alma işi bekliyor (`w3_kat_maden.gd`).
 2. **İlk Boss:** kafasının tepesinde durunca dövüş bitiyor, çok basit. Baştan tasarlanacak (w3_boss.gd). Şu anki `HEAD_GAIN` 1.6 ve 3.4 sn'lik `RIDE` bu yüzden yetersiz.
 3. **Parkur Salonu:** içerik az. Son parkurların mekanikleri (tablo, el, tuval, ray, DLL) baştan yavaş yavaş öğretilip bölümlere yayılacak.
 4. **İndirme Gölü:** düz Stardew mantığı, çok basit, olay az. Oynanış ve olaylar geliştirilecek.

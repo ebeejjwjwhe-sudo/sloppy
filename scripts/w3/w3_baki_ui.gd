@@ -246,7 +246,14 @@ func _draw_card(id: String, area: Rect2, lit: bool) -> void:
 			var way := Vector2.from_angle(i * TAU / 9.0 + _clock * (0.5 if lit else 0.12))
 			_sheet.draw_line(frame.get_center() + way * 12.0, frame.get_center() + way * 40.0, Color(tint, 0.35), 3.0)
 	# Portre çerçeveyle aynı boydadır; kapalı dalın yalnız karaltısı görünür.
-	W3Art.stamp(_sheet, "baki_kart", W3Forms.index(id), frame.get_center() + Vector2(0, 1.5 * sin(_clock * 4.0) if lit else 0.0), W3Art.PX * 0.86, Color.WHITE if open else Color(0.02, 0.01, 0.04))
+	if open and p.skin in ["saatci", "subaru"]:
+		var look := W3Skins.resolve(p.skin, id)
+		_sheet.draw_set_transform(frame.get_center() - Vector2(0, 12), 0.0, Vector2.ONE * 0.84)
+		W3Skins.draw_part(_sheet, look, "disket", 4 + int(_clock * 10) % 8 if lit else int(_clock * 4) % 4, _clock)
+		_sheet.draw_set_transform(Vector2.ZERO)
+		_sheet.draw_string(bold, frame.position + Vector2(0, 77), look.title, HORIZONTAL_ALIGNMENT_CENTER, frame.size.x, 9, RetroUI.TEXT_LIGHT)
+	else:
+		W3Art.stamp(_sheet, "baki_kart", W3Forms.index(id), frame.get_center() + Vector2(0, 1.5 * sin(_clock * 4.0) if lit else 0.0), W3Art.PX * 0.86, Color.WHITE if open else Color(0.02, 0.01, 0.04))
 	_sheet.draw_rect(frame, RetroUI.INK_BLACK, false, 1.5)
 	if not open:
 		_sheet.draw_multiline_string(bold, area.position + Vector2(5, 118), "KAPALI DAL\n%d hatıra ister" % int(W3Forms.LIST[id].need), HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 10, 9, -1, RetroUI.PENCIL)
@@ -283,14 +290,20 @@ func _draw_cut() -> void:
 		_stage.draw_line(Vector2(0, 200 - tall), Vector2(640, 160 - tall), tint, 3.0)
 		_stage.draw_line(Vector2(0, 200 + tall), Vector2(640, 160 + tall), tint, 3.0)
 	var at := Vector2(lerpf(-180.0, 172.0 + _cut_age * 7.0, enter), 180)
-	W3Art.stamp(_stage, "baki_buyuk", W3Forms.index(_cut), at + Vector2(7, 7), W3Art.PX, Color(0, 0, 0, 0.45 * on))
-	W3Art.stamp(_stage, "baki_buyuk", W3Forms.index(_cut), at, W3Art.PX, Color(1, 1, 1, on))
+	if game.progress.skin in ["saatci", "subaru"]:
+		_stage.draw_set_transform(at - Vector2(0, 22), 0.0, Vector2.ONE * 3.0)
+		W3Skins.draw_part(_stage, W3Skins.resolve(game.progress.skin, _cut), "disket", 12 if _cut_age < 0.38 else int(_clock * 4) % 4, _clock, Color(1, 1, 1, on))
+		_stage.draw_set_transform(Vector2.ZERO)
+	else:
+		W3Art.stamp(_stage, "baki_buyuk", W3Forms.index(_cut), at + Vector2(7, 7), W3Art.PX, Color(0, 0, 0, 0.45 * on))
+		W3Art.stamp(_stage, "baki_buyuk", W3Forms.index(_cut), at, W3Art.PX, Color(1, 1, 1, on))
 	var bold := RetroUI.TITLE_FONT
 	var slam := clampf((_cut_age - 0.25) / 0.16, 0.0, 1.0)
 	if slam <= 0.0 or leave < 1.0:
 		return
 	var size := int(44.0 + 40.0 * pow(1.0 - slam, 2.0))
-	_stage.draw_string(bold, Vector2(306, 122), data.file, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(tint, slam))
+	var title: String = W3Skins.resolve(game.progress.skin, _cut).title if game.progress.skin in ["saatci", "subaru"] else data.file
+	_stage.draw_string(bold, Vector2(306, 122), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(tint, slam))
 	_stage.draw_string_outline(bold, Vector2(302, 168), data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 12, RetroUI.INK_BLACK)
 	_stage.draw_string(bold, Vector2(302, 168), data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE.lerp(tint, 0.25))
 	if _cut_age > 0.6:

@@ -358,8 +358,11 @@ func begin() -> void:
 # Düşen ya da çarpan son kayıt noktasından sürer; saat durmaz.
 func fail() -> void:
 	var me := game.player
-	game.fx.burst(me.center(), Color("6fb0ff"), 22, 190.0)
-	game.fx.word(me.center() - Vector2(0, 14), ["YANIT VERMİYOR", "404", "GÖREV SONLANDI", "KAYDETMEDİN Mİ?", "MAVİ EKRANCIK"].pick_random(), RetroUI.ACCENT_RED, 11)
+	var clock_skin := game.progress.skin in ["saatci", "subaru"]
+	var hue := W3Forms.tint(game.progress.form) if clock_skin else Color("6fb0ff")
+	game.fx.burst(me.center(), hue, 22, 190.0)
+	if not clock_skin:
+		game.fx.word(me.center() - Vector2(0, 14), ["YANIT VERMİYOR", "404", "GÖREV SONLANDI", "KAYDETMEDİN Mİ?", "MAVİ EKRANCIK"].pick_random(), RetroUI.ACCENT_RED, 11)
 	game.audio.play("vur", 1.2)
 	game.jolt(5.0, 0.2)
 	game.freeze(0.09)
@@ -377,7 +380,7 @@ func fail() -> void:
 			item.hold = -1.0
 			item.gone = 0.0
 	flash = 0.25
-	game.fx.ring(me.center(), Color("6fb0ff"), 34.0, 0.3)
+	game.fx.ring(me.center(), hue, 34.0, 0.3)
 	game.tell(&"fell", {"count": falls, "stuck": stuck})
 
 

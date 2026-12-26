@@ -1,6 +1,6 @@
 class_name W3GardiropUI
 extends "res://scripts/menu_ui.gd"
-## World 3 gardırobu: 12 kostüm + varsayılan, 8 iz + kapalı. Hepsi bedava, fiyat ya da kilit yok.
+## World 3 gardırobu. Hepsi bedava, fiyat ya da kilit yok.
 ## Seçimi changed(skin_id, trail_id) sinyaliyle bildirir; kayda kendisi yazmaz.
 
 signal changed(skin_id: String, trail_id: String)
@@ -192,7 +192,7 @@ func _card_label(parent: Control, bounds: Rect2, font_size: int, tint: Color, bo
 func _build_shelf() -> void:
 	_tab_skins = _button("KOSTÜMLER (%d)" % (W3Skins.all.size() + 1), Rect2(242, 32, 134, 24), _set_tab.bind(0), PLAIN, 10)
 	_tab_skins.focus_mode = Control.FOCUS_NONE
-	_tab_trails = _button("İZLER (9)", Rect2(382, 32, 108, 24), _set_tab.bind(1), PLAIN, 10)
+	_tab_trails = _button("İZLER (%d)" % (W3Iz.NAMES.size() + 1), Rect2(382, 32, 108, 24), _set_tab.bind(1), PLAIN, 10)
 	_tab_trails.focus_mode = Control.FOCUS_NONE
 	var note := _label("HEPSİ BEDAVA", Rect2(496, 32, 126, 24), 9, RetroUI.PEN_GREEN, false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -255,6 +255,8 @@ func _pick_skin(id: String) -> void:
 		AudioManager.play_ui(&"sticker")
 		return
 	skin_id = target
+	if skin_id in ["saatci", "subaru"] and trail_id.is_empty():
+		trail_id = "nabiz"
 	_poke = 1.0
 	_bubble = str(QUIPS.pick_random())
 	_bubble_left = 1.4
@@ -332,7 +334,7 @@ func _reset() -> void:
 
 func _apply_live() -> void:
 	if game != null and is_instance_valid(game.player):
-		W3Skins.wear(game.player, skin_id, trail_id)
+		W3Skins.wear(game.player, W3Skins.resolve(skin_id, game.progress.form).id, trail_id)
 
 
 func _sync_info() -> void:
@@ -340,6 +342,8 @@ func _sync_info() -> void:
 	var look := W3Skins.by_id(shown_skin)
 	_skin_title.text = look.title + ("  (üstünde)" if shown_skin == skin_id else "")
 	_skin_joke.text = look.line
+	if shown_skin in ["saatci", "subaru"] and game != null and game.progress.met_baki:
+		_skin_joke.text = "Baki ile görünüm değişir. Şu an %s." % W3Skins.resolve(shown_skin, game.progress.form).title
 	var shown_trail := _hover_trail if _hover_trail != NO_FRESH else trail_id
 	var trail_name := OFF_TITLE if shown_trail.is_empty() else str(W3Iz.NAMES.get(shown_trail, OFF_TITLE))
 	var trail_line := OFF_LINE if shown_trail.is_empty() else str(W3Iz.LINES.get(shown_trail, OFF_LINE))
@@ -479,6 +483,8 @@ func _process(delta: float) -> void:
 
 
 func _draw_skin_thumb(art: Control, look: W3Skins.Look) -> void:
+	if game != null:
+		look = W3Skins.resolve(look.id, game.progress.form)
 	var tex := W3Art.texture(look.body)
 	if tex == null:
 		return
@@ -515,7 +521,7 @@ func _draw_stage() -> void:
 	var w := _stage.size.x
 	var h := _stage.size.y
 	var floor_y := 112.0
-	var look := W3Skins.by_id(skin_id)
+	var look := W3Skins.resolve(skin_id, game.progress.form if game != null else "")
 	var phase := posmod(int(floorf(_clock / W3Skins.PERIOD)), W3Skins.PHASES)
 	var face := float(_flip)
 	# Koyu tahta arka plan ve kayan kılavuz ızgarası
@@ -672,7 +678,7 @@ func _draw_stage_trail(anchor: Vector2, face: float, lift: float) -> void:
 			_:
 				spot = anchor + Vector2(-face * i * 6.0, sin(_clock * 4.5 - i * 0.5) * 3.8)
 		path.append(spot)
-	W3Iz.new(_stage).draw(trail_id, _clock, path)
+	W3Iz.new(_stage).draw(trail_id, _clock, path, W3Forms.tint(game.progress.form if game != null else ""))
 
 
 func _draw_stage_slash(origin: Vector2, angle: float, side: float, t: float) -> void:

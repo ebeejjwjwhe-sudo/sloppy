@@ -4,6 +4,7 @@ extends RefCounted
 ## Oyunda tuval, başsız provada aynı dikdörtgenler için bir resim verilir.
 
 const NAMES: Dictionary[String, String] = {
+	"nabiz": "Ters Nabız",
 	"dondu": "Sürükle Bırakamadım",
 	"karinca": "Seçim Kaçtı",
 	"fis": "İptal Fişi",
@@ -14,6 +15,7 @@ const NAMES: Dictionary[String, String] = {
 	"imlec": "İmleç Yavruları",
 }
 const LINES: Dictionary[String, String] = {
+	"nabiz": "Kalbim bir adım geriden geliyor. Koşunca saati geri sarıyor.",
 	"dondu": "Pencere yanıt vermiyor. Çarpısı bile peşimden sürükleniyor.",
 	"karinca": "Kesik çizgideki karıncalar firar etti. Ctrl+D işlemiyor.",
 	"fis": "Yazdırı iptal ettikçe arkamdan yeni fiş dökülüyor.",
@@ -34,10 +36,11 @@ func _init(target: CanvasItem = null, sheet: Image = null) -> void:
 	paper = sheet
 
 
-func draw(id: String, time: float, path: PackedVector2Array) -> void:
+func draw(id: String, time: float, path: PackedVector2Array, hue := Color("7fe8ff")) -> void:
 	if path.size() < 2:
 		return
 	match id:
+		"nabiz": _pulse(time, path, hue)
 		"dondu": dondu(self, time, path)
 		"karinca": karinca(self, time, path)
 		"fis": fis(self, time, path)
@@ -46,6 +49,31 @@ func draw(id: String, time: float, path: PackedVector2Array) -> void:
 		"paket": paket(self, time, path)
 		"uyku": uyku(self, time, path)
 		"imlec": imlec(self, time, path)
+
+
+## İki ışık şeridi arasında geriye akan kalp atışı. Dönüşte de izi omuza bağla.
+func _pulse(time: float, path: PackedVector2Array, hue: Color) -> void:
+	var n := path.size()
+	var prev := path[0]
+	var beat := fposmod(time * 1.7, 1.0)
+	for i in range(1, n):
+		var u := float(i) / (n - 1)
+		var pulse := fposmod(u + beat, 1.0)
+		var wave := -8.0 * maxf(0.0, 1.0 - absf(pulse - 0.42) * 9.0) + 6.0 * maxf(0.0, 1.0 - absf(pulse - 0.55) * 10.0)
+		var normal := _fwd(path, i).orthogonal()
+		var at := path[i] + normal * (wave + sin(u * 7.0 + time * 6.0) * 1.8)
+		var steps := maxi(1, ceili(at.distance_to(prev)))
+		var core := _fade(i, n, hue.lerp(Color.WHITE, 0.4))
+		var edge := _fade(i, n, Color("a75aff"))
+		for j in steps:
+			var spot := prev.lerp(at, float(j) / steps)
+			_box(spot - Vector2(1, 1), 4, 4, Color(edge, edge.a * 0.23))
+			_box(spot, 2, 2, core)
+			_box(spot + normal * (4.0 + 2.0 * sin(time * 7.0 - i)), 1, 1, edge)
+		if i % 4 == 0:
+			_box(at - Vector2(0, 3), 1, 7, core)
+			_box(at - Vector2(2, 0), 5, 1, core)
+		prev = at
 
 
 func _box(at: Vector2, w: int, h: int, color: Color) -> void:

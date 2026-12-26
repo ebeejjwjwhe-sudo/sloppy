@@ -1245,6 +1245,11 @@ func _local(at: Vector2, turn := 0.0, size := Vector2.ONE) -> void:
 
 
 func _put(sheet: String, frame: int, at: Vector2, size := 1.0, tint := Color.WHITE, turn := 0.0, flip := false) -> void:
+	if sheet in ["disket", "disket_el"]:
+		_local(at, turn, Vector2(-1.0 if flip else 1.0, 1.0) * W3Art.PX * size)
+		draw_hunter(sheet, frame, tint)
+		_world()
+		return
 	var page := W3Art.texture(sheet)
 	if page == null:
 		return

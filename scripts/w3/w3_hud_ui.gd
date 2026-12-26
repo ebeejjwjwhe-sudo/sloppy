@@ -23,6 +23,8 @@ var _shout := {}
 var _shout_age := 99.0
 var _wipe := 0.0
 var _card := 0.0
+var _return_age := 1.0
+const RETURN_TIME := 0.84
 
 
 func _ready() -> void:
@@ -38,6 +40,10 @@ func _ready() -> void:
 
 func _on_event(event: StringName, detail: Dictionary) -> void:
 	match event:
+		&"fell", &"lost", &"restored", &"knocked_out":
+			if game.progress.skin in ["saatci", "subaru"]:
+				_return_age = 0.0
+				game.audio.play("hayalet", 0.75)
 		&"denied":
 			_note = detail.why
 			_note_left = 2.2
@@ -76,6 +82,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			_shout_age = 0.0
 		&"kat", &"kat_out":
 			_wipe = 1.0
+			_return_age = 1.0
 
 
 ## Aynı anda gelen damgalar sıraya girer.
@@ -89,9 +96,11 @@ func _queue_stamp(what: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_return_age += delta
 	_note_left -= delta
-	_stamp_age += delta
-	_shout_age += delta
+	if not _returning():
+		_stamp_age += delta
+		_shout_age += delta
 	_wipe = maxf(0.0, _wipe - delta * 2.6)
 	_card = move_toward(_card, 0.0 if game.prompt.is_empty() else 1.0, delta * 8.0)
 	if _stamp_age >= STAMP and not _later.is_empty():
@@ -135,8 +144,49 @@ func _draw_view() -> void:
 	_draw_news()
 
 
+func _returning() -> bool:
+	return _return_age < RETURN_TIME and game.progress.skin in ["saatci", "subaru"]
+
+
+## ÖLÜMDEN DÖNÜŞ yalnız görsel. Tur saati, hatıra ve güvenli nokta normal akışta kalır.
+func _draw_return() -> void:
+	var u := _return_age / RETURN_TIME
+	var fade := minf(1.0, (1.0 - u) * 3.0)
+	var tint := W3Forms.tint(game.progress.form)
+	var ink := RetroUI.INK_BLACK
+	var at := Vector2(320, 76)
+	for i in 8:
+		var shadow := Color(ink, 0.56 * fade * (1.0 - i / 8.0))
+		_view.draw_rect(Rect2(0, 22 + i * 12, 640, 12), shadow)
+		_view.draw_rect(Rect2(0, 348 - i * 9, 640, 9), shadow)
+	# Dalganın iki ucu kalbe geri çekilir.
+	for side: float in [-1.0, 1.0]:
+		var line := PackedVector2Array([at])
+		for j in 64:
+			var x := j * 5.0
+			var y := sin(x * 0.24 + u * 22.0) * maxf(0.0, 18.0 - absf(x - 276.0 * (1.0 - u)) * 0.48)
+			line.append(at + Vector2(side * x, y))
+		_view.draw_polyline(line, Color(ink, fade), 4.0)
+		_view.draw_polyline(line, Color(tint, fade * 0.85), 1.5)
+	_view.draw_circle(at, 19.0, Color(ink, fade))
+	for i in 12:
+		var unit := Vector2.from_angle(i * TAU / 12 - u * PI)
+		_view.draw_line(at + unit * 15, at + unit * 18, Color(tint, fade), 2)
+	var hand := Vector2.from_angle(-u * TAU * 2.0 - PI / 2)
+	_view.draw_line(at, at + hand * 15, Color(RetroUI.TEXT_LIGHT, fade), 1.5)
+	var gap := 8.0 * maxf(0.0, 1.0 - u * 3.5)
+	for side: float in [-1.0, 1.0]:
+		var root := at + Vector2(gap * side, 0)
+		for row in 7:
+			var width := 4 if row == 0 else mini(5, 7 - row)
+			_view.draw_rect(Rect2(root + Vector2((1 if row == 0 else 0) * side, row * 2 - 6), Vector2(width * side * 2, 2)).abs(), Color(RetroUI.ACCENT_RED, fade))
+	_say(at + Vector2(0, 34 - 4 * u), "ÖLÜM GERİ ALINDI" if game.progress.skin == "subaru" else "ÖLÜMDEN DÖNÜŞ", RetroUI.TEXT_LIGHT, 12, fade)
+
+
 func _draw_news() -> void:
-	if _shout_age < 1.5:
+	if _returning():
+		_draw_return()
+	elif _shout_age < 1.5:
 		var pop := 1.0 + 0.6 * pow(1.0 - clampf(_shout_age / 0.18, 0.0, 1.0), 2.0)
 		_say(Vector2(320, 92), _shout.text, _shout.tint, int(17.0 * pop), clampf((1.5 - _shout_age) * 3.0, 0.0, 1.0))
 	for i in _finds.size():
@@ -150,7 +200,7 @@ func _draw_news() -> void:
 		_view.draw_multiline_string(THIN, area.position + Vector2(9, 21), str(item.text), HORIZONTAL_ALIGNMENT_LEFT, 166, 7, 2, RetroUI.TEXT_LIGHT)
 	if _note_left > 0.0:
 		_say(Vector2(320, 262), _note, RetroUI.ACCENT_AMBER, 11, minf(1.0, _note_left * 3.0))
-	if _stamp_age < STAMP:
+	if _stamp_age < STAMP and not _returning():
 		_draw_stamp()
 	if _wipe > 0.0:
 		for i in 9:

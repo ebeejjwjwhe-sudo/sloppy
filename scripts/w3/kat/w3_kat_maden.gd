@@ -87,6 +87,10 @@ const MID := 191.0
 const BAND := 12
 const HALF := 9.0
 const HOME := Vector2(WIDE * 0.5, -12.0)
+const SKY: Texture2D = preload("res://assets/sprites/w3/maden_ufuk.png")
+const STATION: Texture2D = preload("res://assets/sprites/w3/maden_vinc.png")
+const STRATA: Texture2D = preload("res://assets/sprites/w3/maden_katman.png")
+const CRAWLER: Texture2D = preload("res://assets/sprites/w3/maden_palet.png")
 
 enum { EMPTY, DIRT, ROCK, GAS, HOT, CORE }
 enum { DIG, ROPE, DROP, RIDE }
@@ -192,6 +196,7 @@ var _belt_left := 0.0
 var _receipt := {}
 var _sheet: ImageTexture
 var _dark: GradientTexture2D
+var _halo: GradientTexture2D
 var _drawn := Vector2.ZERO
 var _bot_goal := -1
 var _bot_left := 0.0
@@ -216,6 +221,11 @@ func begin() -> void:
 		fade.offsets = PackedFloat32Array([0.0, 0.5, 0.78, 1.0])
 		fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.6), Color(1, 1, 1, 1)])
 		_dark.gradient = fade
+		_halo = _dark.duplicate() as GradientTexture2D
+		var beam := Gradient.new()
+		beam.offsets = PackedFloat32Array([0.0, 0.28, 0.66, 1.0])
+		beam.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.61), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0)])
+		_halo.gradient = beam
 
 
 ## Yarıda bırakılan yük boşa gitmesin: çıkarken de satılır.
@@ -269,6 +279,10 @@ func _new_mine() -> void:
 
 
 func _harden(i: int) -> void:
+	_hp[i] = _hardness(i)
+
+
+func _hardness(i: int) -> float:
 	var hard := BAND_HARD[_band_of(i / COLS)] * (1.0 + 0.25 * (_archive - 1))
 	match _kind[i]:
 		ROCK:
@@ -279,7 +293,7 @@ func _harden(i: int) -> void:
 			hard *= 1.6
 		CORE:
 			hard *= 9.0
-	_hp[i] = hard
+	return hard
 
 
 func _cave(row: int, col: int) -> void:
@@ -1662,16 +1676,13 @@ func _seen(at: Vector2) -> bool:
 	return absf(at.y - _cam) < 200.0
 
 
-## Piksel karolar tek seferlik boyanır: 5 katman x 6 (4 toprak, 2 zemin), sonra özel kareler ve cevherler. Kare 36 piksel.
+## Kaya, gaz, işlemci, fermuar ve cevherler. Katman atlası tools/build_mine3.py'den gelir.
 const TILE := 36
 
 func _paint_sheet() -> void:
 	var page := Image.create(TILE * 10, TILE * 7, false, Image.FORMAT_RGBA8)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 12
-	for band in 5:
-		for n in 6:
-			_paint_dirt(page, n * TILE, band * TILE, band, n, dice)
 	_paint_rock(page, 6 * TILE, 0, dice)
 	_paint_gas(page, 7 * TILE, 0)
 	_paint_hot(page, 8 * TILE, 0)
@@ -1681,59 +1692,6 @@ func _paint_sheet() -> void:
 	_sheet = ImageTexture.create_from_image(page)
 
 
-func _paint_dirt(page: Image, x0: int, y0: int, band: int, n: int, dice: RandomNumberGenerator) -> void:
-	var base := BAND_TINT[band]
-	var back := n >= 4
-	if back:
-		base = base.darkened(0.68).lerp(Color("151026"), 0.35)
-	# Sıkışmış dosya yaprakları: kalınlığı değişen yatay şeritler.
-	var y := 0
-	while y < TILE:
-		var tall := dice.randi_range(3, 7)
-		var hue := base.lightened(dice.randf_range(0.0, 0.11)) if dice.randf() < 0.5 else base.darkened(dice.randf_range(0.0, 0.14))
-		page.fill_rect(Rect2i(x0, y0 + y, TILE, mini(tall, TILE - y)), hue)
-		page.fill_rect(Rect2i(x0, y0 + y, TILE, 1), base.darkened(0.3 if not back else 0.18))
-		if not back:
-			var from := dice.randi_range(0, 22)
-			page.fill_rect(Rect2i(x0 + from, y0 + mini(y + 1, TILE - 1), dice.randi_range(5, 13), 1), hue.lightened(0.2))
-		var cut := dice.randi_range(4, 30)
-		page.fill_rect(Rect2i(x0 + cut, y0 + y, 1, mini(tall, TILE - y)), base.darkened(0.25))
-		y += tall
-	for k in 14 if not back else 5:
-		var dot := Vector2i(x0 + dice.randi_range(0, 34), y0 + dice.randi_range(0, 34))
-		page.fill_rect(Rect2i(dot, Vector2i(dice.randi_range(1, 2), dice.randi_range(1, 2))), base.darkened(0.35) if k % 2 == 0 else base.lightened(0.18))
-	if back:
-		return
-	match band:
-		0:
-			if n == 1:
-				page.fill_rect(Rect2i(x0 + 6, y0 + 12, 16, 11), base.darkened(0.35))
-				page.fill_rect(Rect2i(x0 + 7, y0 + 13, 14, 9), base.lightened(0.24))
-				page.fill_rect(Rect2i(x0 + 9, y0 + 16, 9, 1), base.darkened(0.2))
-				page.fill_rect(Rect2i(x0 + 9, y0 + 18, 6, 1), base.darkened(0.2))
-		1:
-			if n == 1 or n == 3:
-				for k in 9:
-					page.fill_rect(Rect2i(x0 + (15 if k % 2 == 0 else 19), y0 + k * 4, 4, 3), Color("d9a93c"))
-		2:
-			if n % 2 == 0:
-				for k in 5:
-					page.fill_rect(Rect2i(x0 + 5 + k * 6, y0 + 8, 5, 18), base.darkened(0.35))
-					page.fill_rect(Rect2i(x0 + 6 + k * 6, y0 + 9, 3, 16), base.lightened(0.1 + 0.06 * (k % 3)))
-		3:
-			for k in 10:
-				var spot := Vector2i(x0 + 3 + (k % 5) * 7, y0 + (6 if k < 5 else 22))
-				if dice.randf() < 0.5:
-					page.fill_rect(Rect2i(spot, Vector2i(1, 7)), base.lightened(0.35))
-				elif dice.randf() < 0.7:
-					page.fill_rect(Rect2i(spot, Vector2i(4, 7)), base.lightened(0.35))
-					page.fill_rect(Rect2i(spot + Vector2i(1, 1), Vector2i(2, 5)), base.darkened(0.15))
-		4:
-			var neon := Color("4dffb0") if n % 2 == 0 else Color("ff8a3c")
-			var lane := dice.randi_range(8, 26)
-			page.fill_rect(Rect2i(x0, y0 + lane, 17, 2), neon.darkened(0.45))
-			page.fill_rect(Rect2i(x0 + 16, y0 + mini(lane, 18), 2, absi(lane - 18) + 2), neon.darkened(0.45))
-			page.fill_rect(Rect2i(x0 + 15, y0 + 17, 4, 4), neon)
 
 
 func _paint_rock(page: Image, x0: int, y0: int, dice: RandomNumberGenerator) -> void:
@@ -1886,84 +1844,81 @@ func _draw() -> void:
 
 
 func _draw_sky() -> void:
-	draw_rect(Rect2(LEFT, TOP, WIDE, 338), Color("1b1530"))
+	draw_rect(Rect2(LEFT, TOP, WIDE, 338), NIGHT)
 	var edge := _to(Vector2.ZERO).y
-	if edge < TOP - 4.0 or edge > 364.0:
+	if edge < TOP - 4.0 or edge > 364.0 or absf(_side) < 0.001:
 		return
-	var page := W3Art.texture("oda_zip_arka")
-	if page != null:
-		var tall := 240.0
-		draw_texture_rect_region(page, Rect2(LEFT, edge - tall if _side > 0.0 else edge, WIDE, tall), Rect2(20, 0, 756, 360))
-	# İstasyon: vinç kulesi, bant, diş yığını.
-	draw_set_transform(_to(Vector2(WIDE * 0.5, 0)) + _drawn, 0.0, Vector2(1, _side))
-	for n in 9:
-		draw_rect(Rect2(-230 + n * 52, -10 - (n * 37) % 13, 30, 14), Color("2c2347"))
-	for side: float in [-1.0, 1.0]:
-		draw_line(Vector2(side * 40, 0), Vector2(side * 9, -78), RetroUI.INK_BLACK, 7.0)
-		draw_line(Vector2(side * 40, 0), Vector2(side * 9, -78), RetroUI.WOOD, 4.0)
-		draw_line(Vector2(side * 38, -4), Vector2(side * 10, -76), RetroUI.CARDBOARD, 1.0)
-	draw_line(Vector2(-28, -30), Vector2(28, -30), RetroUI.INK_BLACK, 6.0)
-	draw_line(Vector2(-28, -30), Vector2(28, -30), RetroUI.WOOD.darkened(0.1), 3.0)
-	draw_circle(Vector2(0, -80), 11.0, RetroUI.INK_BLACK)
-	draw_circle(Vector2(0, -80), 9.0, STEEL)
-	draw_circle(Vector2(0, -80), 3.0, STEEL_LIGHT)
-	var spin := _pos.y * 0.06
-	for n in 3:
-		draw_line(Vector2(0, -80), Vector2(0, -80) + Vector2.from_angle(spin + n * TAU / 3.0) * 8.0, STEEL_DARK, 2.0)
-	# Satış kulübesi
-	draw_rect(Rect2(-206, -62, 92, 62), RetroUI.INK_BLACK)
-	draw_rect(Rect2(-204, -60, 88, 60), Color("4a3b70"))
+	# Uzak hatlar daha yavaş kayar. Ters inişte tesis de tavan olur.
+	draw_set_transform(Vector2(LEFT, edge) + _drawn, 0.0, Vector2(1, _side))
+	draw_texture(SKY, Vector2(0, -224.0 + clampf((_cam + 24.0) * 0.42, 0.0, 85.0)))
+	draw_texture(STATION, Vector2(0, -224))
+	for light: Vector2 in [Vector2(13, -121), Vector2(166, -100), Vector2(433, -108), Vector2(493, -131)]:
+		var pulse := 0.5 + 0.5 * sin(clock * 3.2 + light.x)
+		draw_texture_rect(_halo, Rect2(light - Vector2(10, 10), Vector2(20, 20)), false, Color(1.0, 0.31, 0.12, pulse * 0.8))
+	var hub := Vector2(252, -118)
+	for ring: Array in [[15, RetroUI.INK_BLACK], [13, STEEL_LIGHT], [11, STEEL_DARK], [9, NIGHT]]:
+		draw_circle(hub, ring[0], ring[1])
 	for n in 6:
-		draw_rect(Rect2(-204 + n * 15, -60, 1, 60), Color("3a2d5c"))
-	draw_rect(Rect2(-212, -70, 104, 12), RetroUI.INK_BLACK)
-	for n in 10:
-		draw_rect(Rect2(-210 + n * 10, -68, 10, 8), RetroUI.ACCENT_AMBER if n % 2 == 0 else RetroUI.PANEL_BEIGE)
-	draw_rect(Rect2(-196, -46, 44, 24), RetroUI.INK_BLACK)
-	draw_rect(Rect2(-194, -44, 40, 20), Color("ffe9a8"))
-	draw_rect(Rect2(-142, -40, 20, 40), RetroUI.INK_BLACK)
-	draw_rect(Rect2(-140, -38, 16, 38), RetroUI.WOOD)
-	# Bant ve diş yığını
-	draw_rect(Rect2(50, -15, 110, 10), RetroUI.INK_BLACK)
-	draw_rect(Rect2(52, -13, 106, 6), STEEL_DARK)
-	for n in 9:
-		draw_rect(Rect2(52 + fmod(n * 12.0 + clock * 30.0, 104.0), -13, 3, 6), STEEL)
-	for x: float in [58.0, 104.0, 148.0]:
-		draw_rect(Rect2(x, -6, 5, 6), RetroUI.INK_BLACK)
-	draw_rect(Rect2(166, -34, 52, 34), RetroUI.INK_BLACK)
-	draw_rect(Rect2(168, -32, 48, 32), RetroUI.WOOD)
-	draw_rect(Rect2(168, -22, 48, 2), RetroUI.WOOD.darkened(0.35))
-	draw_rect(Rect2(168, -10, 48, 2), RetroUI.WOOD.darkened(0.35))
+		var spoke := Vector2.from_angle(_pos.y * 0.055 + n * TAU / 6)
+		draw_line(hub, hub + spoke * 11.0, STEEL, 3.0)
+		draw_circle(hub + spoke * 12, 1.1, RetroUI.INK_BLACK)
+	draw_circle(hub, 5.0, RetroUI.INK_BLACK)
+	draw_circle(hub, 3.0, RetroUI.ACCENT_AMBER)
+	for x in [225, 279]:
+		draw_texture_rect(_halo, Rect2(x - 17, -137, 34, 34), false, Color(1.0, 0.67, 0.2, 0.7))
+	for n in 11:
+		draw_rect(Rect2(305 + fmod(n * 10.0 + clock * 27.0, 108.0), -20, 4, 2), STEEL_LIGHT)
 	draw_set_transform(Vector2.ZERO)
-	stamp("cikti", int(clock * 3.0) % 4, _to(Vector2(WIDE * 0.5 - 174, -30)) + _drawn, 0.62, Color.WHITE, 0.0, false)
+	stamp("cikti", int(clock * 3.0) % 4, _to(Vector2(74, -31)) + _drawn, 0.92)
 	if _side > 0.9:
-		text(_to(Vector2(WIDE * 0.5 - 160, -76)) + _drawn, "CEVHER ALINIR, SORULMAZ", 8, RetroUI.ACCENT_AMBER)
+		text(_to(Vector2(91, -77)) + _drawn, "CEVHER ALINIR, SORULMAZ", 8, RetroUI.ACCENT_AMBER)
 	for n in 9:
-		stamp("dis", (n * 3) % 4, _to(Vector2(WIDE * 0.5 + 176 + (n * 13) % 34, -36 - (n % 3) * 5)) + _drawn, 0.75)
+		stamp("dis", (n * 3) % 4, _to(Vector2(421 + (n * 13) % 38, -39 - (n % 3) * 4)) + _drawn, 0.75)
 	for n in mini(_belt.size(), 8):
-		_icon(int(_belt[n].ore), _to(Vector2(WIDE * 0.5 + 152 - n * 13.0, -21.0)) + _drawn, 14.0)
+		_icon(int(_belt[n].ore), _to(Vector2(404 - n * 13.0, -27.0)) + _drawn, 14.0)
+
+
+func _earth(variant: int, band: int, at: Vector2, size: Vector2, tint: Color) -> void:
+	draw_texture_rect_region(STRATA, Rect2(at - size * 0.5, size), Rect2(variant * CELL, band * CELL, CELL, CELL), tint)
+
+
+func _cracks(i: int, at: Vector2) -> void:
+	var damage := clampf(1.0 - _hp[i] / _hardness(i), 0.0, 1.0)
+	var radius := 4.0 + 8.0 * damage
+	for n in int(1.0 + damage * 5.0):
+		var way := Vector2.from_angle(n * 2.1 + i) * Vector2(1, _side)
+		var bend := at + way * radius * 0.54 + way.orthogonal() * 2.0
+		var tip := at + way * radius
+		draw_line(at, bend, RetroUI.INK_BLACK, 1.5)
+		draw_line(bend, tip, RetroUI.INK_BLACK, 1.5)
+		draw_line(bend + Vector2.DOWN, tip + Vector2.DOWN, Color(1, 0.8, 0.48, 0.54), 1.0)
 
 
 func _draw_ground() -> void:
 	var top := clampi(floori((_cam - 190.0) / CELL), 0, ROWS - 1)
 	var low := clampi(floori((_cam + 190.0) / CELL) + 1, 0, ROWS)
-	var size := Vector2(CELL, CELL * absf(_side)) + Vector2(0.4, 0.4)
+	var size := Vector2(CELL, CELL * absf(_side) + 0.3)
 	var ink := RetroUI.INK_BLACK
+	var target := _cell(_pos + _face * (HALF + 3.0)) if _digging and _mode == DIG else -1
 	for row in range(top, low):
 		var band := _band_of(row)
+		var shade := Color.WHITE.darkened((row % BAND) * 0.012)
 		for col in COLS:
 			var i := row * COLS + col
 			var at := _to(_center(i)) + _drawn
 			if at.y < TOP - 14.0 or at.y > 374.0:
 				continue
 			var kind := _kind[i]
-			var mark := (i * 7919 + row * 31) % 101
+			var mark := absi(hash(i + 19 * _archive))
 			if kind == EMPTY:
-				_tile(4 + mark % 2, band, at, size)
+				_earth(8 + mark % 4, band, at, size, shade)
 				continue
 			match kind:
 				ROCK:
-					_tile(4, band, at, size)
+					_earth(8, band, at, size, shade)
 					_tile(6, 0, at, size)
+					if i == target:
+						_cracks(i, at)
 				GAS:
 					_tile(7, 0, at + Vector2(sin(clock * 30.0 + i), 0) * (1.5 if _on_fuse(i) else 0.0), size)
 				HOT:
@@ -1971,7 +1926,7 @@ func _draw_ground() -> void:
 				CORE:
 					_tile(9, 0, at, size)
 				_:
-					_tile(mark % 4, band, at, size)
+					_earth(mark % 8, band, at, size, shade)
 	# Tünel kenarları, cevherler
 	for row in range(top, low):
 		var hue := BAND_TINT[_band_of(row)].lightened(0.3)
@@ -1987,25 +1942,27 @@ func _draw_ground() -> void:
 			if up_open:
 				draw_rect(Rect2(at - half, Vector2(CELL, 3.5)), ink)
 				draw_rect(Rect2(at - half + Vector2(0, 1.5), Vector2(CELL, 2.5)), hue)
+				for j in 3:
+					draw_rect(Rect2(at - half + Vector2(1 + j * 8, 4), Vector2(4, 1 + absi(hash(i + j)) % 3)), hue.darkened(0.18))
 			if _side_open(i, 0, 1 if _side > 0.0 else -1):
 				draw_rect(Rect2(at + Vector2(-half.x, half.y - 2.0), Vector2(CELL, 2.0)), ink)
+				draw_rect(Rect2(at + Vector2(-half.x, half.y), Vector2(CELL, 5.0)), Color(NIGHT, 0.45))
 			if _side_open(i, -1, 0):
 				draw_rect(Rect2(at - half, Vector2(2.0, size.y)), ink)
 			if _side_open(i, 1, 0):
 				draw_rect(Rect2(at + Vector2(half.x - 2.0, -half.y), Vector2(2.0, size.y)), ink)
 			var ore := _ore[i]
 			if ore > 0 and _kind[i] == DIRT:
+				var glow := Color(ORE_TINT[ore], 0.24 + 0.1 * sin(clock * 3.0 + i))
+				draw_texture_rect(_halo, Rect2(at - Vector2(18, 18), Vector2(36, 36)), false, glow)
+				draw_rect(Rect2(at - Vector2(9, 8), Vector2(18, 17)), Color(NIGHT, 0.38))
 				var big := 20.0 + 5.0 * (_big[i] - 1.0)
 				var wob := Vector2.ZERO
 				if _big[i] > 1.4:
 					wob = Vector2(sin(clock * 5.0 + i), cos(clock * 6.0 + i)) * 0.8
 				_icon(ore, at + wob, minf(big, 38.0))
-			var hard := _hp[i]
-			if _digging and i == _cell(_pos + _face * (HALF + 3.0)):
-				var share := 1.0 - clampf(hard / (BAND_HARD[_band_of(row)] * 1.2), 0.0, 1.0)
-				for n in int(1.0 + share * 5.0):
-					var way := Vector2.from_angle(n * 2.1 + i)
-					draw_line(at + way * 2.0, at + way * (5.0 + 7.0 * share) + Vector2(way.y, way.x) * 2.0, ink, 1.5)
+			if i == target or _hp[i] < _hardness(i) - 0.001:
+				_cracks(i, at)
 	for item in _blue:
 		var at := _to(_center(item.cell)) + _drawn
 		draw_rect(Rect2(at - Vector2(12, 12), Vector2(24, 24)), Color(BLUE_SCREEN, 0.75))
@@ -2079,7 +2036,7 @@ func _draw_things() -> void:
 	_draw_worm()
 	if _mode == ROPE:
 		var at := _to(_pos) + _drawn
-		var end := maxf(TOP, _to(Vector2(0, -78)).y) if _side > 0.0 else minf(360.0, _to(Vector2(0, -78)).y)
+		var end := maxf(TOP, _to(Vector2(0, -118)).y) if _side > 0.0 else minf(360.0, _to(Vector2(0, -118)).y)
 		draw_line(Vector2(at.x, end), at, RetroUI.INK_BLACK, 4.0)
 		draw_line(Vector2(at.x, end), at, STEEL_LIGHT, 2.0)
 	if not _hook.is_empty():
@@ -2101,43 +2058,54 @@ func _draw_things() -> void:
 
 func _draw_car() -> void:
 	var at := _to(_pos) + _drawn
-	var fat := _fat() * 1.12
+	var fat := _fat()
 	var way := Vector2(_face.x, _face.y * _side)
-	var shake := Vector2(randf_range(-0.8, 0.8), randf_range(-0.8, 0.8)) if _digging else Vector2.ZERO
 	if _safe > 0.0 and int(clock * 18.0) % 2 == 0 and _mode != RIDE:
 		return
-	at += shake
+	if _digging:
+		at += Vector2(sin(clock * 78.0), cos(clock * 93.0)) * 0.7
+	var left := way.x < 0.0
 	var ink := RetroUI.INK_BLACK
-	# Matkap ya da yarasa
+	var lamp := at + way * 17.0 * fat
+	if not _is("kesinti"):
+		var glow := Color(1, 0.69, 0.25, 0.34 + 0.04 * sin(clock * 8.0))
+		draw_texture_rect(_halo, Rect2(lamp - Vector2(42, 42), Vector2(84, 84)), false, glow)
 	if has_up("yarasa"):
 		if _hook.is_empty():
-			stamp("yarasa", 1 + int(clock * 10.0) % 5, at + way * (15.0 * fat), 0.46 * fat, Color.WHITE, 0.0, way.x < 0.0)
+			stamp("yarasa", 1 + int(clock * 10.0) % 5, at + way * (16.0 * fat), 0.46 * fat, Color.WHITE, 0.0, left)
 	else:
-		draw_set_transform(at + way * 7.0 * fat, way.angle(), Vector2.ONE * fat)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -8.5), Vector2(0, 8.5), Vector2(15.5, 0)]), ink)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -6.5), Vector2(0, 6.5), Vector2(12.5, 0)]), STEEL_LIGHT)
-		for n in 3:
-			var x := fmod(n * 4.2 + _spin * 1.4, 12.0)
-			var half := 6.3 * (1.0 - x / 12.5)
-			draw_line(Vector2(x, -half), Vector2(x - 1.5, half), STEEL_DARK, 1.6)
-	# Gövde
-	draw_set_transform(at, 0.0, Vector2.ONE * fat)
-	draw_rect(Rect2(-11, 3, 22, 8), ink)
-	draw_rect(Rect2(-9.5, 4.5, 19, 5), Color("3a3346"))
-	for n in 5:
-		draw_rect(Rect2(-9.5 + fposmod(n * 4.0 + _spin * 1.5 * signf(_face.x + 0.01), 18.0), 4.5, 1.5, 5), STEEL)
+		draw_set_transform(at + way * (14.0 if way.y < 0.0 else 8.0) * fat, way.angle(), Vector2.ONE * fat)
+		# Dönen helis, altın bilezik ve delme anında saçılan kıvılcımlar.
+		for j in 8:
+			var h := 8.0 - j
+			var x := 2.0 * j
+			draw_rect(Rect2(x, -h - 1, 3, 2 * h + 2), ink)
+			var hue := STEEL_LIGHT if posmod(j + int(_spin * 1.7), 3) != 0 else STEEL_DARK
+			draw_rect(Rect2(x, -h, 2, 2 * h), hue)
+			draw_rect(Rect2(x, -h, 2, 1), Color("fff2c4"))
+		draw_rect(Rect2(0, -8, 4, 16), Color("e6822d"))
+		draw_rect(Rect2(1, -6, 2, 5), Color("ffe495"))
+		if _digging:
+			for i in 7:
+				var t := fposmod(clock * 5.0 + i * 0.37, 1.0)
+				var spark := Vector2(14 - t * (6 + i), (1 if i % 2 else -1) * t * (9 + i))
+				draw_rect(Rect2(spark.round(), Vector2(2, 2)), Color(1, 0.86, 0.33, 1.0 - t))
 	draw_set_transform(Vector2.ZERO)
-	stamp("disket", 0, at + Vector2(0, -9.0 * fat), 0.4 * fat, Color.WHITE, 0.0, way.x < 0.0)
-	draw_set_transform(at, 0.0, Vector2.ONE * fat)
-	draw_rect(Rect2(-10, -3, 20, 8), ink)
-	draw_rect(Rect2(-9, -2, 18, 6), Color("e0523f") if _heat <= 0.0 else Color("ffb04a"))
-	draw_rect(Rect2(-9, -2, 18, 1.5), Color("ff9a86"))
-	draw_rect(Rect2(-2, 0, 4, 2.5), Color("fff2b8"))
+	# Sürücünün omuzları kabinin arkasında, yüzü ve başlığı açıkta kalır.
+	var bob := sin(_spin * 3.0) * 0.7
+	stamp("disket", int(clock * 4.0) % 4, at + Vector2(0, -13.0 + bob) * fat, 0.64 * fat, Color.WHITE, 0.0, left)
+	draw_set_transform(at.round(), 0.0, Vector2(-1.0 if left else 1.0, 1) * fat)
+	var frame := posmod(int(_spin * 2.5), 4)
+	var tint := Color.WHITE if _heat <= 0.0 else Color(1.7, 1.1, 0.45)
+	draw_texture_rect_region(CRAWLER, Rect2(-18, -20, 36, 32), Rect2(frame * 36, 0, 36, 32), tint)
+	if _mode in [ROPE, DROP] or _digging:
+		for i in 4:
+			var u := fposmod(clock * 2.5 + i * 0.25, 1.0)
+			var puff := Vector2(-12 - u * 6, -10 - u * 14)
+			draw_rect(Rect2(puff.round(), Vector2.ONE * (2 + floorf(u * 3))), Color(0.8, 0.78, 0.92, 0.7 * (1.0 - u)))
 	draw_set_transform(Vector2.ZERO)
 	if not game.progress.form.is_empty():
-		stamp("baki", W3Forms.index(game.progress.form) * 3 + int(clock * 3.0) % 3, at + Vector2(-13 if way.x >= 0.0 else 13, -15) * fat, 0.3)
-	if _mode == DIG and _pos.y > 0.0 and _face.y * _side < 0.0 and not _digging:
-		fx.dust(at + Vector2(0, 10), 0.0, 1)
+		stamp("baki", W3Forms.index(game.progress.form) * 3 + int(clock * 3.0) % 3, at + Vector2(15 if left else -15, -16) * fat, 0.32)
 
 
 func _draw_worm() -> void:
@@ -2174,7 +2142,7 @@ func _draw_worm() -> void:
 
 
 func _draw_night() -> void:
-	var deep := clampf((_pos.y / CELL - 0.5) / 7.0, 0.0, 1.0) * 0.95
+	var deep := clampf((_pos.y / CELL - 0.5) / 7.0, 0.0, 1.0) * 0.85
 	if _is("kesinti"):
 		deep = maxf(deep, 0.9)
 	if deep <= 0.01:
@@ -2231,10 +2199,10 @@ func _draw_lights() -> void:
 		_draw_lock()
 	if _pos.y < 0.0 and _side > 0.9 and _trip < 2 and _belt.is_empty():
 		var key := _to(Vector2(WIDE * 0.5, 14)) + Vector2(0, 4.0 * absf(sin(clock * 4.0)))
-		text(key, "[S] BASILI TUT, KAZ", 12, RetroUI.ACCENT_GREEN)
+		text(key, "[%s] BASILI TUT, KAZ" % W3Lines.key_name("w3_down"), 12, RetroUI.ACCENT_GREEN)
 		draw_colored_polygon(PackedVector2Array([key + Vector2(-7, 6), key + Vector2(7, 6), key + Vector2(0, 14)]), RetroUI.ACCENT_GREEN)
 	elif _mode == DIG and _pos.y > 24.0 and (_fuel < _need() + 5.0 or _weight >= _cap() and not has_up("obez")):
-		text(_to(_pos) + Vector2(0, -32), "[BOŞLUK] VİNÇ", 11, RetroUI.ACCENT_RED if _fuel < _need() + 5.0 else RetroUI.ACCENT_AMBER)
+		text(_to(_pos) + Vector2(0, -34 * _fat()), "[%s] VİNÇ" % W3Lines.key_name("w3_jump"), 11, RetroUI.ACCENT_RED if _fuel < _need() + 5.0 else RetroUI.ACCENT_AMBER)
 	if not _receipt.is_empty():
 		_draw_receipt()
 

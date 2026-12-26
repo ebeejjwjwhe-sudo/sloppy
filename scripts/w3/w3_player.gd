@@ -563,7 +563,7 @@ func _dress_hand(delta: float) -> void:
 
 func _draw() -> void:
 	for ghost in _trail:
-		var from := W3Art.cell("disket", ghost.frame)
 		draw_set_transform(ghost.at - position + Vector2(0, -44.0 * W3Art.PX), 0.0, Vector2(ghost.face, 1) * W3Art.PX)
-		draw_texture_rect_region(W3Art.texture("disket"), Rect2(-from.size * 0.5, from.size), from, Color(0.4, 0.8, 1.0, ghost.life * 2.2))
+		var look := W3Skins.resolve(game.progress.skin, game.progress.form)
+		W3Skins.draw_part(self, look, "disket", ghost.frame, _age, Color(W3Forms.tint(game.progress.form), ghost.life * 2.2))
 	draw_set_transform(Vector2.ZERO)

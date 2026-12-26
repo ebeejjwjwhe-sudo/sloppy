@@ -370,7 +370,10 @@ func _draw() -> void:
 		draw_line(low - Vector2(-16, 44), low - Vector2(-5, 26), RetroUI.INK_BLACK, 1.0)
 	if chaser != Vector2.INF:
 		var wobble := Vector2(sin(_clock * 31.0), cos(_clock * 27.0)) * 1.4
-		W3Art.stamp(self, "disket", 4 + int(_clock * 12.0) % 6, chaser - Vector2(0, 22) + wobble, W3Art.PX, Color(1.0, 0.25, 0.3, 0.8))
+		var look := W3Skins.resolve(game.progress.skin, game.progress.form)
+		draw_set_transform(chaser - Vector2(0, 22) + wobble, 0.0, Vector2(track.side, 1) * W3Art.PX)
+		W3Skins.draw_part(self, look, "disket", 4 + int(_clock * 12.0) % 8, _clock, Color(1.0, 0.25, 0.3, 0.8))
+		draw_set_transform(Vector2.ZERO)
 		_say(chaser - Vector2(0, 52), "KOPYA(1)", RetroUI.ACCENT_RED, 8)
 	if bomb >= 0.0:
 		var at := me.center() + Vector2(-me.face * 13.0, -4.0)

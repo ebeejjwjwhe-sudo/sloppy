@@ -442,7 +442,7 @@ func _draw_gold() -> void:
 # Kafa, gövde ve bacak ayrı şeritlerdir; sıra büyüdükçe şeritler kayar, karışır, ters döner.
 func _draw_copy(copy: Dictionary) -> void:
 	var kind: int = copy.kind
-	var page := W3Art.texture("disket")
+	var page := W3Art.texture(W3Skins.resolve(game.progress.skin, game.progress.form).body)
 	var rule: String = game.progress.pastes.get("parkur", "")
 	var tint: Color = COPY_TINTS[kind % COPY_TINTS.size()]
 	if rule == "bulasma":
@@ -469,7 +469,8 @@ func _draw_copy(copy: Dictionary) -> void:
 
 
 func _strips(page: Texture2D, copy: Dictionary, at: Vector2, size: Vector2, turn: float, tint: Color, broken: int) -> void:
-	var from := W3Art.cell("disket", copy.pose)
+	var look := W3Skins.resolve(game.progress.skin, game.progress.form)
+	var from := W3Skins.frame_rect(look, copy.pose, int(_clock / W3Skins.PERIOD))
 	var beat := int(_clock * 7.0)
 	var middle := at - Vector2(0, 44.0 * absf(size.y))
 	if turn != 0.0:
@@ -486,7 +487,7 @@ func _strips(page: Texture2D, copy: Dictionary, at: Vector2, size: Vector2, turn
 		if i == 0 and broken in [3, 6]:
 			flip = -1.0
 		elif i == 2 and broken in [4, 7]:
-			part.position.x = W3Art.cell("disket", (int(copy.pose) + 5) % 12).position.x
+			part.position.x = ((int(copy.pose) + 5) % 12) * W3Skins.CELL.x
 		_live.draw_set_transform(middle, turn, size)
 		var where := Rect2(Vector2(-from.size.x * 0.5 + slide, top - from.size.y * 0.5), part.size)
 		if flip < 0.0:

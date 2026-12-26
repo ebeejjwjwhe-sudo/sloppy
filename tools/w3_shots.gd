@@ -23,6 +23,10 @@ func _ready() -> void:
 	_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(_view)
 	var want := args.slice(1)
+	if "saatci" in want or "subaru" in want:
+		await _live_clock()
+		get_tree().quit()
+		return
 	if "karisim" in want:
 		await _live_mixes(want[-1])
 		get_tree().quit()
@@ -92,11 +96,79 @@ func _place(room: int, distance: float) -> void:
 	_game.player.vel = Vector2.ZERO
 
 
-func _save(title: String) -> void:
-	for i in 45:
+func _save(title: String, frames := 45) -> void:
+	for i in frames:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	_view.get_texture().get_image().save_png(_folder + "/" + title + ".png")
+
+
+## Gerçek kostüm, form ve iz seçimi. Oyuncunun dosyasına yazmadan kayıt dönüşünü de dene.
+func _live_clock() -> void:
+	var hero := "subaru" if "subaru" in OS.get_cmdline_user_args() else "saatci"
+	GameManager.guide_seen.append_array(["w3_film", "w3_baki"])
+	seed(73)
+	_new_game(7)
+	var p := _game.progress
+	p.met_baki = true
+	p.memories = 51.0
+	p.boards.clear()
+	var wardrobe := _game.get_node("Gardirop") as W3GardiropUI
+	var forms: Node = _game.get_node("Baki")
+	await _wait(0.4)
+	wardrobe.open()
+	wardrobe._pick_skin(hero)
+	_say(hero + " ve özel iz", _worn() == hero and p.trail == "nabiz")
+	await _wait(1.8)
+	await _save(hero + "_kabin", 4)
+	wardrobe._pick_trail("")
+	_say("iz kapatılır", p.trail.is_empty())
+	wardrobe._pick_trail("nabiz")
+	wardrobe.close()
+	forms.toggle()
+	await _save(hero + "_dallar", 12)
+	forms.pick("istif")
+	await _wait(0.6)
+	await _save(hero + "_istif", 4)
+	forms._end_cut()
+	for id: String in W3Forms.LIST:
+		_game.baki.wear(id)
+		var expected := hero if id.is_empty() else hero + "_" + id
+		_say("dal değişti " + expected, _worn() == expected and p.skin == hero)
+		await get_tree().process_frame
+	var loaded := W3Progress.new()
+	loaded.on_disk = false
+	loaded.restore(p.state())
+	_say("kostüm, iz ve form kayıttan döndü", loaded.skin == hero and loaded.trail == "nabiz" and loaded.form == "obur")
+	_game.enter_lane(0)
+	var track := _game.lanes[0]
+	var ahead := &"w3_right" if track.side > 0 else &"w3_left"
+	Input.action_press(ahead)
+	await _wait(0.8)
+	await _save(hero + "_pist", 2)
+	Input.action_release(ahead)
+	var before := track.falls
+	# 24 kare/sn'de tek adımda çukurun alt sınırını geç. Normal oyun girişini kullan.
+	_game.player.position = track.spot(130.0, float(track.info.pit) - 4.0)
+	_game.player.vel = Vector2(0, W3Player.FALL_LIMIT)
+	_game.player.grounded = false
+	_game.tick(1.0 / 24.0)
+	_say("hızlı düşüş aynı pistte kayıt noktasına döndü", _game.lane == track and _game.player.position.is_equal_approx(track.home()))
+	await _wait(0.16)
+	await _save(hero + "_donus", 2)
+	_say("düşüş bir kez sayıldı", track.falls == before + 1)
+	_game.leave_lane()
+	_game.leave_kat()
+	for index in [3, 0, 2, 4, 5, 6]:
+		_game.enter_kat(_game.rooms[index])
+		await _wait(0.55)
+		await _save(hero + "_" + _game.kat.id, 3)
+		_game.leave_kat()
+	for id: String in ["rem", "ram", "aldebaran", "reinhard", "gelgit", "kor", "tunc"]:
+		wardrobe._pick_skin(id)
+		_say("form başka kostümü değiştirmedi " + id, _worn() == id and p.form == "obur")
+	_game.free()
+	_game = null
 
 
 # Gerçek sahne, gerçek tuşlar: film, tanıtım, yürüme, menüler, kayıtla çıkış.

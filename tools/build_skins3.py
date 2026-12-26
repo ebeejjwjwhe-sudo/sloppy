@@ -40,6 +40,42 @@ COLORS = {
 	"geri_kibir": ("efe8f6", "fffaf2", "9c2450", "ff9ad8", "ff7ac8"),
 	"geri_obur": ("5da53e", "e6f5bc", "2a5230", "e0486a", "e4ff5a"),
 }
+# Ceket, çelik, astar, atkı, ışık. Saçın gölge, ana ve parıltı renkleri ayrı.
+PEOPLE = {
+	"saatci":       ("235582", "ffe3a3", "172544", "ff7745", "5ffff3"),
+	"saatci_istif": ("55356c", "fff1b0", "251835", "ffb421", "ffea68"),
+	"saatci_hinc":  ("7e263e", "ffd3a1", "2b1534", "ff462d", "ffb238"),
+	"saatci_uyku":  ("7455ac", "e3dcff", "2c255d", "bfa6ff", "8af3ff"),
+	"saatci_kibir": ("eae1ea", "ffebba", "552050", "c82771", "ff95ce"),
+	"saatci_obur":  ("304753", "cdffbb", "1a1633", "86da46", "caff52"),
+	"gelgit":       ("1765a5", "c9ffff", "202652", "53e7d0", "79ffff"),
+	"kor":          ("933156", "ffdaa0", "492044", "ffa33a", "fff074"),
+	"tunc":         ("995039", "f8cc78", "292643", "139892", "a2fff2"),
+}
+HAIR = {
+	"saatci":       ("152341", "22627b", "51c7be"),
+	"saatci_istif": ("251739", "4d355e", "ac6d9b"),
+	"saatci_hinc":  ("701732", "ef4139", "ffad42"),
+	"saatci_uyku":  ("382974", "7657bf", "b4abff"),
+	"saatci_kibir": ("7d1c57", "de4978", "ffada3"),
+	"saatci_obur":  ("7476a2", "dedff2", "ffffff"),
+	"gelgit":       ("182a66", "187ec1", "6beeed"),
+	"kor":          ("812043", "e04462", "ff9370"),
+}
+ANIME = {
+	"subaru": ("f4f3ff","ffd6aa","343244","ff9326","ffc054"),
+	"subaru_kibir": ("312230","ff433a","191727","ff6a23","ff423b"),
+	"subaru_hinc": ("292339","ffdba2","171422","ffa02d","ffdb6b"),
+	"subaru_istif": ("31434d","faf1da","202435","fff2da","45f7df"),
+	"subaru_obur": ("368251","f9dea6","1d1d30","ffaf37","75eaff"),
+	"subaru_uyku": ("471442","ffd9ee","251239","e23caa","ff85f6"),
+	"ram": ("342941","ffffff","f8eaff","ad77eb","ff394f"),
+	"rem": ("302b49","ffffff","edefff","b07af3","279fff"),
+	"aldebaran": ("246065","ffdf92","ffeac7","ffc650","ff5729"),
+	"reinhard": ("ffffff","ffdf86","c9cbf8","8384c6","4edaff"),
+}
+PEOPLE.update(ANIME)
+COLORS.update(PEOPLE)
 
 
 def front(s, x, y, lean, look, reach, drop, flap, legs3, back=1., squint=0., eyes="ffb52e"):
@@ -95,6 +131,10 @@ class Pin:
 
 	def p(self, c, *points, bevel=1.3):
 		self.s.poly([self.pt(*q) for q in points], c, bevel)
+		return self
+
+	def fill(self, c, *points):
+		self.s.fp([self.pt(*q) for q in points], c)
 		return self
 
 	def b(self, x, y, w, h, c, bevel=1.3):
@@ -484,7 +524,342 @@ def head(d, name, back, a):
 			d.e(4,12,3,3,GOLD).cut()
 
 
+def runner_head(d, name, back, blink, t):
+	"""Başın merkezi gözlerin biraz üstünde. Merdiven için yüz yerine ense çiz."""
+	base, metal, lining, edge, light = PEOPLE[name]
+	wave = sin(t)*2
+	if name == "tunc":
+		# Tunç baykuş miğferi, iki yanda kanat ve tepesinde uzun sorguç.
+		d.fill(edge, (0,-12),(-5,-26),(-25,-26+wave),(-33,-14+wave),(-18,-19),(-8,-11)).cut()
+		d.e(0,-2,16,16,base).b(-13,-3,26,16,lining).cut()
+		for q in (-1,1):
+			d.p(metal, (q*3,-2),(q*20,-14),(q*16,1),(q*6,12)).cut()
+		d.p(base,(-5,-15),(4,-16),(6,4),(1,14),(-5,4)).cut()
+		if not back:
+			d.fill(INK,(-12,-4),(2,0),(15,-5),(12,6),(2,11),(-9,6)).flat()
+			d.line(-8,1,-3,4,light,2).line(13,0,8,4,light,2).shine()
+			d.p(metal,(0,1),(4,-2),(8,1),(4,12)).cut()
+		d.dot(3,-8,2,3,light).shine()
+		return
+	dark, hair, shine = HAIR[name]
+	if name == "kor":
+		for q in (-1,1):
+			d.e(q*14,-13+wave,8,9,hair).cut().line(q*12-4,-18+wave,q*12+1,-19+wave,shine,2).flat()
+			d.r(q*8,-8,q*16,-12,edge,2).cut()
+	d.dot(0,-2,17,16,dark).fill(dark,(-15,-7),(-21,6),(-16,4),(-19,12),(13,10),(16,-3)).cut()
+	if not back:
+		# Kakül gölgesi, yanaklar ve çift ışıklı gözler.
+		d.dot(-10,5,4,4,"df927d").dot(3,2,12.5,12,"ed9e85").flat()
+		d.fill("ffdbac",(-8,-2),(14,-5),(15,7),(9,13),(3,14),(-6,10)).flat()
+		for x, w in ((0,4),(11,3)):
+			if blink or name == "saatci_uyku":
+				d.line(x-w,6,x+w-1,6,INK,2).flat()
+			else:
+				d.dot(x,5,w,4,WHITE).dot(x+1,5,w-1,4,INK).flat()
+				d.dot(x+1,6,w-1.5,2.3,light).dot(x,3,1.2,1.2,WHITE).shine()
+				d.line(x-w,1,x+w-1,2,INK,2).flat()
+		d.line(5,10,8,10,"9b504d").line(-6,8,-4,8,"ff8b77",2).flat()
+		if name == "saatci_istif":
+			d.e(0,5,6,6,edge).cut().dot(0,5,4.5,4.5,lining).line(0,2,0,5,light).line(0,5,3,7,light).shine()
+	d.fill(hair,(-18,-1),(-23,-10),(-15,-10),(-19,-14),(-6,-14),(1,-19),
+		(10,-16),(17,-8),(17,1),(9,-5),(10,1),(4,-2),(-3,0),(-1,-5),(-10,5),(-10,0),(-16,7)).flat()
+	d.fill(shine,(-15,-8),(-6,-13),(5,-14),(13,-9),(4,-11),(-3,-8),(-2,-11)).flat()
+	d.line(-12,-5,-10,-6,shine,2).line(10,-7,12,-6,shine,2).flat()
+	if back:
+		d.fill(hair,(-16,-3),(15,-5),(12,7),(5,5),(2,10),(-2,6),(-12,8)).flat()
+	if name in ("saatci","saatci_istif"):
+		d.e(-12,4,5,6,edge).cut().dot(-12,4,3.5,4,lining).flat()
+		d.line(-12,4,-12+3*cos(t),4+3*sin(t),light,2).shine()
+		if name == "saatci":
+			d.fill(shine,(-7,-15),(-16,-22+wave),(-10,-22+wave),(0,-16)).cut()
+	elif name == "saatci_uyku":
+		d.p(base,(14,-9),(1,-22),(-17,-20),(-23,2+wave),(-8,-9)).cut()
+		d.r(-14,-8,14,-11,metal,2).cut().e(-23,3+wave,5,5,metal).cut()
+	elif name == "saatci_kibir":
+		d.p(GOLD,(-12,-14),(-16,-24),(-6,-18),(0,-27),(7,-18),(15,-24),(11,-13)).cut()
+		d.dot(0,-18,2,3,light).shine()
+	elif name == "saatci_hinc":
+		for q in (-1,1):
+			d.fill(hair, (q*8,-13),(q*15,-25+wave),(q*15,-16),(q*23,-17),(q*16,-6)).cut()
+			d.line(q*13,-12,q*17,-16,light,2).shine()
+		if not back:
+			d.line(-5,-1,3,2,dark,2).line(10,2,15,-1,dark,2).flat()
+			d.line(-6,9,-3,7,metal,2).line(-6,7,-5,9,"a83a35").flat()
+	elif name == "saatci_obur":
+		for q in (-1,1):
+			d.p(lining, (q*9,-13),(q*19,-23),(q*17,-9)).cut()
+			d.line(q*14,-13,q*17,-18,light,2).shine()
+		d.fill(lining,(-12,6),(4,10),(15,7),(14,13),(3,17),(-10,13)).cut()
+		for i in range(5):
+			x = -6+i*4
+			d.fill(light,(x,10),(x+3,10),(x+1,14 if i%2 else 12)).flat()
+	elif name == "gelgit":
+		d.fill(metal,(-9,6),(-19,5),(-26,-8),(-15,-4),(-9,0)).cut().dot(-13,3,3,3,light).shine()
+	elif name == "kor":
+		d.r(-15,-8,14,-12,lining,2).cut()
+		for x in (-4,9):
+			d.e(x,-10,6,5,edge).cut().dot(x,-10,4,3,"572549").line(x-2,-11,x,-12,light,2).shine()
+
+
+def branch_head(d,n,back,blink,t):
+	# Ayrı saç çizgileri ve yüz ifadeleri. Gözler silahın ışık renginden bağımsız.
+	knight = n=="reinhard"
+	white = n=="subaru_obur"
+	slick = n=="subaru_istif"
+	proud = n=="subaru_kibir"
+	angry = n=="subaru_hinc"
+	royal = n=="subaru_uyku"
+	shade,hair,glint = {
+		"reinhard": ("861934","e32738","ff6854"),
+		"subaru_obur": ("777993","d3d7ea",WHITE),
+		"subaru_istif": ("132030","253c49","486170"),
+		"subaru_uyku": ("201329","412136","78405a"),
+	}.get(n,("16141f","292833","494753"))
+	d.dot(-1,-2,15,14,shade).cut()
+	if not back:
+		d.dot(-10,5,3,4,"dc9280").flat()
+		d.fill("eead91",(-10,-6),(11,-9),(14,0),(13,8),(7,14),(-4,11),(-9,6)).cut()
+		d.fill("ffe3cc" if not angry else "f0d3cf",(-6,-6),(10,-8),(14,1),(13,8),(7,13),(-4,9)).flat()
+		if white or slick or angry:
+			d.fill("b68c96" if not white else "917c92",(-7,-1),(13,0),(13,7),(7,7),(5,4),(3,8),(-5,7)).flat()
+		for x,w,q in ((-1,4,1),(10,3,-1)):
+			y = 4 if slick or angry else 3
+			slope = 0 if slick or white else q
+			if not blink:
+				d.fill(WHITE,(x-w,y-slope),(x+w,y+slope),(x+w-1,y+3),(x-w+1,y+3)).flat()
+				d.line(x+1,y,x+1,y+3,INK,3).flat()
+				iris = "28adff" if knight or white else ("cd4133" if proud else "996035")
+				d.dot(x+1,y+2,1.3,1.3,iris).dot(x,y+1,.7,.7,WHITE).flat()
+			else:
+				y=6
+			d.line(x-w,y-slope,x+w,y+slope,INK,1.2).flat()
+			d.line(x-w,y-4-q,x+w,y-4+q,hair if knight else shade,1).flat()
+		d.line(4,10,9,8 if proud or royal else 10,"8f4543",1).flat()
+		if white:
+			d.line(-5,7,-3,9,"fffaf4",1).flat()
+	if knight or white:
+		d.fill(hair,(-13,7),(-18,-3),(-15,-3),(-18,-11),(-10,-10),(-7,-17),(-3,-15),
+			(3,-20),(4,-15),(14,-16),(12,-12),(19,-7),(15,-7),(16,2),(10,-5),
+			(5,1),(6,-6),(-7,2),(-6,-4),(-11,2)).cut()
+		d.fill(glint,(-15,-6),(-6,-13),(-8,-9),(4,-15),(0,-10),(-7,-6),(-5,-9)).flat()
+		d.line(8,-12,13,-8,glint,2).flat()
+		if knight:
+			d.line(-4,-10,-10,1,shade).line(7,-10,3,-4,shade).flat()
+			d.line(1,-14,-3,-21+sin(t),hair,2).flat()
+		else:
+			d.fill(WHITE,(-6,-13),(9,-15),(16,-8),(8,-10),(3,-5),(4,-10),(-4,-6)).flat()
+	elif slick or royal:
+		d.fill(hair,(-10,5),(-16,-4),(-12,-12),(-3,-16),(7,-15),(15,-10),(16,0),(8,-8),
+			(6,-3),(2,-9),(-6,-5),(-6,1)).cut()
+		for y in (-12,-8,-4):
+			d.line(-12,y+4,-4,y,glint,1).flat()
+		d.line(5,-11,10,-4,glint,2).line(10,-4,9,0,hair,2).flat()
+	else:
+		# Açık alın, geriye taranmış sivri tutamlar ve şakak perçemleri.
+		d.fill(hair,(-10,5),(-18,0),(-14,-2),(-21,-7),(-14,-7),(-18,-14),
+			(-10,-11),(-11,-18),(-5,-14),(-1,-20),(1,-16),(12,-17),(9,-14),
+			(18,-10),(14,-9),(17,-3),(12,-5),(8,-9),(3,-8),(0,-6),(-4,-8),(-8,-4),(-7,2)).cut()
+		d.fill(glint,(-15,-8),(-9,-8),(-10,-13),(-6,-10),(-1,-15),(-2,-11),(8,-14),(1,-10),(-6,-9),(-9,-6)).flat()
+		d.line(-6,-8,-4,-1,hair,2).line(9,-10,12,-3,hair,2).flat()
+		if angry or proud:
+			d.line(3,-9,6,1,hair,2).flat()
+	if back:
+		d.fill(hair,(-14,-5),(14,-6),(12,6),(7,5),(4,11),(1,8),(-6,11),(-12,4)).flat()
+
+
+def anime_head(d,n,back,blink,t):
+	light = ANIME[n][-1]
+	if n == "aldebaran":
+		d.fill("af163e",(-4,-13),(-8,-20),(-21,-20),(-29,-9+3*sin(t)),(-22,-12),(-23,-7),(-14,-15),(3,-12)).cut()
+		d.e(0,-1,16,16,"414154").cut()
+		d.fill("282638",(-15,-2),(3,4),(16,-3),(14,10),(4,16),(-12,10)).cut()
+		d.line(-10,-7,-5,-13,"8984a0",2).flat()
+		if not back:
+			for x in (-11,16):
+				d.line(x,-3,4,4,INK,5).line(x,-5,4,2,"aeabc0",1).flat()
+			d.line(4,-13,4,-4,"9891a4",2).line(4,5,4,14,"9891a4",2).flat()
+			d.line(7,2,12,-1,light,2).shine()
+		return
+	if n not in ("ram","rem"):
+		return branch_head(d,n,back,blink,t)
+	dark,hair,hi = {
+		"ram": ("ac507e","ff94c5","ffdef1"), "rem": ("4356ac","73bbff","c7faff"),
+	}[n]
+	d.dot(0,-2,17,16,dark).cut()
+	d.b(-17,-3,34,15,hair,3).cut()
+	if not back:
+		d.dot(-10,5,4,4,"ea9988").dot(3,2,12.5,12,"ed9e85").flat()
+		d.fill("ffdfc5",(-8,-4),(14,-6),(15,7),(9,13),(3,14),(-6,10)).flat()
+		for x,w in ((0,4),(11,3)):
+			if (n=="ram" and x) or (n=="rem" and not x):
+				continue
+			if not blink:
+				d.dot(x,5,w,4,WHITE).dot(x,5,w-1,4,INK).flat()
+				d.dot(x,6,w-1.3,2,light).dot(x-1,4,1,1,WHITE).shine()
+			y = 6 if blink else 1
+			d.line(x-w,y,x+w-1,y,INK,2).flat()
+		d.line(5,10,9,10,"9e4a50").flat()
+	q = 1 if n=="rem" else -1
+	d.fill(hair,(-17,-3),(-11,-14),(1,-18),(14,-12),(17,0),(7,-3),(-6,-2),(-12,9)).flat()
+	if not back:
+		l,r = (-10,6) if q==1 else (5,16)
+		d.fill(hair,(l,-6),(r,-6),(r,10),(l+4,11),(l,9)).flat()
+		d.line(l+2,0,l+3,8,dark).line(l+6,-2,l+7,6,hi).flat()
+	d.line(-10,-9,9,-10,hi,2).flat()
+	for x in range(-14,15,5):
+		y=-17+x*x*.045
+		d.dot(x,y,3,3,WHITE).dot(x,y+1,1,1,"bdb2e8").flat()
+	x = q*13
+	d.line(x-3,-7,x+3,-1,"8838a4",2).line(x+3,-7,x-3,-1,"8838a4",2).flat()
+	for y in (-1,5):
+		d.dot(q*16,y,3,3,"9d59cc").dot(q*16,y,1,1,hi).flat()
+	return
+
+
+def costume(d,n,back):
+	base,metal,lining,edge,light = ANIME[n]
+	if n in ("ram","rem"):
+		d.fill(base,(-9,7),(8,7),(19,17),(11,21),(-12,21),(-19,17)).cut()
+		for x in range(-15,16,5):
+			d.dot(x,20-abs(x)*.16,3,2,WHITE).flat()
+		if not back:
+			d.fill(WHITE,(-6,8),(6,8),(11,16),(0,19),(-10,16)).flat()
+			d.line(-6,7,7,7,WHITE,2).flat()
+		d.fill(WHITE,(-9,-4),(10,-4),(5,3),(-4,3)).flat()
+		d.fill(edge,(-4,-3),(5,1),(5,-3),(-4,1)).flat()
+	elif n=="subaru":
+		d.fill(lining,(-11,-6),(11,-6),(10,3),(2,0),(0,3),(-9,3)).flat()
+		d.line(-9,3,-2,0,edge,2).line(3,0,9,3,edge,2).flat()
+		d.line(-9,15,9,15,"b4b6ce",2).flat()
+		if not back:
+			d.line(0,-4,0,15,lining,1).dot(0,4,1,2,lining).flat()
+			d.line(3,8,4,5,lining).line(4,5,6,8,lining).line(6,8,7,5,lining).flat()
+	elif n=="aldebaran":
+		d.b(-3,0,7,12,"efb48b").flat()
+		d.line(-10,11,9,11,INK,4).b(-2,9,5,4,GOLD).flat()
+		d.fill(edge,(-12,-7),(12,-7),(17,5),(3,0),(1,6),(-7,0),(-17,4)).cut()
+	elif n=="reinhard":
+		d.fill("24213d",(-9,-9),(10,-9),(-2,6)).cut()
+		d.line(-8,-5,-3,5,edge,2).line(1,-5,1,2,"a4baff",1).flat()
+		for i in range(3):
+			d.dot(6-i*3,2+i*2,1,1,GOLD).flat()
+		d.line(10,-3,-6,8,edge,2).line(-9,11,9,11,INK,3).flat()
+		d.b(-2,10,5,3,GOLD).flat()
+	elif n in ("subaru_hinc","subaru_obur"):
+		d.fill(lining,(-11,-3),(-4,2),(0,15),(-10,14)).flat()
+		d.r(-11,-4,10,-5,edge,5).cut().line(-8,-3,4,0,"db6329",2).flat()
+		d.line(-6,0,2,2,"ffda76",2).flat()
+		if n=="subaru_obur":
+			d.fill("f6dfa5",(-3,2),(5,1),(1,10)).flat()
+			d.line(7,3,1,14,"163431",2).flat()
+	elif n=="subaru_istif":
+		d.fill(metal,(-9,-6),(9,-6),(1,9)).flat()
+		d.line(-8,0,-2,9,lining,2).line(8,0,2,9,lining,2).flat()
+		d.line(-8,12,8,12,lining,2).dot(0,12,1,1,GOLD).flat()
+		d.line(0,-2,0,5,INK,1).flat().dot(0,4,1.5,2,light).shine()
+	elif n=="subaru_uyku":
+		d.line(-9,14,8,2,"7b29c3",5).flat()
+		d.fill(edge,(-14,-9),(0,-4),(14,-9),(7,7),(-7,7)).cut()
+		d.fill(metal,(-5,-4),(5,-4),(2,1),(4,8),(-4,8),(-2,1)).flat().dot(0,1,2,2,light).shine()
+	else:
+		d.fill("482932",(-16,-9),(14,-9),(8,1),(0,5),(-9,2)).cut()
+		d.line(0,4,0,14,edge,2).line(-12,-4,0,4,edge,2).line(0,4,10,-4,edge,2).flat()
+		d.line(-6,12,7,14,INK,3).dot(3,13,1,1,"ff3c38").flat()
+
+
+def runner(name, f, phase):
+	"""Disket'in gövdesini kullanmadan aynı zemin ve el noktalarında koşan insan figürü."""
+	_, face, x, y, lean, reach, drop, a, feet = pose(f)
+	base, metal, lining, edge, light = PEOPLE[name]
+	s = Lab3(112,104,power=.55)
+	d = Pin(s, x, y, lean*.75)
+	back = face is None
+	t = tau*phase/PHASES
+	swing = sin(t+a)*3
+	# Atkının ucu hareketin tersine savrulur. Her fazda ikinci bir dalga ilerler.
+	end = -min(43,reach+10)
+	if name=="reinhard":
+		for k in (0,8):
+			d.fill("d4dcff" if k else WHITE,(-7,5),(5,13),(end+k,23+k+swing),(-16,13+k)).cut()
+			d.line(-7,10,end+k+4,21+k+swing,edge,1).flat()
+	elif name=="subaru_kibir":
+		d.fill("8c4228",(-5,-5),(-22,-10),(end-4,9+swing),(-9,19)).cut()
+		d.fill(lining,(-5,-6),(-18,-7),(end-4,3+swing),(end-1,17+swing),(-9,13)).cut()
+		d.line(end,14+swing,-10,11,edge,2).flat()
+	elif name in ("subaru_obur","subaru_uyku","aldebaran"):
+		cloth = edge if name=="aldebaran" else lining
+		d.fill(cloth,(-8,-8),(8,-4),(15,21),(-11,16),(end+8,22+swing),(end+12,14+swing),(end,16+swing)).cut()
+		d.line(-10,-3,end+6,13+swing,edge,2).flat()
+	if name=="subaru_hinc":
+		tuck = max(0,-x)
+		d.tube(edge,4,(-6,-6),(-19,-8+swing),(-30,-4+swing),(-40+tuck,6-swing),(-46+tuck,4-swing),end=6).cut()
+		d.line(-20,-10+swing,-30,-6+swing,"ffd666",2).flat()
+	elif name not in ANIME:
+		d.fill(edge,(-3,-7),(-20,-6+swing),(end,-14+drop*.46-swing),(end+7,-6+drop*.43-swing),
+			(end,-3+drop*.43-swing),(-18,2+swing),(-3,1)).cut()
+		d.line(-12,-4,-20,-4+swing,metal,2).flat()
+	if name == "gelgit":
+		d.tube("187ec1",7,(-7,-21),(-22,-26),(-30,-10+swing),(-37,0+swing),(-42,-3+swing),end=1).cut()
+		d.line(-24,-20,-29,-10+swing,"72ffff",3).flat()
+	if name == "saatci_istif":
+		for i in range(12):
+			u = t/6+i*tau/12
+			d.line(22*cos(u),-15+22*sin(u),26*cos(u),-15+26*sin(u),light,2).shine()
+	# Geçişte bacaklar aynı uzunlukta kalır, ayaklar parkur zeminine basar.
+	for j,leg in enumerate(feet):
+		fx, fy = leg[2:4]
+		hx,hy = d.pt(5 if j else -5,13)
+		kx,ky = (hx+fx)/2 + (max(0,44-fy)*.6 if not back else 0), (hy+fy)/2
+		p = Pin(s)
+		p.tube(lining,4,(hx,hy),(kx,ky),(fx,fy-4),end=3).cut()
+		boot = "242239" if name.startswith("subaru") or name=="reinhard" else base
+		p.r(fx-2,fy-3,fx+4,fy-3,boot,3).cut().line(fx-3,fy-1,fx+6,fy-1,edge,2).flat()
+	d.p(base,(-10,-5),(10,-5),(8,6),(12,16),(-12,16),(-8,5)).cut()
+	if name in ANIME:
+		costume(d,name,back)
+	else:
+		d.fill(lining,(-8,-3),(6,2),(3,15),(-12,15)).flat()
+		d.line(-7,-2,7,13,metal,2).line(-9,10,9,10,edge,2).flat()
+	if name in ("kor","gelgit","saatci_kibir","saatci_uyku"):
+		d.p(base,(-8,9),(8,9),(16,19),(-15,18)).cut().line(-11,16,12,17,edge,2).flat()
+	for q in (-1,1):
+		if back:
+			ax, ay = q*14,-9+q*8*cos(a)
+		elif 4 <= f < 12:
+			ax, ay = q*15*cos((f-4)*tau/8), 6+q*5*sin((f-4)*tau/8)
+		elif f in (12,13,24,25):
+			ax, ay = q*18,-9 if f in (13,25) else 4
+		else:
+			ax, ay = q*11,8+swing*.35
+		if name=="aldebaran" and q==1:
+			continue
+		sleeve = {"subaru":lining,"subaru_istif":metal,"aldebaran":"efb48b"}.get(name,base)
+		hand_color = ("28243b" if name=="reinhard" else "ffdbba") if name in ANIME else metal
+		d.r(q*8,-2,ax,ay,sleeve,4,3).cut().e(ax,ay,3.5,4,hand_color).cut()
+		if name=="subaru":
+			d.line(q*10,-2,ax+q*2,ay-2,edge,1).flat()
+		if name=="reinhard":
+			d.fill(GOLD,(q*14,-3),(q*10,0),(q*7,-3),(q*10,5)).cut()
+			d.dot(q*10,0,1,2,"fffcc5").flat()
+		if name in ("ram","rem"):
+			d.dot(q*10,-1,3,3,WHITE).flat()
+		if name == "tunc":
+			d.e(q*11,-1,6,5,metal).cut()
+	if name not in ANIME:
+		d.r(-10,-3,9,-4,edge,4).cut()
+	branch = name.startswith("subaru") or name=="reinhard"
+	head = Pin(s,*d.pt(0,(-20 if branch else -17)+sin(t)),lean*.58)
+	(anime_head if name in ANIME else runner_head)(head,name,back,f == 22 or (phase == 5 and f < 4),t)
+	if branch:
+		d.dot(-8,-2,1,1,light).shine()
+	else:
+		d.dot(-7,0,2,2,light).shine()
+	return s.pages()
+
+
 def body(name, f, phase):
+	if name in PEOPLE:
+		return runner(name,f,phase)
 	legs, face, x, y, lean, reach, drop, a, feet = pose(f)
 	s = Lab3(112, 104, power=.62)
 	d = Pin(s, x, y, lean)
@@ -525,7 +900,30 @@ def knife(name, f):
 	d.r(-32,0,-10,0,lining,3).e(-32,0,3,4,trim).cut()
 	for x in (-28,-24,-20,-16):
 		d.r(x,-2,x+1,2,base,1.35).flat()
-	if name.startswith("geri"):
+	if name in ("rem","ram"):
+		for x in range(-9,17,6):
+			d.e(x,0,4,2,c).cut()
+		for j in range(8):
+			u = tau*j/8
+			d.line(22,0,22+13*cos(u),13*sin(u),c,3).flat()
+		d.e(22,0,9,9,base).cut().dot(22,0,4,4,eye).shine()
+	elif name in ANIME:
+		d.p(c,(-10,-4),(23,-4),(34,-9 if name=="aldebaran" else 0),(20,4),(-10,4)).cut()
+		d.line(-10,1,22,1,base,2).flat().r(-10,-9,-10,9,GOLD if name=="reinhard" else trim,2).cut()
+		d.dot(-10,0,3,3,eye).shine()
+	elif name in PEOPLE:
+		# Saat ibresi, dalga, anahtar ve balta.
+		if name == "tunc":
+			d.r(-12,0,22,0,base,3).cut().p(c,(8,-5),(24,-15),(31,-4),(31,6),(24,15),(8,6)).cut()
+		elif name == "kor":
+			d.r(-12,0,21,0,c,3).cut().p(trim,(12,-6),(24,-10),(32,-8),(23,-4),(23,3),(32,7),(20,10),(12,6)).cut()
+		elif name == "gelgit":
+			d.p(c,(-12,-3),(8,-9),(27,-6),(34,-11),(28,1),(15,6),(-12,4)).cut()
+		else:
+			d.p(c,(-10,-4),(12,-4),(18,-8),(34,0),(18,8),(12,4),(-10,4)).cut()
+		d.line(-10,0,20,0,base,2).flat().e(-10,0,8,8,trim).cut().dot(-10,0,5,5,lining).flat()
+		d.line(-10,-4,-10,0,eye,2).line(-10,0,-7,2,eye,2).shine()
+	elif name.startswith("geri"):
 		# Maket bıçağı: gövdesinde makara, ağzı bölmeli.
 		d.p(c,(4,-6),(26,-6),(33,3),(4,5)).cut()
 		for x in (10,16,22):

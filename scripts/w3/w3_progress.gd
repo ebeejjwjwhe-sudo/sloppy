@@ -228,6 +228,10 @@ func restore(state: Dictionary) -> void:
 	skin = W3Skins.by_id(str(state.get("skin", ""))).id
 	if skin.begins_with("geri_"):
 		skin = "geri"
+	elif skin.begins_with("subaru_"):
+		skin = "subaru"
+	elif skin.begins_with("saatci_"):
+		skin = "saatci"
 	trail = str(state.get("trail", ""))
 	if not W3Iz.NAMES.has(trail):
 		trail = ""

@@ -247,8 +247,12 @@ func tick(delta: float) -> void:
 	progress.seconds += delta
 	if lane != null:
 		lane.move(delta)
+	var previous := player.center()
 	player.tick(delta)
-	_find_room()
+	# Yavaş karede çukurun son 10 pikseli tek adımda aşılabilir.
+	# Alttaki piste geçmeden önce düşüşü mevcut pistin touch() işlesin.
+	if lane == null or not lane.area.has_point(previous) or player.center().y < lane.area.end.y:
+		_find_room()
 	if lane != null:
 		lane.touch(delta)
 	cilgin.tick(delta)

@@ -32,6 +32,15 @@ class Look extends Resource:
 
 static var original := Look.new("", "Avcı Disket", "Poşet yırtık. Hâlâ çöp kokuyorum.")
 static var all: Array[Look] = [
+	Look.new("subaru", "Yine Şakir", "Ölüm belgem geldi. Sağ tıklayıp geri aldım."),
+	Look.new("ram", "Pembe Paspas", "Masaüstünü sildim. Simgeler de çıktı."),
+	Look.new("rem", "Gürzide", "Tozu alırken monitörü de aldım."),
+	Look.new("aldebaran", "Teneke Niyazi", "Miğferi çıkaramıyorum. Konserve açacağı olan?"),
+	Look.new("reinhard", "Sir Salça", "Kılıcı çekince ketçap sesi geliyor."),
+	Look.new("saatci", "Saatçi", "Düştüğüm anı cebime koydum. Saniye kolu hâlâ ters dönüyor."),
+	Look.new("gelgit", "Gelgit", "Dalgayı yakaladım. Şimdi de saçımı bırakmıyor."),
+	Look.new("kor", "Kor Usta", "Anahtar her kilidi açıyor. Biraz ısıtınca."),
+	Look.new("tunc", "Tunç Nöbetçi", "Miğferin gözü gece görüyor. Ben gündüz de zor görüyorum."),
 	Look.new("geri", "Marketten Dönen", "Cipse çıktım. Döndüm, başka bilgisayardayım. Yine aynı basamak."),
 	Look.new("fis", "Yazdırma Kuyruğu", "İptal ettim. İptal ettiğimin fişini bastı."),
 	Look.new("kedi", "Telif Miyavı", "Kedimi geri aldım. Altı pati de imzayı tanıdı."),
@@ -50,6 +59,12 @@ static var all: Array[Look] = [
 static var dals: Array[Look] = [
 	Look.new("geri_istif", "İstif", ""), Look.new("geri_hinc", "Hınç", ""), Look.new("geri_uyku", "Uyku", ""),
 	Look.new("geri_kibir", "Kibir", ""), Look.new("geri_obur", "Obur", ""),
+	Look.new("subaru_istif", "Kupon Ağası", ""), Look.new("subaru_hinc", "Kin Kutusu", ""),
+	Look.new("subaru_uyku", "Yorgan Bey", ""), Look.new("subaru_kibir", "Ego Paşa", ""),
+	Look.new("subaru_obur", "Ak Mide", ""),
+	Look.new("saatci_istif", "Altın Saat", ""), Look.new("saatci_hinc", "Kızıl Saat", ""),
+	Look.new("saatci_uyku", "Gece Saati", ""), Look.new("saatci_kibir", "Taçlı Saat", ""),
+	Look.new("saatci_obur", "Ak Saç", ""),
 ]
 
 var skin: Look
@@ -60,28 +75,60 @@ var _points := PackedVector2Array()
 var _last := -1.0
 var _clock := 0.0
 var _row := -1
+var _rewind_left := 0.0
 
 
 func _ready() -> void:
 	z_index = -1
 	material = W3Art.bright()
 	process_priority = 10
+	if _player != null and _player.game != null:
+		_player.game.happened.connect(_on_event)
+
+
+func _on_event(event: StringName, _detail: Dictionary) -> void:
+	if event in [&"fell", &"lost", &"restored"] and skin != null and (skin.id.begins_with("saatci") or skin.id.begins_with("subaru")):
+		_points.clear()
+		_rewind_left = 0.55
+		queue_redraw()
 
 
 static func by_id(id: String) -> Look:
-	for look: Look in all + dals:
+	for look: Look in all:
+		if look.id == id:
+			return look
+	for look: Look in dals:
 		if look.id == id:
 			return look
 	return original
 
 
-## Oyuncunun o anki kılığı: form giyiliyse formun hali, yoksa gardıropta seçilen. Seçilmiş başka kostüme form dokunmaz.
+## Gardıroba yalnız temel kılık yazılır. Kart, kopya ve oyuncu aynı dalı görür.
+static func resolve(id: String, form: String) -> Look:
+	if not form.is_empty() and W3Forms.LIST.has(form):
+		if id in ["saatci", "subaru"]:
+			return by_id(id + "_" + form)
+		if id in ["", "geri"]:
+			return by_id("geri_" + form)
+	return by_id(id)
+
+
 static func refresh(game: W3Game) -> void:
 	var p := game.progress
-	var id := p.skin
-	if not p.form.is_empty() and id in ["", "geri"]:
-		id = "geri_" + p.form
-	wear(game.player, id, p.trail)
+	wear(game.player, resolve(p.skin, p.form).id, p.trail)
+
+
+## Çağıran konum, açı ve ölçeği ayarlar. Mini oyunlar ayrı Sprite2D kullanmıyor.
+static func draw_part(canvas: CanvasItem, look: Look, part: String, frame: int, time: float, tint := Color.WHITE) -> void:
+	var page := look.body if part == "disket" else (look.hand if part == "disket_el" else look.knife)
+	var texture := W3Art.texture(page)
+	if texture == null:
+		return
+	var src := frame_rect(look, frame, int(time / PERIOD))
+	if part != "disket":
+		var size := Vector2(texture.get_width() / 3.0, texture.get_height())
+		src = Rect2(Vector2(size.x * frame, 0), size)
+	canvas.draw_texture_rect_region(texture, Rect2(-src.size * 0.5, src.size), src, tint)
 
 
 ## Bir pozun ve faz satırının sayfadaki dikdörtgeni (önizleme ve gardırop için).
@@ -113,6 +160,7 @@ static func wear(player: W3Player, id: String, trail: String = "") -> W3Skins:
 
 func _change(look: Look, trail: String) -> void:
 	skin = look
+	_rewind_left = 0.0
 	trail_id = trail if W3Iz.NAMES.has(trail) else ""
 	_points.clear()
 	_last = -1.0
@@ -151,7 +199,10 @@ func _dress(sprite: Sprite2D, page: String, count: int, shift: Vector2 = Vector2
 		lit.frame = frame
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _rewind_left > 0.0:
+		_rewind_left = maxf(0.0, _rewind_left - delta)
+		queue_redraw()
 	sync()
 
 
@@ -192,14 +243,24 @@ func sync() -> void:
 		if not _points.is_empty() and point.distance_squared_to(_points[0]) > 32.0 * 32.0:
 			_points.clear()
 		_points.insert(0, point)
-		if _points.size() > LIMIT:
-			_points.resize(LIMIT)
+		var count := 20 if trail_id == "nabiz" else LIMIT
+		if _points.size() > count:
+			_points.resize(count)
 		queue_redraw()
 	elif _points.size() >= 2:
 		queue_redraw()
 
 
 func _draw() -> void:
+	if _rewind_left > 0.0:
+		# İki taraftaki hayaletler koşu pozlarını tersten oynayıp oyuncuda birleşir.
+		var left := _rewind_left / 0.55
+		for side: float in [-1.0, 1.0]:
+			var offset := Vector2(side * 68.0 * left * left, -44.0 * W3Art.PX - sin(left * PI) * 12.0)
+			draw_set_transform(offset, 0, Vector2(-side, 1.0) * W3Art.PX)
+			var tint := Color(W3Forms.tint(_player.game.progress.form), sin(left * PI) * 0.6)
+			draw_part(self, skin, "disket", 4 + int(left * 7), _rewind_left, tint)
+		draw_set_transform(Vector2.ZERO)
 	if trail_id.is_empty() or _points.size() < 2:
 		return
 	# Dururken üst üste ışık yığma. Dönüşte, aynı yere gelince ikinci izi de atla.
@@ -208,4 +269,4 @@ func _draw() -> void:
 		var at := point - _player.position
 		if local.is_empty() or at.distance_squared_to(local[-1]) >= 5.0:
 			local.append(at)
-	_pen.draw(trail_id, _clock, local)
+	_pen.draw(trail_id, _clock, local, W3Forms.tint(_player.game.progress.form) if _player.game != null else Color.WHITE)

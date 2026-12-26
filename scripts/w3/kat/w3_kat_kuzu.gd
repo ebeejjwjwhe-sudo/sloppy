@@ -325,6 +325,8 @@ func _end_night(win: bool) -> void:
 	if rest > 0.0:
 		return
 	won = win
+	if not won:
+		game.tell(&"knocked_out")
 	rest = REST
 	event = -1
 	hand.clear()

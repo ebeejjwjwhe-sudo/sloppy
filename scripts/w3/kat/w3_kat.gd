@@ -258,6 +258,11 @@ func gauge(area: Rect2, share: float, tint: Color) -> void:
 
 ## W3Art sayfasından bir kare; turn radyan, flip aynalar.
 func stamp(sheet: String, frame: int, at: Vector2, size := 1.0, tint := Color.WHITE, turn := 0.0, flip := false) -> void:
+	if sheet in ["disket", "disket_el", "disket_bicak"]:
+		draw_set_transform(at, turn, Vector2(-1.0 if flip else 1.0, 1.0) * W3Art.PX * size)
+		draw_hunter(sheet, frame, tint)
+		draw_set_transform(Vector2.ZERO)
+		return
 	var page := W3Art.texture(sheet)
 	if page == null:
 		return
@@ -265,3 +270,8 @@ func stamp(sheet: String, frame: int, at: Vector2, size := 1.0, tint := Color.WH
 	draw_set_transform(at, turn, Vector2(-1.0 if flip else 1.0, 1.0) * W3Art.PX * size)
 	draw_texture_rect_region(page, Rect2(-from.size * 0.5, from.size), from, tint)
 	draw_set_transform(Vector2.ZERO)
+
+
+func draw_hunter(sheet: String, frame: int, tint: Color) -> void:
+	var p := game.progress
+	W3Skins.draw_part(self, W3Skins.resolve(p.skin, p.form), sheet, frame, clock, tint)

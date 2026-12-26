@@ -6,7 +6,8 @@ Tasarım: docs/world3_tasarim.md. Kurallar ve denetim komutları: docs/notlar/wo
 - 7 kat, 7 ayrı oyun: İndirme Gölü (balık), Parkur Salonu (8 parkur), Slop Poligonu (arkadan nişancı), Zip Madeni (kazı), Boss, Kuzuların İntikamı (hayatta kalma), Sistem Piyangosu (top tahtası), Slop Büfe (aşçılık).
 - Geliştirmeler [E] ile alınır, yanından geçmek almaz. Her katta 6 UCUBE geliştirme, kombolar, her form için bir BAKİ KOMBO.
 - FARKLI KAYDET: 7 kural, 42 karışım; Buldok ikinci katta göstererek anlatır.
-- KATALOG [I] her şeyi yazar. Defter [TAB] 42 kart. Gardırop 13 kostüm, 8 iz. SİNEMA.
+- KATALOG [I] her şeyi yazar. Defterde [TAB] 42 kart var. Gardıropta varsayılan Disket dışında 22 kostüm ve 9 iz var. Yine Şakir ve Saatçi, Baki'nin beş formuyla değişir. SİNEMA.
+- Zip Madeni'nde gün batımı, hareketli vinç, beş farklı blok katmanı ve giyilen kostümü gösteren paletli araç var.
 - Boss'un kafasına çıkılıp oradan kesilir.
 - Merdivende BAKİ.BAK: 5 form, 7 kart, ders.
 
