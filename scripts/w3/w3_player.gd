@@ -63,6 +63,8 @@ var _buffer := 0.0
 var _drop := 0.0
 var _cool := 0.0
 var _swing := -1.0
+var _kyouma_word := 0.0
+var _kyouma_ghost := 0.0
 var _side := 1.0
 var _heavy := false
 var _struck: Array = []
@@ -283,24 +285,38 @@ func _jump(power: float) -> void:
 	_coyote = 0.0
 	grounded = false
 	climbing = false
-	_stretch = Vector2(0.78, 1.24)
-	game.fx.dust(position, 0.0, 5)
+	if game.progress.skin == "kyouma":
+		_stretch = Vector2(0.74, 1.30)
+		game.fx.ring(position - Vector2(0, 14), Color("ff9e32"), 34.0, 0.26)
+		game.fx.burst(position - Vector2(0, 8), Color("ffaa33"), 8, 125.0, Vector2(0, -55))
+		if _kyouma_word <= 0.0:
+			_kyouma_word = 3.2
+			game.fx.word(position - Vector2(0, 44), ["1.048596%", "MUHAHAHA!", "MUZ JEL OLDU!", "ÖRGÜT İŞİ!"].pick_random(), Color("ffbe5c"), 9, 0.75)
+	else:
+		_stretch = Vector2(0.78, 1.24)
+		game.fx.dust(position, 0.0, 5)
 	game.audio.play("zipla", randf_range(0.95, 1.08))
 
 
 func _tick_climb(delta: float) -> void:
 	position.x = move_toward(position.x, 0.0, 130.0 * delta)
 	var fast := CLIMB * swift()
+	var is_kyouma := game.progress.skin == "kyouma"
 	if climb > 0.0:
 		# Aşağı basılı tutunca kayar.
 		_hang = minf(1.0, _hang + delta * 2.6)
 		vel.y = move_toward(vel.y, SLIDE * swift(), 900.0 * delta) if _hang > 0.3 else fast
 		if _hang > 0.5 and fmod(_age, 0.05) < delta:
-			game.fx.burst(position + Vector2([-5.0, 5.0].pick_random(), -20), RetroUI.ACCENT_AMBER, 1, 40.0, Vector2(0, -60))
+			if is_kyouma:
+				game.fx.burst(position + Vector2([-7.0, 7.0].pick_random(), -24), Color("ff9e32") if randf() < 0.65 else Color("56f59a"), 2, 55.0, Vector2(0, -90))
+			else:
+				game.fx.burst(position + Vector2([-5.0, 5.0].pick_random(), -20), RetroUI.ACCENT_AMBER, 1, 40.0, Vector2(0, -60))
 			game.audio.play("kay", 1.0, 130)
 	else:
 		_hang = 0.0
 		vel.y = -fast if climb < 0.0 else 0.0
+		if is_kyouma and climb < 0.0 and fmod(_age, 0.11) < delta:
+			game.fx.burst(position + Vector2(0, -18), Color("ffaa33"), 1, 35.0, Vector2(0, 30))
 	position.y += vel.y * delta
 	if climb < 0.0 and position.y < game.ladder_top() + 2.0:
 		position.y = game.ladder_top()
@@ -511,6 +527,8 @@ func pose_now() -> int:
 
 func _dress(delta: float) -> void:
 	_stretch = _stretch.lerp(Vector2.ONE, 1.0 - exp(-13.0 * delta))
+	_kyouma_word = maxf(0.0, _kyouma_word - delta)
+	_kyouma_ghost = maxf(0.0, _kyouma_ghost - delta)
 	var pose := pose_now()
 	if pose >= 4 and pose < 12:
 		var foot := int(_age * absf(vel.x) * 0.105) / 4
@@ -521,7 +539,21 @@ func _dress(delta: float) -> void:
 	W3Art.show_frame(_body, pose)
 	_body.scale = Vector2(face * _stretch.x, _stretch.y) * W3Art.PX
 	_body.position.y = -44.0 * W3Art.PX * _stretch.y
-	_body.rotation = clampf(vel.x * 0.0007, -0.11, 0.11) if not climbing else 0.0
+	if game.progress.skin == "kyouma":
+		if climbing and climb > 0.0 and _hang > 0.3:
+			_body.rotation = sin(_age * 16.0) * 0.08
+			if _kyouma_ghost <= 0.0 and not game.quiet:
+				_kyouma_ghost = 0.06
+				_trail.append({"at": position, "frame": pose, "face": face, "life": 0.2})
+		elif not grounded and vel.y < -40.0:
+			_body.rotation = face * -0.14
+			if _kyouma_ghost <= 0.0 and not game.quiet:
+				_kyouma_ghost = 0.075
+				_trail.append({"at": position, "frame": pose, "face": face, "life": 0.18})
+		else:
+			_body.rotation = clampf(vel.x * 0.0007, -0.11, 0.11) if not climbing else 0.0
+	else:
+		_body.rotation = clampf(vel.x * 0.0007, -0.11, 0.11) if not climbing else 0.0
 	_body.modulate = Color(1.5, 0.6, 0.6) if stun > 0.0 else (Color(1, 1, 1, 0.55 + 0.45 * float(int(_age * 24.0) % 2)) if safe > 0.0 and _dash <= 0.0 else Color.WHITE)
 	_dress_hand(delta)
 	var held := game.progress.carried
@@ -562,8 +594,9 @@ func _dress_hand(delta: float) -> void:
 
 
 func _draw() -> void:
+	var ghost_hue := Color("ff9e32") if game.progress.skin == "kyouma" else W3Forms.tint(game.progress.form)
 	for ghost in _trail:
 		draw_set_transform(ghost.at - position + Vector2(0, -44.0 * W3Art.PX), 0.0, Vector2(ghost.face, 1) * W3Art.PX)
 		var look := W3Skins.resolve(game.progress.skin, game.progress.form)
-		W3Skins.draw_part(self, look, "disket", ghost.frame, _age, Color(W3Forms.tint(game.progress.form), ghost.life * 2.2))
+		W3Skins.draw_part(self, look, "disket", ghost.frame, _age, Color(ghost_hue, ghost.life * 2.2))
 	draw_set_transform(Vector2.ZERO)

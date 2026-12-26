@@ -32,11 +32,26 @@ class Look extends Resource:
 
 static var original := Look.new("", "Avcı Disket", "Poşet yırtık. Hâlâ çöp kokuyorum.")
 static var all: Array[Look] = [
-	Look.new("subaru", "Yine Şakir", "Ölüm belgem geldi. Sağ tıklayıp geri aldım."),
-	Look.new("ram", "Pembe Paspas", "Masaüstünü sildim. Simgeler de çıktı."),
-	Look.new("rem", "Gürzide", "Tozu alırken monitörü de aldım."),
+	Look.new("subaru", "Eşofmanlı F5", "Az önce bir şey oldu sanki. Neyse, poşette cips hâlâ duruyor."),
+	Look.new("ram", "Paspaslı Abla", "Masaüstünü sildim. Simgeler de çıktı, bir daha basma."),
+	Look.new("rem", "Vileda Hanım", "Kovayı devirdim. Zincirli fırçayla toparladım."),
 	Look.new("aldebaran", "Teneke Niyazi", "Miğferi çıkaramıyorum. Konserve açacağı olan?"),
-	Look.new("reinhard", "Sir Salça", "Kılıcı çekince ketçap sesi geliyor."),
+	Look.new("reinhard", "Kızıl Fırça", "Çekince bütün klasörler hizaya geçiyor."),
+	Look.new("kyouma", "Mikrodalga Meczubu", "Muhahaha! Muzu yine jele çevirdim. Örgüt bu kuyuyu da mı bastı?"),
+	Look.new("daru", "Tostçu Haker", "Kodu iki dakikada kırarım ama önce iki boyutlu mola."),
+	Look.new("braun", "Tüplü Kel", "Tüplü monitörü bozanın kirasını ikiye katlarım."),
+	Look.new("kurisu", "Asabi Çatal", "Bana zombi deme! Ayrıca zaman makinesi mikrodalgadan yapılmaz."),
+	Look.new("sunraku", "Kuş Kafalı", "Zırhı sattım, gaga bedava. Çöp oyunlardan antremanlıyım."),
+	Look.new("light", "Cipsli Defter", "Bir elma, bir cips, bir de şu kara defter. Adın neydi senin?"),
+	Look.new("elle", "Uykusuz Çömel", "Yüzde beş ihtimalle bu kuyuda suçlu sensin. Küp şeker var mı?"),
+	Look.new("ryuk", "Elmacı Zargana", "İnsanların masaüstü çok ilginç. Bu elmalar sulu mu bari?"),
+	Look.new("gojo", "Gözü Bağlı Artist", "Merak etme, en güçlü benim. Kuyu bile dokunamıyor."),
+	Look.new("luffy", "Hasır Şapkalı", "Bu kuyunun kralı ben olacağım! Aşağıda et var mı?"),
+	Look.new("zoro", "Yolunu Kaybeden", "Üçüncü kata inecektim, yanlışlıkla başka oyuna çıktım."),
+	Look.new("naruto", "Turuncu Ninja", "Kage Bunshin açtım, kopyalarım bile parkurdan düştü!"),
+	Look.new("goku", "Süper Savaşçı", "Bu Boss güçlü duruyor! Önce karnımı doyurayım."),
+	Look.new("guts", "Kara Kılıççı", "Kılıç demek zor, daha çok koca bir demir kütlesi."),
+	Look.new("frieren", "Bin Yıllık Elf", "Sandık kesin taklitçi değil, bu sefer içinde büyü var."),
 	Look.new("saatci", "Saatçi", "Düştüğüm anı cebime koydum. Saniye kolu hâlâ ters dönüyor."),
 	Look.new("gelgit", "Gelgit", "Dalgayı yakaladım. Şimdi de saçımı bırakmıyor."),
 	Look.new("kor", "Kor Usta", "Anahtar her kilidi açıyor. Biraz ısıtınca."),
@@ -87,9 +102,9 @@ func _ready() -> void:
 
 
 func _on_event(event: StringName, _detail: Dictionary) -> void:
-	if event in [&"fell", &"lost", &"restored"] and skin != null and (skin.id.begins_with("saatci") or skin.id.begins_with("subaru")):
+	if event in [&"fell", &"lost", &"restored"] and skin != null and (skin.id.begins_with("saatci") or skin.id.begins_with("subaru") or skin.id == "kyouma"):
 		_points.clear()
-		_rewind_left = 0.55
+		_rewind_left = 0.65 if skin.id == "kyouma" else 0.55
 		queue_redraw()
 
 
@@ -253,14 +268,24 @@ func sync() -> void:
 
 func _draw() -> void:
 	if _rewind_left > 0.0:
-		# İki taraftaki hayaletler koşu pozlarını tersten oynayıp oyuncuda birleşir.
-		var left := _rewind_left / 0.55
-		for side: float in [-1.0, 1.0]:
-			var offset := Vector2(side * 68.0 * left * left, -44.0 * W3Art.PX - sin(left * PI) * 12.0)
-			draw_set_transform(offset, 0, Vector2(-side, 1.0) * W3Art.PX)
-			var tint := Color(W3Forms.tint(_player.game.progress.form), sin(left * PI) * 0.6)
-			draw_part(self, skin, "disket", 4 + int(left * 7), _rewind_left, tint)
-		draw_set_transform(Vector2.ZERO)
+		if skin != null and skin.id == "kyouma":
+			# Reading Steiner: dünya çizgisi kayarken turuncu Nixie + yeşil CRT hayaletleri birleşir.
+			var left := _rewind_left / 0.65
+			for side: float in [-1.0, 1.0]:
+				var offset := Vector2(side * 76.0 * left * left, -44.0 * W3Art.PX + sin(left * TAU) * 8.0)
+				draw_set_transform(offset, side * 0.14 * left, Vector2(1.0, 1.0) * W3Art.PX)
+				var hue := Color("ff9e32") if side < 0.0 else Color("5dff9e")
+				draw_part(self, skin, "disket", 12 if left > 0.5 else 13, _rewind_left, Color(hue, sin(left * PI) * 0.72))
+			draw_set_transform(Vector2.ZERO)
+		else:
+			# İki taraftaki hayaletler koşu pozlarını tersten oynayıp oyuncuda birleşir.
+			var left := _rewind_left / 0.55
+			for side: float in [-1.0, 1.0]:
+				var offset := Vector2(side * 68.0 * left * left, -44.0 * W3Art.PX - sin(left * PI) * 12.0)
+				draw_set_transform(offset, 0, Vector2(-side, 1.0) * W3Art.PX)
+				var tint := Color(W3Forms.tint(_player.game.progress.form), sin(left * PI) * 0.6)
+				draw_part(self, skin, "disket", 4 + int(left * 7), _rewind_left, tint)
+			draw_set_transform(Vector2.ZERO)
 	if trail_id.is_empty() or _points.size() < 2:
 		return
 	# Dururken üst üste ışık yığma. Dönüşte, aynı yere gelince ikinci izi de atla.

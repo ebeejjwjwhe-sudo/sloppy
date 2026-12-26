@@ -2177,7 +2177,7 @@ func _draw_knight() -> void:
 	elif duck:
 		pivot.y += 11.0
 	var drop := Vector2(0, 26) if roll > 0.0 else Vector2.ZERO
-	if game.progress.skin in ["subaru", "ram", "rem", "aldebaran", "reinhard", "saatci", "gelgit", "kor", "tunc"]:
+	if game.progress.skin in ["subaru", "ram", "rem", "aldebaran", "reinhard", "kyouma", "daru", "braun", "kurisu", "sunraku", "light", "elle", "ryuk", "gojo", "luffy", "zoro", "naruto", "goku", "guts", "frieren", "saatci", "gelgit", "kor", "tunc"]:
 		var pose := 14 + (int(clock * 9.0) % 4 if moving else 0)
 		var scale_y := 0.65 if duck else 0.9
 		draw_set_transform(pivot + (drop - Vector2(0, 44 * scale_y)).rotated(turn), turn, Vector2(0.94, scale_y))

@@ -5,6 +5,9 @@ extends RefCounted
 
 const NAMES: Dictionary[String, String] = {
 	"nabiz": "Ters Nabız",
+	"sapma": "Sapma Ölçer",
+	"tuy": "Kara Tüy",
+	"mor": "Sonsuz Mor",
 	"dondu": "Sürükle Bırakamadım",
 	"karinca": "Seçim Kaçtı",
 	"fis": "İptal Fişi",
@@ -16,6 +19,9 @@ const NAMES: Dictionary[String, String] = {
 }
 const LINES: Dictionary[String, String] = {
 	"nabiz": "Kalbim bir adım geriden geliyor. Koşunca saati geri sarıyor.",
+	"sapma": "1.048596... Koştukça dünya çizgisi kayıyor. Muz hâlâ yeşil.",
+	"tuy": "Arkamdan kara shinigami tüyleri ve kırmızı elma kıvılcımları dökülüyor.",
+	"mor": "Kırmızı ve mavi birleşti. Arkamda sonsuz boşluk kalıyor.",
 	"dondu": "Pencere yanıt vermiyor. Çarpısı bile peşimden sürükleniyor.",
 	"karinca": "Kesik çizgideki karıncalar firar etti. Ctrl+D işlemiyor.",
 	"fis": "Yazdırı iptal ettikçe arkamdan yeni fiş dökülüyor.",
@@ -41,6 +47,9 @@ func draw(id: String, time: float, path: PackedVector2Array, hue := Color("7fe8f
 		return
 	match id:
 		"nabiz": _pulse(time, path, hue)
+		"sapma": _sapma(time, path)
+		"tuy": _tuy(time, path)
+		"mor": _mor(time, path)
 		"dondu": dondu(self, time, path)
 		"karinca": karinca(self, time, path)
 		"fis": fis(self, time, path)
@@ -73,6 +82,96 @@ func _pulse(time: float, path: PackedVector2Array, hue: Color) -> void:
 		if i % 4 == 0:
 			_box(at - Vector2(0, 3), 1, 7, core)
 			_box(at - Vector2(2, 0), 5, 1, core)
+		prev = at
+
+
+## Hououin Kyouma'ya özel Nixie tüplü Sapma Ölçer izi (1.048596%).
+func _sapma(time: float, path: PackedVector2Array) -> void:
+	var n := path.size()
+	var prev := path[0]
+	var digits := [1, 0, 4, 8, 5, 9, 6]
+	for i in range(1, n):
+		var u := float(i) / (n - 1)
+		var normal := _fwd(path, i).orthogonal()
+		var sway := sin(u * 9.0 - time * 9.5) * 3.2
+		var at := path[i] + normal * sway
+		var glow := _fade(i, n, Color("ff9326"))
+		var core := _fade(i, n, Color("ffe28a"))
+		var green := _fade(i, n, Color("56f59a"))
+		var steps := maxi(1, ceili(at.distance_to(prev)))
+		for j in steps:
+			var spot := prev.lerp(at, float(j) / steps)
+			_box(spot - Vector2(1, 1), 3, 3, Color(glow, glow.a * 0.28))
+			_box(spot, 1, 1, core)
+			if (i + j) % 5 == 0:
+				_box(spot - normal * 4.5, 1, 1, Color(green, green.a * 0.7))
+		if i % 3 == 1:
+			# Cam Nixie tüp kapsülü + parlayan turuncu rakam!
+			var tube := at + normal * (-5.0 if i % 2 == 0 else 5.0)
+			_rect_out(tube - Vector2(3, 5), 6, 9, Color("1d151b", glow.a * 0.72), Color("705a4d", glow.a * 0.65))
+			_box(tube - Vector2(2, 4), 4, 7, Color(glow, glow.a * 0.18))
+			var d: int = digits[(i / 3 + int(time * 3.0)) % digits.size()]
+			_nixie_digit(tube - Vector2(2, 3), d, core)
+		prev = at
+
+
+func _nixie_digit(o: Vector2, d: int, col: Color) -> void:
+	# 3x5 piksel 7-segment Nixie rakamı.
+	var mask: int = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f][d % 10]
+	if mask & 0x01: _box(o + Vector2(0, 0), 3, 1, col)
+	if mask & 0x02: _box(o + Vector2(0, 0), 1, 3, col)
+	if mask & 0x04: _box(o + Vector2(2, 0), 1, 3, col)
+	if mask & 0x08: _box(o + Vector2(0, 2), 3, 1, col)
+	if mask & 0x10: _box(o + Vector2(0, 2), 1, 3, col)
+	if mask & 0x20: _box(o + Vector2(2, 2), 1, 3, col)
+	if mask & 0x40: _box(o + Vector2(0, 4), 3, 1, col)
+
+
+## Death Note / Ryuk izi: süzülen kara tüyler ve kızıl elma kıvılcımları.
+func _tuy(time: float, path: PackedVector2Array) -> void:
+	var n := path.size()
+	for i in range(1, n):
+		var u := float(i) / (n - 1)
+		var normal := _fwd(path, i).orthogonal()
+		var drift := sin(time * 4.5 + i * 1.1) * (4.0 + u * 5.0)
+		var at := path[i] + normal * drift + Vector2(0, u * 4.0)
+		var dark := _fade(i, n, Color("1e1c2b"))
+		var rim := _fade(i, n, Color("5a5c78"))
+		var red := _fade(i, n, Color("e62e3d"))
+		if i % 2 == 1:
+			var tilt := 1 if (i + int(time * 2.0)) % 2 == 0 else -1
+			_box(at + Vector2(-2, -1), 5, 2, dark)
+			_box(at + Vector2(-1, -2 * tilt), 3, 1, rim)
+			_box(at + Vector2(2, tilt), 2, 1, dark)
+		else:
+			_box(at - Vector2(1, 1), 2, 2, red)
+			_box(at, 1, 1, _fade(i, n, Color("ffe066")))
+
+
+## Gojo izi: kırmızı ve mavi küreler sarmal döner, ortada mor boşluk parlar.
+func _mor(time: float, path: PackedVector2Array) -> void:
+	var n := path.size()
+	var prev := path[0]
+	for i in range(1, n):
+		var u := float(i) / (n - 1)
+		var normal := _fwd(path, i).orthogonal()
+		var at := path[i]
+		var purple := _fade(i, n, Color("a652ff"))
+		var white := _fade(i, n, Color("f3e8ff"))
+		var red := _fade(i, n, Color("ff3b5c"))
+		var blue := _fade(i, n, Color("3ecbff"))
+		var steps := maxi(1, ceili(at.distance_to(prev)))
+		for j in steps:
+			var spot := prev.lerp(at, float(j) / steps)
+			_box(spot - Vector2(1, 1), 3, 3, Color(purple, purple.a * 0.32))
+			_box(spot, 1, 1, white)
+		var amp := (1.0 - u * 0.45) * 6.5
+		var spin := sin(time * 9.0 - i * 0.9) * amp
+		_box(at + normal * spin - Vector2(1, 1), 3, 3, red)
+		_box(at - normal * spin - Vector2(1, 1), 3, 3, blue)
+		if i % 3 == 0:
+			_box(at - Vector2(2, 2), 4, 4, Color(purple, purple.a * 0.65))
+			_box(at - Vector2(1, 1), 2, 2, white)
 		prev = at
 
 

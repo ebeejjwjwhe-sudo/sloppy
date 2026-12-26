@@ -69,10 +69,28 @@ ANIME = {
 	"subaru_istif": ("31434d","faf1da","202435","fff2da","45f7df"),
 	"subaru_obur": ("368251","f9dea6","1d1d30","ffaf37","75eaff"),
 	"subaru_uyku": ("471442","ffd9ee","251239","e23caa","ff85f6"),
-	"ram": ("342941","ffffff","f8eaff","ad77eb","ff394f"),
-	"rem": ("302b49","ffffff","edefff","b07af3","279fff"),
+	# İkizler hizmetçi değil, tulumlu temizlikçi.
+	"ram": ("6a4f86","ffffff","6a4f86","f2a8c4","ff394f"),
+	"rem": ("3b6f8f","ffffff","3b6f8f","9fd0ff","279fff"),
 	"aldebaran": ("246065","ffdf92","ffeac7","ffc650","ff5729"),
 	"reinhard": ("ffffff","ffdf86","c9cbf8","8384c6","4edaff"),
+	# Steins;Gate ve Shangri-La Frontier.
+	"kyouma": ("f2f4fa","d8dde8","c2a878","ff8c24","ffaa33"),
+	"daru": ("4d6b43","f2c94c","426296","e07a24","72f5ff"),
+	"braun": ("2d6e4e","f7d046","343844","e04b4b","7cff8a"),
+	"kurisu": ("d8c4a0","f5f6fa","2b2838","c9343c","ff8a6b"),
+	"sunraku": ("f0c29e","ffcf2e","3366b8","2b90e8","ff3b4e"),
+	# Death Note ve popüler anime ikonları.
+	"light": ("c9a87a","f4f5fa","3c3330","d42834","ff4747"),
+	"elle": ("eff2fa","ffffff","486ca8","2b2d3c","9ec5ff"),
+	"ryuk": ("252430","cfd5e0","1a1924","e02a36","ffe03b"),
+	"gojo": ("222742","f2f5ff","1a1d33","9d4dff","5ceeff"),
+	"luffy": ("d93232","f2cc4b","3461a8","f5cf47","ff9944"),
+	"zoro": ("27593e","d4dce8","1f222b","c7323b","b86bff"),
+	"naruto": ("ff7f24","ffd84d","252534","282838","5ceeff"),
+	"goku": ("ff771c","2952b8","ff771c","2952b8","69f2ff"),
+	"guts": ("2d2e3d","aeb6c8","1c1c28","8f2432","ff4757"),
+	"frieren": ("f2f0f8","e6c260","2d283d","d93448","7effc0"),
 }
 PEOPLE.update(ANIME)
 COLORS.update(PEOPLE)
@@ -680,10 +698,385 @@ def anime_head(d,n,back,blink,t):
 			d.line(4,-13,4,-4,"9891a4",2).line(4,5,4,14,"9891a4",2).flat()
 			d.line(7,2,12,-1,light,2).shine()
 		return
+	if n == "kyouma":
+		# Hououin Kyouma: geriye taranmış siyah çılgın bilim adamı saçı, kahverengi göz, çene sakalı.
+		shade, hair, glint = "12121b", "232330", "4a4b63"
+		d.dot(-1,-2,15,14,shade).cut()
+		if not back:
+			d.dot(-10,5,3,4,"dc9280").flat()
+			d.fill("eead91",(-10,-6),(11,-9),(14,0),(13,8),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("ffe3cc",(-6,-6),(10,-8),(14,1),(13,8),(7,13),(-4,9)).flat()
+			# Çene kirli sakal noktaları.
+			for sx, sy in ((2,12),(5,13),(8,12),(10,10)):
+				d.dot(sx,sy,.9,.9,"7c665e")
+			d.flat()
+			for x, w, q in ((-1,4,1),(10,3,-1)):
+				y = 3
+				if not blink:
+					d.fill(WHITE,(x-w,y-q),(x+w,y+q),(x+w-1,y+3),(x-w+1,y+3)).flat()
+					d.line(x+1,y,x+1,y+3,INK,3).flat()
+					d.dot(x+1,y+2,1.3,1.3,"7d4828").dot(x,y+1,.7,.7,WHITE).flat()
+				else:
+					y = 6
+				d.line(x-w,y-q,x+w,y+q,INK,1.2).flat()
+				d.line(x-w,y-4-q,x+w,y-4+q,shade,1.2).flat()
+			# Çılgın bilim adamı sırıtışı.
+			d.line(3,9,10,7,"8f4543",1.2).line(5,10,9,9,WHITE,1).flat()
+		d.fill(hair,(-11,6),(-19,1),(-15,-2),(-22,-8),(-15,-8),(-19,-15),
+			(-11,-12),(-11,-20),(-5,-15),(0,-22),(2,-16),(12,-18),(9,-14),
+			(18,-10),(14,-9),(17,-3),(12,-6),(8,-10),(3,-8),(0,-6),(-4,-9),(-8,-4),(-7,3)).cut()
+		d.fill(glint,(-15,-8),(-9,-9),(-10,-14),(-5,-11),(0,-17),(-1,-11),(8,-15),(1,-10),(-6,-9)).flat()
+		d.line(-6,-8,-4,-1,hair,2).line(9,-10,12,-2,hair,2).line(2,-9,4,-2,hair,1.5).flat()
+		if back:
+			d.fill(hair,(-14,-5),(14,-6),(13,7),(8,5),(5,12),(1,8),(-6,12),(-13,5)).flat()
+		return
+	if n == "daru":
+		# Itaru Hashida (Daru): sarı-turuncu şapka, kare gözlük, kahverengi dağınık saç.
+		d.dot(0,-1,17,15,"5c3d28").cut()
+		if not back:
+			d.fill("f2b898",(-12,-4),(13,-5),(15,5),(11,13),(-4,13),(-12,7)).cut()
+			d.fill("ffe0c8",(-8,-4),(12,-5),(14,5),(10,12),(-3,12),(-9,6)).flat()
+			# Kare çerçeveli gözlükler.
+			for x in (-2, 9):
+				d.b(x-4,1,8,6,"242230",1).cut()
+				if not blink:
+					d.b(x-3,2,6,4,"d8f4ff",1).flat()
+					d.dot(x,4,1.3,1.5,INK).dot(x-2,2.5,.9,.9,WHITE).flat()
+				else:
+					d.line(x-3,4,x+3,4,INK,1.5).flat()
+			d.line(2,3,5,3,"242230",1.5).flat()
+			d.line(3,10,8,10,"9b5a4d",1.2).flat()
+		# Dağınık kahverengi saç tutamları.
+		d.fill("7a5234",(-16,1),(-18,-6),(-12,-7),(-10,4),(-13,6)).cut()
+		d.fill("7a5234",(12,-6),(17,-5),(16,2),(11,0)).cut()
+		if back:
+			d.fill("7a5234",(-15,-2),(15,-2),(13,9),(5,8),(-4,10),(-13,8)).flat()
+		# İkonik sarı-turuncu şapka ve koyu ön arma.
+		d.fill("f2c94c",(-17,-5),(-14,-16),(-3,-20),(8,-20),(16,-14),(17,-5)).cut()
+		d.fill("e07a24",(-16,-7),(17,-7),(23,-4),(19,-2),(-16,-3)).cut()
+		if not back:
+			d.b(2,-16,7,6,"242230",1).flat().dot(5.5,-13,1.5,1.5,"f2c94c").flat()
+		return
+	if n == "braun":
+		# Mr. Braun (Yugo Tennouji): kel kafa, sert çene sakalı, yeşil gözler.
+		d.dot(0,-2,16,16,"c48262").cut()
+		d.fill("e3a582",(-12,-14),(4,-17),(14,-11),(15,4),(9,14),(-5,14),(-13,4)).cut()
+		# Kel kafa parıltısı.
+		d.dot(-4,-12,4,2.2,"ffd8bd").flat()
+		if not back:
+			# Çene ve yanak boyu sert koyu sakal.
+			d.fill("2b2322",(-11,3),(-7,12),(2,15),(11,13),(14,5),(12,2),(9,9),(3,11),(-4,10),(-8,4)).cut()
+			d.line(1,7,9,7,"2b2322",2).flat()
+			d.line(2,10,8,10,"945648",1.2).flat()
+			for x, w in ((0,3.5),(10,3)):
+				if not blink:
+					d.fill(WHITE,(x-w,1),(x+w,1),(x+w-1,4),(x-w+1,4)).flat()
+					d.dot(x+1,2.5,1.5,1.5,"2eb85c").dot(x+1,2.5,.8,.8,INK).flat()
+				d.line(x-w,-1,x+w,0,"2b2322",2.2).flat()
+		return
+	if n == "kurisu":
+		# Kurisu Makise: uzun kızıl-kestane saç, mavi-mor gözler.
+		shade, hair, glint = "6e2624", "b84637", "e88868"
+		d.dot(-1,-2,16,15,shade).cut()
+		if not back:
+			d.dot(-10,5,3,4,"ea9988").flat()
+			d.fill("ffdfc8",(-9,-5),(12,-7),(14,3),(10,12),(2,14),(-7,10)).cut()
+			for x, w in ((0,3.8),(10,3)):
+				if not blink:
+					d.dot(x,4,w,3.5,WHITE).dot(x+1,4,w-1,3.5,INK).flat()
+					d.dot(x+1,5,w-1.4,2,"6b74d6").dot(x,3,1,1,WHITE).flat()
+					d.line(x-w,1,x+w,1,INK,1.5).flat()
+				else:
+					d.line(x-w,5,x+w,5,INK,1.5).flat()
+			d.line(4,10,8,10,"a45252",1).flat()
+		d.fill(hair,(-17,6),(-18,-7),(-12,-16),(1,-19),(13,-15),(17,-4),(15,6),(11,-3),
+			(7,-8),(1,-4),(-5,-8),(-10,1),(-12,11)).cut()
+		d.line(-11,-11,8,-12,glint,2).line(-13,-4,-13,7,hair,3).line(13,-3,13,6,hair,2.5).flat()
+		if back:
+			d.fill(hair,(-15,-5),(15,-5),(16,13),(7,11),(0,15),(-8,12),(-16,13)).flat()
+		return
+	if n == "sunraku":
+		# Sunraku (Shangri-La Frontier): mavi kuş kafası maskesi, parlak sarı gaga, keskin kırmızı gözler.
+		dark, blue, hi = "184ea3", "2b90e8", "7ad0ff"
+		wave = sin(t)*2
+		# Kuş başı ve tepesindeki sorguç tüyler.
+		d.fill(dark,(-8,-13),(-18,-23+wave),(-11,-20),(-14,-27+wave),(-4,-19),(2,-26+wave),(5,-17)).cut()
+		d.e(-1,-2,16,15,blue).cut()
+		d.fill(hi,(-11,-12),(-2,-15),(8,-11),(3,-9),(-6,-9)).flat()
+		# Yanak tüy çıkıntıları.
+		d.fill(blue,(-17,1),(-21,5),(-14,8),(-11,3)).cut()
+		if not back:
+			# Parlak sarı keskin gaga!
+			d.fill("ffcf2e",(8,-4),(25,1),(19,7),(8,6)).cut()
+			d.fill("e09614",(9,2),(22,2),(18,7),(9,6)).flat()
+			d.line(9,2,23,2,INK,1.2).flat()
+			# Dikkatle bakan ikonik kırmızı gözler.
+			for x, w in ((2,4),(11,2.8)):
+				d.e(x,-3,w,w,"181622").cut()
+				if not blink:
+					d.dot(x+.5,-3,w-1.2,w-1.2,"ff3b4e").dot(x+1,-3,1.2,1.2,INK).dot(x-.5,-4.5,1,1,WHITE).shine()
+				else:
+					d.line(x-w+1,-3,x+w-1,-3,"ff3b4e",1.5).flat()
+		else:
+			d.fill(dark,(-14,-4),(14,-4),(13,8),(0,12),(-13,8)).flat()
+			d.fill(blue,(-11,-8),(11,-8),(9,5),(0,8),(-9,5)).flat()
+		return
+	if n == "light":
+		# Light Yagami (Death Note): katmanlı kumral saç, keskin kızıl-kahve göz, kendinden emin sırıtış.
+		shade, hair, glint = "613a22", "9e643a", "d49b6c"
+		d.dot(-1,-2,15,14,shade).cut()
+		if not back:
+			d.dot(-10,5,3,4,"dc9280").flat()
+			d.fill("eead91",(-10,-6),(11,-9),(14,0),(13,8),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("ffe3cc",(-6,-6),(10,-8),(14,1),(13,8),(7,13),(-4,9)).flat()
+			for x, w, q in ((-1,4,1),(10,3,-1)):
+				y = 4
+				if not blink:
+					d.fill(WHITE,(x-w,y-q),(x+w,y+q),(x+w-1,y+3),(x-w+1,y+3)).flat()
+					d.line(x+1,y,x+1,y+3,INK,3).flat()
+					d.dot(x+1,y+2,1.3,1.3,"d93636").dot(x,y+1,.7,.7,WHITE).shine()
+				else:
+					y = 6
+				d.line(x-w,y-q,x+w,y+q,INK,1.2).flat()
+				d.line(x-w,y-4-q,x+w,y-4+q,shade,1.1).flat()
+			d.line(4,10,10,8,"8f4543",1.2).flat()
+		d.fill(hair,(-15,6),(-17,-5),(-13,-14),(-1,-18),(12,-15),(17,-5),(15,5),(11,-4),
+			(8,1),(4,-5),(0,2),(-4,-5),(-9,2),(-11,8)).cut()
+		d.line(-11,-11,8,-12,glint,2).line(-6,-9,-4,-1,shade,1).line(5,-9,7,-1,shade,1).flat()
+		if back:
+			d.fill(hair,(-15,-5),(15,-5),(14,8),(6,6),(0,10),(-7,7),(-14,8)).flat()
+		return
+	if n == "elle":
+		# L (Death Note): dağınık siyah saç, solgun yüz, göz altlarında koyu halkalar, iri siyah gözler.
+		shade, hair, glint = "101018", "1e1f2b", "404259"
+		d.dot(-1,-2,15,14,shade).cut()
+		if not back:
+			d.fill("dfe2eb",(-10,-6),(11,-9),(14,0),(13,8),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("f7f8fc",(-6,-6),(10,-8),(14,1),(13,8),(7,13),(-4,9)).flat()
+			for x, w in ((0,4),(10,3.2)):
+				# Göz altı yorgunluk halkaları.
+				d.line(x-w,8,x+w,8,"85889e",1.6).flat()
+				if not blink:
+					d.e(x,4,w,3.8,WHITE).cut().dot(x+.5,4,2.2,2.4,INK).dot(x-.8,2.8,.8,.8,WHITE).flat()
+				else:
+					d.line(x-w,5,x+w,5,INK,1.5).flat()
+			d.line(4,11,8,11,"757282",1).flat()
+		d.fill(hair,(-16,7),(-20,0),(-15,-4),(-21,-10),(-14,-11),(-15,-18),(-6,-15),
+			(1,-21),(5,-15),(14,-18),(13,-11),(19,-8),(15,-2),(17,5),(11,-3),
+			(6,3),(2,-4),(-3,3),(-8,-3),(-12,6)).cut()
+		d.line(-11,-11,6,-13,glint,1.5).flat()
+		if back:
+			d.fill(hair,(-16,-4),(16,-4),(16,9),(8,6),(1,11),(-7,7),(-16,9)).flat()
+		return
+	if n == "ryuk":
+		# Ryuk (Death Note): solgun gri yüz, parlayan sarı shinigami gözleri, geniş dişli sırıtış, diken saç.
+		d.dot(-1,-2,15,14,"12121b").cut()
+		if not back:
+			d.fill("b5bcc9",(-10,-6),(11,-8),(14,1),(13,9),(6,15),(-5,12),(-10,6)).cut()
+			d.fill("d6dce8",(-7,-5),(10,-7),(13,1),(12,8),(5,13),(-4,10)).flat()
+			for x, w in ((0,4),(10,3)):
+				d.e(x,2,w,3.6,"1a1622").cut()
+				if not blink:
+					d.dot(x+.5,2,w-1.1,2.6,"ffe03b").dot(x+1,2,1.2,1.2,"e02a36").shine()
+				else:
+					d.line(x-w+1,2,x+w-1,2,"ffe03b",1.5).flat()
+			# İkonik kulaktan kulağa dişli shinigami sırıtışı!
+			d.fill("1a1622",(-4,8),(13,7),(11,13),(4,14),(-2,12)).flat()
+			for tx in (-2,1,4,7,10):
+				d.dot(tx,10,1,1.6,WHITE)
+			d.flat()
+		# Uzun dikey dikenli siyah saç.
+		d.fill("1c1b29",(-15,2),(-21,-8),(-14,-10),(-20,-19),(-10,-15),(-10,-26),(-3,-17),
+			(2,-28),(6,-17),(15,-23),(12,-13),(20,-12),(14,-4),(9,-9),(0,-7),(-8,-8)).cut()
+		d.line(-9,-19,-6,-13,"4f526e",1.5).line(2,-23,3,-15,"4f526e",1.5).flat()
+		if back:
+			d.fill("1c1b29",(-15,-6),(15,-6),(14,8),(5,5),(0,10),(-6,5),(-14,8)).flat()
+		return
+	if n == "gojo":
+		# Gojo Satoru (JJK): dik beyaz/gümüş saç, siyah göz bandı, Six Eyes camgöbeği parıltısı.
+		shade, hair, glint = "b4bed4", "eef2ff", WHITE
+		d.dot(-1,-2,15,14,shade).cut()
+		if not back:
+			d.dot(-10,5,3,4,"dc9280").flat()
+			d.fill("f2c2a8",(-10,-5),(11,-8),(14,1),(13,9),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("ffe6d4",(-6,-5),(10,-7),(14,1),(13,8),(7,13),(-4,9)).flat()
+			# İkonik siyah göz bandı!
+			d.fill("191926",(-13,-3),(15,-4),(15,6),(-12,6)).cut()
+			d.line(-10,0,12,-1,"34364d",1.2).flat()
+			# Bandın üstünde Six Eyes ışıltı noktaları.
+			if not blink:
+				d.line(-1,2,3,2,light,1.4).line(9,1,12,1,light,1.4).shine()
+			d.line(4,10,10,8,"9c5252",1.2).flat()
+		else:
+			d.fill("191926",(-15,-3),(15,-3),(15,5),(-15,5)).cut()
+		# Göğe dikilen gümüş-beyaz diken saç!
+		d.fill(hair,(-15,-1),(-21,-11),(-14,-11),(-18,-21),(-8,-16),(-6,-27),(0,-18),
+			(6,-27),(9,-17),(18,-21),(14,-11),(20,-9),(14,-2),(7,-7),(-1,-6),(-9,-7)).cut()
+		d.line(-6,-22,-4,-14,glint,1.5).line(6,-22,6,-14,glint,1.5).line(-12,-13,-8,-9,shade,1).flat()
+		if back:
+			d.fill(hair,(-14,-6),(14,-6),(12,5),(0,8),(-12,5)).flat()
+		return
+	if n == "luffy":
+		# Monkey D. Luffy (One Piece): kırmızı kurdeleli hasır şapka, dağınık siyah saç, göz altı yara izi, geniş gülüş.
+		d.dot(-1,-1,15,14,"181822").cut()
+		if not back:
+			d.fill("eda682",(-10,-5),(11,-7),(14,2),(13,9),(6,14),(-5,11),(-9,6)).cut()
+			d.fill("ffdab8",(-6,-5),(10,-7),(13,2),(12,8),(6,13),(-4,9)).flat()
+			for x, w in ((0,3.8),(10,3)):
+				if not blink:
+					d.e(x,3,w,3.5,WHITE).cut().dot(x+.8,3,1.8,2,INK).dot(x-.5,1.8,.8,.8,WHITE).flat()
+				else:
+					d.line(x-w,4,x+w,4,INK,1.6).flat()
+			# Sol göz altındaki ikonik dikişli yara izi!
+			d.line(-3,7,2,7,"9e3e3e",1).dot(-1,7,.6,.9,"9e3e3e").flat()
+			# Büyük neşeli Luffy gülüşü!
+			d.fill(WHITE,(2,9),(11,9),(9,13),(4,13)).flat()
+			d.line(2,9,11,9,INK,1).line(3,12,10,12,INK,1).flat()
+		# Siyah dağınık saç tutamları (şapkanın altından).
+		d.fill("1c1c28",(-15,3),(-17,-4),(16,-4),(15,3),(9,-1),(4,2),(0,-2),(-6,2),(-11,-1)).cut()
+		if back:
+			d.fill("1c1c28",(-14,-2),(14,-2),(13,9),(0,11),(-13,9)).flat()
+		# İkonik Hasır Şapka (geniş kenar + kırmızı şerit + sarı kubbe)!
+		d.e(0,-7,24,6,"d9aa32").cut().e(0,-8,23,5,"f2cc4b").cut()
+		d.fill("f2cc4b",(-14,-8),(-12,-18),(-4,-22),(6,-22),(13,-17),(14,-8)).cut()
+		d.line(-10,-15,9,-15,"ffe680",2).flat()
+		d.fill("d93232",(-14,-11),(14,-11),(15,-7),(-15,-7)).cut()
+		return
+	if n == "zoro":
+		# Roronoa Zoro (One Piece): yosun yeşili diken saç, sol göz yara izi, 3 altın küpe.
+		shade, hair, glint = "2c6936", "4ea854", "96e08b"
+		d.dot(-1,-2,15,14,shade).cut()
+		if not back:
+			d.dot(-10,5,3,4,"dc9280").flat()
+			# Kulakta 3 altın küpe!
+			for ey in (7,9,11):
+				d.dot(-11,ey,1.1,1.1,GOLD)
+			d.flat()
+			d.fill("eba686",(-10,-5),(11,-8),(14,1),(13,9),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("ffdbb8",(-6,-5),(10,-7),(14,1),(13,8),(7,13),(-4,9)).flat()
+			# Sol göz (yara iziyle kapalı), sağ göz keskin!
+			d.line(-4,3,3,4,INK,1.8).line(-1,-2,-1,8,"a84343",1.2).flat()
+			if not blink:
+				d.fill(WHITE,(7,2),(13,1),(12,5),(7,5)).flat()
+				d.dot(10,3.5,1.5,1.6,INK).flat()
+			d.line(6,-1,13,-2,shade,1.6).line(-4,-1,3,0,shade,1.6).flat()
+			d.line(4,10,10,9,"8f4543",1.4).flat()
+		# Yosun yeşili sivri saç!
+		d.fill(hair,(-15,1),(-19,-7),(-13,-9),(-17,-16),(-8,-14),(-6,-21),(0,-15),
+			(6,-22),(9,-15),(17,-16),(14,-9),(18,-4),(12,-6),(6,-8),(-1,-6),(-8,-7),(-12,0)).cut()
+		d.line(-10,-12,8,-13,glint,2).flat()
+		if back:
+			d.fill(hair,(-14,-6),(14,-6),(13,6),(0,9),(-13,6)).flat()
+		return
+	if n == "naruto":
+		# Naruto Uzumaki: sarı diken saç, alın koruyucu bant + metal plaka, yanak bıyık çizgileri, mavi gözler.
+		shade, hair, glint = "c98e1a", "ffd84d", "fff3a6"
+		d.dot(-1,-2,15,14,shade).cut()
+		if not back:
+			d.fill("f2b898",(-10,-4),(11,-6),(14,2),(13,9),(6,14),(-5,11),(-9,6)).cut()
+			d.fill("ffe0c4",(-6,-4),(10,-6),(13,2),(12,8),(6,13),(-4,9)).flat()
+			for x, w in ((0,3.8),(10,3)):
+				if not blink:
+					d.e(x,3,w,3.5,WHITE).cut().dot(x+.6,3,2,2.2,"2c92ff").dot(x+.8,3,1,1,INK).dot(x-.5,1.8,.8,.8,WHITE).flat()
+				else:
+					d.line(x-w,4,x+w,4,INK,1.5).flat()
+			# Yanaklarda 3'er bıyık çizgisi!
+			for wy in (6,8,10):
+				d.line(-6,wy,-2,wy,"9e6348",1)
+			d.line(3,11,9,10,"9c4d4d",1.2).flat()
+		# Lacivert alın bandı + parlak gümüş metal plaka!
+		d.fill("232a47",(-15,-7),(15,-7),(15,-1),(-15,-1)).cut()
+		if not back:
+			d.b(-4,-6,14,5,"c8d4e6",1).cut().line(-2,-4,8,-4,"758299",1).flat()
+		else:
+			wave = 2*sin(t)
+			d.fill("232a47",(-4,-4),(4,-4),(14,6+wave),(8,8+wave),(0,1),(-9,9-wave),(-13,5-wave)).cut()
+		# Sarı dikenli saç!
+		d.fill(hair,(-16,-5),(-22,-11),(-15,-12),(-19,-21),(-9,-16),(-5,-25),(1,-17),
+			(7,-25),(10,-16),(19,-19),(15,-10),(21,-6),(13,-7),(6,-8),(-2,-7),(-10,-8)).cut()
+		d.line(-10,-14,8,-15,glint,2).flat()
+		if back:
+			d.fill(hair,(-14,-8),(14,-8),(13,2),(0,4),(-13,2)).flat()
+		return
+	if n == "goku":
+		# Goku (Dragon Ball): yerçekimine meydan okuyan dev siyah diken saç, keskin gözler, neşeli gülüş.
+		d.dot(-1,-2,15,14,"12121a").cut()
+		if not back:
+			d.fill("eba686",(-10,-5),(11,-8),(14,1),(13,9),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("ffdbb8",(-6,-5),(10,-7),(14,1),(13,8),(7,13),(-4,9)).flat()
+			for x, w, q in ((0,3.8,1),(10,3,-1)):
+				if not blink:
+					d.fill(WHITE,(x-w,2-q),(x+w,2+q),(x+w-1,6),(x-w+1,6)).flat()
+					d.dot(x+1,4,1.6,1.8,INK).dot(x,3,.7,.7,WHITE).flat()
+				else:
+					d.line(x-w,5,x+w,5,INK,1.5).flat()
+				d.line(x-w,-1-q,x+w,-1+q,"12121a",1.8).flat()
+			d.line(4,10,10,9,"8f4543",1.2).flat()
+		# İkonik asimetrik Goku dikenleri (solda 3 büyük, sağda 2 büyük, tepede dik dikenler)!
+		d.fill("171722",(-15,3),(-27,1),(-18,-4),(-29,-11),(-17,-11),(-25,-21),(-11,-15),
+			(-7,-27),(0,-18),(7,-26),(10,-16),(24,-20),(16,-10),(25,-6),(15,-2),
+			(9,-7),(3,-4),(-2,-8),(-8,-3),(-12,1)).cut()
+		d.line(-14,-13,-7,-11,"464863",1.6).line(2,-17,8,-14,"464863",1.6).flat()
+		if back:
+			d.fill("171722",(-15,-6),(15,-6),(14,7),(0,10),(-14,7)).flat()
+		return
+	if n == "guts":
+		# Guts (Berserk): siyah diken saç + ikonik beyaz tutam, kısık sağ göz, sert yüz yara izi.
+		d.dot(-1,-2,15,14,"14141d").cut()
+		if not back:
+			d.fill("dca084",(-10,-5),(11,-8),(14,1),(13,9),(7,14),(-4,11),(-9,6)).cut()
+			d.fill("f2be9e",(-6,-5),(10,-7),(14,1),(13,8),(7,13),(-4,9)).flat()
+			# Burun üstünde enine yara izi!
+			d.line(3,6,9,6,"b06458",1.2).flat()
+			# Sağ göz kısık/kapalı, sol göz sert!
+			d.line(-4,3,3,4,INK,2).flat()
+			if not blink:
+				d.fill(WHITE,(7,2),(13,1),(12,5),(7,5)).flat()
+				d.dot(10,3.5,1.5,1.5,INK).flat()
+			d.line(-4,-1,3,1,"14141d",2).line(6,1,13,-1,"14141d",2).flat()
+			d.line(3,10,9,10,"7a3c3c",1.4).flat()
+		d.fill("1c1c29",(-15,1),(-20,-7),(-14,-9),(-18,-18),(-8,-14),(-5,-22),(1,-15),
+			(7,-22),(10,-15),(18,-15),(14,-8),(17,-2),(11,-6),(3,-8),(-5,-7),(-11,0)).cut()
+		# İkonik beyaz saç tutamı (önde)!
+		if not back:
+			d.fill(WHITE,(2,-15),(7,-19),(9,-11),(4,-8)).flat()
+		d.line(-11,-12,-3,-14,"484a66",1.5).flat()
+		if back:
+			d.fill("1c1c29",(-14,-6),(14,-6),(13,7),(0,9),(-13,7)).flat()
+		return
+	if n == "frieren":
+		# Frieren: gümüş-beyaz uzun ikiz kuyruklar, sivri elf kulakları + kırmızı küpeler, zümrüt yeşil gözler.
+		shade, hair, glint = "b4b8cf", "eef0fa", WHITE
+		wave = 2.5*sin(t)
+		# İki yanda sallanan uzun ikiz kuyruklar!
+		for q in (-1, 1):
+			d.fill(shade,(q*13,-4),(q*22,-2+wave),(q*24,14+wave),(q*16,17+wave),(q*11,5)).cut()
+			d.fill(hair,(q*13,-5),(q*21,-3+wave),(q*22,12+wave),(q*16,15+wave),(q*12,4)).flat()
+		d.dot(0,-2,16,15,shade).cut()
+		# Sivri Elf kulakları + kırmızı damla küpeler!
+		for q in (-1, 1):
+			d.fill("ffdfc8",(q*13,2),(q*23,-1),(q*15,7)).cut()
+			d.dot(q*15,8,1.6,2.2,"d93448").flat()
+		if not back:
+			d.fill("ffe6d8",(-9,-5),(12,-7),(14,3),(10,12),(2,14),(-7,10)).cut()
+			for x, w in ((0,3.8),(10,3)):
+				if not blink:
+					d.dot(x,4,w,3.5,WHITE).dot(x+1,4,w-1,3.5,INK).flat()
+					d.dot(x+1,5,w-1.4,2,"4cd98c").dot(x,3,1,1,WHITE).flat()
+					d.line(x-w,1,x+w,1,INK,1.4).flat()
+				else:
+					d.line(x-w,5,x+w,5,INK,1.4).flat()
+			d.line(4,10,8,10,"a46268",1).flat()
+		d.fill(hair,(-16,4),(-17,-8),(-11,-16),(0,-18),(12,-15),(16,-6),(14,4),(9,-3),
+			(3,-7),(-4,-7),(-10,-1),(-13,7)).cut()
+		d.line(-10,-11,9,-12,glint,2).flat()
+		if back:
+			d.fill(hair,(-15,-5),(15,-5),(15,8),(0,10),(-15,8)).flat()
+		return
 	if n not in ("ram","rem"):
 		return branch_head(d,n,back,blink,t)
-	dark,hair,hi = {
-		"ram": ("ac507e","ff94c5","ffdef1"), "rem": ("4356ac","73bbff","c7faff"),
+	dark,hair,hi,scarf = {
+		"ram": ("b45a72","f7a3b8","ffe0e8","7fd3b4"), "rem": ("3f5aa8","79a8f0","d4e6ff","ffcf5a"),
 	}[n]
 	d.dot(0,-2,17,16,dark).cut()
 	d.b(-17,-3,34,15,hair,3).cut()
@@ -706,27 +1099,151 @@ def anime_head(d,n,back,blink,t):
 		d.fill(hair,(l,-6),(r,-6),(r,10),(l+4,11),(l,9)).flat()
 		d.line(l+2,0,l+3,8,dark).line(l+6,-2,l+7,6,hi).flat()
 	d.line(-10,-9,9,-10,hi,2).flat()
-	for x in range(-14,15,5):
-		y=-17+x*x*.045
-		d.dot(x,y,3,3,WHITE).dot(x,y+1,1,1,"bdb2e8").flat()
-	x = q*13
-	d.line(x-3,-7,x+3,-1,"8838a4",2).line(x+3,-7,x-3,-1,"8838a4",2).flat()
-	for y in (-1,5):
-		d.dot(q*16,y,3,3,"9d59cc").dot(q*16,y,1,1,hi).flat()
+	# Başörtüsü gibi bağlanmış puantiyeli temizlik bezi, düğümü ensede.
+	if n == "rem" and not back:
+		d.fill("fff4e2",(4,-14),(9,-14),(7,-23)).cut()
+	d.fill(scarf,(-17,-6),(-14,-14),(-4,-19),(6,-19),(15,-14),(17,-8),(8,-12),(-4,-12),(-12,-8)).cut()
+	for x,y in ((-10,-13),(-2,-16),(6,-16),(12,-12)):
+		d.dot(x,y,1.3,1.3,PAPER)
+	d.flat()
+	wave = 2*sin(t)
+	d.fill(scarf,(-15,-9),(-24,-12+wave),(-22,-6+wave),(-16,-6)).cut()
+	d.fill(scarf,(-15,-8),(-21,-1+wave),(-17,0+wave),(-14,-6)).cut()
 	return
 
 
 def costume(d,n,back):
 	base,metal,lining,edge,light = ANIME[n]
 	if n in ("ram","rem"):
-		d.fill(base,(-9,7),(8,7),(19,17),(11,21),(-12,21),(-19,17)).cut()
-		for x in range(-15,16,5):
-			d.dot(x,20-abs(x)*.16,3,2,WHITE).flat()
+		# Hizmetçi fırfırı yerine temizlikçi tulumu ve ön cepli iş önlüğü.
+		d.fill(base,(-11,-4),(11,-4),(13,16),(-13,16)).cut()
 		if not back:
-			d.fill(WHITE,(-6,8),(6,8),(11,16),(0,19),(-10,16)).flat()
-			d.line(-6,7,7,7,WHITE,2).flat()
-		d.fill(WHITE,(-9,-4),(10,-4),(5,3),(-4,3)).flat()
-		d.fill(edge,(-4,-3),(5,1),(5,-3),(-4,1)).flat()
+			d.fill(PAPER,(-7,1),(7,1),(9,15),(-9,15)).cut()
+			d.b(-5,7,10,6,edge,1).flat()
+			d.line(-6,-4,-6,2,edge,2).line(6,-4,6,2,edge,2).flat()
+			d.dot(-6,2,1.2,1.2,GOLD).dot(6,2,1.2,1.2,GOLD).flat()
+		else:
+			d.line(-6,-4,6,6,edge,2).line(6,-4,-6,6,edge,2).flat()
+		d.line(-10,12,10,12,INK,2).flat()
+	elif n=="kyouma":
+		# Beyaz laboratuvar önlüğü (önü açık), açık gri tişört, göğüs cebinde kırmızı kalem, siyah kemer + pirinç toka.
+		if not back:
+			d.fill(metal,(-5,-5),(5,-5),(6,13),(-6,13)).flat()
+			d.line(-6,11,6,11,INK,3).b(-2,10,4,3,GOLD).flat()
+			# Önlüğün sol ve sağ yakaları.
+			d.fill(base,(-11,-5),(-4,-5),(-5,16),(-12,16)).cut()
+			d.fill(base,(4,-5),(11,-5),(12,16),(5,16)).cut()
+			d.line(-4,-5,-6,3,"bfc6d8",1.2).line(4,-5,6,3,"bfc6d8",1.2).flat()
+			# Sol göğüs cebindeki ikonik kırmızı kalem!
+			d.b(5,0,5,5,"d8dde8",1).flat()
+			d.line(8,-3,9,1,"e62e3d",2).flat()
+		else:
+			d.line(-10,8,10,8,"bfc6d8",2).line(0,-4,0,15,"d4dae8",1).flat()
+	elif n=="daru":
+		# Zeytin yeşili tişört, küçük baskı ve kot pantolon kemeri.
+		if not back:
+			d.b(-6,0,12,6,"3a5233",1).flat()
+			d.dot(-2,3,1.5,1.5,metal).dot(2,3,1.5,1.5,light).flat()
+		d.line(-11,13,11,13,INK,2.5).flat()
+	elif n=="braun":
+		# Sarı tişört üstüne yeşil CRT tamir önlüğü ve kırmızı kalp ("I ♥ CRT").
+		d.fill(metal,(-11,-6),(11,-6),(10,2),(-10,2)).flat()
+		d.fill(base,(-9,-2),(9,-2),(12,16),(-12,16)).cut()
+		d.line(-7,-6,-7,-1,base,2).line(7,-6,7,-1,base,2).flat()
+		if not back:
+			d.dot(-1.5,3,2.2,2.2,edge).dot(1.5,3,2.2,2.2,edge).fill(edge,(-3.5,4),(3.5,4),(0,8)).flat()
+			d.line(-6,10,6,10,light,1.2).flat()
+	elif n=="kurisu":
+		# Beyaz gömlek, kırmızı kravat, açık haki ceket.
+		if not back:
+			d.fill(metal,(-6,-5),(6,-5),(5,12),(-5,12)).flat()
+			d.fill(edge,(-2,-4),(2,-4),(3,9),(0,12),(-3,9)).cut()
+			d.fill(base,(-11,-5),(-5,-5),(-6,14),(-12,14)).cut()
+			d.fill(base,(5,-5),(11,-5),(12,14),(6,14)).cut()
+		d.line(-10,13,10,13,INK,2).flat()
+	elif n=="sunraku":
+		# Çıplak atletik gövde, Lycagon'un siyah-mor lanet izleri, mavi şort ve kahverengi kemer.
+		d.fill(lining,(-11,10),(11,10),(12,17),(-12,17)).cut()
+		d.line(-11,10,11,10,"6e4228",3).b(-2,9,4,3,GOLD).flat()
+		# Lycagon lanet izleri (göğüste ve sırtta koyu kıvrımlı damga).
+		d.line(-8,-3,-1,2,"241b36",2.5).line(-1,2,7,-2,"241b36",2).line(-4,4,4,7,"4a2d6b",2).flat()
+		d.dot(4,0,1.5,1.5,"241b36").flat()
+	elif n=="light":
+		# Bej okul ceketi, beyaz gömlek, kırmızı kravat!
+		if not back:
+			d.fill(metal,(-5,-5),(5,-5),(4,11),(-4,11)).flat()
+			d.fill(edge,(-2,-4),(2,-4),(2.5,9),(0,12),(-2.5,9)).cut()
+			d.fill(base,(-11,-5),(-4,-5),(-5,16),(-12,16)).cut()
+			d.fill(base,(4,-5),(11,-5),(12,16),(5,16)).cut()
+			d.dot(-6,6,1,1,INK).dot(-6,10,1,1,INK).flat()
+		d.line(-10,14,10,14,lining,2).flat()
+	elif n=="elle":
+		# Bol uzun kollu beyaz tişört, mavi kot pantolon.
+		d.fill(base,(-12,-5),(12,-5),(13,13),(-13,13)).cut()
+		d.line(-6,3,5,4,"d2d8e8",1.2).line(-8,9,7,8,"d2d8e8",1.2).flat()
+		d.fill(lining,(-10,12),(10,12),(11,17),(-11,17)).cut()
+	elif n=="ryuk":
+		# Siyah deri şeritli shinigami gövdesi, omuzda kara tüyler, gümüş kemer tokası.
+		d.fill("161520",(-13,-7),(13,-7),(16,0),(-16,0)).cut()
+		d.line(-9,-2,9,8,"4c4e66",2).line(9,-2,-9,8,"4c4e66",2).flat()
+		d.line(-11,12,11,12,"161520",3).b(-3,10,6,4,"c8d0de",1).flat()
+	elif n=="gojo":
+		# Yüksek yakalı koyu lacivert Jujutsu üniforması + altın yaka düğmesi.
+		d.fill("171a30",(-10,-8),(10,-8),(9,-2),(-9,-2)).cut()
+		d.line(0,-4,0,15,"141626",1.5).flat()
+		if not back:
+			d.dot(3,-3,1.8,1.8,GOLD).dot(3,5,1.3,1.3,GOLD).flat()
+		d.line(-10,14,10,14,"141626",2).flat()
+	elif n=="luffy":
+		# Önü açık kırmızı yelek, göğüste X yara izi, sarı kuşak, mavi şort!
+		if not back:
+			d.fill("ffdab8",(-6,-5),(6,-5),(6,11),(-6,11)).flat()
+			# Göğüsteki ikonik X yara izi!
+			d.line(-3,-1,3,5,"b85e52",1.5).line(3,-1,-3,5,"b85e52",1.5).flat()
+			d.fill(base,(-11,-5),(-4,-5),(-5,12),(-12,12)).cut()
+			d.fill(base,(4,-5),(11,-5),(12,12),(5,12)).cut()
+			d.dot(-6,2,1.3,1.3,GOLD).dot(-6,7,1.3,1.3,GOLD).flat()
+		d.fill(edge,(-11,9),(11,9),(12,14),(-12,14)).cut()
+		d.fill(lining,(-11,13),(11,13),(12,18),(-12,18)).cut()
+	elif n=="zoro":
+		# Açık koyu yeşil ceket, açık yeşil haramaki bel kuşağı, kırmızı kuşak!
+		if not back:
+			d.fill("1f4732",(-11,-5),(11,-5),(12,8),(-12,8)).flat()
+			d.line(-4,-5,4,6,"528c5c",2).flat()
+		d.fill("6ab04c",(-11,6),(11,6),(11,12),(-11,12)).cut()
+		d.fill(edge,(-12,11),(12,11),(12,15),(-12,15)).cut()
+	elif n=="naruto":
+		# Turuncu-siyah ninja ceketi, beyaz yaka, fermuar ve sırtta kırmızı spiral!
+		d.fill("232333",(-11,-5),(11,-5),(10,2),(-10,2)).flat()
+		d.fill(WHITE,(-9,-6),(9,-6),(7,-2),(-7,-2)).cut()
+		if not back:
+			d.line(0,-2,0,15,WHITE,1.5).flat()
+		else:
+			d.e(0,6,4.5,4.5,"d93232").cut().dot(0,6,2,2,WHITE).flat()
+		d.line(-10,14,10,14,"232333",2.5).flat()
+	elif n=="goku":
+		# İkonik turuncu dövüş gi'si, lacivert atlet, lacivert kuşak ve beyaz arma!
+		d.fill(metal,(-7,-6),(7,-6),(5,2),(-5,2)).flat()
+		d.line(-9,-5,0,5,INK,1.4).line(9,-5,0,5,INK,1.4).flat()
+		if not back:
+			d.dot(5,3,2.5,2.5,WHITE).dot(5,3,1,1,INK).flat()
+		else:
+			d.dot(0,3,4.5,4.5,WHITE).dot(0,3,2,2,INK).flat()
+		d.fill(metal,(-12,10),(12,10),(12,14),(-12,14)).cut()
+	elif n=="guts":
+		# Kara Berserker zırhı: keskin metal plakalar, çapraz bıçak kayışı!
+		d.fill("1e1f2e",(-12,-6),(12,-6),(13,16),(-13,16)).cut()
+		d.line(-10,-3,10,11,"6e4234",3).flat()
+		d.line(-10,0,10,0,"5a6078",1.6).line(-9,7,9,7,"5a6078",1.6).flat()
+		d.line(-11,13,11,13,edge,2).flat()
+	elif n=="frieren":
+		# Altın şeritli beyaz büyücü pelerini/ceketi, çizgili kazak, altın kemer!
+		d.fill(base,(-13,-6),(13,-6),(15,5),(8,8),(0,4),(-8,8),(-15,5)).cut()
+		d.line(-14,4,0,2,metal,1.8).line(0,2,14,4,metal,1.8).flat()
+		if not back:
+			d.fill("40455e",(-6,5),(6,5),(6,13),(-6,13)).flat()
+			d.line(-5,8,5,8,WHITE,1.5).line(-5,11,5,11,WHITE,1.5).flat()
+		d.line(-10,14,10,14,metal,2).flat()
 	elif n=="subaru":
 		d.fill(lining,(-11,-6),(11,-6),(10,3),(2,0),(0,3),(-9,3)).flat()
 		d.line(-9,3,-2,0,edge,2).line(3,0,9,3,edge,2).flat()
@@ -786,6 +1303,50 @@ def runner(name, f, phase):
 		d.fill("8c4228",(-5,-5),(-22,-10),(end-4,9+swing),(-9,19)).cut()
 		d.fill(lining,(-5,-6),(-18,-7),(end-4,3+swing),(end-1,17+swing),(-9,13)).cut()
 		d.line(end,14+swing,-10,11,edge,2).flat()
+	elif name=="kyouma":
+		# Uzun beyaz laboratuvar önlüğü eteği: koşarken geriye, zıplarken kanat gibi, düşüş/merdivende yukarı savrulur!
+		if back:
+			billow = -10 + 4*sin(t*2)
+			d.fill("d6dce8",(-12,2),(12,2),(19,24+billow),(8,20+billow),(0,26+billow),(-8,20+billow),(-19,24+billow)).cut()
+			d.fill(WHITE,(-10,0),(10,0),(16,22+billow),(6,18+billow),(0,24+billow),(-6,18+billow),(-16,22+billow)).cut()
+		elif f == 12:
+			# Zıplarken önlük iki yana kanat gibi açılır.
+			d.fill("d6dce8",(-10,2),(10,2),(24,20),(8,18),(-8,18),(-24,20)).cut()
+			d.fill(WHITE,(-9,0),(9,0),(21,18),(6,16),(-6,16),(-21,18)).cut()
+		elif f == 13:
+			# Düşerken önlük yukarı doğru dalgalanır.
+			d.fill("d6dce8",(-10,0),(10,0),(20,-6+swing),(-22,-4-swing)).cut()
+			d.fill(WHITE,(-8,2),(8,2),(17,-2+swing),(-19,0-swing)).cut()
+		else:
+			d.fill("d6dce8",(-8,0),(8,2),(14,22),(-10,20),(end+4,26+swing),(end+10,15+swing),(end-2,18+swing)).cut()
+			d.fill(WHITE,(-8,0),(6,2),(11,20),(-9,18),(end+6,23+swing),(end+11,13+swing),(end,15+swing)).cut()
+	elif name=="kurisu":
+		# Uzun kızıl-kestane saç dalgası.
+		d.fill("9c382c",(-6,-10),(6,-10),(10,12),(-8,12),(end+16,14+swing),(-14,6+swing)).cut()
+	elif name=="ryuk":
+		# Ryuk'un parçalı kara shinigami kanatları!
+		flap_w = 5*sin(t*2 + a)
+		if back:
+			for side in (-1, 1):
+				d.fill("14131d",(side*4,-4),(side*26,-16+flap_w),(side*30,2+flap_w),(side*20,0),(side*24,14+flap_w),(side*10,8)).cut()
+		else:
+			d.fill("14131d",(-4,-6),(-24,-18+flap_w),(end-2,-2+swing),(-18,0),(end+4,12+swing),(-10,10)).cut()
+			d.line(-8,-6,end+4,-2+swing,"3d3f54",1.4).flat()
+	elif name=="guts":
+		# Guts'ın rüzgârda savrulan yırtık kara pelerini!
+		d.fill("14141f",(-8,-7),(8,-4),(12,20),(-12,18),(end-4,24+swing),(end+4,14+swing),(end-6,12+swing)).cut()
+		d.line(-9,-2,end+2,16+swing,"3d3e52",1.5).flat()
+	elif name=="zoro":
+		# Belinde 3 katanadan ikisinin kını arkadan uzanır!
+		d.line(-4,11,-24,18+swing*.3,"1a1a26",4).line(-4,13,-22,23+swing*.3,"d9323b",3.5).flat()
+		d.dot(-24,18+swing*.3,2,2,GOLD).dot(-22,23+swing*.3,2,2,WHITE).flat()
+	elif name=="goku":
+		# Savrulan lacivert kuşak uçları!
+		d.tube(metal,3.5,(-6,12),(-17,15+swing),(-27,12-swing),end=2).cut()
+	elif name=="frieren":
+		# Büyücü pelerininin arka eteği.
+		d.fill(base,(-9,2),(9,2),(13,20),(-13,20)).cut()
+		d.line(-12,18,12,18,metal,2).flat()
 	elif name in ("subaru_obur","subaru_uyku","aldebaran"):
 		cloth = edge if name=="aldebaran" else lining
 		d.fill(cloth,(-8,-8),(8,-4),(15,21),(-11,16),(end+8,22+swing),(end+12,14+swing),(end,16+swing)).cut()
@@ -811,10 +1372,27 @@ def runner(name, f, phase):
 		hx,hy = d.pt(5 if j else -5,13)
 		kx,ky = (hx+fx)/2 + (max(0,44-fy)*.6 if not back else 0), (hy+fy)/2
 		p = Pin(s)
-		p.tube(lining,4,(hx,hy),(kx,ky),(fx,fy-4),end=3).cut()
-		boot = "242239" if name.startswith("subaru") or name=="reinhard" else base
-		p.r(fx-2,fy-3,fx+4,fy-3,boot,3).cut().line(fx-3,fy-1,fx+6,fy-1,edge,2).flat()
-	d.p(base,(-10,-5),(10,-5),(8,6),(12,16),(-12,16),(-8,5)).cut()
+		p.tube("f0c29e" if name in ("sunraku","luffy") else lining,4,(hx,hy),(kx,ky),(fx,fy-4),end=3).cut()
+		if name == "kyouma":
+			boot = "3a9e58"
+		elif name == "sunraku":
+			boot = "e6b38c"
+		elif name == "elle":
+			boot = "f2f3fa"
+		elif name in ("daru","luffy"):
+			boot = "8c5d3c"
+		elif name == "goku":
+			boot = "2952b8"
+		elif name == "light":
+			boot = "362822"
+		else:
+			boot = "242239" if name.startswith("subaru") or name in ("reinhard","kurisu","braun","ryuk","gojo","zoro","naruto","guts","frieren") else base
+		sole = "256b3a" if name=="kyouma" else ("d93232" if name=="goku" else ("dfe2eb" if name=="elle" else edge))
+		p.r(fx-2,fy-3,fx+4,fy-3,boot,3).cut().line(fx-3,fy-1,fx+6,fy-1,sole,2).flat()
+	if name == "daru":
+		d.p(base,(-13,-5),(13,-5),(11,6),(14,16),(-14,16),(-11,5)).cut()
+	else:
+		d.p(base,(-10,-5),(10,-5),(8,6),(12,16),(-12,16),(-8,5)).cut()
 	if name in ANIME:
 		costume(d,name,back)
 	else:
@@ -823,7 +1401,21 @@ def runner(name, f, phase):
 	if name in ("kor","gelgit","saatci_kibir","saatci_uyku"):
 		d.p(base,(-8,9),(8,9),(16,19),(-15,18)).cut().line(-11,16,12,17,edge,2).flat()
 	for q in (-1,1):
-		if back:
+		if name == "kyouma":
+			# Hououin Kyouma'ya özel duruşlar: beklerken kapaklı telefon, zıplarken chuunibyou pozu, merdivende tek el havalı kayış!
+			if back:
+				ax, ay = (16, -15 + 4*cos(a)) if q == 1 else (-15, -5 + 3*sin(a))
+			elif f < 4:
+				ax, ay = (10, -14 + sin(t)) if q == 1 else (-13, 9)
+			elif f == 12:
+				ax, ay = (17, -23) if q == 1 else (-8, -14)
+			elif f == 13:
+				ax, ay = q*20, -11
+			elif 4 <= f < 12:
+				ax, ay = q*15*cos((f-4)*tau/8), 6+q*5*sin((f-4)*tau/8)
+			else:
+				ax, ay = q*14, 4
+		elif back:
 			ax, ay = q*14,-9+q*8*cos(a)
 		elif 4 <= f < 12:
 			ax, ay = q*15*cos((f-4)*tau/8), 6+q*5*sin((f-4)*tau/8)
@@ -833,21 +1425,28 @@ def runner(name, f, phase):
 			ax, ay = q*11,8+swing*.35
 		if name=="aldebaran" and q==1:
 			continue
-		sleeve = {"subaru":lining,"subaru_istif":metal,"aldebaran":"efb48b"}.get(name,base)
-		hand_color = ("28243b" if name=="reinhard" else "ffdbba") if name in ANIME else metal
+		sleeve = {"subaru":lining,"subaru_istif":metal,"aldebaran":"efb48b","braun":metal,"sunraku":base,"luffy":"ffdab8","goku":"ffdbb8","naruto":edge}.get(name,base)
+		hand_color = ("28243b" if name in ("reinhard","guts") else ("e3a582" if name=="braun" else ("d6dce8" if name=="ryuk" else ("f7f8fc" if name=="elle" else "ffdbba")))) if name in ANIME else metal
 		d.r(q*8,-2,ax,ay,sleeve,4,3).cut().e(ax,ay,3.5,4,hand_color).cut()
+		if name=="goku":
+			# Goku'nun mavi bileklikleri!
+			d.e(ax-q*2,ay-1,2.6,3.2,metal).cut()
+		if name=="light" and q==-1 and not back and f < 4:
+			# Elinde siyah Death Note defteri!
+			d.b(ax-4,ay-2,7,9,"161620",1).cut().line(ax-2,ay+1,ax+1,ay+1,WHITE,1).flat()
+		if name=="kyouma" and q==1 and (f < 4 or back):
+			# Kapaklı cep telefonu (El Psy Kongroo!).
+			d.b(ax-1,ay-6,4,7,"232433",1).cut().dot(ax+1,ay-4,1,1,light).shine()
 		if name=="subaru":
 			d.line(q*10,-2,ax+q*2,ay-2,edge,1).flat()
 		if name=="reinhard":
 			d.fill(GOLD,(q*14,-3),(q*10,0),(q*7,-3),(q*10,5)).cut()
 			d.dot(q*10,0,1,2,"fffcc5").flat()
-		if name in ("ram","rem"):
-			d.dot(q*10,-1,3,3,WHITE).flat()
 		if name == "tunc":
 			d.e(q*11,-1,6,5,metal).cut()
 	if name not in ANIME:
 		d.r(-10,-3,9,-4,edge,4).cut()
-	branch = name.startswith("subaru") or name=="reinhard"
+	branch = name.startswith("subaru") or name in ("reinhard","kyouma","kurisu","light","elle","ryuk","gojo","zoro","guts")
 	head = Pin(s,*d.pt(0,(-20 if branch else -17)+sin(t)),lean*.58)
 	(anime_head if name in ANIME else runner_head)(head,name,back,f == 22 or (phase == 5 and f < 4),t)
 	if branch:
@@ -901,12 +1500,96 @@ def knife(name, f):
 	for x in (-28,-24,-20,-16):
 		d.r(x,-2,x+1,2,base,1.35).flat()
 	if name in ("rem","ram"):
-		for x in range(-9,17,6):
+		# Zincirli ağır paspas / fırça başlığı (gürz siluetini temizlik aletiyle saklar).
+		for x in range(-9,16,6):
 			d.e(x,0,4,2,c).cut()
-		for j in range(8):
-			u = tau*j/8
-			d.line(22,0,22+13*cos(u),13*sin(u),c,3).flat()
-		d.e(22,0,9,9,base).cut().dot(22,0,4,4,eye).shine()
+		for j in range(10):
+			u = tau*j/10
+			d.line(22,0,22+13*cos(u),13*sin(u),PAPER if j%2 else trim,2.5).flat()
+		d.e(22,0,8,8,base).cut().dot(22,0,3.5,3.5,eye).shine()
+	elif name == "kyouma":
+		# Gelecek Aleti #6 (Işın Kılıcı) + Nixie tüpü kabzası!
+		d.b(-14,-6,12,12,"3a2f40",2).cut()
+		d.b(-11,-4,6,8,"23171b",1).flat()
+		d.line(-8,-3,-8,3,eye,2).shine()
+		d.p("ff3b30" if f==0 else c,(-2,-4),(28,-3),(35,0),(28,3),(-2,4)).cut()
+		d.line(0,0,30,0,WHITE,1.8).shine()
+	elif name == "daru":
+		# Retro mekanik klavye kılıcı.
+		d.b(-10,-7,38,14,"d9d2be",2).cut()
+		for x in range(-6,24,5):
+			d.b(x,-4,3,3,"525060",1).b(x,1,3,3,"525060",1).flat()
+		d.dot(23,-3,1.5,1.5,eye).shine()
+	elif name == "braun":
+		# Ağır CRT tüp / anahtar.
+		d.r(-12,0,18,0,"596275",4).cut()
+		d.p("424b5c",(12,-10),(30,-12),(34,-4),(24,-2),(24,3),(34,5),(28,12),(12,9)).cut()
+		d.dot(18,0,3.5,3.5,eye).shine()
+	elif name == "kurisu":
+		# Parlak laboratuvar neşteri / kızıl çatal-bıçak.
+		d.p(c,(-10,-3),(18,-4),(34,0),(16,4),(-10,3)).cut()
+		d.line(-10,0,24,0,trim,1.5).flat().r(-10,-7,-10,7,trim,2).cut()
+		d.dot(-10,0,2.5,2.5,eye).shine()
+	elif name == "sunraku":
+		# Vorpal / Togetsu hilal hançeri!
+		d.p("262436" if f==0 else c,(-10,-3),(10,-7),(26,-6),(35,2),(22,2),(8,4),(-10,3)).cut()
+		d.line(-6,-4,28,-3,WHITE,1.5).flat()
+		d.r(-10,-7,-10,7,GOLD,2).cut().dot(26,-2,2.2,2.2,eye).shine()
+	elif name == "light":
+		# Siyah Death Note kabzalı dev dolma kalem!
+		d.b(-14,-8,11,16,"181822",1).cut().line(-11,-4,-6,-4,WHITE,1).flat()
+		d.p(c,(-3,-4),(22,-5),(35,0),(22,5),(-3,4)).cut()
+		d.line(-2,0,30,0,trim,1.6).flat().dot(28,0,2,2,eye).shine()
+	elif name == "elle":
+		# Dev tatlı çatalı + ucunda çilekli pasta dilimi!
+		d.r(-12,0,16,0,"cfd6e6",3).cut()
+		for y in (-5,0,5):
+			d.line(14,y,30,y,"eef2fa",2)
+		d.flat()
+		d.p(WHITE,(18,-7),(31,-4),(31,6),(18,7)).cut()
+		d.line(19,0,30,0,"f55b70",2).flat().dot(23,-7,3,3,"e02a36").shine()
+	elif name == "ryuk":
+		# Shinigami tırpanı + kabzasında parlak kırmızı elma!
+		d.r(-12,0,24,0,"242230",3).cut()
+		d.p(c,(14,-3),(33,-4),(26,15),(18,7),(19,1)).cut()
+		d.e(-4,0,6,6,"e02a36").cut().dot(-6,-2,1.5,1.5,WHITE).dot(-4,-6,1.5,2,"52b848").flat()
+		d.dot(26,5,2,2,eye).shine()
+	elif name == "gojo":
+		# Sonsuzluk / Mor Boşluk (Hollow Purple) enerji kılıcı!
+		d.p("9d4dff" if f==0 else c,(-10,-3),(22,-5),(34,0),(22,5),(-10,3)).cut()
+		d.line(-6,0,28,0,WHITE,2).shine()
+		d.e(20,0,6,6,"9d4dff").cut().dot(17,-3,2.5,2.5,"ff3b5c").dot(23,3,2.5,2.5,eye).shine()
+	elif name == "luffy":
+		# Anime klasiği dev kemikli et sopası!
+		d.r(-12,0,30,0,PAPER,3).cut()
+		d.e(30,-3,3,3,PAPER).e(30,3,3,3,PAPER).cut()
+		d.e(10,0,15,9,"a84e2c").cut().e(10,-2,11,5,"cc6b43").flat()
+		d.line(2,-5,6,6,"7a331a",1.5).line(12,-6,16,6,"7a331a",1.5).flat()
+	elif name == "zoro":
+		# Enma: altın kabzalı, mor auralı kara katana!
+		d.p("262436" if f==0 else c,(-10,-3),(26,-4),(35,-1),(24,2),(-10,2)).cut()
+		d.line(-8,1,29,0,eye,1.8).shine()
+		d.e(-10,0,3.5,7,GOLD).cut()
+	elif name == "naruto":
+		# Ninja Kunai + ucunda dönen parlak mavi Rasengan!
+		d.r(-12,0,8,0,"2c2e3d",3).cut()
+		d.p("9aa4b8",(6,-5),(22,0),(6,5)).cut()
+		d.e(23,0,9,9,eye).cut().e(23,0,6,6,WHITE).shine()
+	elif name == "goku":
+		# Kırmızı Güç Sopası (Nyoibo) + Kamehameha parıltısı!
+		d.b(-12,-3,42,6,"d92b2b",1).cut()
+		d.line(-10,-1,28,-1,"ff6b6b",1.5).flat()
+		d.e(29,0,6,6,eye).cut().dot(29,0,3,3,WHITE).shine()
+	elif name == "guts":
+		# Ejderha Biçen (Dragonslayer): DEV demir kütlesi kılıç!
+		d.p("46495c" if f==0 else c,(-10,-8),(24,-8),(36,0),(24,8),(-10,8)).cut()
+		d.p("8a90a8",(-8,-5),(22,-5),(32,0),(22,5),(-8,5)).flat()
+		d.line(-8,0,32,0,"2b2d3b",2).flat().b(-13,-10,5,20,"2b2d3b",1).cut()
+	elif name == "frieren":
+		# Frieren'in kızıl mücevherli hilal büyü asası!
+		d.r(-12,0,22,0,"a6323c",2.8).cut()
+		d.p(GOLD,(15,-10),(28,-9),(34,0),(28,9),(15,10),(22,5),(25,0),(22,-5)).cut()
+		d.e(23,0,5,5,"e02a36").cut().dot(21,-2,1.5,1.5,WHITE).shine()
 	elif name in ANIME:
 		d.p(c,(-10,-4),(23,-4),(34,-9 if name=="aldebaran" else 0),(20,4),(-10,4)).cut()
 		d.line(-10,1,22,1,base,2).flat().r(-10,-9,-10,9,GOLD if name=="reinhard" else trim,2).cut()

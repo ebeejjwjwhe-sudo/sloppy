@@ -358,7 +358,7 @@ func begin() -> void:
 # Düşen ya da çarpan son kayıt noktasından sürer; saat durmaz.
 func fail() -> void:
 	var me := game.player
-	var clock_skin := game.progress.skin in ["saatci", "subaru"]
+	var clock_skin := game.progress.skin in ["saatci", "subaru", "kyouma"]
 	var hue := W3Forms.tint(game.progress.form) if clock_skin else Color("6fb0ff")
 	game.fx.burst(me.center(), hue, 22, 190.0)
 	if not clock_skin:

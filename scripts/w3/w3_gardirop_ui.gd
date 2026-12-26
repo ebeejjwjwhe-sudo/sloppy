@@ -257,6 +257,12 @@ func _pick_skin(id: String) -> void:
 	skin_id = target
 	if skin_id in ["saatci", "subaru"] and trail_id.is_empty():
 		trail_id = "nabiz"
+	elif skin_id == "kyouma" and trail_id.is_empty():
+		trail_id = "sapma"
+	elif skin_id in ["ryuk", "light"] and trail_id.is_empty():
+		trail_id = "tuy"
+	elif skin_id == "gojo" and trail_id.is_empty():
+		trail_id = "mor"
 	_poke = 1.0
 	_bubble = str(QUIPS.pick_random())
 	_bubble_left = 1.4

@@ -41,7 +41,7 @@ func _ready() -> void:
 func _on_event(event: StringName, detail: Dictionary) -> void:
 	match event:
 		&"fell", &"lost", &"restored", &"knocked_out":
-			if game.progress.skin in ["saatci", "subaru"]:
+			if game.progress.skin in ["saatci", "subaru", "kyouma"]:
 				_return_age = 0.0
 				game.audio.play("hayalet", 0.75)
 		&"denied":
@@ -145,16 +145,38 @@ func _draw_view() -> void:
 
 
 func _returning() -> bool:
-	return _return_age < RETURN_TIME and game.progress.skin in ["saatci", "subaru"]
+	return _return_age < RETURN_TIME and game.progress.skin in ["saatci", "subaru", "kyouma"]
 
 
-## ÖLÜMDEN DÖNÜŞ yalnız görsel. Tur saati, hatıra ve güvenli nokta normal akışta kalır.
+## ÖLÜMDEN DÖNÜŞ / READING STEINER yalnız görsel. Tur saati, hatıra ve güvenli nokta normal akışta kalır.
 func _draw_return() -> void:
 	var u := _return_age / RETURN_TIME
 	var fade := minf(1.0, (1.0 - u) * 3.0)
-	var tint := W3Forms.tint(game.progress.form)
 	var ink := RetroUI.INK_BLACK
 	var at := Vector2(320, 76)
+	if game.progress.skin == "kyouma":
+		for i in 8:
+			var shadow := Color(ink, 0.56 * fade * (1.0 - i / 8.0))
+			_view.draw_rect(Rect2(0, 22 + i * 12, 640, 12), shadow)
+			_view.draw_rect(Rect2(0, 348 - i * 9, 640, 9), shadow)
+		var amber := Color("ff9326", fade)
+		var green := Color("56f59a", fade * 0.75)
+		for side: float in [-1.0, 1.0]:
+			var line := PackedVector2Array([at])
+			for j in 64:
+				var x := j * 5.0
+				var y := sin(x * 0.18 - u * 26.0) * maxf(0.0, 14.0 - absf(x - 240.0 * u) * 0.4)
+				line.append(at + Vector2(side * x, y))
+			_view.draw_polyline(line, Color(ink, fade), 3.5)
+			_view.draw_polyline(line, green, 1.5)
+		var box := Rect2(at - Vector2(68, 16), Vector2(136, 32))
+		_view.draw_rect(box, Color("1a1318", fade * 0.92))
+		_view.draw_rect(box, amber, false, 1.5)
+		var meter := "1.048596" if u > 0.45 else "0.%06d" % (absi(hash(int(u * 40.0))) % 999999)
+		_say(at + Vector2(0, 5), meter, Color("ffbe5c"), 15, fade)
+		_say(at + Vector2(0, 34 - 4 * u), "DÜNYA ÇİZGİSİ KAYDI", Color("ffe09e"), 11, fade)
+		return
+	var tint := W3Forms.tint(game.progress.form)
 	for i in 8:
 		var shadow := Color(ink, 0.56 * fade * (1.0 - i / 8.0))
 		_view.draw_rect(Rect2(0, 22 + i * 12, 640, 12), shadow)
@@ -180,7 +202,7 @@ func _draw_return() -> void:
 		for row in 7:
 			var width := 4 if row == 0 else mini(5, 7 - row)
 			_view.draw_rect(Rect2(root + Vector2((1 if row == 0 else 0) * side, row * 2 - 6), Vector2(width * side * 2, 2)).abs(), Color(RetroUI.ACCENT_RED, fade))
-	_say(at + Vector2(0, 34 - 4 * u), "ÖLÜM GERİ ALINDI" if game.progress.skin == "subaru" else "ÖLÜMDEN DÖNÜŞ", RetroUI.TEXT_LIGHT, 12, fade)
+	_say(at + Vector2(0, 34 - 4 * u), "AZ ÖNCE OLMADI" if game.progress.skin == "subaru" else "ÖLÜMDEN DÖNÜŞ", RetroUI.TEXT_LIGHT, 12, fade)
 
 
 func _draw_news() -> void:
