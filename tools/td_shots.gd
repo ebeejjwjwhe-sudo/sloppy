@@ -1,6 +1,6 @@
 extends Node
 # World 2'yi gerçek tıklama olaylarıyla oynar ve ekran görüntüsü alır. Kaydı ezmemek için APPDATA'yı geçici klasöre yönlendirin:
-#   Godot.exe --audio-driver Dummy --path . res://tools/td_shots.tscn -- <çıktı klasörü> [iade,oyun,defter,diyarlar,olaylar,halis,film,katalog,evrim | gecis | deneme] [olay adları: yagmur,goz]
+#   Godot.exe --audio-driver Dummy --path . res://tools/td_shots.tscn -- <çıktı klasörü> [ders,ders2,lobi,iade,oyun,defter,diyarlar,olaylar,halis,film,katalog,evrim | gecis | deneme] [olay adları: yagmur,goz]
 # Oyun bir SubViewport içinde çalışır: olaylar oraya itilir, bilgisayarın gerçek faresine dokunulmaz.
 
 const SCALE := 2
@@ -48,11 +48,19 @@ func _preview() -> void:
 	var guide := game.get_node_or_null("Guide")
 	if guide != null:
 		guide.muted = true
+		game.get_node("Lesson").muted = true
 	game.start_run()
 
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+# Açılışta kareler yavaş akar, sabit süre yetmeyebilir.
+func _until(done: Callable, seconds := 10.0) -> void:
+	var limit := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not done.call() and Time.get_ticks_msec() < limit:
+		await get_tree().process_frame
 
 
 func _snap(id: String) -> void:
@@ -112,9 +120,18 @@ func _play() -> void:
 	_open_game()
 	await _wait(0.6)
 	var guide: CanvasLayer = game.get_node("Guide")
+	# Dersin iki yarısı ve defter turu ayrı süreçlerde aynı anda koşabilir.
+	if "ders" in parts:
+		await _lesson(guide, 0, 5)
+	if "ders2" in parts:
+		await _lesson(guide, 5, 10)
+	if "lobi" in parts:
+		await _lobby(guide)
+		guide = game.get_node("Guide")
 	if "defter" in parts:
-		await _wait(2.4)
-		_check(GameManager.guide_open, "ilk girişte Halis karşılar")
+		await _until(func() -> bool: return guide._film.playing)
+		await _wait(0.8)
+		_check(GameManager.guide_open and guide._film.playing, "ilk girişte yalnız film oynar")
 		await _snap("01_karsilama")
 	for topic: String in guide.Talk.TOPICS:
 		if topic not in GameManager.guide_seen:
@@ -155,13 +172,13 @@ func _cinema(guide: CanvasLayer) -> void:
 	var cinema: CanvasLayer = game.get_node("ReplayUI")
 	game.get_node("Tree")._cinema.pressed.emit()
 	await _wait(0.2)
-	_check(cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 4 and cinema._shelves[1].get_child_count() == guide.Talk.TOPICS.size(), "sinema ağaçtan açılır, görülenler listelenir")
+	_check(cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 4 and cinema._shelves[1].get_child_count() == guide.Talk.TOPICS.size() - 1, "sinema ağaçtan açılır, görülenler listelenir")
 	await _snap("sinema")
 	cinema._shelves[0].get_child(0).pressed.emit()
 	await _wait(0.8)
 	_check(cinema._film.playing, "film oynar")
 	cinema._film.stop()
-	cinema._shelves[1].get_child(1).pressed.emit()
+	cinema._shelves[1].get_child(guide.heard().find_custom(func(item: Array) -> bool: return item[0] == "halis_bataklik")).pressed.emit()
 	await _wait(0.5)
 	_check(not cinema.visible and guide._stage.visible and not get_tree().paused, "Halis yeniden anlatır")
 	await _snap("sinema_halis")
@@ -467,6 +484,173 @@ func _first_run() -> void:
 	await _snap("17_defter_donus")
 
 
+# Bir konuşmayı DEVAM düğmesiyle geçer. until: bu olunca durur.
+func _talk_through(talk: CanvasLayer, id: String, until: Callable) -> void:
+	var seen := ""
+	var limit := Time.get_ticks_msec() + 40000
+	while not until.call() and talk._waiting.is_empty():
+		if Time.get_ticks_msec() > limit:
+			_check(false, "konuşma ilerler: %s" % talk._text.text)
+			return
+		if talk._panel.visible and talk._next.visible:
+			talk._locking = 0.0
+			talk._text.visible_characters = -1
+			await _wait(0.1)
+			if until.call():
+				return
+			if talk._text.get_line_count() * talk._text.get_line_height() > talk._text.size.y:
+				_check(false, "yazı kutuya sığar: %s" % talk._text.text)
+			if not talk._aim.is_empty():
+				if not talk._goal.has_area():
+					_check(false, "ok hedefini bulur: %s" % talk._aim)
+				if talk._aim != seen:
+					seen = talk._aim
+					await _wait(0.45)
+					await _snap("%s_%s" % [id, seen.replace(":", "_")])
+			if talk._waiting.is_empty():
+				await _click(_middle(talk._next))
+		await get_tree().process_frame
+
+
+# HALİS'İN KODLADIĞI OYUN, from..to arası basamaklar: robot yalnız okun gösterdiği yere basar. Son basamaktan sonra asıl tur.
+func _lesson(guide: CanvasLayer, from: int, to: int) -> void:
+	var lesson: CanvasLayer = game.get_node("Lesson")
+	var hud: CanvasLayer = game.get_node("Hud")
+	var tree: CanvasLayer = game.get_node("Tree")
+	guide.cancel()
+	guide.muted = true
+	GameManager.guide_seen.append("halis_giris")
+	await _wait(0.3)
+	_check(not guide._nest.visible, "tanışmadan önce Halis defterde yoktur")
+	var real := game.progress
+	real.scrap = 12.0
+	await _click(_middle(tree._start_button))
+	_check(lesson.active and game.sandbox and game.progress != real, "ilk turda Halis devralır, kayıt ayrılır")
+	for shot: Array in [[1.3, "ders_00_baskin"], [0.75, "ders_01_dur"], [0.35, "ders_02_acilis"]]:
+		await _wait(shot[0])
+		await _snap(shot[1])
+	await _wait(1.2)
+	await _snap("ders_03_tanisma")
+	await _talk_through(lesson, "ders_t0", func() -> bool: return lesson._at >= 0)
+	if from > 0:
+		lesson._at = from - 1
+		lesson._next_step()
+	for at in range(from, to):
+		var id: String = lesson.Talk.LESSON[at].id
+		await _talk_through(lesson, "ders_%d" % at, func() -> bool: return lesson._stage != lesson.Stage.TALK)
+		_check(lesson._stage == lesson.Stage.DO and lesson._id() == id, "görev başlar: %s" % id)
+		await _wait(0.5)
+		if id == "sira":
+			await _wait(0.6)
+			await _click(game.hook_point(0) + Vector2(0, 30))
+			await _click(Vector2(320, TdGame.GROUND - game.height() - 6.0))
+			await _wait(0.4)
+			_check(lesson._note == lesson.Talk.LESSON[0].wrong, "yanlış takınca düzeltmeyi söyler")
+		elif id == "evrim":
+			await _click(game.hook_point(0) + Vector2(0, 30))
+			await _click(Vector2(480, 200), MOUSE_BUTTON_RIGHT)
+			await _wait(1.0)
+			_check(not game.offers.is_empty(), "atılan kat yeniden gelir")
+		await _snap("ders_%d_%s" % [at, id])
+		var limit := Time.get_ticks_msec() + (45000 if id == "son" else 14000)
+		var halfway := false
+		while lesson._stage == lesson.Stage.DO and Time.get_ticks_msec() < limit:
+			if lesson._goal.has_area():
+				await _click(lesson._goal.get_center())
+				await _wait(0.35)
+				if lesson._stage == lesson.Stage.DO and not halfway:
+					halfway = true
+					await _snap("ders_%d_%s_yari" % [at, id])
+			elif id in ["el", "son"]:
+				var foe: TdEnemy = game.enemies.front() if not game.enemies.is_empty() else null
+				await _click(foe.position + Vector2(0, -50) if foe != null else Vector2(200, 200))
+			await _wait(0.1)
+			if lesson._task_text.get_line_count() * lesson._task_text.get_line_height() > 46:
+				_check(false, "görev kutuya sığar: %s" % lesson._note)
+		_check(lesson._stage == lesson.Stage.CHEER, "oka uyunca biter: %s" % id)
+		if id == "iade":
+			_check(game.run.streak >= 4, "İADE sürüyü zincirler: x%d" % game.run.streak)
+		await _wait(0.4)
+		await _snap("ders_%d_%s_tamam" % [at, id])
+		limit = Time.get_ticks_msec() + 5000
+		while lesson._stage == lesson.Stage.CHEER and Time.get_ticks_msec() < limit:
+			await get_tree().process_frame
+	if to < lesson.Talk.LESSON.size():
+		lesson.skip()
+		_check(game.phase == TdGame.Phase.PLAY and game.progress == real, "GEÇ asıl turu başlatır")
+		game.return_to_hub()
+		return
+	await _wait(0.4)
+	await _snap("ders_son")
+	await _talk_through(lesson, "ders_son", func() -> bool: return lesson._stage != lesson.Stage.TALK)
+	await _wait(0.25)
+	await _snap("ders_dagilis")
+	await _wait(1.6)
+	_check(not lesson.active and game.phase == TdGame.Phase.PLAY and game.progress == real and not game.sandbox, "bariyer dağılır, asıl tur gerçek kayıtla başlar")
+	_check(game.floors.size() == 1 and game.offers.size() == 3 and not is_finite(game.wait_left) and real.scrap == 12.0 and real.evos.is_empty(), "derste kazanılan kayda geçmez")
+	await _wait(1.0)
+	await _snap("ders_asil_tur")
+	_check(hud._quit.visible and hud._aim.visible, "asıl turda düğmeler geri gelir")
+	game.give_up()
+	await _wait(1.7)
+	await _click(_middle(game.get_node("Result")._go))
+
+
+# Dersten sonraki ilk dönüş: KATALOG'a götüren tur. Sonra dersin SİNEMA'dan yeniden oynanışı.
+func _lobby(guide: CanvasLayer) -> void:
+	var lesson: CanvasLayer = game.get_node("Lesson")
+	var real := game.progress
+	guide.cancel()
+	GameManager.guide_seen.append_array(["halis_giris", "halis_ders"])
+	real.runs = 1
+	game.get_node("Tree")._set_open(true)
+	guide.muted = false
+	await _until(func() -> bool: return guide._walk.active)
+	await _wait(0.6)
+	var walk: CanvasLayer = guide._walk
+	var book: CanvasLayer = game.get_node("TdIndexUI")
+	_check(walk.active and walk.topic == "halis_lobi", "deftere dönünce tur başlar")
+	await _snap("lobi_00")
+	await _talk_through(walk, "lobi", func() -> bool: return not walk.active)
+	_check(walk._waiting == "press" and not book.visible, "KATALOG'u oyuncu açar")
+	walk._text.visible_characters = -1
+	await _wait(0.5)
+	await _snap("lobi_katalog")
+	await _click(Vector2(300, 160))
+	await _wait(0.2)
+	_check(walk._text.text in walk.Talk.MISSES and not book.visible, "yanlış yere basana ok hatırlatılır")
+	await _click(walk._goal.get_center())
+	await _wait(0.3)
+	_check(book.visible and walk.active and get_tree().paused, "okun gösterdiği düğme KATALOG'u açar")
+	await _talk_through(walk, "lobi", func() -> bool: return not walk.active)
+	_check(not book.visible and not get_tree().paused and not GameManager.guide_open and not book.guided, "tur bitince her şey kapanır")
+	guide.muted = true
+	await _wait(0.4)
+	await _snap("lobi_son")
+	# SİNEMA'dan yeniden oynanır, GEÇ deftere döndürür, ESC durdurur.
+	guide.present("halis_ders", true)
+	await _wait(4.0)
+	_check(lesson.active and game.sandbox, "bariyer SİNEMA'dan yeniden açılır")
+	await _press(&"pause")
+	await _wait(0.3)
+	_check(get_tree().paused and lesson.active, "ESC dersi kesmez, durdurur")
+	await _press(&"pause")
+	await _wait(0.3)
+	await _click(_middle(lesson._skip))
+	await _wait(0.3)
+	_check(not lesson.active and game.phase == TdGame.Phase.HUB and game.progress == real, "GEÇ deftere döndürür")
+	# Ders ortasında sahneden çıkılırsa diske gerçek kayıt yazılır.
+	real.scrap = 33.0
+	guide.present("halis_ders", true)
+	await _wait(3.6)
+	game.progress.scrap = 999.0
+	game.free()
+	await _wait(0.2)
+	_check(TdProgress.load_or_new().scrap == 33.0 and not GameManager.guide_open, "ders ortasında çıkınca gerçek kayıt durur")
+	_open_game()
+	await _wait(0.5)
+
+
 # KAÇAK BODRUM ve SONSUZ DÖNGÜ, gerçek tıklamayla.
 func _cellar_and_cable() -> void:
 	game.speed = 1
@@ -731,6 +915,9 @@ func _events() -> void:
 func _halis(guide: CanvasLayer) -> void:
 	var shown := {}
 	for topic: String in guide.Talk.TOPICS:
+		# Bariyer ve defter turu kendi sahnesinde oynar (ders).
+		if topic in ["halis_ders", "halis_lobi"]:
+			continue
 		guide.present(topic, true)
 		while guide._stage.visible:
 			if guide._film.playing:

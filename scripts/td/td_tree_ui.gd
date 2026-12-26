@@ -67,12 +67,14 @@ func _ready() -> void:
 	_exit.size = Vector2(150, 24)
 	_exit.pressed.connect(GameManager.open_chapter.bind(GameManager.CHAPTER_3))
 	_panel.add_child(_exit)
-	_nav(_panel, _index, "KATALOG", 554, 70, func() -> void: get_parent().get_node("TdIndexUI").open())
+	# KATALOG üst şeridin altından sarkar, kartlar kayarken de yerinde durur.
+	_nav(_panel, _index, "KATALOG", 528, 96, func() -> void: get_parent().get_node("TdIndexUI").open())
 	RetroUI.apply_button(_index, RetroUI.ACCENT_AMBER)
-	_index.position.y = 238
-	_index.size.y = 19
+	_index.position.y = 52
+	_index.size.y = 26
 	_index.z_index = 3
-	_index.add_theme_font_size_override("font_size", 9)
+	_index.add_theme_font_size_override("font_size", 12)
+	_cinema.size.x = 150
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
 	_window.mouse_exited.connect(_set_hover.bind(""))

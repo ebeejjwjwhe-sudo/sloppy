@@ -19,6 +19,8 @@ const DARK := Color(0.13, 0.1, 0.16)
 const VEIN_TINTS := [Color.WHITE, RetroUI.ACCENT_RED, RetroUI.SHIELD_BLUE, RetroUI.ACCENT_GREEN]
 
 var game: TdGame
+## Halis gezdiriyor: tuşlar onundur (td_tour.gd).
+var guided := false
 
 var _tabs: Array[Button] = []
 var _tab := 0
@@ -91,7 +93,7 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey:
+	if not visible or guided or not event is InputEventKey:
 		return
 	get_viewport().set_input_as_handled()
 	if not event.pressed:

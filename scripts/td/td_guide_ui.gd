@@ -5,6 +5,7 @@ extends "res://scripts/bittekin_ui.gd"
 const Talk := preload("res://scripts/td/td_lines.gd")
 const Sorry := preload("res://scripts/td/td_sorry.gd")
 const Films := preload("res://scripts/bridge_film.gd")
+const LobbyTour := preload("res://scripts/td/td_tour.gd")
 
 var game: TdGame
 ## Son konuda kapıyı kırıp giren Bittekin konuşuyor.
@@ -29,9 +30,13 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- kim konuşuyor
 
-# Rehber World 1'in pencerelerini gösterir.
+# Defteri ve KATALOG'u oklarla gezdirir.
 func _make_walk() -> Tour:
-	return null
+	var walk := LobbyTour.new()
+	walk.game = game
+	add_child(walk)
+	walk.finished.connect(_on_walked)
+	return walk
 
 
 func _title() -> String:
@@ -104,8 +109,23 @@ func _topic_ids() -> Array:
 	return Talk.TOPICS.keys()
 
 
+# Bariyerde tanışılmadan defterde görünmez.
 func _known() -> bool:
-	return "halis_giris" in GameManager.guide_seen
+	return "halis_ders" in GameManager.guide_seen or game.progress.cleared > 0
+
+
+# Yalnız filmden oluşan konu SİNEMA'nın film rafındadır.
+func heard() -> Array:
+	return super().filter(func(item: Array) -> bool: return item[0] != "halis_giris")
+
+
+# Bariyerdeki oyun okunmaz, defterden yeniden oynanır.
+func present(topic: String, watching := false) -> void:
+	if topic == "halis_ders" and _free():
+		cancel()
+		get_node("../Lesson").replay()
+		return
+	super(topic, watching)
 
 
 func _free() -> bool:
@@ -114,14 +134,16 @@ func _free() -> bool:
 
 # Atlanan konu kalmaz ama art arda da binmez: yalnızca son açılan anlatılır.
 func _pending() -> String:
-	if not _known():
+	if "halis_giris" not in GameManager.guide_seen:
 		return "halis_giris"
+	if not _known():
+		return ""
 	var topic: String = Talk.BOARD_TOPICS[game.progress.cleared]
 	if topic not in GameManager.guide_seen:
 		return topic
-	# Kartla ya da oynayarak açılan mekanikler.
+	# Oynayarak ya da kartla açılanlar.
 	var p := game.progress
-	for extra: Array in [["halis_element", p.runs > 0], ["halis_isaret", p.runs > 1], ["halis_evrim", p.runs > 1 and not p.evos.is_empty()], ["halis_madde", not p.recipes.is_empty()], ["halis_denk", not p.combos.is_empty()], ["halis_bodrum", p.has("bodrum")], ["halis_kablo", game.has_cable()]]:
+	for extra: Array in [["halis_lobi", p.runs > 0 and "halis_ders" in GameManager.guide_seen], ["halis_bodrum", p.has("bodrum")], ["halis_kablo", game.has_cable()]]:
 		if extra[1] and extra[0] not in GameManager.guide_seen:
 			return extra[0]
 	return ""

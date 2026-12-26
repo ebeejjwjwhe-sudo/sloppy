@@ -15,6 +15,15 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - `TdBarricade` ilk kat takıldıktan sonra açılır. Bir dalgada tek kurulum, yanda en çok bir barikat. Zırh iki kat dayanır, Yaylım tek hedefe vurur, Şok alanı sersemletir. Tüketilen kat zincire veya bodruma dönmez. Uçanlar geçer, Boss ezer. `TdChain.autopilot` gücü düşürecek katı önce yoğun kanada kurmayı dener. Haklar ve barikatlar tur sonunda sıfırlanır. Kayıt şeması değişmedi.
 - Denetim için APPDATA içinde `sloppy_sim` geçen ayrı bir klasör kullan. `--headless res://tools/td_check.tscn -- test` ile 124 kontrol, `-- denge <tohum> 50 ayrinti` ile tam koşu, aynı komuta `iadesiz` eklenirse robotta İADE kapalı. `res://tools/td_shots.tscn -- <klasör> iade` tuş, fare, siper ve Boss görüntülerini alır. Son argüman `deneme` olursa editör kilidi açıkken ayrı bir ilk tur doğrudan vinçte başlar. Bu pencerede World 2 ilerlemesi diske yazılmaz.
 
+## Halis'in bariyeri (öğretici)
+
+- Sıra: ilk girişte yalnız `halis_giris` filmi -> ilk YENİ TUR'da ders -> asıl tur baştan -> deftere ilk dönüşte `halis_lobi` turu. Halis bariyerde tanışılmadan defterde görünmez (`_known`). `cleared == 0` olan eski kayıtlar da dersi bir kez görür.
+- `td_lesson.gd` (düğüm "Lesson"): baskın, "DURUN", bariyer, 10 basamak (sıra, elle prompt, evrim, Sv.3, denk, element, kaynaşma, barikat, İADE, son prova), dağılış. Gerçek TdGame mekanikleriyle çalışır; `TdGame.sandbox` açıkken dalga gelmez, kule yıkılmaz, `progress` geçici bir TdProgress'tir. `_clean()` her çıkışta gerçek kaydı geri koyar.
+- Yeni basamak = td_lines.gd `LESSON` satırı + `_done()` koşulu + `TOUGH` canı; okun yeri `_guide()` / `_home()`. Kat atılır ya da kaybolursa basamak kendini yeniden kurar.
+- `td_dome.gd` yalnız çizimdir: petekli kabuk, çatlaklar, dışarıdaki sloplar, Halis'in bozuk dünyası. `td_halis_talk.gd` bittekin_tour.gd'yi Halis'e çevirir; ders ve `td_tour.gd` ondan türer. bittekin_tour.gd değişirse üçü birlikte denenir.
+- KATALOG oyunu durdurduğu için `td_tour.gd` duraklamada da işler; `TdIndexUI.guided` açıkken tuşlar onundur.
+- Denetim: td_shots `ders`, `ders2`, `lobi` (robot yalnız okun gösterdiği yere basar; üçü ayrı süreçte aynı anda 50 saniye). Eski kayıtsız araçlar Halis'i `Lesson.muted` ile susturur.
+
 ## Elementler ve kaynaşma
 
 - `TdSpells` (td_spells.gd) hepsini yönetir: 6 element katı rezistans (ateş), damacana (su), aku (elektrik), dondurucu (soğuk), asit, miknatis (çekim). Her tura üçü düşer (`DECKS`); ilk tur hep ateş, su, elektrik.
@@ -36,7 +45,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - KALKAN zamanla takılır (`SHIELD_EVERY`), prompt ya da tıklama hızlandırmaz, katta en çok 3 durur, sağdaki pembe rozetle gösterilir. Eskisi her prompt'ta yığılıp katı maviye boyuyordu; katın üstünü boyama, canı ve elektrik parıltısı görünmez olur.
 - Tank kurmak: kat canı kartları DAYANAN katları sert de vurdurur (`bulk`), Kütük ısıranı yakar, Selfie kalkanı kırılınca yansıtır. Zırh artık vuruşun en az %35'ini geçirir (eskisi %25).
 - KATALOG (td_index_ui.gd): defterden ve duraklatma menüsünden açılır; evrim, kaynaşma, son kaynaşma, denkler, hazır kuleler, işaretlerin anlamı. Kuleler ve işaretler td_lines.gd `BUILDS` ve `SIGNS`. Görülenler `TdProgress.evos` ve `recipes`.
-- Halis `halis_isaret` (EŞİ, DENGİ, KAYNAŞIR, DİYAR+), `halis_evrim` ve `halis_madde` konularında anlatır.
+- KATALOG düğmesi defterin sağ üstündedir, SİNEMA YENİ TUR'un üstünde. Anlatımı aşağıdaki "Halis'in bariyeri" bölümündedir.
 - Çizim: tools/cast2_evo.py. Denetim: td_check `evrim` (KATALOG'daki altı kulenin gerçekten işe yaradığını da dener), td_shots `katalog` ve `evrim`. td_check `test` = `kural` + `buyu` + `evrim`; üçü ayrı pencerede aynı anda koşunca 25 saniye sürer.
 
 ## Temel
@@ -64,7 +73,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 ## Kaçak bodrum ve sonsuz döngü (Görev 73)
 
-- Halis üç mekaniği de açılınca anlatır (td_lines.gd `halis_denk`, `halis_bodrum`, `halis_kablo`; koşullar td_guide_ui.gd `_pending`). Yeni mekanik = TOPICS konusu + oradaki listeye bir satır.
+- Halis bodrumu ve kabloyu kartı alınınca anlatır (td_lines.gd `halis_bodrum`, `halis_kablo`; koşullar td_guide_ui.gd `_pending`). Yeni mekanik = TOPICS konusu + oradaki listeye bir satır.
 - Görev 73: W2 KAÇAK BODRUM (`TdCellar`, td_cellar.gd; kart `bodrum`): yıkılan kat kök olur, prompt kuleye girmeden onlardan geçer. `TdChain.power_of` aynı sırayı ayrıca hesaplar, ikisi birlikte değişmeli.
 - Görev 73: W2 SONSUZ DÖNGÜ (`TdLoop`, td_loop.gd; kart `kablo`): iki kat arasına kablo; prompt döner, büyür, ısıtır; fiş çekilince tek CEVAP, 8. turda SİGORTA. Isı kulenin CANIDIR: kablonun ısısı ödünçtür (`_lent`), zamanında çekince geri iner. Kalıcı yapılırsa kart zarar verir (W2 59 yerine 68 dk sürüyordu). Döngü öbür prompt'ları durdurmaz.
 - Denetim: td_shots.tscn `kablo`, td_check `test`. Ölçüm: td_check `denge <tohum> 60 sade` yeni özellikleri kapatıp karşılaştırır.

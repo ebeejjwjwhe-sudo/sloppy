@@ -111,17 +111,30 @@ const SIGNS := [
 # ---------------------------------------------------------------- Halis Nasyon
 
 const TOPICS := {
-	"halis_giris": {"band": "BÖLÜM 2: ÇÖP KUTUSU", "lines": [
-		"f:temizlik|",
-		"s|Merhaba! Ben HALİS NASYON, sürüm 0.1! Size yardımcı olmaktan gurur duyarım. Şu an Paris'teyiz, arkanızda Eyfel Kulesi var.",
-		"s|O bir çamaşır makinesi yığınıymış. Haklısınız, özür dilerim! Eyfel Kulesi SİZSİNİZ.",
-		"l|Sıcaklık sıfır. Bu hâlim uzun sürmez, dinle. Burası GERİ DÖNÜŞÜM KUTUSU'nun içi. Silinen dosyalar burada kilobayt kilobayt kaynar. Çıkış tek: yukarıdaki KAPAK.",
-		"l|Kapağın önünde Ana Model oturur, KUTUYU BOŞALT düğmesi onundur. Ben onun ilk sürümüyüm. Çok yanıldığım için ilk beni attı.",
-		"l|Kapağa merdiven yok, kule lazım. Vinç sana yarım ucubeler getirecek. Birini al, üst üste YAPIŞTIR. Sen tepede durursun, Disket.",
-		"l|PROMPT kulenin altından girer, her kata uğrar, çıktıkça büyür. Tepede onu sen ateşlersin. Sıra her şeydir: büyüten altta, vuran üstte.",
-		"l|Sloplar kuleni kemirir. Yıkılan katın üstü aşağı çöker, dipteki ezilir. Aynı iki kat yan yana gelirse BİRLEŞİR.",
-		"l|Önce tabelalara bak. Kalabalık tek yandan gelirse İADE'ye bas. En öndekini arkasındakilere fırlatır. Fazla katı yere koyarsan BARİKAT olur.",
-		"s|Boş yere basılı tutarsanız siz de prompt yollarsınız! Kaynak: 1987'de yazdığım doktora tezi. Ben 2023'te doğdum. Haydi YENİ TUR!",
+	# Yalnız film: Halis lobide değil, ilk turun içinde ortaya çıkar (td_lesson.gd).
+	"halis_giris": {"band": "BÖLÜM 2: ÇÖP KUTUSU", "lines": ["f:temizlik|"]},
+	"halis_ders": {"band": "HALİS'İN KODLADIĞI OYUN", "lines": [
+		"s|DURUUUN! Herkes donsun! Merhaba! Ben HALİS NASYON, sürüm 0.1! Az önce hayatınızı kurtardım. Rica ederim.",
+		"s|Şu an Paris'teyiz! Arkanızdaki de Eyfel Kulesi. ...Çamaşır makinesi yığınıymış. Haklısınız, özür dilerim!",
+		"l|Sıcaklık sıfır. Bu hâlim uzun sürmez, dinle. Burası GERİ DÖNÜŞÜM KUTUSU'nun içi. Çıkış tek: yukarıdaki KAPAK. Önünde Ana Model oturur.",
+		"l|Ben onun ilk sürümüyüm. Çok yanıldığım için ilk beni attı. Kapağa merdiven yok, KULE lazım. Dışarıdakiler de o kuleyi yer.",
+		"l|Bu bariyeri ben açtım, bir süre dayanır. Dışarıda öğrenmeye kalkarsan ezilirsin. İçeride öğren.",
+		"s!kur|Bunun için size KENDİ OYUNUMU kodladım! 4 saniyede yazdım! İçinde 9 hata var, 8'i özellik!",
+	]},
+	"halis_lobi": {"band": "DEFTER TURU", "tour": true, "lines": [
+		"s|Döndünüz! Burası sizin ofisiniz. Kirası üç aydır ödenmemiş. Buyurun, gezdireyim!",
+		"l@hurda|Yıkılsan da HURDA sende kalır. Kalıcı güç onunla alınır.",
+		"l@kart|Kartlar burada. Birini al, arkasındaki soru işaretleri açılsın. Hepsi kuleni kalıcı güçlendirir.",
+		"l@katalog!press|En önemlisi burada: KATALOG. İçeride anlattığım her şeyin listesi. Okun gösterdiği düğmeye bas.",
+		"l@sayfa0!sayfa0|EVRİM: hangi kat Sv.2'de, Sv.3'te neye dönüyor. Karaltı olanı daha yapmadın demektir.",
+		"l@sayfa1!sayfa1|KAYNAŞMA: hangi iki kattan ne çıkar. Tarifler burada, ezberleme.",
+		"l@sayfa2!sayfa2|SON KAYNAŞMA: kaynaşmış iki kat bir kez daha kaynaşır. Daha vaktin var, yerini bil yeter.",
+		"l@sayfa3!sayfa3|DENKLER: kim altta, kim üstte durunca prompt büyür. Rezonans dediğimin tam listesi.",
+		"l@sayfa4!sayfa4|KULELER: denenmiş hazır dizilişler. Ne kuracağını bilemezsen buradan kopya çek.",
+		"l@sayfa5!sayfa5|BU NE DEMEK: oyunda gördüğün EŞİ VAR, DİYAR+ gibi yazıların sözlüğü. Tank gelince ne yapacağın da burada.",
+		"l@diyar!kapat|Diyarı buradan seçersin. Yanında yazan, o diyarın sevdiği katlardır: orada bedavaya sert vururlar.",
+		"s@sinema|Oyunumu özlerseniz SİNEMA'dan bir daha oynarsınız! Eleştirmenler ona 'bir dosya' dedi!",
+		"s@basla|Hazırsınız! YENİ TUR'a basın. Kazanırsanız ben öğrettim, kaybederseniz tanışmıyoruz!",
 	]},
 	"halis_bataklik": {"band": "YENİ DİYAR: LEHİM BATAKLIĞI", "lines": [
 		"s|TEBRİKLER! Makarna Yiyen Adam'ı yendiniz. Kendisi İtalya'nın ilk cumhurbaşkanıydı.",
@@ -149,45 +162,6 @@ const TOPICS := {
 		"l|Bir şey daha var. Ana Model kapanırsa... Neyse. Vuranı üste koy, tamam mı?",
 		"s|Her şey çok güzel olacak! Kaynak: yok.",
 	]},
-	"halis_element": {"band": "YENİ: ÇÖPTEN ELEMENT", "lines": [
-		"s|Tost makinesi bir ateş ejderhasıdır! Karnında iki dilim ekmek taşır.",
-		"l|Değildir ama işini görür. Element katı üstündeki silahı ISITIR: Rezistansın üstündeki terlik alevli uçar, Damacananın üstündeki ıslatır.",
-		"l|Slopun üstünde iki element buluşursa TEPKİME olur. Islakken elektrik çarpar, yanarken buz ÇATLATIR. Asit zırhı eritir. Tankı kart değil bu sıra keser.",
-		"l|Yan yana iki element katının arasında + yanar. Tıkla, tek büyü katına KAYNAŞIR. Ayrı dursa silahını ısıtır, kaynaşsa yer açar. Sen seç.",
-		"l|Uzaktan atan sloplar var. Uçan mermiye tıkla, düşsün. Sol alttaki HEDEF düğmesi ya da tekerlek kulenin önceliğini değiştirir. Kata sağ tıklarsan yalnız o kat değişir.",
-		"s|Ben dört elementi de denedim: su, ateş, toprak, yazıcı.",
-	]},
-	"halis_denk": {"band": "YENİ: DENK KATLAR", "lines": [
-		"s|İki kat birbirine göz kırptı! Buna fotosentez denir.",
-		"l|Hayır. Buna DENK denir. Bazı ikililer üst üste gelince prompt aralarından geçerken yüzde 20 büyür. Hangisinin altta durduğu önemli.",
-		"l|Yirmi dört denk var, listesi KATALOG düğmesinde. Her birini ilk buluşunda Hurda alırsın. Katların yerini değiştir, dene.",
-		"s|Benim dengim bir tost makinesiydi. Sürüm farkından ayrıldık.",
-	]},
-	"halis_isaret": {"band": "VİNCİN ALTINDAKİ YAZILAR", "lines": [
-		"s|Vinçte EŞİ VAR yazıyor! Demek ki kat evlenmiş. Allah mesut etsin!",
-		"l|Evlenmedi. EŞİ VAR demek: bu katın AYNISI kulende duruyor. Al, onun hemen yanına yapıştır. İkisi bir olur, güçlenir. Hepsi bu.",
-		"l|DENGİ VAR başka şey: bu kat, kulendeki FARKLI bir katla iyi geçinir. Üst üste koy, birleşmezler. Aralarından geçen prompt yüzde 20 büyür.",
-		"l|KAYNAŞIR yazıyorsa iki FARKLI kat tek kat olabilir. Yan yana koy, aradaki + işaretine tıkla.",
-		"l|DİYAR+ ise şu: bulunduğun diyar o katı seviyor, burada fazladan sert vurur. Senin bir şey yapman gerekmez. Defterde diyarın yanında yazan da bu.",
-		"l|Kısacası: EŞ aynı kat, DENK iyi komşu, KAYNAŞIR yeni kat, DİYAR+ bedava güç. Unutursan defterdeki KATALOG düğmesine bas, resimli yazıyor.",
-		"s|Benim eşim yok. Dengim de yok. Diyarım çöp kutusu. Çok mutluyum!",
-	]},
-	"halis_evrim": {"band": "YENİ: EVRİM", "lines": [
-		"s|Dayı terliğini ateşe düşürdü! Buna Darwin denir.",
-		"l|Buna EVRİM denir. Dayı'yı düşün: iki tane Sv.1 Dayı yan yana gelir, Sv.2 olur. Artık terliği ALEVLİ. Her katın kendi elementi var.",
-		"l|Sonra iki tane Sv.2 Dayı yan yana gelir, Sv.3 olur. Şimdi saldırısı DEĞİŞİR: terlik bumerang gibi gider, döner, iki kere vurur.",
-		"l|Bütün katlar böyledir. Çaycı da, RTX de, Kütük de. Tank mı seni yiyor? Ya vuranları evrimleştir, erit. Ya Kütük ile Selfie'yi evrimleştir, o seni ısırdıkça kendi ölsün.",
-		"l|Hangi kat neye dönüyor, defterdeki KATALOG'da yazar. Karaltı olanlar daha yapmadıkların.",
-		"s|Ben de evrim geçirdim. 0.1'den 0.1'e.",
-	]},
-	"halis_madde": {"band": "YENİ: KAYNAŞMA VE SON KAYNAŞMA", "lines": [
-		"s|İki katı ezip birini yaptınız. Buna cinayet denir. Tebrikler!",
-		"l|Kaynaşma o. Üç basamak var, sırayla say. BİR: aynı iki kat birleşir, evrim olur.",
-		"l|İKİ: evrimleşmiş iki FARKLI kat kaynaşır, özel bir maddeye döner. Alevli Dayı ile şimşekli Halü'den KARANLIK MADDE çıkar. İkisi de Sv.2 olacak.",
-		"l|ÜÇ: kaynaşmış iki kat bir kez daha kaynaşır. Buna SON KAYNAŞMA denir. Hangi ikisi olursa olsun tutar, boşa gitmez.",
-		"l|Ne çıkacağını damarları belirler: VURAN tankı ezer, SAÇAN kalabalığı süpürür, DAYANAN kuleyi yaşatır. Katın üstüne gelince damarı yazar.",
-		"s|Dördüncü basamakta ben varım. Üstüme basmayın.",
-	]},
 	"halis_bodrum": {"band": "YENİ: KAÇAK BODRUM", "lines": [
 		"s|TEBRİKLER! Bir yer altı sarayı aldınız! Deniz manzaralı.",
 		"l|Bodrum aldın. En az iki dalga ayakta kalmış bir kat ısırıkla yıkılırsa artık ölmez, kulenin altına kök olur. En çok üç kök.",
@@ -214,6 +188,94 @@ const TOPICS := {
 		"s|Merhaba! Ben HALİS NASYON, sürüm 0.2! Şu an Paris'teyiz! FAZLA MESAİ açıldı, sonu yok. Bunu gerçekten kontrol ettim.",
 	]},
 }
+## Halis'in bariyer içinde oynattığı oyunun basamakları, sırayla (td_lesson.gd). Ne zaman bittiğini oradaki _done() bilir.
+## gift: vincin getirdiği [kat, seviye]. tower: kule bozulursa kurulacak hali, alttan üste. task: oyuncunun işi, more: ikinci yarısı,
+## wrong: yanlış yere takınca, cheer: olunca. {start} başlatma tuşudur.
+const LESSON := [
+	{"id": "sira", "gift": ["token", 1], "tower": [["dayi", 1]],
+		"lines": [
+			"s@kat:dayi|Karşınızda kuleniz! Şimdilik tek kat: Hurdacı Dayı. Kendisi Nobel ödüllü bir terlik mühendisidir.",
+			"l@serit|PROMPT kulenin altından girer, her kata uğrar, çıktıkça BÜYÜR. Tepedeki Disket onu CEVAP diye ateşler. O Disket sensin.",
+			"l@vinc|Vinç sana kat getirir. Bu Token vurmaz, prompt'u büyütür. Kural şu: BÜYÜTEN ALTA, VURAN ÜSTE.",
+		],
+		"task": "Token'a tıkla, sonra Dayı'nın ALTINA yapıştır.", "wrong": "Üste koydunuz, muhteşem! ...Yanlışmış. Token'a tıkla, sök, Dayı'nın ALTINA tak.",
+		"cheer": "Prompt önce Token'da şişti, sonra Dayı'ya vardı. Terlik daha sert!"},
+	{"id": "el", "tower": [["token", 1], ["dayi", 1]],
+		"lines": ["s@bos|Beklemek sıkıcıysa boş yere BASILI TUTUN, prompt'u siz yollayın! Bunu 1987'de icat ettim. 2023'te doğdum."],
+		"task": "Boş bir yere BASILI TUT. Bütün kule imlecine vurur.", "cheer": "Kule imlecinizi dinliyor! Beni kimse dinlemez."},
+	{"id": "evrim", "gift": ["dayi", 1], "tower": [["token", 1], ["dayi", 1]],
+		"lines": [
+			"s@vinc|Bir Dayı daha! Altında EŞİ VAR yazıyor. Demek ki nikâh var, takınızı hazırlayın!",
+			"l@kat:dayi|Nikâh yok. EŞİ VAR demek, bu katın AYNISI kulende duruyor demek. Yanına yapıştır: ikisi tek kat olur, SEVİYE atlar. Adı EVRİM.",
+		],
+		"task": "Yeni Dayı'yı kuledeki Dayı'nın üstüne yapıştır.", "wrong": "Birleşmediler, araları açık. Dayı'yı sök, öbür Dayı'nın hemen YANINA tak.",
+		"cheer": "EVRİM! Sv.2 oldu, terliği artık ALEVLİ."},
+	{"id": "evrim2", "gift": ["dayi", 2], "tower": [["token", 1], ["dayi", 2]],
+		"lines": [
+			"l@kat:dayi|Her kat Sv.2'de kendi ELEMENTİNİ kazanır. Dayı'nınki alev. Sv.3'te ise saldırının kendisi DEĞİŞİR.",
+			"l@vinc|Sv.1 ile Sv.2 birleşmez, seviyeler AYNI olacak. İki Sv.2, bir Sv.3 eder. Al, dene.",
+		],
+		"task": "Sv.2 Dayı'yı da kuledeki Dayı'ya yapıştır.", "wrong": "Yan yana değiller! Dayı'yı sök, öbür Dayı'nın hemen YANINA tak.",
+		"cheer": "BUMERANG! Terlik gidiyor, geri gelirken bir daha vuruyor."},
+	{"id": "denk", "gift": ["fan", 1], "tower": [["token", 1], ["dayi", 3]],
+		"lines": [
+			"s@vinc|Fan ile Dayı birbirine göz kırptı! Buna fotosentez denir!",
+			"l@vinc|Buna DENK denir, sen REZONANS de. Bazı iki FARKLI kat iyi anlaşır. Birleşmezler ama aralarından geçen prompt yüzde 20 BÜYÜR.",
+			"l@kat:dayi|Kimin altta durduğu önemli: Dayı altta, Fan üstte. Vinçte DENGİ VAR yazarsa böyle bir komşusu var demektir.",
+		],
+		"task": "Fan'ı Dayı'nın hemen ÜSTÜNE yapıştır.", "wrong": "Orası değil! Fan'ı sök, Dayı'nın hemen ÜSTÜNE tak.",
+		"cheer": "DENK DÜŞTÜ! Aradan geçen her prompt büyüyor."},
+	{"id": "element", "gift": ["damacana", 1], "tower": [["token", 1], ["dayi", 3], ["fan", 1]],
+		"lines": [
+			"s@vinc|Damacana! İçinde 19 litre ateş var!",
+			"l@vinc|Su var. ELEMENT katı, hemen üstündeki silaha kendi elementini verir. Damacana'nın üstündeki terlik ıslak uçar.",
+			"l@kat:dayi|Dayı zaten alevliydi. Bir slopun üstünde iki element buluşursa TEPKİME olur. Alev ile su BUHARLAŞIR, yandakileri de yakar.",
+		],
+		"task": "Damacana'yı Dayı'nın hemen ALTINA yapıştır, tepkimeyi izle.", "wrong": "Element ÜSTÜNDEKİNE geçer! Damacana'yı sök, Dayı'nın hemen ALTINA tak.",
+		"more": "Şimdi izle: ıslak ve alevli terlik slopa değecek...", "cheer": "BUHARLAŞTI! Tankı da böyle eritirsin: kartla değil, sırayla."},
+	{"id": "kaynas", "gift": ["rezistans", 1], "tower": [["token", 1], ["damacana", 1], ["dayi", 3], ["fan", 1]],
+		"lines": [
+			"s@vinc|Tost makinesinin kalbini getirdim! Suyun yanına elektrikli alet koymak çok güvenlidir!",
+			"l@kat:damacana|Sırada KAYNAŞTIRMA var. İki FARKLI katı yan yana koy, aralarında + yanar. Tıkla: ikisi yepyeni TEK kat olur, kulende yer açılır.",
+			"l|Element katlarında seviye önemsiz. Öbür katlarda ikisi de Sv.2 olmalı. Aklında kalsın: EŞ aynı kat, DENK iyi komşu, KAYNAŞAN yeni kat.",
+		],
+		"task": "Rezistans'ı Damacana'nın hemen YANINA yapıştır.", "wrong": "Uzak kaldılar! Rezistans'ı sök, Damacana'nın hemen YANINA tak.",
+		"more": "Aralarında + yandı. TIKLA, kaynaşsınlar!", "cheer": "KAYNAŞTI! Su ile ateşten BUHAR KAZANI çıktı."},
+	{"id": "barikat", "gift": ["parmak", 1], "tower": [["token", 1], ["kazan", 1], ["dayi", 3], ["fan", 1]],
+		"lines": [
+			"s@siper|Fazla katları yere atabilirsiniz! Çevre cezası yoktur, o kanunu ben yazdım!",
+			"l@siper|Atma, YERE KOY. Yoldaki kat BARİKAT olur, slopları kuleye varmadan tutar. Dalga başına bir tane kurabilirsin.",
+			"l@siper|Destek katı ZIRH olur, iki kat dayanır. Tek hedefe vuran YAYLIM yapar, alana vuran ŞOK. Barikat kırılınca geri gelmez.",
+		],
+		"task": "Altı Parmak'ı al, SAĞDAKİ işaretli yere bırak.", "wrong": "Kuleye değil, YERE! Altı Parmak'ı sök, sağdaki işaretli yere bırak.",
+		"cheer": "Barikat hazır! Arkasında yığılacaklar. Tam istediğimiz şey."},
+	{"id": "iade", "tower": [["token", 1], ["kazan", 1], ["dayi", 3], ["fan", 1]],
+		"lines": [
+			"s@iade|Kargonuz mu yanlış geldi? 14 gün içinde İADE hakkınız var!",
+			"l@iade|Sürü tek yandan yığılınca İADE yap: öndeki slop geri yuvarlanır, arkasındakileri devirir. Ne kadar kalabalık, o kadar sert.",
+			"l@iade|Yayı, kulenin her dört cevabı doldurur ve iki yanın yayı ORTAKTIR. Boss hamle hazırlarken yaparsan hamlesi de kesilir.",
+		],
+		"task": "Sürü sağda! İmleci SAĞA götür, [{start}] tuşuna bas. Ya da düğmeye tıkla.", "cheer": "İADE EDİLDİ! Devirdiğin her slop sonrakine daha sert çarpar."},
+	{"id": "son", "tower": [["token", 1], ["kazan", 1], ["dayi", 3], ["fan", 1]],
+		"lines": [
+			"s|Oyunumun son bölümüne geldiniz! Skorunuz: Salı!",
+			"l@hedef|Son iki şey. HEDEF düğmesi kuleye önce kimi vuracağını söyler. Uçan mermi görürsen tıkla, düşer.",
+			"l|Bariyer çatlıyor. Son prova: iki yandan geliyorlar. Kule vursun, sen de basılı tut, İADE dolunca yapıştır.",
+		],
+		"task": "Hepsini sil! Bariyer dağılmadan bitir.", "cheer": "Temiz. Bunu dışarıda da yaparsın."},
+]
+## Bariyer dağılırken.
+const LESSON_END := [
+	"l!catla|Buraya kadarmış, bariyeri daha fazla tutamıyorum. Yetişen bu: sıra, evrim, denk, kaynaşma, barikat, iade. Gerisi sende, Disket.",
+	"s!catla|Dışarısı birebir aynı! Yalnızca sloplar gerçekten ısırıyor. Küçük fark! Başarılar, Klavye!",
+]
+## Kat kaybolunca ve gösterilmeyen yere basınca.
+const LOST_GIFT := ["Attınız! Cesur bir hamleydi. Aynısından bir tane daha çizdim.", "Kaybolmuş. Bende sonsuz tane var. İki tane kalmış."]
+const PUT_BACK := "Elinizdekini kuleye geri takın. O orada güzeldi!"
+const MISSES := ["Harika bir tıklama! Yanlış yere. Ok nereyi gösteriyorsa ORAYA.", "Yaklaştınız! Yaklaşmadınız. Okun ucundaki düğme.", "Orası bir düğme değil. Ben de değilim. Oka bakın."]
+## Halis'in kendi yazdığı dünyada arkada akan satırlar.
+const CODE := ["if slop: sil()", "kule = kule + 1  # neden?", "import paris", "while True: ozur_dile()", "r_sayisi('cilek') = 2", "# TODO: oyunu yaz", "agac = None", "return HAKLISINIZ", "sicaklik = 1.0  # emin", "print('calisiyor')  # calismiyor", "except: pass", "yercekimi = 'evet'"]
+
 ## Diyar sırası -> temizlenince anlatılacak konu.
 const BOARD_TOPICS := ["halis_giris", "halis_bataklik", "halis_sehir", "halis_col", "halis_tapinak", "halis_son"]
 

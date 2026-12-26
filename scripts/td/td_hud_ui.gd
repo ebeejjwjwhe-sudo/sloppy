@@ -88,6 +88,8 @@ func _on_phase(phase: TdGame.Phase) -> void:
 
 
 func _on_said(sender: String, text: String) -> void:
+	if game.sandbox:
+		return
 	# Tek mesaj görünür, ötekiler sıra bekler. İpucu öne geçer, geveze hesap beklemez.
 	var line := {"sender": sender, "text": text, "age": 0.0}
 	if sender == "":
@@ -111,6 +113,9 @@ func _refresh() -> void:
 	RetroUI.apply_button(_auto, GREEN if game.auto_pick else PLAIN)
 	_oc.visible = game.progress.has("overclock")
 	_drop.visible = game.progress.has("devril")
+	_scrap.visible = not game.sandbox
+	_quit.visible = not game.sandbox
+	_speed.visible = not game.sandbox
 	_roll.text = "VİNCİ YENİLE  (%d)" % game.rolls
 	_roll.visible = game.phase == TdGame.Phase.PLAY and game.rolls > 0 and not game.offers.is_empty()
 	_track.clear()
@@ -131,7 +136,10 @@ func _process(delta: float) -> void:
 	if game.phase != TdGame.Phase.PLAY:
 		return
 	var total := "" if game.run.overtime else "/%d" % TdGame.WAVES
-	if game.wait_left > 0.0:
+	if game.sandbox:
+		_wave.text = get_node("../Lesson").status()
+		_wave.disabled = true
+	elif game.wait_left > 0.0:
 		_wave.text = "ÖNCE BİR KAT YAPIŞTIR" if not is_finite(game.wait_left) else "DALGA %d%s  %d sn  [%s]%s" % [game.wave + 1, total, ceili(game.wait_left),
 			SettingsManager.key_name(&"start"), "  +%s" % TdProgress.short(game.early_bonus()) if game.early_bonus() >= 1.0 else ""]
 		_wave.disabled = not is_finite(game.wait_left)
@@ -143,6 +151,7 @@ func _process(delta: float) -> void:
 		RetroUI.apply_button(_wave, GREEN)
 	_oc.queue_redraw()
 	_drop.queue_redraw()
+	_aim.visible = not game.sandbox or get_node("../Lesson").shows("son")
 	if _aim.get_meta(&"mode", -1) != game.spells.aim:
 		_aim.set_meta(&"mode", game.spells.aim)
 		_aim.text = "HEDEF %s" % TdSpells.AIM_WORDS[game.spells.aim]
@@ -153,7 +162,7 @@ func _process(delta: float) -> void:
 func _update_lanes() -> void:
 	for side: int in _lanes:
 		var button := _lanes[side]
-		button.visible = game.wait_left <= 0.0
+		button.visible = game.wait_left <= 0.0 and (not game.sandbox or get_node("../Lesson").shows("iade"))
 		if not button.visible:
 			continue
 		var n := game.rebound.crowd(side)
@@ -199,6 +208,8 @@ func _draw_live() -> void:
 		return
 	_draw_path()
 	_draw_crane()
+	if game.sandbox:
+		return
 	_draw_mesai()
 	_draw_boss()
 	if game.wait_left > 0.0 and game.boss == null and game.event == null and game.receipt.is_empty():
@@ -320,6 +331,9 @@ func _draw_crane() -> void:
 		if twin or fits or brews or game.favor_share(item) > 0.0:
 			var tag := "EŞİ VAR!" if twin else "KAYNAŞIR!" if brews else ("DENGİ VAR!" if fits else "DİYAR+")
 			_write(Vector2(box.position.x, at.y + 89), tag, 8, RetroUI.ACCENT_AMBER if twin or fits or brews else RetroUI.ACCENT_GREEN, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	# Derste ne yapılacağını Halis'in görev kutusu söyler.
+	if game.sandbox:
+		return
 	if not game.offers.is_empty() and game.hand.is_empty() and not game.auto_pick:
 		var hint := _advice(game.offers[aim].data, game.offers[aim].level) if aim >= 0 else ""
 		var text := "VİNÇ GELDİ   /   BİR KAT SEÇ" if hint.is_empty() else hint

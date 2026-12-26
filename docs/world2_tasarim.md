@@ -9,6 +9,8 @@ Oyuncunun kim olduğunu World 1'in açılış filmi anlatır (scripts/opening_fi
 
 **Anlatıcı: HALİS NASYON, sürüm 0.1.** Ana Model'in çöpe atılmış ilk sürümü. Alnındaki sıcaklık düğmesi kırmızıyken kendinden çok emin biçimde yanlış konuşur, düğme sıfıra inince buz keser ve doğruyu söyler. Çok dürtülürse özür yağmuru başlatır. Kısa filmi SÜRÜM NOTLARI üçüncü diyardan önce oynar. Son diyarda onunla Ana Model'in fişi aynıdır. Bittekin yalnızca en sonda, kapıyı kırarak konuk gelir ve kırk yıldır aradığı terliği bulur.
 
+**Halis'le tanışma ve ilk dakikalar.** Oyuncu onunla lobide değil, ilk turda tanışır. Altından kalkılamayacak bir sürü basar, Halis düşer, bariyerini açar ve 4 saniyede kodladığı oyunu oynatır: sıra, elle prompt, evrim, Sv.3, denk, element, kaynaşma, barikat, İADE, son prova. Her basamakta önce emin emin yanılır, sonra sıcaklığı sıfıra inip doğrusunu söyler, sonra oyuncu yapar. Bariyer her basamakta biraz daha çatlar, sonunda dağılır ve asıl tur başlar. Deftere dönünce oklarla KATALOG'u gezdirir.
+
 ## Bir tur
 Defter (ağaç) → YENİ TUR → 10 dalga → mavi ekran ya da büyük slop'u sil → Hurda ile kart al → tekrar.
 

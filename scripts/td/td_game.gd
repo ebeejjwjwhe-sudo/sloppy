@@ -130,6 +130,8 @@ var topple_side := 1
 ## "İleri > İleri > Son": vinçten kendi seçer.
 var auto_pick := false
 var quiet := false
+## Halis'in bariyerinin içi (td_lesson.gd): dalga gelmez, kayıt ayrıdır, kule yıkılmaz.
+var sandbox := false
 var run := {}
 var aim_point := Vector2(CENTER, 200)
 
@@ -192,8 +194,8 @@ func _ready() -> void:
 	GameManager.progress_restored.connect(_on_save_wiped)
 	SettingsManager.binds_changed.connect(changed.emit)
 	GameManager.request_screen_shake.connect(shake)
-	for part: Array in [["hud", 3], ["result", 8], ["tree", 2], ["guide", 6]]:
-		var layer: CanvasLayer = load("res://scripts/td/td_%s_ui.gd" % part[0]).new()
+	for part: Array in [["hud", 3], ["result", 8], ["tree", 2], ["guide", 6], ["lesson", 7]]:
+		var layer: CanvasLayer = load("res://scripts/td/td_%s.gd" % (part[0] if part[0] == "lesson" else part[0] + "_ui")).new()
 		layer.name = str(part[0]).capitalize()
 		layer.set("game", self)
 		layer.layer = part[1]
@@ -225,7 +227,7 @@ func _build_menus() -> void:
 	cinema.host = "HALİS"
 	cinema.talks = guide.heard
 	cinema.replay = guide.present.bind(true)
-	cinema.busy = func() -> bool: return GameManager.guide_open
+	cinema.busy = func() -> bool: return GameManager.guide_open or sandbox
 	var index_ui := preload("res://scripts/td/td_index_ui.gd").new()
 	index_ui.game = self
 	for node: CanvasLayer in [home, admin, cursor, pause, crt, cinema, index_ui]:
@@ -245,6 +247,8 @@ func _on_save_wiped() -> void:
 	if _leaving or GameManager.chapter2_unlocked:
 		return
 	_leaving = true
+	if sandbox:
+		get_node("Lesson").stop()
 	progress.on_disk = false
 	GameManager.open_chapter.call_deferred(GameManager.CHAPTER_1)
 
@@ -304,7 +308,10 @@ func start_run() -> void:
 	insert(0, TdProgress.floor_of("dayi"), 1 + int(progress.total("kidem")))
 	picks = 1 + int(progress.total("baslangic"))
 	_call_crane()
-	if not quiet:
+	# Halis ilk turun içinde ortaya çıkar; bariyeri dağılınca tur baştan başlar.
+	if not quiet and get_node("Lesson").due():
+		get_node("Lesson").enter()
+	elif not quiet:
 		var story: Array = Lines.OVERTIME if run.overtime else Lines.OPENING[index]
 		for i in story.size():
 			_say_later(1.0 + i * 3.2, story[i])
@@ -369,11 +376,13 @@ func return_to_hub() -> void:
 
 
 func give_up() -> void:
-	if phase == Phase.PLAY:
+	if phase == Phase.PLAY and not sandbox:
 		_finish(false)
 
 
 func _finish(won: bool) -> void:
+	if sandbox:
+		return
 	close_event()
 	run.won = won
 	run.time = time
@@ -523,7 +532,7 @@ func tick(delta: float) -> void:
 		if _auto_wait <= 0.0:
 			_auto_wait = 0.5
 			TdChain.autopilot(self)
-	if wait_left <= 0.0 and _queue.is_empty():
+	if wait_left <= 0.0 and _queue.is_empty() and not sandbox:
 		if _linger <= PATIENCE and _linger + delta > PATIENCE:
 			puff(Vector2(320, 130), "SLOPLARIN SABRI TAŞTI!", RetroUI.ACCENT_RED, 1.6)
 			cue("horn")
@@ -765,7 +774,8 @@ func offer_count() -> int:
 
 func hook_point(i: int) -> Vector2:
 	var drop := ease(clampf(_hook_drop * 1.6 - i * 0.18, 0.0, 1.0), 0.3) if not quiet else 1.0
-	return (HOOKS[i] as Vector2) + Vector2(1.5 * sin(_clock * 1.7 + i * 2.0), -150.0 * (1.0 - drop))
+	# Bariyerin içine yalnız üçüncü kanca sığar.
+	return (HOOKS[mini(i + 2 * int(sandbox), HOOKS.size() - 1)] as Vector2) + Vector2(1.5 * sin(_clock * 1.7 + i * 2.0), -150.0 * (1.0 - drop))
 
 
 func _call_crane() -> void:
@@ -1898,6 +1908,8 @@ func _kill(foe: TdEnemy) -> void:
 
 # Mesai çubuğu: silinen slop vinci yeniden getirir.
 func _work(worth: float) -> void:
+	if sandbox:
+		return
 	mesai += clampf(worth, 0.35, 5.0) * progress.mult("mesai")
 	while mesai >= mesai_need:
 		mesai -= mesai_need
@@ -1910,7 +1922,7 @@ func _work(worth: float) -> void:
 # Bayılan slop kısa süre yerde yatar: üstünden geçen eline alır.
 func _faint(foe: TdEnemy) -> void:
 	var twin := TdProgress.floor_of(foe.data.id)
-	if twin == null or foe.errand or bodies.size() >= 3 or randf() >= 0.05 + progress.total("yakala"):
+	if twin == null or sandbox or foe.errand or bodies.size() >= 3 or randf() >= 0.05 + progress.total("yakala"):
 		return
 	bodies.append({"data": twin, "at": foe.position, "fall": 0.0, "left": BODY_LIFE, "age": 0.0})
 

@@ -362,9 +362,13 @@ func _paint() -> void:
 	BittekinArt.draw(_view, mug as BittekinArt.Mug, feet, 1.0, swing, tilt, _breath() * Vector2(mirror, 1.0))
 
 
+func _shade_tint() -> Color:
+	return Color(Color("050a18") if _mood == "l" else RetroUI.BG_CRT, (0.74 if _mood == "l" else 0.6) * _enter)
+
+
 # Hedef dışında her yer kararır.
 func _paint_shade() -> void:
-	var tint := Color(Color("050a18") if _mood == "l" else RetroUI.BG_CRT, (0.74 if _mood == "l" else 0.6) * _enter)
+	var tint := _shade_tint()
 	if not _spot.has_area():
 		_view.draw_rect(SCREEN.grow(12), tint)
 		return
@@ -373,6 +377,11 @@ func _paint_shade() -> void:
 	_view.draw_rect(Rect2(-12, hole.end.y, 664, 372 - hole.end.y), tint)
 	_view.draw_rect(Rect2(-12, hole.position.y, hole.position.x + 12, hole.size.y), tint)
 	_view.draw_rect(Rect2(hole.end.x, hole.position.y, 652 - hole.end.x, hole.size.y), tint)
+
+
+## Okun çıktığı kutu.
+func _marker_box() -> Rect2:
+	return _panel.get_rect()
 
 
 # Kırmızı keçeli kalemle halka ve ok; çizgi saniyede altı kez yeniden çekilir.
@@ -388,7 +397,7 @@ func _paint_marker(hole: Rect2) -> void:
 		_view.draw_polyline(loop, pen[0], pen[1])
 	if _locking > 0.35:
 		return
-	var box := _panel.get_rect()
+	var box := _marker_box()
 	var from := hole.get_center().clamp(box.position + Vector2(24, 0), box.end - Vector2(24, 0))
 	var tip := from.clamp(hole.position, hole.end)
 	var way := from.direction_to(tip)

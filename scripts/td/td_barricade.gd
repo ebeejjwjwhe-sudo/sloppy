@@ -13,6 +13,8 @@ enum Kind { ARMOR, VOLLEY, SHOCK }
 var game: TdGame
 var walls: Dictionary[int, Dictionary] = {}
 var built_at := -1
+## Halis'in oyununda sırası gelene kadar yer kapalıdır.
+var open := true
 
 
 static func kind(data: TdFloorData) -> Kind:
@@ -30,7 +32,7 @@ static func spot(side: int) -> Vector2:
 
 
 func building() -> bool:
-	return game.fighting() and is_finite(game.wait_left) and built_at != game.wave and not game.hand.is_empty() and game.topple < 0.0 and not game.loop.held
+	return open and game.fighting() and is_finite(game.wait_left) and built_at != game.wave and not game.hand.is_empty() and game.topple < 0.0 and not game.loop.held
 
 
 func pad(point: Vector2) -> int:
