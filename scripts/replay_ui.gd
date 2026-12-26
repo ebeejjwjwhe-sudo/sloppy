@@ -72,6 +72,8 @@ static func seen_films() -> Array[String]:
 					found.append(film.substr(2))
 	if "w3_film" in GameManager.guide_seen:
 		found.append("kapak")
+	if "w3_birinci" in GameManager.guide_seen:
+		found.append("birinci")
 	if "w3_baki" in GameManager.guide_seen:
 		found.append("baki")
 	return found

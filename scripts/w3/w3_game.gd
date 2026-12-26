@@ -459,6 +459,8 @@ func _read_kat() -> void:
 	pad.aim = kat.get_local_mouse_position()
 	pad.fire = Input.is_action_pressed(&"attack")
 	pad.jump = Input.is_action_pressed(&"w3_jump")
+	pad.grip = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	pad.fill = pad.fill or Input.is_action_just_pressed(&"w3_fill")
 	pad.tap = pad.tap or Input.is_action_just_pressed(&"attack")
 	pad.hop = pad.hop or Input.is_action_just_pressed(&"w3_jump")
 	pad.dash = pad.dash or Input.is_action_just_pressed(&"w3_dash")

@@ -18,7 +18,7 @@ ROOMS = """
 gol|İndirme Gölü|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,56,480,260|0|5|6|1.25|6f86b8|bfe8ff|run_2|selale|1
 parkur|Parkur Salonu|C:\\Oyunlar|TIK|tik|ffd84a|yercekimsiz|52,250,480,224|60|5|9|1.25|8a80b0|ffd0e6|run_1|bahce|1
 poligon|Slop Poligonu|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a|kavga|-552,400,500,240|110|5|12|1.25|7c6896|ffd8ec|run_0|galeri|1.3
-maden|Zip Madeni|C:\\İndirilenler\\yeni klasör (4)|DİŞ|dis|8fdcff|bulasma|52,600,500,224|160|5|16|1.25|7468ac|ffd07a|run_1|zip|1.7
+maden|Dev Madeni|C:\\Resimlerim\\gülümse_son(2).png|DİŞ|dis|8fdcff|bulasma|52,600,500,224|160|5|16|1.25|8c6480|ffd0c0|run_1|agiz|2.7
 kuzu|Kuzuların İntikamı|C:\\Masaüstü\\Kısayollar|YAMA|yama|ffa94d|yuvarla|-532,1240,480,194|900|6|60|1.25|6a6aa0|fff0b8|run_0|otlak|4
 piyango|Sistem Piyangosu|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c|miknatis|52,1360,500,260|700|6|75|1.25|6a4868|ffc8c8|run_1|cakisma|5
 bufe|Slop Büfe|C:\\Program Dosyaları\\Güncelleme|ÇEREZ|cerez|e8a45a|buyume|-552,1560,500,240|900|0|90|1.25|5c6c90|ffe2b8|run_2|bant|6
@@ -179,12 +179,12 @@ for _r in ROOMS.replace("\\\\", "\\").strip().split("\n"):
     _c = _r.split("|"); AREAS[_c[15]] = tuple(int(v) for v in _c[7].split(",")); TITLES[_c[15]] = _c[2]
 AREAS["kurulum"], TITLES["kurulum"] = (-330, 950, 660, 230), "ÜCRETSİZ_FULL_KURULUM.EXE (yanıt vermiyor)"
 # cubuk rengi, zemin ustu, zemin alti
-LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "zip": ("5a3f9a", "6a5a86", "352a52"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}
+LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "agiz": ("c0406a", "e27a96", "7c2c48"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}
 # Raflar oyundakiyle ayni: iceri uzaklik, genislik, yukseklik
 ## Bu odalarin resimleri tools/build_kat3_oda.py'dedir; bant ve cakisma tools/build_kat4.py'dedir. Burada yalniz kesitteki delikleri acilir.
 ELSEWHERE = ("galeri", "tuval", "bant", "cakisma")
 LEDGES = {"otlak": [(372, 84, 52)], "bahce": [(322, 68, 54)], "selale": [(182, 54, 54), (268, 104, 56), (354, 58, 54), (430, 112, 60), (346, 160, 50)],
-          "zip": [(212, 52, 52), (300, 100, 60), (392, 56, 50), (456, 104, 48)], "kurulum": [(125, 56, 76), (330, 84, 76), (535, 56, 76)]}
+          "agiz": [(212, 52, 52), (300, 100, 60), (392, 56, 50), (456, 104, 48)], "kurulum": [(125, 56, 76), (330, 84, 76), (535, 56, 76)]}
 
 
 def P(v): return int(round(v * 1.5))
@@ -210,7 +210,7 @@ def back(key):
     x, y, w, h = AREAS[key]
     W, H = P(w + 40), P(h + 16)
     rng = random.Random(len(key) + w)
-    tops = {"otlak": ("6fb6f0", "d8f2ff"), "bahce": ("f08ab8", "ffe6d2"), "selale": ("123a66", "6fc0e0"), "zip": ("1c1436", "4a3a7c"), "kurulum": ("141a78", "6a86ff")}[key]
+    tops = {"otlak": ("6fb6f0", "d8f2ff"), "bahce": ("f08ab8", "ffe6d2"), "selale": ("123a66", "6fc0e0"), "agiz": ("3a1026", "a83a5c"), "kurulum": ("141a78", "6a86ff")}[key]
     s = Scene(W, H, 4).sky([(0, tops[0]), (H, tops[1])], 26, 10, 2)
     if key in ("otlak", "bahce"):
         for i in range(5): s.bank([(i * W // 5 + 20, H * .3 + rng.randrange(-30, 30)), (i * W // 5 + 110, H * .3 + rng.randrange(-30, 30))], "ffffff", 20, i, 2, .25)
@@ -232,12 +232,19 @@ def back(key):
         for i in range(220): write_on(s.im, rng.randrange(20, W - 20), rng.randrange(20, H - 16), rng.choice("01"), rng.choice(("e8fbff", "2f78ac")))
         for a in (90, W // 2, W - 110): slab(d, a - 46, -4, a + 46, 40, "5b6f8c")
         write_on(s.im, W // 2, 24, "İNDİR", "f2fbff")
-    elif key == "zip":
-        for i in range(26):
-            a, t = rng.randrange(W), rng.randrange(30, 110)
-            d.polygon([(a - 16, 0), (a + 16, 0), (a, t)], fill=ramp("5a4a90")[rng.randrange(1, 3)]); a = rng.randrange(W); d.polygon([(a - 20, H), (a + 20, H), (a, H - t)], fill=ramp("4a3a78")[rng.randrange(1, 3)])
-        for i in range(0, W, 14): d.rectangle([i, 58 + (i // 14 % 2) * 6, i + 8, 72 + (i // 14 % 2) * 6], fill=rgb("c9a24a"))
-        write_on(s.im, 320, 150, "ŞİFRE: 1234", "9a8cd0", 2)
+    elif key == "agiz":  # yapay zekanin cizdigi agiz: gereginden cok dis, uc sira
+        d.ellipse([W * .16, H * .2, W * .84, H * 1.15], fill=rgb("1c0814"))
+        d.ellipse([W * .3, H * .66, W * .7, H * 1.3], fill=rgb("c8466c")); d.line([W // 2, int(H * .7), W // 2, H], fill=rgb("8c2a4a"), width=4)
+        for row, (count, high, tone) in enumerate(((30, 40, "c9a88e"), (22, 58, "e4cdb0"), (15, 78, "f6ead2"))):
+            for side in (0, 1):
+                for i in range(count):
+                    wide = W / count; a = i * wide; arch = math.sin((i + .5) / count * math.pi)
+                    y0 = (H * .02 + 46 - row * 26 + arch * 16) if side == 0 else H - (30 - row * 16) - arch * 8
+                    tall = high * rng.uniform(.8, 1.15); y1 = y0 + tall if side == 0 else y0 - tall * .7
+                    d.rounded_rectangle([a, min(y0, y1), a + wide - 3, max(y0, y1)], 6, fill=rgb(tone), outline=rgb(INK))
+                    if rng.random() < .12: d.ellipse([a + wide * .3, (y0 + y1) / 2, a + wide * .6, (y0 + y1) / 2 + 9], fill=rgb("5a3a2c"))
+        for i in range(0, W, 24): d.ellipse([i - 6, -22, i + 34, 18 + i // 24 % 2 * 6], fill=ramp("d05678")[2]); d.ellipse([i - 6, H - 14, i + 34, H + 24], fill=ramp("b03e60")[2])
+        write_on(s.im, W // 2, int(H * .56), "347 DİŞ (NORMAL)", "ffb8c8", 2)
     else:
         slab(d, 210, 60, W - 210, H - 70, "c9c4dc"); d.rectangle([214, 64, W - 214, 86], fill=rgb("2a3fd0")); write_on(s.im, W // 2, 70, "KURULUM SİHİRBAZI", "ffffff", 1)
         d.rectangle([250, 150, W - 250, 176], fill=rgb(INK)); d.rectangle([253, 153, W - 270, 173], fill=rgb("4fc04a")); write_on(s.im, W // 2, 116, "Bitmek üzere (3 yıldır)", "3a3048", 2); write_on(s.im, W // 2, 158, "%99", "ffffff", 2)
@@ -255,7 +262,7 @@ def middle(key):
     im = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(im)
     flip = x < 0 and key != "kurulum"
     at = lambda v: W - P(v) if flip else P(v)
-    wood = {"otlak": "a8703c", "bahce": "c08a9a", "selale": "5b6f8c", "zip": "5a4a80"}.get(key)
+    wood = {"otlak": "a8703c", "bahce": "c08a9a", "selale": "5b6f8c", "agiz": "a04a66"}.get(key)
     if wood:  # dosya, yuva ve panolarin asili durdugu duvar
         a, b = sorted((at(12), at(140)))
         for i in range(a, b, 16): slab(d, i, H - 150, i + 16, H, mix(wood, INK, .28 + .08 * ((i // 16) % 2)))
@@ -271,17 +278,21 @@ def middle(key):
         elif key == "kurulum":
             for leg in (a + 14, b - 20): slab(d, leg, top + 8, leg + 7, H, "5a5478")
             slab(d, a, top, b, top + 22, "e8e2d0"); slab(d, a + 6, top + 5, a + 20, top + 18, "ffffff"); d.line([a + 9, top + 11, a + 12, top + 15, a + 18, top + 6], fill=rgb("2f9a3a"), width=2); write_on(im, (a + b) // 2 + 10, top + 8, "KABUL", "3a3048")
-        elif key == "bahce" or key == "zip":
-            c = "b07a4a" if key == "bahce" else "7a5ab0"
+        elif key == "agiz":  # raflar birer azi disidir
+            for i in range(max(1, (b - a) // 76)):
+                n = max(1, (b - a) // 76); u, v = a + (b - a) * i // n, a + (b - a) * (i + 1) // n; t = ramp("f0e0c4")
+                d.rounded_rectangle([u, top, v, H + 14], 9, fill=rgb(INK)); d.rounded_rectangle([u + 2, top + 2, v - 2, H + 14], 8, fill=t[3]); d.rounded_rectangle([u + 4, top + 3, v - 4, top + 11], 5, fill=t[4])
+                d.rectangle([v - 9, top + 14, v - 4, H], fill=t[2]); d.polygon([((u + v) // 2 - 9, H), ((u + v) // 2 + 9, H), ((u + v) // 2, H - 26)], fill=rgb("7c2c48"))
+                if i == 0: d.ellipse([u + 14, top + 22, u + 30, top + 34], fill=rgb("4a2e26")); d.line([u + 30, top + 30, u + 40, top + 40], fill=rgb("4a2e26"), width=2)
+        elif key == "bahce":
+            c = "b07a4a"
             slab(d, a + 4, top + 6, b - 4, H, c); slab(d, a, top, b, top + 9, mix(c, "ffffff", .2))
-            if key == "zip":
-                for i in range(top + 14, H - 6, 8): d.rectangle([(a + b) // 2 - 7 + (i // 8 % 2) * 6, i, (a + b) // 2 + 1 + (i // 8 % 2) * 6, i + 4], fill=rgb("d8b04a"))
-            else: write_on(im, (a + b) // 2, top + 34, "ÇEREZ GÜBRESİ", "fff0d8")
+            write_on(im, (a + b) // 2, top + 34, "ÇEREZ GÜBRESİ", "fff0d8")
         else:
             rng = random.Random(n); pts = [(a, top), (b, top)] + [(b - rng.randrange(2, 14), top + (H - top) // 2), (b - 4, H), (a + 4, H), (a + rng.randrange(2, 14), top + (H - top) // 2)]
             t = ramp(("5f7f9a", "54708c", "6a88a0")[n % 3]); d.polygon(pts, fill=t[2], outline=rgb(INK)); d.polygon([(a, top), (b, top), (b - 8, top + 9), (a + 8, top + 9)], fill=t[4])
             for i in range(5): u, v = rng.randrange(a + 14, b - 18), rng.randrange(top + 18, H - 6); d.line([u, v, u + 9, v + 3], fill=t[1], width=2)
-    signs = {"otlak": (200, "NEREYE? (o da bilmiyor)", "a8703c"), "bahce": (452, "X'E BASMAYINIZ", "c04a86"), "selale": (150, "YÜZMEK ÜCRETLİ", "3f6f9c"), "zip": (168, "YENİ KLASÖR (3) RIP", "6a5a86"), "kurulum": (40, "FULL + CRACK", "b0743c")}
+    signs = {"otlak": (200, "NEREYE? (o da bilmiyor)", "a8703c"), "bahce": (452, "X'E BASMAYINIZ", "c04a86"), "selale": (150, "YÜZMEK ÜCRETLİ", "3f6f9c"), "agiz": (168, "FIRÇALAMAK YASAK", "a04a66"), "kurulum": (40, "FULL + CRACK", "b0743c")}
     dist, word, c = signs[key]
     cx = at(dist); half = sum(cells(ch)[1] for ch in word) // 2 + 7
     slab(d, cx - 3, H - 36, cx + 3, H, mix(c, INK, .4)); slab(d, cx - half, H - 56, cx + half, H - 36, c); write_on(im, cx, H - 50, word, "fff6e0")

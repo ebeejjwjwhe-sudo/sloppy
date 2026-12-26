@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 id = "maden"
-title = "Zip Madeni"
-look = "zip"
-path = "C:\\İndirilenler\\yeni klasör (4)"
+title = "Dev Madeni"
+look = "agiz"
+path = "C:\\Resimlerim\\gülümse_son(2).png"
 coin = "DİŞ"
 coin_sheet = "dis"
 coin_tint = Color(0.5608, 0.8627, 1.0000, 1)
@@ -19,8 +19,8 @@ step_cost = 16
 step_growth = 1.25
 worth = 1
 hp = 1
-ambient = Color(0.4549, 0.4078, 0.6745, 1)
-light = Color(1.0000, 0.8157, 0.4784, 1)
+ambient = Color(0.5490, 0.3922, 0.5020, 1)
+light = Color(1.0000, 0.8157, 0.7529, 1)
 music = "run_1"
-scale = 1.7
+scale = 2.7
 pup_rate = 0.1

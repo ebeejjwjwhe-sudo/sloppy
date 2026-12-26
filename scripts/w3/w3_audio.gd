@@ -10,10 +10,11 @@ const DB: Dictionary[String, float] = {
 	"kedi_miyav": -13.0, "kedi_ol": -9.0, "para_galeri": -24.0, "para_tuval": -24.0, "basyapit_giris": -6.0, "basyapit_firca": -8.0, "basyapit_ofke": -5.0, "basyapit_darbe": -13.0, "basyapit_olum": -5.0,
 	"kopya": -8.0, "yapis": -6.0, "sok": -9.0, "karisim": -5.0, "para": -25.0, "al": -11.0, "top": -9.0, "hayalet": -14.0, "bulas": -13.0, "sis": -14.0, "patla": -7.0,
 	"me": -20.0, "mo": -16.0, "pencere": -15.0, "carpi": -9.0, "balik": -16.0, "yarasa": -14.0, "zipac": -11.0, "hav": -12.0, "sihir": -8.0, "ileri": -9.0, "yuzde": -8.0, "ofke": -5.0,
-	"kay": -20.0, "vur": -8.0, "buldok_0": -13.0, "buldok_1": -13.0, "buldok_2": -13.0, "kilit": -6.0, "siper": -7.0, "ret": -13.0, "atil": -12.0,
+	"kay": -20.0, "vur": -8.0, "buldok_0": -13.0, "buldok_1": -13.0, "buldok_2": -13.0, "disket_0": -14.0, "disket_1": -14.0, "disket_2": -14.0, "dene_0": -10.0, "dene_1": -11.0, "dene_2": -11.0, "kokla": -13.0, "kilit": -6.0, "siper": -7.0, "ret": -13.0, "atil": -12.0,
 	"para_bant": -24.0, "para_cakisma": -24.0, "paket_dogdu": -22.0, "zincir": -9.0, "zincir_kop": -9.0, "ertele": -13.0, "buyuk_surum": -6.0, "beta_ters": -11.0,
 	"tokat": -17.0, "nakavt": -9.0, "duduk": -11.0, "kafes": -13.0, "dovus_ol": -13.0,
 	"ray_bin": -11.0, "ray_kay": -21.0, "ray_yuz": -9.0, "dll_al": -11.0, "dll_takas": -13.0, "roket": -8.0, "dll_zipla": -10.0, "don": -8.0, "don_biter": -13.0,
+	"matkap": -21.0, "kesildi": -9.0, "pit": -16.0, "buyuk": -9.0, "kalp": -10.0, "hapsu": -5.0, "kirildi": -12.0, "tas": -17.0, "uyandi": -7.0, "firlat": -14.0, "asansor": -11.0, "gulle": -9.0, "sandik": -10.0,
 	"odak": -17.0, "cakis_uyari": -14.0, "kaydir": -13.0, "gorev": -15.0,
 }
 ## Büyük sürüm sesi sürerken (ms) susan sesler.

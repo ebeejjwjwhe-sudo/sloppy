@@ -10,6 +10,10 @@ var fire := false
 var tap := false
 ## Sağ tık (bu karede).
 var alt := false
+## Sağ tık basılı mı.
+var grip := false
+## Boş hücreye dolgu: F (bu karede).
+var fill := false
 ## Boşluk: basılı mı, bu karede mi basıldı.
 var jump := false
 var hop := false
@@ -22,6 +26,7 @@ var digit := 0
 func clear() -> void:
 	move = Vector2.ZERO
 	fire = false
+	grip = false
 	jump = false
 	settle()
 
@@ -30,6 +35,7 @@ func clear() -> void:
 func settle() -> void:
 	tap = false
 	alt = false
+	fill = false
 	hop = false
 	dash = false
 	digit = 0

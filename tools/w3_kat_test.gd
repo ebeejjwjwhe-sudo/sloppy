@@ -2,6 +2,9 @@ extends Node
 ## World 3'ün tek bir katını dener. APPDATA "sloppy_sim" içeren bir klasöre yönlendirilmiş olmalı.
 ##   --headless res://tools/w3_kat_test.tscn -- <id> sim [saniye] [tohum]    robot oynar, en ucuzu alır; dakika başına kazancı ve hedefi yazar
 ##   --headless res://tools/w3_kat_test.tscn -- <id> hepsi                    her kural, kombo, form ve ucube geliştirme ile 15 sn; hata var mı, geliri ne
+##       W3_YALNIZ=form yalnız adında "form" geçenleri, W3_TOHUM=3 başka tohumla dener
+##   --headless res://tools/w3_kat_test.tscn -- <id> hiz                      bir adım kaç ms sürüyor (boş ve dolu)
+##       W3_GORDU=maden_ders3 oynatarak öğreten dersi atlar; resimde "kip3" o kipe dek bekler, "+0.4" 0,4 sn sonrasını çeker
 ##   res://tools/w3_kat_test.tscn -- <id> resim <klasör> [saniyeler...] [dolu] gerçek çizimle oynar, o saniyelerde ekran görüntüsü alır; "dolu": bütün geliştirmeler alınmış
 
 var _game: W3Game
@@ -22,6 +25,9 @@ func _ready() -> void:
 		"hepsi":
 			_all(args[0])
 			get_tree().quit()
+		"hiz":
+			_speed(args[0])
+			get_tree().quit()
 		"resim":
 			await _shots(args[0], args[2], args.slice(3))
 			get_tree().quit()
@@ -39,8 +45,11 @@ func _new_game(id: String, quiet: bool) -> W3Game:
 	p.boss_wins = 1
 	p.met_baki = true
 	p.memories = 60.0
-	for talk: String in W3Lines.TALKS.keys() + W3Lines.LESSONS.keys():
+	for talk: String in W3Lines.ids():
 		p.seen.append(talk)
+	# W3_GORDU: oynatarak öğreten dersler atlansın (ör. maden_ders3).
+	for key: String in OS.get_environment("W3_GORDU").split(",", false):
+		p.seen.append(key)
 	_game.progress = p
 	(self if quiet else _view).add_child(_game)
 	_game.enter_kat(_game.rooms[W3Progress.room_index(id)])
@@ -75,6 +84,9 @@ func _sim(id: String, seconds: float) -> void:
 	var bought := PackedStringArray()
 	for second in int(seconds):
 		_run(1.0)
+		# W3_IZ=1: robot nerede takılıyor?
+		if OS.has_environment("W3_IZ") and second % 6 == 0 and _game.kat.has_method("trace"):
+			print("%d sn  %s" % [second, _game.kat.trace()])
 		if done < 0.0 and p.cleared(at):
 			done = second
 		for item: Dictionary in W3Kats.board(id):
@@ -97,7 +109,9 @@ func _all(id: String) -> void:
 		tries.append({"name": "yalnız " + item.id, "one": item.id})
 	tries.append({"name": "hepsi dolu", "full": true})
 	for trial in tries:
-		seed(7)
+		if not trial.name.contains(OS.get_environment("W3_YALNIZ")):
+			continue
+		seed(int(OS.get_environment("W3_TOHUM")) if OS.has_environment("W3_TOHUM") else 7)
 		_new_game(id, true)
 		var p := _game.progress
 		if trial.has("rule") and trial.rule != _game.rooms[at].data.rule:
@@ -110,6 +124,22 @@ func _all(id: String) -> void:
 			p.boards[id + ":" + trial.one] = int(W3Kats.row(id, trial.one).most)
 		_run(40.0)
 		print("%-26s 40 sn kazanç %.0f  hedef sayacı %.0f" % [trial.name, p.earned[at], p.feat(id)])
+
+
+## Her şey açıkken bir adım kaç ms sürüyor? (60 karede bütçe 16,6 ms, çizim de bunun içinde.)
+func _speed(id: String) -> void:
+	for full: bool in [false, true]:
+		_new_game(id, true)
+		if full:
+			_fill(id)
+		var times: Array[float] = []
+		for i in 3600:
+			_game.kat.bot(1.0 / 60.0)
+			var from := Time.get_ticks_usec()
+			_game.tick_kat(1.0 / 60.0)
+			times.append((Time.get_ticks_usec() - from) / 1000.0)
+		times.sort()
+		print("%s  orta %.2f ms  %%99 %.2f ms  en uzun %.2f ms" % ["dolu" if full else "boş", times[1800], times[3564], times[-1]])
 
 
 func _shots(id: String, folder: String, times: Array) -> void:
@@ -128,7 +158,13 @@ func _shots(id: String, folder: String, times: Array) -> void:
 	for word: String in times:
 		if word == "dolu":
 			continue
-		while spent < float(word):
+		# "kip3": kat o kipe girene dek oynat; "+0.4": şu andan 0.4 sn sonrası.
+		var till := float(word)
+		if word.begins_with("+"):
+			till = spent + float(word)
+		elif word.begins_with("kip"):
+			till = spent + 90.0
+		while spent < till and not (word.begins_with("kip") and int(_game.kat.get("_mode")) == int(word.substr(3))):
 			_game.kat.bot(1.0 / 60.0)
 			_game.tick_kat(1.0 / 60.0)
 			spent += 1.0 / 60.0
@@ -137,7 +173,7 @@ func _shots(id: String, folder: String, times: Array) -> void:
 		for i in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		_view.get_texture().get_image().save_png("%s/%s_%s%s.png" % [folder, id, word, "_dolu" if "dolu" in times else ""])
+		_view.get_texture().get_image().save_png("%s/%s_%s%s.png" % [folder, id, word if word.is_valid_float() and not word.begins_with("+") else "%.2f" % spent, "_dolu" if "dolu" in times else ""])
 	if "tezgah" in OS.get_environment("W3_EK"):
 		_game.progress.wallet[_game.kat.index] = 300.0
 		_game.open_shop()

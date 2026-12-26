@@ -13,7 +13,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 | 1 | gol | İNDİRME GÖLÜ | balık tutma, sürpriz olaylar | TOHUM | tekrar |
 | 2 | parkur | PARKUR SALONU | 8 parkurun hepsi burada, her biri yeni hareket verir | TIK | yercekimsiz |
 | 3 | poligon | SLOP POLİGONU | arkadan görünüşlü nişancı, rehineci, mermi vurma | YALDIZ | kavga |
-| 4 | maden | ZİP MADENİ | kaz, doldur, pil bitmeden çık; solucan | DİŞ | bulasma |
+| 4 | maden | DEV MADENİ | uyuyan devin içinde matkapla yüz, kendi izini kapat, çevirdiğin parçayı kopar | DİŞ | bulasma |
 | - | arena | Boss | ÜCRETSİZ_FULL_KURULUM.EXE | | |
 | 5 | kuzu | KUZULARIN İNTİKAMI | kesilen koyunlar geri döner; gece boyu hayatta kal, kart seç | YAMA | yuvarla |
 | 6 | piyango | SİSTEM PİYANGOSU | çivili top tahtası, kova, slot, çivi seçme | HATA | miknatis |
@@ -28,7 +28,18 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - **FARKLI KAYDET:** 7 kural, 42 karışım; her katın `RULES` tablosu kuralın orada ne yaptığını yazar, kod `rule("...")` ile sorar. İkinci odaya ilk girişte Buldok odadaki dosyayı, boş yuvayı ve RAM'i göstererek anlatır (`kopya_ders`, 9 satır, w3_ders_ui.gd `_outside`), SİNEMA'dan yeniden izlenir.
 - **KATALOG [I]:** w3_katalog_ui.gd. KATLAR, UCUBELER, KOMBOLAR, BAKİ KOMBO (yalnız tanışınca), KURALLAR, KARIŞIMLAR, BULUNANLAR, HAREKETLER. Bulunmayan "???" görünür, ipucu verir.
 - **Parkur** Ucubelerin olayları w3_cilgin.gd (W3Cilgin). Kopya geliri `COPY_SHARE` 0.08 ve `LAP_SHARE` 0.4. Bu ikisi büyürse kat para basar. Hızlı düşüşte karakter tek karede çukurun dibini aşabilir. `W3Game.tick` o karede pist değiştirmeden önce mevcut pistin `touch()` denetimini çalıştırır. 24 kare/sn denemesi `w3_shots` içindeki `saatci` seçeneğinde.
-- **Zip Madeni** Yüzeyin uzak ve yakın katları, 5 katman için bloklar ve paletler `python -X utf8 tools/build_mine3.py` ile üretilir. `w3_kat_maden.gd` vincin dönüşünü, matkabı, ışığı, kıvılcımları ve kalan dayanıklılığa göre çatlakları çizer. Fiyat, dayanıklılık ve kazı hızı aynı kaldı.
+- **Dev Madeni** (27.12.2026'da Diş Madeni'nin yerine yazıldı). Kullanıcı üç madeni üst üste reddetti (Zip Madeni, Diş Madeni ve ondan öncesi): ızgarada kaz, taşı, eve dön onu sıkıyor. Yeni madene ızgara, yürüme, can, çanta ya da eve dönme EKLEME. Ana mekanik KES:
+  - Matkap hep gider, fareye (ya da WASD'ye) doğru döner (`_step_drill`). Arkasında iz bırakır, izin ardı kapanır. İZİNE DEĞİNCE (`_closing`, en eski nokta) çokgen parça olarak sökülür (`_cut_out` -> `_tear`), içindeki her şey ödenir. Bütün kesimler (kola, makas, ikiz, kurt, hayalet) `_cut_out`'tan geçer; fiyat payı `_share_of`.
+  - Bir halkada n şey: x(1 + 0,08(n-1)). Arka arkaya kesim SERİ. Yolda çarpılan diş küçük pay verir (`_snack`). Boş halka seri saymaz.
+  - Yutulmuş 14 dev eşya (`SWALLOW`) dokuz noktasından işaretlenir, tek halkada çıkarsa x2. Dipteki TAŞ KALP üç halkada sökülür, yeni devin eti başka renk ve daha serttir (`maden:dip` sayısı kaçıncı dev olduğudur).
+  - Tek kaynak UYKU: süre odur, darbe de ondan yer. Son 8 sn her şey x2, bitince HAPŞU: yoldaki dişleri de toplayarak yüzeye uçar. Para her kesimde anında ödenir, içi her dalışta yenilenir (`_new_giant`). Varılan katman `seen` içine `maden_kat_<dev>_<n>` yazılır, dalış oradan başlayabilir.
+  - Olaylar `EVENTS` (8 tane, 9-13 sn'de bir), yaratıklar mikrop (izi kemirir), antikor (kovalar), sinir topu, tenya, kral antikor.
+  - Zemin 4 piksellik iki maske: `_base` kalıcı, `_mass` görünen (iz açıkken boş). Görünüş `w3_maden.gdshader`; sökülen parça aynı gölgelendiriciyle ayrı bir düğümdür. `quiet` iken sahne kurulmaz.
+  - Dosyalar: `w3_maden_zemin.gd` (maskeler, içerik) -> `w3_maden_cizim.gd` (görünüş ve ekranda duran durum) -> `w3_kat_maden.gd` (kurallar, robot).
+  - KOPAN KENAR (`bulasma`) bu odanın kendi kuralıdır, hep açıktır: halkaya değen dişler de gelir.
+  - Ders oynatarak öğretir (`_lesson`, bitince `seen` içinde "maden_ders3"); derste süre akmaz, yaratık kıpırdamaz.
+  - Grafik `tools/build_mine3.py`, 13 ses `tools/build_sfx_maden.py`. Yedekler: docs/bekleyen_w3/dis_madeni/ ve zip_madeni/.
+  - Denetim: `w3_check` `_test_mine`. Resim: `W3_GORDU=maden_ders3 ... maden resim <klasör> 5 kip3 +0.5 dolu`. Hız: `maden hiz`. Kuralları karşılaştırırken birkaç `W3_TOHUM` dene, tek tohum yanıltır.
 - **Buldok oyun sürerken konuşmaz** (kullanıcı şikâyeti): kat, parkur ve Boss içinde `W3GuideUI.in_play()` doğrudur; `W3Lines.TIPS`'teki kısa ipucu ince şeritte çıkar, boş olan atlanır, geri kalanın en çok üç dört satırı odaya dönünce söylenir. Yeni oyun içi konuşma = `TIPS` satırı.
 - **Müze parkuru:** tablo rayı ve el, W ya da Boşluk basılıyken tutar (w3_track_kat3.gd `stroke`); yanına gelince "[W] BASILI TUT" yazar. Yalnız "yukarıyı tut" yazdığı için kullanıcı bozuk sanmıştı.
 - **Boss'un kafası** sahanlıktır (`W3Boss.head()`): üstündeyken çarpılmazsın, kesiş her yöne vurur ve x1.6 (`HEAD_GAIN`), 3.4 sn sonra silker (`RIDE`). Arenada MIKNATIS Boss'u bıçağa çeker, YERÇEKİMİ YOK süzdürür.
@@ -36,7 +47,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 ## Güncel denge
 
-- `w3_check denge <tohum>` bütün katları sırayla oynar (yürüme ve Boss için sabit süre yazar): Boss kapağı 22-24 dk, yedinci kat 34-38 dk, son kat hedefi 37-42 dk (tohum 1-3, 26.12.2026). En uzun kat maden (6-9 dk), en kısa poligon (3.5 dk). Kapak 500 DİŞ (`HATCH_COST`; 1500 iken maden 11-14 dk sürüyordu).
+- `w3_check denge <tohum>` bütün katları sırayla oynar (yürüme ve Boss için sabit süre yazar): Boss kapağı 19-21 dk, son kat hedefi 36-39 dk (tohum 1-5, 27.12.2026). Dev Madeni 3,5-4,9 dk, ortalama 4,1 (robot dalış ortasında da alışveriş eder, insan daha yavaştır). Kapak 500 DİŞ (`HATCH_COST`).
 - Bütün geliştirmeler dolunca bir katın kazancı ilk halinin 80 katını aşar; kısmak için poligon ve kuzuda `PAY` sabiti var. Piyangoda altın dakika + Tur Topu tek seferde çok büyük ödeyebilir.
 - Tek katı `sim` ile ölçerken fiyatlar oda `scale`iyle çarpılır ama Boss sonrası çarpan gelmez: alt katlar olduğundan yavaş görünür, son söz `denge`nindir.
 - Tek kat: `w3_kat_test.tscn -- <id> sim [sn] [tohum]` dakikalık geliri ve hedefin saniyesini yazar.
@@ -64,18 +75,19 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 - Kurallar: `w3_check.tscn -- test 0/4` (dört parça aynı anda, ayrı APPDATA). Kat sabitleri, ses adları, geliştirme ve kombo kodda işleniyor mu, [E] kartı, kayıt, Boss'un kafası hepsi burada.
 - Kat: `w3_kat_test.tscn -- <id> sim | hepsi | resim <klasör> [sn...] [dolu]` (`W3_EK=tezgah` tezgâh resmi ekler). `hepsi` bütün geliştirme, kural ve formu açıp hata arar.
-- Canlı kontrol için `w3_shots.tscn -- <klasör> canli | karisim n/7 | pist | kilik | sinema | baki_canli | saatci | subaru`. `saatci` gardırobu, beş dalı, ana dala dönüşü, kayıt verisini ve hızlı düşüşü sınar, katları görüntüler. Godot 4.8'de `subaru` 18, `saatci` 14, `kilik` 3, `baki_canli` 28 ve `w3_check.tscn -- test` 1733 kontrolden geçti. `w3_kat_test.tscn -- maden hepsi` 29 senaryoyu çalıştırdı. Çıkışta RID ve ObjectDB kaynak uyarıları sürüyor.
+- Canlı kontrol için `w3_shots.tscn -- <klasör> canli | koku | karisim n/7 | pist | kilik | sinema | baki_canli | saatci | subaru`. `saatci` gardırobu, beş dalı, ana dala dönüşü, kayıt verisini ve hızlı düşüşü sınar, katları görüntüler. Godot 4.8'de `subaru` 18, `saatci` 14, `kilik` 3, `baki_canli` 28 ve `w3_check.tscn -- test` 1863 kontrolden geçti. `w3_kat_test.tscn -- maden hepsi` 29 senaryoyu çalıştırdı. Çıkışta RID ve ObjectDB kaynak uyarıları sürüyor.
 - Görüntü: masaustu kuyu kapi oda_0..6 yapis boss (kafa) ofke agac katalog tezgah parkur_0..7 delik dip baki... dersler.
 - Parkur bitirilebilir mi: `w3_track_bot` 0-3, `w3_track_bot_kat3` 4|5, `w3_track_bot_kat4` 6|7. Süreler 15.0 / 10.1 / 15.8 / 11.5 / 13.9 / 14.4 / 9.5 / 10.3 sn. Oyuncu hızı ya da pist değişince sekizi de koşulur.
 
 ## Bilinmesi gerekenler
 
-- Film "kapak" -> Buldok -> katlar. Duvar kâğıdı Disket'in çalınan altı bacaklı kedisidir, altında "çizen: ANA MODEL" yazar.
+- **Koku sahnesi** (w3_tanisma_ui.gd, `W3TanismaUI`): "kapak" filminden sonra Buldok koşup Disket'i mıhlar, koklar, Bittekin'in yüzü çakar (`cakis` 1 sn), geri sıçrar (`kac` 1,15 sn). Disket 5 tıkla ilk kelimesini söyler (`TRIES`), "birinci" filmi oynar, Buldok işi defterde çizerek anlatır (`PAGES`). Satırlar `W3Lines.MEET`, biçimi dosyanın başında. [ESC] hepsini geçer. Görüldüğü `seen` içinde "koku" olarak yazılır, eski kayıtlarda da bir kez oynar. SİNEMA'da ve F1'de (BULDOK KOKLASIN) var. Tuşları sonra "tanisma" konuşması anlatır. Yeni sesler `disket`, `dene`, `kokla` (build_sfx3.py). Bütün konuşma adları `W3Lines.ids()`. Denetim: `w3_shots.tscn -- <klasör> koku`.
+- Film "kapak" -> koku sahnesi -> Buldok -> katlar. Duvar kâğıdı Disket'in çalınan altı bacaklı kedisidir, altında "çizen: ANA MODEL" yazar.
 - W3Game kaydı girişte hemen yazar: `_on_save_wiped` silinmeyi dosyanın yokluğundan anlar, dosya yoksa oyuncuyu ana menüye atardı.
 - Temiz profilde kayıt açıkken film girer; deneme aracı `GameManager.guide_seen`'e "w3_film" ve "w3_baki" ekler.
 - Boss yenilince arenanın zemini açılır, merdiven ikinci kuyuya iner. `HATCH_ROOMS` = 4, `COINS` = 7, `below_open()`.
 - `mix_score()`: ilk 28 karışım tam (+%5), sonrası 0.4 sayılır. Prim sepeti ve w3_kavga.gd artık yalnız arenada iş görür.
 - KILIK düğmesi defterin [TAB] üstündedir. 37 kostüm ve 12 iz bedava. Varsayılan Disket ve kapalı iz de sayılınca sekmelerde 38 ve 13 seçenek görünür (w3_skins.gd, w3_iz.gd, w3_gardirop_ui.gd).
 - Üreticiler: veri ve manzara tools/build_world3.py (`veri` | `resim`), karakter build_cast3.py (`dosya` sayfası 8 kare: kural simgeleri), kostüm build_skins3.py, Baki build_baki.py, kart simgesi build_icons.py `TREE3`.
-- Sesler: 44 ses build_sfx3.py, 26 ses build_sfx_kat4.py (`numpy` ister), dB `W3Audio.DB`. Yeni katlar yeni ses getirmedi, eskileri kullanır. `W3Audio.HUSHED` büyük sürüm çalarken susar.
+- Sesler: 44 ses build_sfx3.py, 26 ses build_sfx_kat4.py (`numpy` ister), dB `W3Audio.DB`. Yeni katlardan yalnız madenin kendi sesi var (build_sfx_maden.py). `W3Audio.HUSHED` büyük sürüm çalarken susar.
 - Parkur robotları gerçek fizikle bitirir; madalya süreleri `times` onlara göre seçildi. Kullanıcı üç sayfalık KOLAJ denemesini istemedi.

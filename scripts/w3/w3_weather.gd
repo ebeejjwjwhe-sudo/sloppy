@@ -1,12 +1,12 @@
 class_name W3Weather
 extends Node2D
-## Odanın havası: otlakta polen, bahçede kırıntı, şelalede akan baytlar, mağarada toz, arenada kıvılcım. Yalnız görüntü.
+## Odanın havası: otlakta polen, bahçede kırıntı, şelalede akan baytlar, ağızda tükürük, arenada kıvılcım. Yalnız görüntü.
 
 const KINDS: Dictionary[String, Dictionary] = {
 	"otlak": {"count": 26, "tint": Color("fff2b0"), "vel": Vector2(9, -4), "size": 1.2},
 	"bahce": {"count": 22, "tint": Color("ffc0dc"), "vel": Vector2(-7, 12), "size": 1.6},
 	"selale": {"count": 90, "tint": Color("bfe8ff"), "vel": Vector2(0, 150), "size": 1.4},
-	"zip": {"count": 24, "tint": Color("9a8cd0"), "vel": Vector2(3, 5), "size": 1.1},
+	"agiz": {"count": 24, "tint": Color("ffc4d0"), "vel": Vector2(3, 5), "size": 1.1},
 	"galeri": {"count": 24, "tint": Color("ffd890"), "vel": Vector2(4, 7), "size": 1.3},
 	"tuval": {"count": 30, "tint": Color("ffd0e4"), "vel": Vector2(-5, -9), "size": 1.8},
 	"bant": {"count": 26, "tint": Color("ffcf8a"), "vel": Vector2(14, -10), "size": 1.4},
@@ -24,7 +24,7 @@ var _fall := false
 
 func setup(room: W3Room) -> void:
 	material = W3Art.bright()
-	_look = KINDS.get(room.data.art(), KINDS["zip"])
+	_look = KINDS.get(room.data.art(), KINDS["agiz"])
 	_area = room.data.area.size
 	_fall = room.data.art() == "selale"
 	for i in _look.count:

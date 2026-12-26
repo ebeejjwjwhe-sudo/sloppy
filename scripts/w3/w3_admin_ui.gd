@@ -16,7 +16,7 @@ func _ready() -> void:
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
 		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
 		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her kat)", _pups], ["BOSS'U YEN", _win], ["TEZGÂHLAR DOLU", _shops],
-		["PARKURLARI BİTİR", _laps], ["KAT HEDEFLERİ", _goals], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki],
+		["PARKURLARI BİTİR", _laps], ["KAT HEDEFLERİ", _goals], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki], ["BULDOK KOKLASIN", _meet],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
@@ -169,3 +169,8 @@ func _wipe() -> void:
 func _world1() -> void:
 	close()
 	GameManager.open_chapter.call_deferred(GameManager.CHAPTER_1)
+
+
+func _meet() -> void:
+	close()
+	(game.get_node("Tanisma") as W3TanismaUI).play()

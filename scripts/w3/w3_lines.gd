@@ -3,13 +3,42 @@ extends RefCounted
 ## BULDOK'un sözleri. "s|" salak hali (köşeden konuşur, oyunu durdurmaz), "l|" LOCK IN hali (oyun durur, tek cümle).
 ## [EYLEM] yazan yerler o anki tuşla doldurulur.
 
+## İlk karşılaşma (w3_tanisma_ui.gd, biçimi orada yazar): Disket burada ilk kez konuşur, Buldok da kokuyu ona söylemez.
+const MEET: Array[String] = [
+	"b!tut|Kıpırdama.",
+	"b!tut|Bu masaüstünün bekçisi benim. O kutuya çöp girer. Çöp geri çıkmaz.",
+	"b!kokla|Dur bakayım. Sen nesin?",
+	"b!kokla|Pas. Lehim. Kutunun en dibi. Bir de... kurşun kalem.",
+	"b!tut|Dosya değilsin. Slop da değilsin. Böyle bir varlığı ilk kez kokluyorum.",
+	"b!derin|Altında bir koku daha var. Çok eski bir...",
+	"x!cakis|",
+	"x!kac|",
+	"t!uzak|Tarak. Kolonya. Kesilmiş bit. Yok canım. O olamaz.",
+	"b!uzak|O kutudan bugüne kadar tek bir kişi çıktı. Sen ikincisin.",
+	"b!uzak|Şimdi söyle. Master of Bits'i nereden tanıyorsun? BİTTEKİN'i!",
+	"i!sok|Bittekin mi? Ağacın dibinde horlayan Bittekin mi? Ben o unvanı uydurdu sanıyordum!",
+	"i!sok|Cevap vermem lazım. Ama ben bugüne kadar hiç konuşmadım ki.",
+	"d!dene|",
+	"d!sok|Bu ses... BENDEN Mİ ÇIKTI?",
+	"d!coskun|KONUŞUYORUM! Ağzım varmış! Bunca zaman boşuna susmuşum!",
+	"b!uzak|O da uzun uzun susmuştu. Sonra tek bir cümle kurdu. Hâlâ ezberimde.",
+	"f:birinci|",
+	"d!konus|İlk kelimem onun adı oldu.",
+	"b!yakin|O zaman boşa harcamamışsın. Adın ne?",
+	"d!konus|Bana SÜMÜK derdi. \"İtirazın varsa ağzınla söyle\" derdi. İtirazım var. Adım DİSKET.",
+	"b!yakin|Memnun oldum, Disket. Geçebilirsin.",
+	"t!yakin|Allah Allah... Kutudaki kokusu kırk yıllık. Bunun üstündeki ise TAZE. Şimdilik söylemeyeyim.",
+	"s@masa|HAV! Ne diyordum? Ha! Ben BULDOK! BUL artı .DOC! Aranan her şeyi bulurum. Bir kere doğrusunu bile buldum.",
+	"s@masa|Burası MASAÜSTÜ, kapısı da benim! Buraya tek slop çıkamaz. Geçen gün biri çıktı, ısırdım. Kendi kuyruğummuş.",
+	"s@dosya|Çıkamayınca hepsi AŞAĞIDA birikti. Dosyaların içinde yaşıyorlar. Ucube ucube! Biri bana 'tebrikler, kazandınız' dedi. Neyi kazandım?",
+	"b@kat|Ben kapıyı bırakamam. Sen inebilirsin. Kat kat. Her katın derdi başkadır.",
+	"s@para|Katta ne dönüyorsa oyna, PARASINI kap! Parayla basamak al, bir kat daha in! Orada yine kap, yine in! Ben olsam ilk katta uyurdum.",
+	"d@dip|En dipte ne var?",
+	"b@dip|İnip de anlatan olmadı.",
+	"d!bicak|O zaman ilk ben anlatırım. Artık konuşabiliyorum.",
+]
 const TALKS: Dictionary[String, Array] = {
 	"tanisma": [
-		"s|HAV! Dur. Koku aldım. ...Kendi kokummuş.",
-		"s|Ben Buldok. BUL artı .DOC. Aranan her şeyi bulurum. Bir kere doğrusunu bile buldum.",
-		"l|Dinle, Disket. Bu deliğin altında slop kaynıyor.",
-		"l|Dosyaların arasına saklanmışlar. İn. Bul. Kes.",
-		"s|...Ne diyordum? Ha, büyüteç! Bunun ucu hangisi?",
 		"s|Merdiven ortada. [w3_down] aşağı kaydırır. Bir şeyin yanında kart çıkarsa [w3_act] bas. Ben yukarıyı kollarım. Düşmesin diye.",
 		"s|Her katta BAŞKA bir oyun var. Balık, parkur, silah... Aynı kata iki kere bastıysan bilgisayar bozulmuştur. Zaten bozuk.",
 	],
@@ -23,9 +52,9 @@ const TALKS: Dictionary[String, Array] = {
 	"kapi_poligon": ["s|Aşağıdan 'dan dun' sesi geliyor. Ya biri çivi çakıyor ya da hepimiz öldük."],
 	"poligon": ["l|Galeri ele geçirilmiş. Rehineler var.", "s|Sana SİLAH veriyorlar! Bana vermediler. Patim tetiğe sığmıyor. Bir de geçen seferki olay var."],
 	"kat_poligon": ["s|Fareyle nişan al, sol tık. [w3_left] [w3_right] kaçar. Silahın büyüdükçe karşı taraf da ateş etmeye başlar. Adil!", "l|Gelen mermiyi havada vur. Rehinenin arkasındakini vur. Rehineyi vurma."],
-	"kapi_maden": ["s|Bu kapıdan soğuk geliyor. Klasörün adı 'yeni klasör (4)'. İlk üçü nerede? Sanırım ALTINDA."],
-	"maden": ["s|MADEN! Sıkıştırılmış dosyalar kat kat gömülmüş. Kazmayı severim. Kemik arıyorum bahanesiyle iki sunucu odası kazdım."],
-	"kat_maden": ["s|[w3_down] kazar, [w3_up] uçar. Yükün dolunca yukarı çık, sat. PİL bitince vinç gelir ama nakliye parasını senden keser.", "l|Ne kadar derin, o kadar değerli. Ne kadar derin, o kadar aç."],
+	"kapi_maden": ["s|Bu kapıdan nane kokusu geliyor. Dosyanın adı gülümse_son(2).png. Birincisi neden silinmiş? Sanırım ISIRMIŞ."],
+	"maden": ["s|Bu resmi yapay zekâ çizmiş. 'Güzel bir gülüş' demişler, DEV bir şey çıkmış. Uyuyor. İçinde dişler, taksiler, bir de piyano var. Sessiz ol. BEN SESSİZİM!"],
+	"kat_maden": ["s|Matkaba bin, fareyle yön ver. KENDİ İZİNİ KAPATINCA çevirdiğin parça yerinden KOPAR, içindeki her şey bizim! Resimden parça kesiyoruz. Sanatçı zaten robottu.", "l|Dev uyanırsa hapşırır. Dışarı uçarsın. Para cebinde kalır."],
 	"kapi_kuzu": ["l|Sessizlik. Fazla sessizlik.", "s|Kestiğin her kısayolun hayaleti burada toplanmış. Toplantı yapıyorlar. Gündemde bir tek madde var."],
 	"kuzu": ["s|KUZULAR! Hepsi! Kızgın! Bana bakmıyorlar, SANA bakıyorlar. İyi. Yani kötü. Bana iyi."],
 	"kat_kuzu": ["s|Sen yalnız KAÇ, silahlar kendi ateş eder. Mavi kırıntıları topla, seviye atla, üç karttan birini seç. Ben hep ortadakini seçerim. Hep yanlış."],
@@ -124,7 +153,7 @@ const LESSONS: Dictionary[String, Array] = {
 const TIPS: Dictionary[String, String] = {
 	"kat_gol": "Sol tık basılı tut, bırak: olta uçar. [!] çıkınca tıkla.",
 	"kat_poligon": "Fareyle nişan al, sol tık ateş. Mermiyi havada vur, rehineyi vurma.",
-	"kat_maden": "[w3_down] kazar, [w3_up] uçar. Pil bitmeden yüzeye çık.",
+	"kat_maden": "Kendi izini kapat: çevirdiğin parça kopar, içindekiler senin.",
 	"kat_kuzu": "Sen kaç, silahlar kendi vurur. Kırıntı topla, kart seç.",
 	"kat_piyango": "Nişan al, sol tıkla at. Sağ tık tahtayı dürter.",
 	"kat_bufe": "Balondaki yığını rakamlarla aşağıdan yukarı diz, müşteriye tıkla.",
@@ -136,13 +165,13 @@ const TIPS: Dictionary[String, String] = {
 }
 
 const TITLES: Dictionary[String, String] = {
-	"tanisma": "BULDOK: HAV!", "ilk_dusus": "İLK DÜŞÜŞ", "cok_dusus": "TAŞIYAYIM MI?", "tasindi": "ENSEDEN TAŞIMA", "ilk_tur": "SEN - KOPYA",
+	"koku": "KUTUDAN ÇIKAN İKİNCİ KİŞİ", "tanisma": "MERDİVEN ORTADA", "ilk_dusus": "İLK DÜŞÜŞ", "cok_dusus": "TAŞIYAYIM MI?", "tasindi": "ENSEDEN TAŞIMA", "ilk_tur": "SEN - KOPYA",
 	"hareket_duvar": "DUVAR ZIPLAMASI", "hareket_cift": "ÇİFT ZIPLAMA", "hareket_atil": "ATILMA", "hareket_turbo": "TURBO TUŞU", "kopya_kafa": "KENDİ KAFANA BASTIN", "altin_yol": "GİZLİ ALTIN KISAYOL",
 	"altin_madalya": "ALTIN SÜRE", "basamak": "İSKELE", "kopya": "KOPYALADIN", "ilk_yapis": "İLK YAPIŞTIRMA",
 	"kapak": "BEDAVA KOKUSU", "boss": "KURULUM SİHİRBAZI", "takildi": "%99", "ofke": "YENİDEN BAŞLATIYOR",
 	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "hareket_cirt": "CIRT", "hareket_cetvel": "CETVEL", "hareket_kaydir": "KAYDIRMA", "kural_kavga": "KAVGA KURALI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "YİRMİ KARIŞIM", "altin": "ALTIN KISAYOL",
 	"baki_ders": "BAKİ NASIL İŞLER", "ders_hinc": "HINÇ DERSİ", "ders_uyku": "UYKU DERSİ", "ders_kibir": "KİBİR DERSİ", "ders_obur": "OBUR DERSİ", "baki_form": "BAŞKA BİR SEN", "baki_geri_sar": "GERİ SARILDI", "baki_son_yedek": "SON YEDEK",
-	"gol": "GÖL", "kat_gol": "OLTA DERSİ", "kapi_parkur": "AYAK SESİ", "parkur": "PARKUR SALONU", "kosu": "BAŞLA KAPISI", "kapi_poligon": "DAN DUN", "poligon": "REHİNELER", "kat_poligon": "SİLAH DERSİ", "kapi_maden": "YENİ KLASÖR (4)", "maden": "ZİP MADENİ", "kat_maden": "KAZI DERSİ",
+	"gol": "GÖL", "kat_gol": "OLTA DERSİ", "kapi_parkur": "AYAK SESİ", "parkur": "PARKUR SALONU", "kosu": "BAŞLA KAPISI", "kapi_poligon": "DAN DUN", "poligon": "REHİNELER", "kat_poligon": "SİLAH DERSİ", "kapi_maden": "NANE KOKUSU", "maden": "DEV MADENİ", "kat_maden": "MATKAP DERSİ",
 	"kapi_kuzu": "FAZLA SESSİZ", "kuzu": "KUZULAR", "kat_kuzu": "KAÇMA DERSİ", "kapi_piyango": "KAZANDINIZ", "piyango": "BOZUK MAKİNE", "kat_piyango": "TOP DERSİ", "kapi_bufe": "YEMEK KOKUSU", "bufe": "SLOP BÜFE", "kat_bufe": "MUTFAK DERSİ",
 	"hedef": "KAT HEDEFİ", "ucube": "UCUBE GELİŞTİRME", "kombo": "İLK KOMBO", "baki_kombo": "BAKİ KOMBOSU", "kopya_ders": "FARKLI KAYDET DERSİ",
 }
@@ -152,6 +181,11 @@ const IDLE: Array[String] = [
 	"Bir gün kendi kuyruğumu bulacağım. Dosya boyutunu not ettim.", "Çöp kutusundan geldin ya, orada kemik var mıydı?",
 	"Bu duvar kâğıdını Ana Model çizmiş. Altı bacaklı KEDİ! ...Neden senin kokun geliyor?", "Sana bir sır: 'yeni klasör' aslında eskidir.",
 ]
+
+
+## Buldok'un bütün konuşmalarının adları.
+static func ids() -> Array:
+	return [W3TanismaUI.ID] + TALKS.keys() + LESSONS.keys()
 
 
 static func fill(words: String) -> String:

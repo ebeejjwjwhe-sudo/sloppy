@@ -51,7 +51,7 @@ static func warm() -> bool:
 	return true
 
 
-## LOCK IN portresi. at: başın merkezi. mood: kapali, konus, nefret, sus (gözü kapalı).
+## LOCK IN portresi. at: başın merkezi. mood: kapali, konus, nefret, sus (gözü kapalı), donuk (dümdüz ağız).
 static func portrait(canvas: CanvasItem, at: Vector2, zoom: float, mood: String, clock: float, tint := Color.WHITE, comb := true) -> void:
 	var breath := sin(clock * 2.1)
 	var body := Transform2D(0.0, Vector2(zoom, zoom * (1.0 + 0.008 * breath)), 0.0, at)
@@ -218,6 +218,10 @@ static func _kilit(p: Pen, mood: String) -> void:
 			p.brush("-26,74 -32,82", 2.6, NIGHT, 0.1, 0.8)
 			p.brush("40,46 48,36 46,26", 3.0, NIGHT, 0.2, 0.7)
 			p.brush("22,30 34,38 40,50", 2.4, NIGHT, 0.4, 0.5)
+		"donuk":
+			# Sırıtmaz: iki ucu da aşağıda.
+			p.brush("-27,69 -8,64 12,64 31,70", 4.6, NIGHT, 0.2, 0.2)
+			p.brush("-4,76 9,79 21,76", 2.6, NIGHT, 0.5, 0.5)
 		_:
 			p.brush("-26,66 -8,62 12,64 32,60", 4.2, NIGHT, 0.25, 0.3)
 			p.brush("32,60 38,66", 2.6, NIGHT, 0.1, 0.8)

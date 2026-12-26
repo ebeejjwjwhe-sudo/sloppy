@@ -1,5 +1,6 @@
 extends "res://scripts/td/td_flashback.gd"
 ## Dünyaları birbirine bağlayan filmler (docs/lore.md): "temizlik" 1 -> 2, "kapak" 2 -> 3. Başrol Disket'in kendisidir.
+## "birinci": Buldok'la tanışırken (w3/w3_tanisma_ui.gd) kutudan ilk çıkanın, genç Bittekin'in anısı.
 ## Bütün film oynatıcılarının en üstüdür: Bittekin'inkiler, Halis'inki ve bunlar tek kapıdan oynar.
 
 const LINKS := {
@@ -17,12 +18,18 @@ const LINKS := {
 		["kusan", 5.4, "BU SEFER SAKLANMADIM."],
 		["av", 5.8, "AVLANMAYA İNDİM."],
 	]},
+	"birinci": {"title": "BİRİNCİ", "under": "KUTUDAN İLK ÇIKAN", "shots": [
+		["ilk_kapak", 5.6, "SON BİTİN PEŞİNDEYDİ. KUTUNUN İÇİNDEN GEÇTİ, KAPAKTAN ÇIKTI."],
+		["ilk_kopek", 5.8, "YOLUNU KESTİM. YÜZÜMDEKİ ÜÇ ÇİZGİ PENÇE DEĞİL, TARAK İZİ."],
+		["ilk_soz", 7.0, "GERİ DÖNERKEN TEK BİR CÜMLE BIRAKTI."],
+	]},
 }
 const LINK_CUES := {
 	"komut": [[0.5, "/keys"], [3.3, "/stamp"], [4.5, "/blink"]], "secim": [[0.8, "/tick"], [2.8, "/tick"], [3.2, "/loom"]],
 	"cekis": [[0.1, "/loom"], [0.6, "/papers"]], "dip": [[0.2, "/dark"], [3.6, "/loom"]], "yukari": [[1.9, "slash"], [2.0, "lock"]],
 	"aralik": [[0.3, "shatter"], [1.8, "/loom"]], "pencereler": [[0.8, "/likes"]], "duvar": [[0.4, "/pencil"], [2.6, "/stamp"], [3.0, "/likes"]],
-	"kusan": [[0.1, "/papers"], [1.5, "/snap"], [3.0, "slash"]], "av": [[0.4, "near"], [3.3, "slash"]]}
+	"kusan": [[0.1, "/papers"], [1.5, "/snap"], [3.0, "slash"]], "av": [[0.4, "near"], [3.3, "slash"]],
+	"ilk_kapak": [[0.5, "/papers"], [2.2, "/loom"], [3.3, "near"]], "ilk_kopek": [[0.2, "/dark"], [2.3, "slash"], [2.4, "shatter"]], "ilk_soz": [[0.1, "lock"]]}
 const LINK_PIECES := ["a_goz", "a_dip", "a_dev", "a_disket:dur", "a_disket:korku", "a_disket:dus", "a_disket:arka", "a_disket:sirt", "a_yuz:acik", "a_yuz:kararli", "a_yuz:siper", "a_pencere", "a_agiz", "a_el", "a_burc", "a_avci:comel", "a_pelerin:comel", "a_pelerin:dur", "a_bicak", "a_tutus"]
 const MOON := Color("cfe0ff")
 
@@ -58,6 +65,10 @@ func _draw_title() -> void:
 	if _link == "kapak":
 		_put("a_bicak", Vector2(320, 190), 1.35, 0.5 - 0.9 * pow(1.0 - on, 3.0), false, Color(1, 1, 1, on))
 		_slash(Vector2(120, 214), Vector2(530, 60), 9.0, _part(0.35, 0.8))
+	elif _link == "birinci":
+		_put("s_kutu:arka", Vector2(320, 200), 0.98, 0.0, false, Color(1, 1, 1, on))
+		_put("tarak:altin", Vector2(320, lerpf(165.0, 126.0, _ease(0.3, 1.1))), 0.5, 0.06 * sin(_t * 2.0), false, Color(1, 1, 1, _part(0.3, 0.5)))
+		_put("s_kutu:on", Vector2(320, 200), 0.98, 0.0, false, Color(1, 1, 1, on))
 	else:
 		_put("s_kutu:arka", Vector2(320, 200), 0.98, 0.0, false, Color(1, 1, 1, on))
 		_put("s_burusuk", Vector2(320, lerpf(20.0, 120.0, pow(_part(0.3, 0.9), 2.0))), 1.0, _t * 4.0, false, Color(1, 1, 1, _part(0.3, 0.4) * (1.0 - _part(0.85, 0.9))))
@@ -415,3 +426,70 @@ func _hunter(feet: Vector2, zoom: float, tint: Color) -> void:
 	_put("a_pelerin:comel", feet, zoom, 0.05 * sin(_t * 3.7), false, tint, Vector2(1.0 + 0.05 * sin(_t * 4.3), 1.0 + 0.04 * sin(_t * 5.7)))
 	_put("a_bicak", feet + Vector2(59, -29) * zoom, 0.72 * zoom, 1.75 + 0.03 * sin(_t * 2.0), false, tint)
 	_put("a_avci:comel", feet, zoom, 0.0, false, tint)
+
+
+# ---------------------------------------------------------------- kutudan ilk çıkan
+
+# Gece. Bir bit kapaktan fırlar, ardından pelerin ve altın tarak yükselir.
+func _draw_ilk_kapak() -> void:
+	var on := _ease(0.0, _length)
+	var a := Vector2(320, 214)
+	var b := Vector2(320, 176)
+	_look(a, 1.24, b, 1.02, on, 0.4)
+	_put("s_masaustu", Vector2.ZERO, 1.0, 0.0, false, Color(0.24, 0.27, 0.5))
+	_glow(Vector2(320, 120), 230.0, Color(MOON, 0.45))
+	draw_circle(Vector2(320, 118), 84.0, MOON)
+	draw_circle(Vector2(296, 100), 13.0, Color("a9bfe8"))
+	draw_circle(Vector2(352, 142), 18.0, Color("a9bfe8"))
+	_look(a, 1.24, b, 1.02, on)
+	_ground(300, Color("0a0c18"))
+	_put("s_kutu:arka", Vector2(320, 262), 0.86, 0.0, false, Color(0.5, 0.56, 0.8))
+	var fled := _part(0.5, 2.0)
+	if fled > 0.0 and fled < 1.0:
+		_louse("kork", Vector2(320 + 360 * fled, 250 - 190 * sin(PI * minf(1.0, fled * 0.86))), 0.6)
+	var rise := _ease(2.2, 3.3)
+	if rise > 0.0:
+		_tekin("dur", Vector2(312, lerpf(282.0, 236.0, rise)), lerpf(0.6, 1.3, rise), 0.35 + 0.05 * sin(_t * 2.0), false, Color(0.12, 0.12, 0.2).lerp(Color.WHITE, _part(3.2, 3.7)))
+	_put("s_kutu:on", Vector2(320, 262), 0.86, 0.0, false, Color(0.5, 0.56, 0.8))
+	_wind(Color(0.75, 0.85, 1.0, 0.26))
+
+
+# Buldok'un omzunun üstünden: tek hamle, üç çizik.
+func _draw_ilk_kopek() -> void:
+	var hit := 2.3
+	if _t > hit and _t < hit + 0.12:
+		_impact(Vector2(-60, 60), Vector2(700, 300), Vector2(320, 170))
+		_tekin("kes", Vector2(210, 316), 1.9, 1.6, false, Color(0.03, 0.02, 0.04))
+		return
+	var after := _t >= hit
+	var punch := pow(maxf(0.0, 1.0 - (_t - hit) * 2.5), 2.0) if after else 0.0
+	_look(Vector2(330, 180), 1.1, Vector2(310, 176), 1.0, _ease(0.0, _length))
+	_sky(Color("16203c"), Color("4a5a8a"))
+	_glow(Vector2(180, 150), 240.0, Color(MOON, 0.5))
+	_ground(306, Color("0a0c18"))
+	_tekin("kes" if after else "dur", Vector2(170, 312), 1.5, 1.9 if after else 0.35 + 0.04 * sin(_t * 2.0))
+	var shiver := Vector2(randf_range(-7, 7), randf_range(-5, 5)) * punch + Vector2(1.6 * sin(_t * 41.0) if after else 0.0, 0)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	preload("res://scripts/avci_ink.gd").portrait(self, Vector2(478 + (34.0 * _ease(hit, hit + 0.5)), 196) + shiver, 1.12, "korku" if after else "genc", _t)
+	if after:
+		for i in 3:
+			_slash(Vector2(500 + i * 13, 70), Vector2(526 + i * 13, 214), 9.0, _part(hit, hit + 0.55), BLOOD if i == 1 else Color.WHITE, 0.03)
+	_rest()
+
+
+# Yüzü ve bıraktığı cümle. Sırıtmaz.
+func _draw_ilk_soz() -> void:
+	draw_rect(Rect2(-200, -200, 1040, 800), Color("050a18"))
+	draw_circle(Vector2(176, 176), 168.0, Color("17405e"))
+	draw_circle(Vector2(190, 168), 136.0, Color("2a6d92"))
+	_speed(Vector2(176, 176), 172.0, Color(0.7, 0.93, 1.0, 0.16), 40)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var near := 1.0 + 0.07 * _ease(0.0, _length)
+	Ink.stamp(self, "tarak:altin", Transform2D(-0.24, Vector2.ONE * 1.1, 0.0, Vector2(52, 300)), _t)
+	Ink.portrait(self, Vector2(176, 172), near, "konus" if _t > 0.9 and _t < 4.2 and fmod(_t, 0.26) > 0.13 else "donuk", _t, Color.WHITE, false)
+	Ink.glint(self, Vector2(176, 172), near, maxf(0.0, 1.0 - absf(_t - 4.8) * 1.6))
+	var words := "\"SESİN ÇIKTIĞI GÜN, İLK KELİMEYİ BOŞA HARCAMA.\""
+	draw_rect(Rect2(368, 116, 3, 126), Color("8fe9ff"))
+	draw_multiline_string(RetroUI.TITLE_FONT, Vector2(384, 138), words.left(int(maxf(0.0, _t - 0.9) * 14.0)), HORIZONTAL_ALIGNMENT_LEFT, 236, 23, -1, BONE)
+	draw_string(RetroUI.TITLE_FONT, Vector2(384, 262), "BİTTEKİN, MASTER OF BITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("8fe9ff", _part(4.4, 5.0)))
+	_rest()

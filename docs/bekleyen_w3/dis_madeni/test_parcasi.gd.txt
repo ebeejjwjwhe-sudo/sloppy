@@ -1,0 +1,332 @@
+func _mine() -> W3Kat:
+	fresh(4)
+	seed(3)
+	game.enter_kat(game.rooms[3])
+	var kat := game.kat
+	kat._lesson = 9
+	kat._foes.clear()
+	kat._loose.clear()
+	for i in kat._kind.size():
+		if not kat._kind[i] in [kat.STEEL, kat.CORE] and not kat._in_shaft(kat._center(i)):
+			kat._kind[i] = kat.DIRT
+			kat._ore[i] = 0
+			kat._harden(i)
+	return kat
+
+
+func _dig_out(kat: W3Kat, area: Rect2i) -> void:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			kat._kind[y * kat.COLS + x] = kat.EMPTY
+
+
+func _spend(kat: W3Kat, seconds: float) -> void:
+	for i in int(seconds * 60.0):
+		kat.tick(1.0 / 60.0)
+
+
+func _bead(ore: int, worth := 1.0) -> Dictionary:
+	return {"ore": ore, "worth": worth, "count": 1, "free": false}
+
+
+func _test_mine() -> void:
+	var kat := _mine()
+	var p := game.progress
+	var feet: float = 9.0 + 0.1
+	# Tek hücrelik kuyudan duvar zıplamasıyla çıkılır.
+	_dig_out(kat, Rect2i(4, 0, 1, 12))
+	kat._pos = Vector2(4.5 * 24.0, 11.5 * 24.0)
+	_spend(kat, 0.3)
+	check(kat._grounded, "maden: kuyunun dibinde durur")
+	for i in 700:
+		kat.pad.move.x = 1.0
+		kat.pad.jump = true
+		kat.pad.hop = i % 16 == 0
+		if kat._pos.y < 0.0:
+			break
+		kat.tick(1.0 / 60.0)
+	check(kat._pos.y < 0.0, "maden: tek duvardan tırmanıp çıkılır (satır %d)" % kat._row_now())
+	# Kazma dişi düşürür, diş ipe dizilir.
+	kat = _mine()
+	_dig_out(kat, Rect2i(3, 5, 4, 1))
+	kat._pos = Vector2(4.5 * 24.0, 6.0 * 24.0 - feet)
+	kat._ore[5 * kat.COLS + 7] = kat.MILK
+	for i in 150:
+		kat.pad.move.x = 1.0
+		kat.pad.aim = kat._to(kat._pos + Vector2(40, 0))
+		kat.pad.fire = true
+		kat.tick(1.0 / 60.0)
+	check(kat._load.size() == 1, "maden: kazılan diş ipe dizilir (%d)" % kat._load.size())
+	kat.pad.clear()
+	# Üç aynı diş kaynar, zincirleme de olur, sıra bozuksa olmaz, protez uyar.
+	kat = _mine()
+	for ore: int in [1, 1, 2, 1]:
+		kat._thread(_bead(ore))
+	check(kat._load.size() == 4, "maden: sıra bozuksa kaynamaz")
+	kat._load.clear()
+	for ore: int in [2, 2, 1, 1, 1]:
+		kat._thread(_bead(ore, 2.0))
+	check(kat._load.size() == 1 and kat._load[0].ore == 3 and kat._load[0].count == 5 and kat._load[0].worth > 10.0, "maden: üç süt kaynar, zinciri ikiye tamamlar")
+	kat._load.clear()
+	for ore: int in [4, kat.JOKER, 4]:
+		kat._thread(_bead(ore))
+	check(kat._load.size() == 1 and kat._load[0].ore == kat.GOLD, "maden: protez her dişe uyar")
+	# Kanca duvara çeker ama katının içinden geçirmez: kazmadan inilmez.
+	kat = _mine()
+	_dig_out(kat, Rect2i(3, 6, 5, 5))
+	kat._pos = Vector2(5.5 * 24.0, 11.0 * 24.0 - feet)
+	_spend(kat, 0.2)
+	kat.pad.aim = kat._to(Vector2(5.5 * 24.0, 100.0))
+	kat.pad.alt = true
+	kat.pad.grip = true
+	kat.tick(1.0 / 60.0)
+	kat.pad.alt = false
+	for i in 90:
+		kat.pad.grip = true
+		kat.tick(1.0 / 60.0)
+	check(kat._row_now() <= 6, "maden: kanca tavana çeker (satır %d)" % kat._row_now())
+	var low := 0
+	var inside := false
+	for i in 1500:
+		kat.pad.aim = kat._to(kat._pos + Vector2.from_angle(i * 0.37) * 60.0 + Vector2(0, 40))
+		kat.pad.alt = i % 20 == 0
+		kat.pad.grip = true
+		kat.pad.fill = i % 50 == 0
+		kat.tick(1.0 / 60.0)
+		low = maxi(low, kat._row_now())
+		inside = inside or kat._solid(kat._pos)
+	check(low <= 10 and not inside, "maden: kanca ve dolguyla blok kırmadan aşağı inilmez (satır %d)" % low)
+	kat.pad.clear()
+	# Köklü diş iple değerli, kazmayla yarım çıkar.
+	kat = _mine()
+	_dig_out(kat, Rect2i(3, 5, 4, 1))
+	kat._pos = Vector2(3.5 * 24.0, 6.0 * 24.0 - feet)
+	var root: int = 5 * kat.COLS + 7
+	kat._kind[root] = kat.ROOT
+	kat._ore[root] = 3
+	kat._harden(root)
+	kat.pad.aim = kat._to(kat._center(root))
+	kat.pad.alt = true
+	kat.pad.grip = true
+	kat.tick(1.0 / 60.0)
+	kat.pad.alt = false
+	for i in 420:
+		kat.pad.grip = true
+		kat.tick(1.0 / 60.0)
+	check(kat._load.size() == 1 and kat._load[0].worth > kat.ORE_WORTH[3] * 2.0, "maden: köklü diş iple iki kat değerli sökülür")
+	kat.pad.clear()
+	# Asansör ilk andan çalışır: S indirir, W çıkarır ve satar. İstasyon açılınca oraya kadar iner.
+	kat = _mine()
+	p = game.progress
+	kat._pos = Vector2(kat.SHAFT_X, -9.1)
+	_spend(kat, 0.2)
+	for i in 120:
+		kat.pad.move.y = 1.0
+		kat.tick(1.0 / 60.0)
+	check(kat._mode == kat.LIFT and kat._row_now() == 4, "maden: en baştaki asansör iner (satır %d)" % kat._row_now())
+	kat._load.append(_bead(kat.GOLD, 11.0))
+	var before := p.earned[3]
+	var feats := p.feat("maden")
+	for i in 240:
+		kat.pad.move.y = -1.0
+		kat.tick(1.0 / 60.0)
+	kat.pad.clear()
+	_spend(kat, 1.0)
+	check(kat._pos.y < 0.0 and kat._load.is_empty() and p.earned[3] > before + 1.0 and p.feat("maden") >= feats + 1.0, "maden: asansörle çıkınca ip satılır, hedefe sayar")
+	kat._opened = 2
+	kat._build_shaft()
+	for i in 420:
+		kat.pad.move.y = 1.0
+		kat.tick(1.0 / 60.0)
+	check(kat._row_now() == 29, "maden: ikinci istasyon açıkken oraya iner (satır %d)" % kat._row_now())
+	kat.pad.clear()
+	# Boşluk istasyonu delip geçerken de iki yana çıkılır.
+	_dig_out(kat, Rect2i(7, 15, 7, 1))
+	for side: float in [-1.0, 1.0]:
+		kat._mode = kat.LIFT
+		kat._pos = Vector2(kat.SHAFT_X, 16.0 * 24.0 - 4.0)
+		kat._vel = Vector2.ZERO
+		for i in 40:
+			kat.pad.move = Vector2(side, 0)
+			kat.tick(1.0 / 60.0)
+		check(kat._mode == kat.WALK and (kat._pos.x - kat.SHAFT_X) * side > 20.0 and kat._row_now() == 15, "maden: ara istasyonda yana çıkılır (%.0f)" % side)
+		kat.pad.clear()
+	# Perinin malını kancalamak hırsızlıktır; peri kızgınken taksi gelmez.
+	kat = _mine()
+	_dig_out(kat, Rect2i(1, 8, 8, 2))
+	kat._pos = Vector2(2.5 * 24.0, 10.0 * 24.0 - feet)
+	var fairy: Dictionary = kat._foe("peri", Vector2(8.0 * 24.0, 9.0 * 24.0), 14.0)
+	kat._foe("mal", Vector2(5.5 * 24.0, 9.6 * 24.0), 1.0).ware = kat.CANS
+	var cans: int = kat._bombs
+	kat.pad.aim = kat._to(Vector2(5.5 * 24.0, 9.6 * 24.0))
+	kat.pad.alt = true
+	kat.pad.grip = true
+	kat.tick(1.0 / 60.0)
+	kat.pad.alt = false
+	_spend(kat, 0.4)
+	check(fairy.state == 1 and kat._bombs == cans + 3 and kat._angry, "maden: malı kancayla çalmak periyi kızdırır")
+	kat.pad.digit = 3
+	kat.tick(1.0 / 60.0)
+	check(kat._taxi <= 0.0, "maden: küs peri taksi olmaz")
+	# Kurt ipi keser; geri kalanı dökülür.
+	kat = _mine()
+	_dig_out(kat, Rect2i(1, 8, 8, 2))
+	kat._pos = Vector2(4.5 * 24.0, 10.0 * 24.0 - feet)
+	for ore: int in [1, 2, 3, 4]:
+		kat._load.append(_bead(ore))
+	kat._cut(1, kat._foe("kurt", kat._pos, 5.0))
+	check(kat._load.size() == 2 and kat._foes[0].bead.ore == 2 and kat._loose.size() == 1, "maden: kurt birini kapar, arkası dökülür")
+	# Ağız uyanınca dil gelir, dişleri cilalar, yakalayınca ipin yarısı gider.
+	kat = _mine()
+	_dig_out(kat, Rect2i(3, 8, 8, 2))
+	kat._pos = Vector2(4.5 * 24.0, 10.0 * 24.0 - feet)
+	kat._sleep = 0.1
+	for ore: int in [1, 2, 3, 4]:
+		kat._load.append(_bead(ore))
+	_spend(kat, 0.3)
+	check(not kat._tongue.is_empty(), "maden: uyku bitince dil gelir")
+	kat._ore[7 * kat.COLS + 9] = kat.MILK
+	var polished := false
+	for i in 900:
+		kat.tick(1.0 / 60.0)
+		polished = polished or kat._big[7 * kat.COLS + 9] >= 3.0
+		if kat._mode == kat.CARRY:
+			break
+	check(kat._mode == kat.CARRY and kat._load.size() == 2, "maden: dil yakalayınca ipin yarısı kalır")
+	check(polished, "maden: dilin yaladığı diş cilalanır")
+	_spend(kat, 4.0)
+	check(kat._tongue.is_empty() and kat._pos.y < 0.0 and kat._mode == kat.WALK, "maden: sonra yüzeye çıkarsın")
+	# Hastanın istediği dişler gelince hasta güler, satış kalıcı artar.
+	kat = _mine()
+	p = game.progress
+	var share: float = kat._mult()
+	for ore: int in kat._order.want:
+		kat._load.append(_bead(ore))
+	kat._down = true
+	kat._pos = Vector2(300, -9.1)
+	_spend(kat, 0.5)
+	check(p.dex.get("maden:hasta", 0) == 1 and kat._mult() > share, "maden: hasta güler, satış kalıcı artar")
+	# Alet kalıcıdır; kattan çıkıp girince tüneller durur.
+	kat._find_tool(4)
+	_dig_out(kat, Rect2i(1, 30, 3, 1))
+	game.leave_kat()
+	game.enter_kat(game.rooms[3])
+	kat = game.kat
+	check(kat.tool("kerpeten") and not kat.tool("matkap"), "maden: bulunan alet kalıcı")
+	check(kat._kind[30 * kat.COLS + 2] == kat.EMPTY, "maden: tüneller yerinde durur")
+	# Yirmilik yalnız iple çıkar; kalabalık gelir, sökülünce yeni ağız açılır.
+	kat = _mine()
+	_dig_out(kat, Rect2i(5, 69, 4, 3))
+	kat._pos = Vector2(7.5 * 24.0, 72.0 * 24.0 - feet)
+	var tooth: int = 71 * kat.COLS + 9
+	check(kat._kind[tooth] == kat.CORE, "maden: yirmilik dipte")
+	kat._hit(tooth, 1e9)
+	check(kat._kind[tooth] == kat.CORE, "maden: yirmilik kazmayla kırılmaz")
+	var crowd := 0
+	for i in 2400:
+		crowd = maxi(crowd, kat._foes.size())
+		kat._foes.clear()
+		kat._tongue = {}
+		kat._sleep = 60.0
+		kat._hearts = 3
+		kat.pad.aim = kat._to(kat._center(tooth))
+		kat.pad.alt = kat._rope.is_empty()
+		kat.pad.grip = true
+		kat.tick(1.0 / 60.0)
+		if kat._mouth == 2:
+			break
+	check(crowd >= 2 and kat._mouth == 2 and kat._opened == 0, "maden: yirmilik iple çıkar, yeni ağız açılır (%.2f)" % kat._wisdom)
+	kat.pad.clear()
+	# Şablonlar düzgün; her buluntuya ulaşılır.
+	for plan: String in kat.ROOMS:
+		check((kat.ROOMS[plan] as Array).all(func(line: String) -> bool: return line.length() == str(kat.ROOMS[plan][0]).length()), "maden odası dikdörtgen: " + plan)
+	var code := FileAccess.get_file_as_string("res://scripts/w3/kat/w3_kat_maden.gd")
+	for item: Dictionary in W3Kats.fact("maden", "DEX"):
+		check(code.contains("note(\"%s\"" % item.id) or item.id in kat.ORE_IDS or item.id in kat.TOOL_IDS, "maden buluntusu bulunabilir: " + item.id)
+	for n in 6:
+		seed(n)
+		kat._mouth = n + 1
+		kat._new_mine()
+		check(kat._ore_left() > 100 and kat._kind[10] == kat.STEEL, "maden %d: diş bol (%d)" % [n + 1, kat._ore_left()])
+
+
+# ---------------------------------------------------------------- katlar
+
+func _test_facts() -> void:
+	for data in W3Progress.rooms():
+		var id := data.id
+		for key: String in ["NAME", "HOW", "GOAL", "GOAL_TEXT", "BOARD", "DEX", "RULES", "COMBOS", "BAKI", "ICON"]:
+			check(W3Kats.fact(id, key) != null, "%s: %s yazılı" % [id, key])
+		check((W3Kats.fact(id, "HOW") as Array).size() <= 4, id + ": en çok 4 satır anlatım")
+		check(W3Art.texture(W3Kats.fact(id, "ICON")[0]) != null, id + ": makine resmi")
+		check(W3Lines.TALKS.has(id) and (data.index_ok() if data.has_method("index_ok") else true), id + ": Buldok'un sözü")
+		var weird := 0
+		var names: Array = []
+		for item: Dictionary in W3Kats.fact(id, "BOARD"):
+			names.append(item.id)
+			weird += int(item.get("kind", "") == "u")
+			check(item.has_all(["id", "name", "text", "cost", "grow", "most", "value", "unit", "sheet", "frame"]), "%s:%s eksiksiz" % [id, item.id])
+			check(W3Art.texture(item.sheet) != null and int(item.frame) < int(W3Art.FRAMES.get(item.sheet, 1)), "%s:%s resmi var" % [id, item.id])
+			check(item.get("kind", "") != "u" or item.has("bad"), "%s:%s bedeli yazılı" % [id, item.id])
+		check(weird >= 4 and names.size() - weird >= 5, "%s: en az 5 düz, 4 ucube (%d, %d)" % [id, names.size() - weird, weird])
+		check(names.size() <= 17, id + ": tezgâha sığar")
+		for item: Dictionary in W3Kats.fact(id, "DEX"):
+			check(W3Art.texture(item.sheet) != null and int(item.frame) < int(W3Art.FRAMES.get(item.sheet, 1)) and int(item.rare) <= 5, "%s dex %s" % [id, item.id])
+		var rules: Dictionary = W3Kats.fact(id, "RULES")
+		check(W3Rules.LIST.keys().all(func(rule: String) -> bool: return rules.has(rule)), id + ": yedi kural")
+		var combos: Array = W3Kats.fact(id, "COMBOS")
+		check(combos.size() >= 5, id + ": en az 5 kombo")
+		for item: Dictionary in combos:
+			for part: String in [item.a, item.b]:
+				var key: String = part if ":" in part else id + ":" + part
+				check(not W3Kats.row(key.get_slice(":", 0), key.get_slice(":", 1)).is_empty(), "%s kombo %s: %s vardır" % [id, item.id, part])
+		var mates: Dictionary = W3Kats.fact(id, "BAKI")
+		for form: String in W3Forms.LIST:
+			if form != "":
+				check(mates.has(form) and mates[form].need in names, "%s: Baki %s kombosu" % [id, form])
+
+
+func _test_prompt() -> void:
+	fresh(1)
+	var p := game.progress
+	p.wallet[0] = 1000.0
+	put(0, W3Room.SHOP_AT)
+	run(2.0)
+	check(p.wallet[0] == 1000.0 and p.boards.is_empty() and game.prompt.get("id", "") == "shop", "tezgâhın önünde durmak bir şey almaz")
+	put(0, W3Room.PLAY_AT)
+	run(0.3)
+	check(game.prompt.get("id", "") == "kat", "makinede oyun kartı çıkar")
+	game.use()
+	check(game.kat != null and game.kat.id == "gol", "[E] katı açar")
+	game.leave_kat()
+	check(game.kat == null, "kattan çıkılır")
+	game.player.position = Vector2(4, game.shaft.depth)
+	run(0.4)
+	check(game.prompt.get("id", "") == "block" and p.steps == 0, "hedef bitmeden basamak satılmaz: %s" % game.prompt.get("id", ""))
+	p.feats["gol"] = 999.0
+	run(1.0)
+	check(game.prompt.get("id", "") == "step" and p.steps == 0 and p.wallet[0] == 1000.0, "hedef bitince basamak kartı çıkar, kendiliğinden alınmaz")
+	game.use()
+	check(p.steps == 1 and p.wallet[0] < 1000.0, "[E] bir basamak alır")
+
+
+func _test_shop() -> void:
+	fresh(2)
+	var p := game.progress
+	for data in W3Progress.rooms().slice(0, 2):
+		var row: Dictionary = W3Kats.fact(data.id, "BOARD")[0]
+		var at := W3Progress.room_index(data.id)
+		p.wallet[at] = 0.0
+		check(not p.buy_row(data.id, row), data.id + ": parasız alınmaz")
+		p.wallet[at] = p.row_cost(data.id, row)
+		check(p.buy_row(data.id, row) and p.wallet[at] == 0.0 and p.kat_level(data.id, row.id) == 1, data.id + ": alınır, para düşer")
+		p.boards[data.id + ":" + str(row.id)] = int(row.most)
+		p.wallet[at] = 1e12
+		check(not p.buy_row(data.id, row), data.id + ": en üst seviyeden sonra alınmaz")
+	for data in W3Progress.rooms():
+		for item: Dictionary in W3Kats.fact(data.id, "BOARD"):
+			if int(item.get("need", 0)) > 0:
+				p.feats.erase(data.id)
+				check(not p.row_shown(data.id, item), "%s:%s sayaç dolmadan görünmez" % [data.id, item.id])
+
+

@@ -26,6 +26,13 @@ Normalde ucube ve gerizekâlıdırlar; **LOCK IN** anında bambaşka, gerçekten
 | 2 | Halis Nasyon | Ana Model'in çöpe atılmış ilk sürümü |
 | 3 | BULDOK | "BUL" + ".DOC": eski bir arama köpeği. Her aramada yanlış dosyayı getirir. Kilitlenince gerçek bir av köpeğidir: kokuyu aldığı dosyayı asla bırakmaz |
 
+## Buldok'la karşılaşma: kutudan çıkan ikinci kişi (26.12.2026)
+- Buldok masaüstünün bekçisidir. Sloplar dosyaların içinde yaşar, yukarı çıkmalarına izin vermez. Kapıyı bırakamadığı için aşağı Disket iner.
+- Çöp kutusundan bugüne kadar iki kişi çıktı. İlki Bittekin: gençliğinde, son bitin peşindeyken kutunun içinden geçti (Bölüm 4'ten önce). Yolunu kesen Buldok'un yüzündeki üç çizik onun tarağının izidir.
+- Bittekin'in bıraktığı söz: "Sesin çıktığı gün, ilk kelimeyi boşa harcama."
+- Disket hayatında İLK KEZ burada konuşur. İlk kelimesi "BİTTEKİN"dir. World 1 ve 2'de konuşamaz, yalnız filmlerde içinden geçenler yazılır. World 3'te artık konuşabilir.
+- Sır: Disket'in üstündeki Bittekin kokusu TAZEDİR. Buldok bunu fark eder ama Disket'e söylemez. Sonraki bölümlerde kullanılabilir.
+
 ## Merdivendeki BAKİ.BAK (World 3)
 Anlatıcı değil, yan karakterdir. Unutulmuş bir yedek kaseti: her silinişte son yedekten geri döner ve hepsini hatırlar. Fazla geri yüklenmekten başka başka Baki'lere dallanmıştır (İSTİF, HINÇ, UYKU, KİBİR, OBUR); düşen oyuncuya bu dalları giydirir.
 

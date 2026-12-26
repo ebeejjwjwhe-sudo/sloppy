@@ -13,7 +13,7 @@ var game: W3Game
 var _dark := CanvasModulate.new()
 var _sky := Sprite2D.new()
 var _views: Dictionary[W3Room, W3RoomView] = {}
-var _surface := W3Surface.new()
+var surface := W3Surface.new()
 var _lanes: Array[W3TrackView] = []
 
 
@@ -38,8 +38,8 @@ func setup(to_game: W3Game) -> void:
 		pist.setup(game, track)
 		add_child(pist)
 		_lanes.append(pist)
-	_surface.setup(game)
-	add_child(_surface)
+	surface.setup(game)
+	add_child(surface)
 
 
 # Toprak karelere bölünür: bir çizime en çok 16 ışık düşebilir.
@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	var eye := game.view.get_center()
 	_sky.position = Vector2(eye.x * 0.55, -150.0 + (eye.y + 92.0) * 0.4)
 	_sky.visible = game.view.position.y < 0.0
-	_surface.visible = game.view.position.y < 60.0
+	surface.visible = game.view.position.y < 60.0
 	for room in _views:
 		_views[room].refresh(delta, eye)
 	for pist in _lanes:

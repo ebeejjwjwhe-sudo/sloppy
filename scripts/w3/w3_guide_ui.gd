@@ -43,7 +43,7 @@ func _exit_tree() -> void:
 		GameManager.guide_open = false
 
 
-# World 3'e ilk giriş: "kapak" filmi, ardından Buldok'un tanıtımı. Diske yazmayan deneme oyunları (w3_shots) filmi atlar.
+# World 3'e ilk giriş: "kapak" filmi, Buldok'un bizi koklaması (w3_tanisma_ui.gd), ardından tuşlar. Diske yazmayan deneme oyunları (w3_shots) filmi atlar.
 func _start_story() -> void:
 	if game.progress.on_disk and "w3_film" not in GameManager.guide_seen:
 		GameManager.guide_seen.append("w3_film")
@@ -56,7 +56,14 @@ func _start_story() -> void:
 		await film.finished
 		film.queue_free()
 		game.held = false
+	if game.progress.on_disk and W3TanismaUI.ID not in game.progress.seen:
+		_meeting().play()
+		await _meeting().finished
 	talk("tanisma")
+
+
+func _meeting() -> W3TanismaUI:
+	return game.get_node("Tanisma") as W3TanismaUI
 
 
 # Merdivende BAKİ.BAK ile ilk karşılaşma: tanıtım filmi, ardından Buldok'un yorumu.
@@ -120,11 +127,14 @@ func in_play() -> bool:
 
 ## Sinema için: şimdiye kadar anlattıkları, [[id, başlık], ...].
 func heard() -> Array:
-	return (W3Lines.TALKS.keys() + W3Lines.LESSONS.keys()).filter(func(id: String) -> bool: return id in game.progress.seen).map(func(id: String) -> Array: return [id, W3Lines.TITLES[id]])
+	return W3Lines.ids().filter(func(id: String) -> bool: return id in game.progress.seen).map(func(id: String) -> Array: return [id, W3Lines.TITLES[id]])
 
 
 ## Bir konuşmayı baştan söyletir.
 func retell(id: String) -> void:
+	if id == W3TanismaUI.ID:
+		_meeting().play()
+		return
 	if W3Lines.LESSONS.has(id):
 		_ders().play(id, true)
 		return
@@ -138,7 +148,7 @@ func say(words: String) -> void:
 
 
 func busy() -> bool:
-	return _line != "" or not _queue.is_empty() or game.has_node("Ders") and _ders().busy()
+	return _line != "" or not _queue.is_empty() or game.has_node("Ders") and _ders().busy() or game.has_node("Tanisma") and _meeting().busy()
 
 
 func _on_event(event: StringName, detail: Dictionary) -> void:

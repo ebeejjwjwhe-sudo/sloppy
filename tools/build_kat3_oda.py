@@ -3,7 +3,7 @@
 # Cikti -> assets/sprites/w3/:
 #   oda_galeri_{arka,orta,cerceve,on}.png
 #   oda_tuval_{arka,orta,cerceve,on}.png
-#   oda_{otlak,bahce,selale,zip}_on.png
+#   oda_{otlak,bahce,selale,agiz}_on.png
 # Yardimcilar build_world3, pixel_scene, pixel_lab ve build_font modullerinden ice aktarilir.
 import functools
 import math
@@ -52,7 +52,7 @@ world.LEDGES.update(KAT3_LEDGES)
 
 AREAS, TITLES, LOOK, LEDGES = world.AREAS, world.TITLES, world.LOOK, world.LEDGES
 
-NEAR_ROOMS = ("galeri", "tuval", "otlak", "bahce", "selale", "zip")
+NEAR_ROOMS = ("galeri", "tuval", "otlak", "bahce", "selale", "agiz")
 
 
 # ================================================================ kucuk cizim yardimcilari
@@ -1074,52 +1074,25 @@ def _near_selale(im, W, H):
     return Image.alpha_composite(im, ov)
 
 
-def _near_zip(im, W, H):
-    # Sag oda -> kapi solda
+def _near_agiz(im, W, H):
+    # Sag oda -> kapi solda. Ust damaktan sarkan disler, sagda dil ucu, dis ipi.
     d = ImageDraw.Draw(im)
-    cav = ramp("463670")
-    brass = ramp("a48234")
-    # Sol ust sarkitlar
-    for sx, sw, sh in ((18, 20, 106), (56, 16, 72), (90, 12, 46)):
-        d.polygon([(sx - sw, 0), (sx + sw, 0), (sx, sh)], fill=cav[1], outline=rgb(INK))
-        d.polygon([(sx - sw + 3, 0), (sx - 1, 0), (sx - 1, sh - 6)], fill=cav[2])
-    # Sag ust sarkitlar
-    for sx, sw, sh in ((W - 22, 22, 124), (W - 62, 16, 84), (W - 96, 12, 50)):
-        d.polygon([(sx - sw, 0), (sx + sw, 0), (sx, sh)], fill=cav[1], outline=rgb(INK))
-        d.polygon([(sx - sw + 3, 0), (sx - 1, 0), (sx - 1, sh - 6)], fill=cav[2])
-
-    # Sag kenarda dev fermuar disleri (y = 92..276; merkeze yaklasik 76 px kadar uzanir)
-    _slab(d, W - 36, 82, W + 4, 282, "3c2e5a")
-    for i, zy in enumerate(range(92, 272, 18)):
-        out = 76 if i % 2 == 0 else 60
-        _slab(d, W - out, zy, W - 30, zy + 11, "9c7a32")
-        _rect(d, W - out + 2, zy + 2, W - 34, zy + 3, fill=brass[4])
-
-    # Alt dikitler
-    for sx, sw, sh in ((22, 18, 46), (62, 13, 28)):
-        d.polygon([(sx - sw, H), (sx + sw, H), (sx, H - sh)], fill=cav[1], outline=rgb(INK))
-        d.polygon([(sx - sw + 3, H), (sx - 1, H), (sx - 1, H - sh + 5)], fill=cav[2])
-    for sx, sw, sh in ((W - 24, 22, 96), (W - 64, 16, 60), (W - 96, 12, 34)):
-        d.polygon([(sx - sw, H), (sx + sw, H), (sx, H - sh)], fill=cav[1], outline=rgb(INK))
-        d.polygon([(sx - sw + 3, H), (sx - 1, H), (sx - 1, H - sh + 5)], fill=cav[2])
-
-    # Ust koselerde ince orumcek agi
-    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    od = ImageDraw.Draw(ov)
-    web = (186, 174, 214, 96)
-    for ax, ay in ((108, 2), (96, 46), (64, 82), (24, 108)):
-        od.line([(0, 0), (ax, ay)], fill=web, width=1)
-    for r in (28, 52, 76):
-        pts = [(math.cos(a) * r, math.sin(a) * r) for a in (0.08, 0.48, 0.94, 1.38)]
-        od.line(pts, fill=web, width=1)
-    for ax, ay in ((W - 108, 2), (W - 92, 52), (W - 58, 92)):
-        od.line([(W, 0), (ax, ay)], fill=web, width=1)
-    for r in (32, 60):
-        pts = [(W - math.cos(a) * r, math.sin(a) * r) for a in (0.08, 0.54, 1.05)]
-        od.line(pts, fill=web, width=1)
-
-    im = _darken_fg(im, "160f28", 0.28)
-    return Image.alpha_composite(im, ov)
+    gum, tooth = ramp("a83a5c"), ramp("d8c4a4")
+    def fang(x, half, tall, up):
+        y0, y1 = (H, H - tall) if up else (0, tall)
+        d.polygon([(x - half, y0), (x + half, y0), (x + half // 2, (y0 * 1 + y1 * 3) // 4), (x, y1), (x - half // 2, (y0 + y1 * 3) // 4)], fill=tooth[1], outline=rgb(INK))
+        d.polygon([(x - half + 3, y0), (x - 2, y0), (x - 2, (y0 + y1 * 4) // 5), (x - half // 2 + 2, (y0 + y1 * 3) // 4)], fill=tooth[3])
+    for x, half, tall in ((22, 20, 92), (62, 17, 66), (96, 12, 42), (W - 22, 22, 104), (W - 64, 17, 74), (W - 98, 12, 44)):
+        fang(x, half, tall, False)
+    for x, half, tall in ((20, 18, 44), (58, 13, 28), (W - 24, 22, 88), (W - 66, 16, 54), (W - 98, 12, 32)):
+        fang(x, half, tall, True)
+    for left in (-14, 34, 74, W - 118, W - 80, W - 36):
+        _ell(d, left, -26, left + 52, 18, fill=gum[2], outline=rgb(INK))
+        _ell(d, left, H - 14, left + 52, H + 28, fill=gum[1], outline=rgb(INK))
+    # Iki disin arasina gerilmis dis ipi
+    d.line([(W - 64, 60), (W - 44, 150), (W - 66, H - 44)], fill=rgb("e8fff2"), width=2)
+    d.line([(24, 84), (40, 170), (22, H - 38)], fill=rgb("e8fff2"), width=2)
+    return _darken_fg(im, "240a18", 0.28)
 
 
 NEAR_DRAWERS = {
@@ -1128,7 +1101,7 @@ NEAR_DRAWERS = {
     "otlak": _near_otlak,
     "bahce": _near_bahce,
     "selale": _near_selale,
-    "zip": _near_zip,
+    "agiz": _near_agiz,
 }
 
 
@@ -1161,7 +1134,7 @@ GROUPS = {
     "orta": ["orta_galeri", "orta_tuval"],
     "cerceve": ["cerceve_galeri", "cerceve_tuval"],
     "on": ["on_" + k for k in NEAR_ROOMS],
-    **{k: ["on_" + k] for k in ("otlak", "bahce", "selale", "zip")},
+    **{k: ["on_" + k] for k in ("otlak", "bahce", "selale", "agiz")},
 }
 
 

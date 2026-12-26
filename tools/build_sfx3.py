@@ -276,6 +276,28 @@ def buldok(v):
     return mix((mouth([(0, a * .85), (.02, a), (.13, b)], .14, vowel, .3, [(0, .3), (.015, 1), (.1, .8), (.14, 0)], .08, 38, .3, 3), 0, 1), (lfsr([(0, 1500), (.06, 700)], .06, [(0, .7), (.06, 0)]), 0, .22))
 
 
+def disket(v):
+    """Disket konusur: ince, iki basamakli hece; altinda surucu motorunun tiktigi duyulur."""
+    a, b, vowel = ((430, 520, "e"), (470, 400, "u"), (390, 470, "o"))[v]
+    return mix((mouth([(0, a), (.04, a), (.045, b), (.1, b * .94)], .11, vowel, .5, [(0, .4), (.01, 1), (.08, .8), (.11, 0)], .02, 30, .06, 3), 0, 1), (lfsr([(0, 4200)], .012, [(0, 1), (.012, 0)], True), 0, .3))
+
+
+def dene(v):
+    """Hic kullanilmamis agiz: once tik, sonra kafa kizaga takilir, sonra yarim hece."""
+    tick = lambda k: mix((pulse([(0, 180 * k), (.02, 90 * k)], .025, .5, [(0, 1), (.025, 0)]), 0, 1), (lfsr([(0, 5200)], .012, short=True), 0, .6))
+    if v == 0:
+        return tick(1)
+    if v == 1:
+        return mix((pulse([(0, 96), (.12, 150), (.28, 118)], .3, [(0, .5), (.3, .15)], [(0, .2), (.05, 1), (.24, .8), (.3, 0)], .12, 28), 0, .8), (lfsr([(0, 900), (.3, 2600)], .3, [(0, .3), (.2, .7), (.3, 0)], True), 0, .35), (tick(1.2), .34, 1), (tick(1.4), .43, 1))
+    return mix((mouth([(0, 210), (.06, 250), (.07, 190), (.16, 300)], .18, "u", .4, [(0, .3), (.02, 1), (.06, .1), (.08, 1), (.18, 0)], .1, 34, .25, 4), 0, 1), (tick(.8), .2, .8))
+
+
+def kokla(v):
+    """Hif hif: iki kisa, yukselen gurultu cekisi."""
+    sniff = lambda k: lfsr([(0, 1500 * k), (.11, 5200 * k)], .13, [(0, 0), (.03, .5), (.1, 1), (.13, 0)])
+    return soften(mix((sniff(1), 0, .9), (sniff(1.25), .17, 1)), .3)
+
+
 def hav(v):
     """HAV HAV! Perde once firlar, sonra duser."""
     bark = lambda k: mix((mouth([(0, 300 * k), (.025, 620 * k), (.05, 560 * k), (.12, 230 * k)], .125, "a", .3, [(0, .5), (.015, 1), (.07, .9), (.125, 0)], .05, 45, .3, 3), 0, 1), (crush(lfsr([(0, 5200), (.04, 1800)], .045), 2, 4), 0, .35))
@@ -304,8 +326,8 @@ def ret(v):
     return mix((pulse([(0, note(52))], .06, .5, [(0, 1), (.06, .5)]), 0, .8), (pulse([(0, note(48))], .11, .5, [(0, 1), (.11, 0)]), .08, .8))
 
 
-THREE = (kes, et, buldok)
-NAMES = (kes, et, ol, vur, siper, zipla, kon, adim, kay, atil, basamak, kapi, kopya, yapis, sok, karisim, top, hayalet, bulas, sis, patla, me, mo, pencere, carpi, balik, yarasa, zipac, sihir, ileri, yuzde, ofke, buldok, hav, kilit, para, al, ret)
+THREE = (kes, et, buldok, disket, dene)
+NAMES = (kes, et, ol, vur, siper, zipla, kon, adim, kay, atil, basamak, kapi, kopya, yapis, sok, karisim, top, hayalet, bulas, sis, patla, me, mo, pencere, carpi, balik, yarasa, zipac, sihir, ileri, yuzde, ofke, buldok, disket, dene, kokla, hav, kilit, para, al, ret)
 base.SOUNDS.update({"w3_" + f.__name__: (f, 3 if f in THREE else 1) for f in NAMES})
 
 

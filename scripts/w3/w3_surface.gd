@@ -39,7 +39,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if visible:
-		dog.scale.x = W3Art.PX * (1.0 if game.player.position.x > DOG_AT.x else -1.0)
+		dog.scale.x = W3Art.PX * (1.0 if game.player.position.x > dog.position.x else -1.0)
 		var talking: bool = game.has_meta(&"dog_talks") and game.get_meta(&"dog_talks")
 		W3Art.show_frame(dog, 2 if talking and int(_clock * 7.0) % 2 == 0 else (3 if fmod(_clock, 9.0) > 7.4 else int(_clock * 1.6) % 2))
 		W3Art.show_frame(_bin, int(lid > 0.5))

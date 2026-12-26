@@ -34,14 +34,14 @@ static func warm() -> bool:
 	return true
 
 
-## Buldok'un LOCK IN portresi. at: başın merkezi. mood: kapali, konus, hirla, sus (gözü kapalı, koku alıyor).
+## Buldok'un LOCK IN portresi. at: başın merkezi. mood: kapali, konus, hirla, sus (gözü kapalı, koku alıyor), korku (kulaklar yapışık).
 static func portrait(canvas: CanvasItem, at: Vector2, zoom: float, mood: String, clock: float, tint := Color.WHITE) -> void:
 	var breath := sin(clock * 2.1)
 	var body := Transform2D(0.0, Vector2(zoom, zoom * (1.0 + 0.008 * breath)), 0.0, at)
 	var ink := _ink()
 	if mood == "konus" and fmod(clock, 0.26) > 0.13:
 		mood = "kapali"
-	ink.stamp(canvas, "a_kulak", body * Transform2D(0.05 * sin(clock * 2.9), Vector2(1.0 + 0.04 * sin(clock * 4.1), 1.0), 0.06 * sin(clock * 3.3), Vector2(0, 1.6 * breath)), clock, tint)
+	ink.stamp(canvas, "a_kulak_kork" if mood == "korku" else "a_kulak", body * Transform2D(0.05 * sin(clock * 2.9), Vector2(1.0 + 0.04 * sin(clock * 4.1), 1.0), 0.06 * sin(clock * 3.3), Vector2(0, 1.6 * breath)), clock, tint)
 	ink.stamp(canvas, "a_govde", body, clock, tint)
 	ink.stamp(canvas, "a_buldok:" + mood, body * Transform2D(0.0, Vector2(0, 1.6 * breath)), clock, tint)
 
@@ -67,6 +67,34 @@ static func _a_kulak(p: Pen) -> void:
 	p.form("54,-72 78,-88 104,-82 120,-54 122,-18 112,12 98,22 88,0 78,-30 z", Color("7a4024"), 3.4)
 	p.flat("54,-72 74,-62 90,-34 98,22 88,0 78,-30 z", Color("1c0e0c"))
 	p.brush("82,-84 104,-74 116,-46 116,-16", 2.6, Color("ffc98a"), 0.4, 0.5)
+
+
+# Korkunca ikisi de yana yapışır.
+static func _a_kulak_kork(p: Pen) -> void:
+	p.form("-50,-76 -80,-84 -104,-66 -118,-30 -120,8 -110,34 -96,38 -86,10 -76,-28 z", Color("5c2f1c"), 3.4)
+	p.flat("-50,-76 -72,-60 -88,-30 -96,38 -86,10 -76,-28 z", Color("1c0e0c"))
+	p.brush("-82,-80 -102,-62 -114,-30 -115,4", 2.4, Color("c4703a"), 0.4, 0.6)
+	p.form("50,-76 80,-84 104,-66 118,-30 120,8 110,34 96,38 86,10 76,-28 z", Color("7a4024"), 3.4)
+	p.flat("50,-76 72,-60 88,-30 96,38 86,10 76,-28 z", Color("1c0e0c"))
+	p.brush("82,-80 102,-62 114,-30 115,4", 2.6, Color("ffc98a"), 0.4, 0.5)
+
+
+# Yere bastıran ön pati. (0,0) patinin ortası; kol sol üstten gelir.
+static func _a_pati(p: Pen) -> void:
+	p.form("-250,-150 -190,-196 -120,-150 -40,-70 26,-44 44,-20 -44,10 -110,-40 -190,-96 z", Color("a8683a"), 3.6)
+	p.flat("-250,-150 -190,-96 -110,-40 -44,10 -20,-4 -86,-62 -160,-122 z", Color("2a1610"))
+	p.brush("-186,-190 -118,-144 -38,-66 24,-42", 2.8, Color("ffd9a0"), 0.4, 0.5)
+	for claw: Array in [[-42, 22, 0.25], [-14, 30, 0.08], [16, 30, -0.06], [44, 20, -0.24]]:
+		p.put(Vector2(claw[0], claw[1]), 1.0, claw[2])
+		p.form("/ -6,-8 6,-8 1,17 z", Color("2b2733"), 2.2)
+		p.brush("/ 3,-6 1,10", 1.4, Color("9aa0b8"), 0.2, 0.5)
+	p.home()
+	p.form("-60,2 -52,-26 -28,-44 6,-48 40,-38 60,-14 62,10 46,28 24,26 14,34 -8,34 -18,26 -42,30 z", Color("f0dfc0"), 3.6)
+	p.flat("-60,2 -52,-26 -28,-44 -12,-46 -30,-18 -34,8 -28,28 -42,30 z", Color("6a5548"))
+	p.feather("-28,-40 -32,-10 -30,20", Vector2(13, 3), 5.0, 2.2, Color("6a5548"))
+	for toe: String in ["-20,2 -17,16 -18,28", "14,-2 15,14 14,33", "42,-4 45,10 44,26"]:
+		p.brush(toe, 3.2, NIGHT, 0.5, 0.1)
+	p.brush("10,-43 38,-33 56,-10", 2.4, Color("fffaf0"), 0.4, 0.5)
 
 
 static func _a_govde(p: Pen) -> void:
@@ -101,6 +129,10 @@ static func _a_govde(p: Pen) -> void:
 
 # Yüz: ışık sağdan vurur, solu gölgeye gömülür.
 static func _a_buldok(p: Pen, mood: String) -> void:
+	# genc: hırlayan hali, tarak izinden önce.
+	var scarred := mood != "genc"
+	if not scarred:
+		mood = "hirla"
 	var fur := Color("b8703c")
 	var lit := Color("e8a766")
 	var deep := Color("241411")
@@ -123,6 +155,14 @@ static func _a_buldok(p: Pen, mood: String) -> void:
 		for lid: String in ["16,-20 34,-12 52,-15 66,-26", "-16,-20 -34,-12 -52,-15 -66,-26"]:
 			p.brush(lid, 6.0, NIGHT, 0.3, 0.3)
 		p.brush("22,-6 42,-1 60,-9", 2.6, Color("8a5230"), 0.5, 0.6)
+	elif mood == "korku":
+		# Faltaşı gibi açılmış iki göz, toplu iğne başı kadar bebek.
+		for side: int in [-1, 1]:
+			var white := p.oval(Vector2(side * 40, -24), 25, 26)
+			p.form(white, Color("fff6e2") if side > 0 else Color("a39a8c"), 3.6)
+			p.flat(p.oval(Vector2(side * 40 + 3, -21), 7.0, 7.4), AMBER)
+			p.flat(p.oval(Vector2(side * 40 + 3, -21), 3.0, 3.4), NIGHT)
+			p.brush("%d,4 %d,8 %d,3" % [side * 24, side * 42, side * 60], 2.4, Color("6b3a24"), 0.4, 0.5)
 	else:
 		for side: int in [-1, 1]:
 			p.put(Vector2.ZERO, 1.0, 0.0, side < 0)
@@ -136,16 +176,20 @@ static func _a_buldok(p: Pen, mood: String) -> void:
 			p.home()
 		p.brush("18,-6 40,-2 62,-12", 2.6, Color("8a5230"), 0.5, 0.6)
 	# Kaş kemeri: iki kalın kama.
-	p.flat("/ 6,-22 12,-37 32,-48 56,-54 76,-50 70,-40 50,-38 30,-30 14,-20 z", NIGHT)
-	p.flat("/ -6,-22 -12,-37 -32,-48 -56,-54 -76,-50 -70,-40 -50,-38 -30,-30 -14,-20 z", NIGHT)
-	p.feather("/ 20,-42 44,-52 70,-54", Vector2(10, -8), 5.0, 2.8)
+	if mood == "korku":
+		p.brush("12,-68 34,-66 66,-52", 9.0, NIGHT, 0.3, 0.4)
+		p.brush("-12,-68 -34,-66 -66,-52", 9.0, NIGHT, 0.3, 0.4)
+	else:
+		p.flat("/ 6,-22 12,-37 32,-48 56,-54 76,-50 70,-40 50,-38 30,-30 14,-20 z", NIGHT)
+		p.flat("/ -6,-22 -12,-37 -32,-48 -56,-54 -76,-50 -70,-40 -50,-38 -30,-30 -14,-20 z", NIGHT)
+		p.feather("/ 20,-42 44,-52 70,-54", Vector2(10, -8), 5.0, 2.8)
 	# Dış çizgi ve sağdan vuran ışık.
 	p.brush(skull, 4.4, NIGHT, 0.0, 0.0)
 	p.brush("30,-92 52,-82 70,-62 78,-38 84,-12 91,14", 2.8, Color("fff0cf"), 0.4, 0.5)
 	p.brush("-52,-83 -69,-64 -78,-40 -84,-14 -91,14", 1.8, Color("d9803c"), 0.5, 0.6)
 	p.flat("/ -14,18 14,18 20,62 -20,62 z", deep)
 	# Alt çene; ağız durumuna göre iner.
-	var drop: float = {"konus": 14.0, "hirla": 9.0}.get(mood, 0.0)
+	var drop: float = {"konus": 14.0, "hirla": 9.0, "korku": 11.0}.get(mood, 0.0)
 	p.form("-46,62 -30,%f 0,%f 30,%f 46,62 20,54 -20,54 z" % [92 + drop, 99 + drop, 92 + drop], cream.darkened(0.12), 3.0)
 	p.flat("-46,62 -30,%f 0,%f -2,60 -20,54 z" % [92 + drop, 99 + drop], Color("33231c"))
 	if drop > 0.0:
@@ -184,8 +228,8 @@ static func _a_buldok(p: Pen, mood: String) -> void:
 		p.flat("%f,10 %f,3 %f,8 %f,16 %f,17 z" % [side * 7.0, side * 14.0, side * 21.0 * wide, side * 19.0 * wide, side * 10.0], Color("000000"))
 	p.flat("4,-7 16,-8 25,-1 14,-2 z", Color("9aa0b8"))
 	p.brush("-16,-7 -26,1", 2.0, Color("4a4c60"), 0.3, 0.5)
-	# Eski pençe izi, sağ gözün üstünden.
-	for x in [48, 57, 66]:
+	# Genç Bittekin'in tarağından kalan üç çizik ("birinci" filmi), sağ gözün üstünden.
+	for x in ([48, 57, 66] if scarred else []):
 		p.brush("%d,-72 %d,-44 %d,-14 %d,4" % [x - 4, x, x + 5, x + 6], 3.4, Color("6e231c"), 0.4, 0.6)
 	# Donmuş salya: ciddi ama yine o.
 	p.form("-60,82 -54,82 -55,98 -57,110 -59,98 z", Color("c8f4ff"), 1.4, Color("2f6f86"))
@@ -367,8 +411,9 @@ static func _a_bicak(p: Pen) -> void:
 	p.form("/ 8,-30 26,-22 12,-18 z", Color("c4ccdc"), 2.2)
 
 
-# Yakın plan yüz, 230 birim boyunda. acik: şaşkın, kararli: bandı bağlı, siper: avcı.
+# Yakın plan yüz, 230 birim boyunda. acik: şaşkın, sus: ağzı kapalı, konus: ağzı açık, sok: donup kalmış, kararli: bandı bağlı, siper: avcı.
 static func _a_yuz(p: Pen, face: String) -> void:
+	var bare := face in ["acik", "sus", "konus", "sok"]
 	p.form("/ -108,-116 78,-116 112,-80 112,118 -108,118 z", BLUE, 5.0)
 	p.flat("/ -108,-116 -34,-116 -52,-40 -22,-6 -44,36 -30,118 -108,118 z", BLUE_DARK)
 	p.feather("/ -34,-116 -52,-40 -22,-6 -44,36 -30,118", Vector2(30, 7), 5.6, 3.0, BLUE_DARK)
@@ -379,7 +424,7 @@ static func _a_yuz(p: Pen, face: String) -> void:
 	p.form("/ -72,62 78,58 80,118 -72,118 z", BONE, 3.6)
 	p.flat("/ -72,62 -34,61 -44,118 -72,118 z", Color("8f8470"))
 	p.brush("-66,112 76,110", 2.0, Color("8f8470"), 0.0, 0.0)
-	p.write("1 KB" if face != "siper" else "AVCI", Vector2(6, 104), 34.0, Color("8c1f18"), 5.0, 0.5, 1)
+	p.write({"siper": "AVCI", "sus": "1.44", "konus": "1.44", "sok": "1.44"}.get(face, "1 KB"), Vector2(6, 104), 34.0, Color("8c1f18"), 5.0, 0.5, 1)
 	if face == "siper":
 		p.form("/ -92,-90 92,-90 100,-18 56,34 0,76 -56,34 -100,-18 z", METAL, 5.0)
 		p.flat("/ -92,-90 0,-90 -6,-20 0,76 -56,34 -100,-18 z", METAL_DARK)
@@ -398,11 +443,17 @@ static func _a_yuz(p: Pen, face: String) -> void:
 		p.form("/ -54,-116 54,-116 54,-70 -54,-70 z", METAL, 4.0)
 		p.flat("/ -54,-116 -16,-116 -22,-70 -54,-70 z", METAL_DARK)
 		p.flat("/ 18,-110 40,-110 40,-76 18,-76 z", NIGHT)
-		var calm := face == "acik"
+		var calm := bare
+		var stunned := face == "sok"
 		for side: int in [-1, 1]:
 			var spot := Vector2(side * 42, -20)
-			p.form(p.oval(spot, 32, 30 if calm else 25), Color("fff6e2") if side > 0 else Color("a8a4b8"), 4.4)
-			var iris := spot + (Vector2(2, -9) if calm else Vector2(4, 0))
+			p.form(p.oval(spot, 38 if stunned else 32, 40 if stunned else (30 if calm else 25)), Color("fff6e2") if side > 0 else Color("a8a4b8"), 4.4)
+			var iris := spot + (Vector2(2, -9) if face == "acik" else (Vector2(-3, 0) if calm else Vector2(4, 0)))
+			if stunned:
+				p.flat(p.oval(iris, 8, 8.5), Color("a8500f"))
+				p.flat(p.oval(iris, 3.6, 4.2), NIGHT)
+				p.brush("%d,-78 %d,-88 %d,-76" % [side * 14, side * 42, side * 74], 9.0, NIGHT, 0.3, 0.4)
+				continue
 			p.flat(p.oval(iris, 16, 17), Color("a8500f"))
 			p.flat(p.oval(iris + Vector2(0, 2), 12.5, 13), AMBER if side > 0 else Color("c4801f"))
 			p.flat(p.oval(iris, 6.5, 8), NIGHT)
@@ -415,12 +466,20 @@ static func _a_yuz(p: Pen, face: String) -> void:
 			else:
 				p.flat("/ %d,-22 %d,-40 %d,-60 %d,-58 %d,-42 %d,-28 z" % [side * 4, side * 14, side * 58, side * 88, side * 74, side * 34], NIGHT)
 				p.brush("%d,10 %d,16 %d,6" % [side * 22, side * 44, side * 68], 3.4, NIGHT, 0.4, 0.5)
-		if calm:
+		if face == "acik":
 			p.flat(p.oval(Vector2(2, 34), 9, 11), NIGHT)
+		elif face == "sus":
+			p.brush("-17,36 0,33 20,35", 5.0, NIGHT, 0.2, 0.2)
+		elif calm:
+			# Hiç kullanılmamış ağız: içinde disketin manyetik diski döner.
+			var tall := 23.0 if stunned else 17.0
+			p.form(p.oval(Vector2(2, 38), 26, tall), NIGHT, 4.0)
+			p.flat(p.oval(Vector2(4, 42), 17, tall * 0.55), Color("4a3a5e"))
+			p.flat(p.oval(Vector2(4, 43), 5.5, 4.5), METAL)
 		else:
 			p.brush("-26,40 0,35 30,40", 6.0, NIGHT, 0.3, 0.3)
 			p.brush("30,40 38,34", 3.4, NIGHT, 0.1, 0.7)
-	if face != "acik":
+	if not bare:
 		p.form("/ -114,-122 84,-122 118,-88 118,-76 -114,-80 z", BLOOD, 5.0)
 		p.flat("/ -114,-122 -40,-122 -50,-79 -114,-80 z", Color("4a0d10"))
 		p.feather("/ -40,-122 -50,-79", Vector2(26, 2), 5.0, 2.8, Color("4a0d10"))

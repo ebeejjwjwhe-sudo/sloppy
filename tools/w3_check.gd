@@ -545,7 +545,317 @@ func await_frame() -> void:
 		game.arena._lose()
 
 
-# ---------------------------------------------------------------- katlar
+## Madenin kendi kuralları: halka çiz, kes, ödeme, iz, dev eşya, kalp, uyku, yaratıklar, geliştirmeler.
+func _mine(ups := {}, form := "", at := Vector2(600, 300)) -> W3Kat:
+	fresh(4)
+	seed(3)
+	for up: String in ups:
+		game.progress.boards["maden:" + up if not ":" in up else up] = ups[up]
+	game.progress.form = form
+	game.progress.recount()
+	game.enter_kat(game.rooms[3])
+	var kat := game.kat
+	kat._lesson = 9
+	kat._things.clear()
+	kat._foes.clear()
+	var solid := PackedByteArray()
+	solid.resize(kat.COLS * kat.ROWS)
+	solid.fill(255)
+	kat._base = solid
+	kat._mass = solid.duplicate()
+	kat._dive()
+	kat._mode = kat.DIVE
+	kat._vel = Vector2.ZERO
+	kat._head = 0.0
+	kat._pos = at
+	kat._next_event = 1e9
+	return kat
+
+
+func _spend(kat: W3Kat, seconds: float, way := Vector2.ZERO) -> void:
+	for i in int(seconds * 60.0):
+		kat.pad.move = way
+		kat.tick(1.0 / 60.0)
+	kat.pad.clear()
+
+
+## Merkezin çevresinde, izini kapatana dek döner. Kaç kesim olduğunu verir.
+func _ring(kat: W3Kat, mid: Vector2, r: float, seconds := 9.0) -> int:
+	var before: int = kat._tally.cuts
+	kat._drop_trail()
+	kat._pos = mid + Vector2(r, 0)
+	kat._head = PI * 0.5
+	kat._vel = Vector2(0, 170)
+	for i in int(seconds * 60.0):
+		var gap: Vector2 = kat._pos - mid
+		kat.pad.move = Vector2.from_angle(gap.angle() + PI * 0.5 + 1.35 * clampf((gap.length() - r) / 40.0, -1.0, 1.0))
+		kat._safe = 1.0
+		kat._sleep = maxf(kat._sleep, 20.0)
+		kat.tick(1.0 / 60.0)
+		if kat._tally.cuts > before:
+			break
+	kat.pad.clear()
+	return int(kat._tally.cuts) - before
+
+
+func _teeth(kat: W3Kat, mid: Vector2, count: int, kind := 1) -> void:
+	for n in count:
+		kat._thing(kind, mid + Vector2.from_angle(n * TAU / count) * 14.0)
+	kat._near_left = 0.0
+
+
+## Aynı beş dişi keser, 1,5 saniye bekler, kazancı verir.
+func _cut_pay(ups := {}, form := "", count := 5) -> float:
+	var mid := Vector2(600, 300)
+	var kat := _mine(ups, form)
+	_teeth(kat, mid, count)
+	var before := game.progress.earned[3]
+	_ring(kat, mid, 58.0)
+	_spend(kat, 0.9, Vector2.UP)
+	return game.progress.earned[3] - before
+
+
+func _test_mine() -> void:
+	var mid := Vector2(600, 300)
+	# İzini kapatınca içerideki dişler çıkar, dışarıdaki kalır, yeri boşalır.
+	var kat := _mine()
+	var p := game.progress
+	_teeth(kat, mid, 5)
+	var far_tooth: Dictionary = kat._thing(1, mid + Vector2(150, 0))
+	var before := p.earned[3]
+	check(_ring(kat, mid, 60.0) == 1, "maden: iz kapanınca kesilir")
+	_spend(kat, 1.2, Vector2.UP)
+	check(p.feat("maden") == 5.0 and not far_tooth.gone and kat._things.size() == 1, "maden: halkanın içi çıkar, dışı kalır (%.0f)" % p.feat("maden"))
+	check(p.earned[3] > before + 1.5, "maden: kesim hemen öder (%.1f)" % (p.earned[3] - before))
+	check(not kat._soil(mid) and kat._soil(mid + Vector2(150, 0)), "maden: kesilen yer boşalır")
+	check(kat._pieces.is_empty() and kat._combo == 1, "maden: parça dağılır, seri başlar")
+	# Boş halka seri saymaz.
+	kat = _mine()
+	_ring(kat, mid, 60.0)
+	check(kat._tally.cuts == 1 and kat._combo == 0, "maden: boş halka seri saymaz")
+	# Bir arada kesmek ayrı ayrı kesmekten değerlidir.
+	var crowd := _cut_pay({}, "", 8)
+	var pair := _cut_pay({}, "", 4)
+	check(crowd > pair * 2.2, "maden: kalabalık halka daha değerli (%.1f %.1f)" % [crowd, pair])
+	# İzin ardı kapanır: geçtiğin yer yeniden et olur.
+	kat = _mine({}, "", Vector2(200, 500))
+	_spend(kat, 0.6, Vector2.RIGHT)
+	var old: Vector2 = kat._line[2]
+	check(kat._mass[kat._spot(old)] < 100, "maden: matkap iz açar")
+	_spend(kat, 4.0, Vector2.RIGHT)
+	check(kat._mass[kat._spot(old)] > 200 and kat._length <= kat._trail_most() + 10.0, "maden: iz sınırlı, ardı kapanır")
+	check(kat._pos.x > 600.0 and absf(kat._pos.y - 500.0) < 30.0, "maden: matkap düz gider (%.0f)" % kat._pos.x)
+	# Zayıf matkap derinde ağırlaşır, güç gelince hızlanır.
+	var slow: float = kat._bite_rate(4)
+	kat = _mine({"matkap": 10})
+	check(slow < 0.4 and kat._bite_rate(4) > 0.95, "maden: derin katman güç ister (%.2f %.2f)" % [slow, kat._bite_rate(4)])
+	# Fare de klavye de yönetir; hangisi oynarsa o.
+	kat = _mine()
+	kat.pad.aim = kat._to(kat._pos + Vector2(-200, 0))
+	for i in 120:
+		kat.pad.aim = kat._to(kat._pos + Vector2(-200, 0))
+		kat.tick(1.0 / 60.0)
+	check(kat._pos.x < 480.0, "maden: fare matkabı çeker")
+	# Boşlukta düşülür; HAFİF ÇENE kuralında düşülmez.
+	for rule: String in ["", "yercekimsiz"]:
+		kat = _mine()
+		if not rule.is_empty():
+			game.progress.pastes["maden"] = rule
+			game.rooms[3].refresh_rules()
+		kat._hollow(mid, 150.0)
+		kat._pos = mid
+		kat._head = 0.0
+		kat._vel = Vector2.ZERO
+		_spend(kat, 0.5, Vector2.RIGHT)
+		check((kat._pos.y > mid.y + 20.0) == rule.is_empty(), "maden: boşluk (%s) %.0f" % [rule, kat._pos.y - mid.y])
+	# Dev eşya: yarım halka işaretler, tamamı çıkarır; tek parça iki kat eder.
+	kat = _mine({"bagaj": 6})
+	p = game.progress
+	var sofa: Dictionary = kat._thing(kat.SWALLOWED, mid, {"frame": 6, "rx": 56.0, "ry": 32.0, "r": 32.0, "worth": 100.0, "size": 1.8})
+	before = p.earned[3]
+	kat._cut_out(kat._circle(mid - Vector2(40, 0), 50.0), "el")
+	check(not sofa.gone and sofa.marks > 0, "maden: yarım halka dev eşyayı işaretler (%.2f)" % kat._marked(sofa))
+	kat._cut_out(kat._circle(mid + Vector2(40, 0), 60.0), "el")
+	_spend(kat, 0.8, Vector2.UP)
+	var twice := p.earned[3] - before
+	check(sofa.gone and twice > 90.0, "maden: iki parçada da çıkar (%.0f)" % twice)
+	kat = _mine({"bagaj": 6})
+	p = game.progress
+	kat._thing(kat.SWALLOWED, mid, {"frame": 6, "rx": 56.0, "ry": 32.0, "r": 32.0, "worth": 100.0, "size": 1.8})
+	before = p.earned[3]
+	check(_ring(kat, mid, 92.0) == 1, "maden: matkapla dev eşyanın çevresi dönülür")
+	_spend(kat, 0.8, Vector2.UP)
+	check(p.earned[3] - before > twice * 1.5, "maden: tek parça iki kat (%.0f / %.0f)" % [p.earned[3] - before, twice])
+	# Matkap eşyanın içinden geçemez.
+	kat = _mine({}, "", mid - Vector2(150, 0))
+	kat._thing(kat.SWALLOWED, mid, {"frame": 6, "rx": 56.0, "ry": 32.0, "r": 32.0, "worth": 100.0})
+	kat._near_left = 0.0
+	var inside := false
+	for i in 200:
+		kat.pad.move = Vector2.RIGHT
+		kat.tick(1.0 / 60.0)
+		var gap: Vector2 = kat._pos - mid
+		inside = inside or Vector2(gap.x / 56.0, gap.y / 32.0).length() < 0.95
+	check(not inside and kat._pos.x > mid.x + 60.0, "maden: eşyanın çevresinden kayar")
+	# Kola: zincirleme patlar, sağ tık atar.
+	kat = _mine()
+	for n in 4:
+		kat._thing(kat.COLA, mid + Vector2(40.0 * n, 0), {"r": 13.0, "size": 1.0})
+	kat._boom(mid, false)
+	_spend(kat, 2.0, Vector2.UP)
+	check(kat._booms == 5 and "zincir" in kat._finds_later, "maden: kola zinciri (%d)" % kat._booms)
+	kat = _mine()
+	_teeth(kat, mid + Vector2(120, 0), 4)
+	kat.pad.aim = kat._to(mid + Vector2(120, 0))
+	kat.pad.alt = true
+	kat.tick(1.0 / 60.0)
+	kat.pad.alt = false
+	_spend(kat, 1.0, Vector2.LEFT)
+	check(kat._cans == 0 and game.progress.feat("maden") >= 3.0, "maden: atılan kola yuvarlak keser")
+	# Mikrop izi kemirir, antikor kemirmez; çarpan uykudan yer, turbo ezer.
+	for kind: String in ["mikrop", "antikor"]:
+		kat = _mine({}, "", Vector2(200, 500))
+		_spend(kat, 1.6, Vector2.RIGHT)
+		var long: int = kat._line.size()
+		kat._foe(kind, kat._line[8])
+		_spend(kat, 0.1, Vector2.RIGHT)
+		check((kat._line.size() < long - 4) == (kind == "mikrop"), "maden: %s izi kemirir mi" % kind)
+	var nap: Array[float] = []
+	for armor in 2:
+		kat = _mine({"kask": 4 * armor})
+		kat._foe("antikor", kat._pos + Vector2(4, 0))
+		var full: float = kat._sleep
+		_spend(kat, 0.1, Vector2.LEFT)
+		nap.append(full - kat._sleep)
+	check(nap[0] > 3.5 and nap[1] < nap[0] * 0.5, "maden: çarpan uykudan yer, kask azaltır (%.1f %.1f)" % [nap[0], nap[1]])
+	kat = _mine()
+	kat._foe("mikrop", kat._pos + Vector2(60, 0))
+	for i in 40:
+		kat.pad.move = Vector2.RIGHT
+		kat.pad.fire = true
+		kat.tick(1.0 / 60.0)
+	check(kat._foes.is_empty() and "mikrop" in kat._finds_later, "maden: turbo mikrobu ezer")
+	check(kat._turbo < 0.7, "maden: turbo biter (%.2f)" % kat._turbo)
+	# Uyku bitince hapşırır, yüzeye çıkarır, para durur, içi yenilenir.
+	kat = _mine()
+	p = game.progress
+	_teeth(kat, mid, 5)
+	_ring(kat, mid, 60.0)
+	kat._sleep = 0.05
+	_spend(kat, 4.0)
+	check(kat._mode == kat.REST and kat._pos.y < 0.0 and p.earned[3] > 1.0 and kat._pieces.is_empty(), "maden: hapşırınca yüzeye çıkarsın, para durur")
+	check(kat._things.size() > 500 and kat._soil(mid) and p.dex.get("maden:hapsu", 0) == 1, "maden: devin içi yenilenir (%d)" % kat._things.size())
+	kat._top_age = 1.0
+	kat.pad.tap = true
+	kat.tick(1.0 / 60.0)
+	kat.pad.tap = false
+	_spend(kat, 0.6)
+	check(kat._mode == kat.DIVE and kat._sleep > 30.0, "maden: yeniden dalınır")
+	# Varılan katman açılır, sonraki dalış oradan başlar.
+	kat = _mine({"matkap": 10}, "", Vector2(600, 900))
+	kat.tick(1.0 / 60.0)
+	check("maden_kat_1_2" in game.progress.seen and kat._open_layers == 3, "maden: varılan katman açılır")
+	kat._from_layer = 2
+	kat._dive()
+	_spend(kat, 1.0)
+	check(kat._mode == kat.DIVE and kat._layer_at(kat._pos.y) == 2, "maden: derinden başlanır")
+	# Taş kalp üç halkada sökülür, yeni dev gelir.
+	kat = _mine({"bagaj": 12, "matkap": 10}, "", Vector2(600, 2100))
+	p = game.progress
+	kat._thing(kat.HEART, kat.HEART_AT, {"rx": 62.0, "ry": 56.0, "r": 60.0, "worth": 30.0})
+	kat._near_left = 0.0
+	for n in 3:
+		check(kat._shell == n and _ring(kat, kat.HEART_AT, 82.0) == 1, "maden: kalbin %d. halkası" % (n + 1))
+	check(p.dex.get("maden:dip", 0) == 1 and kat._shell == 3, "maden: kalp çalındı")
+	_spend(kat, 6.0)
+	check(kat._mode == kat.REST and kat._giant == 2 and kat._open_layers == 1, "maden: yeni dev gelir (%d)" % kat._giant)
+	# Ucube geliştirmeler ve kurallar gerçekten bir şey yapar.
+	var plain := _cut_pay()
+	var rich := _cut_pay({"deger": 10})
+	check(rich > plain * 2.0, "maden: tartı hilesi (%.1f %.1f)" % [rich, plain])
+	check(_cut_pay({"dinamit": 1, "damar": 1}) >= plain * 0.95, "maden: gübreli kola kesimi bozmaz")
+	check(_cut_pay({"oran": 1}, "kibir") < plain * 0.8 or _cut_pay({"oran": 1}, "kibir", 9) > _cut_pay({"oran": 1}, "", 9) * 1.4, "maden: kusursuz kesim")
+	var wins: Dictionary = {"makas": 0, "kara": 0, "yapistir": 0, "ikiz": 0, "suru": 0, "tekrar": 0, "yuvarla": 0, "miknatis": 0, "": 0}
+	for which: String in wins:
+		kat = _mine({which: 1} if which in ["makas", "kara", "yapistir", "ikiz", "suru"] else {})
+		game.progress.pastes["maden"] = which if which in ["tekrar", "yuvarla", "miknatis"] else "buyume"
+		game.rooms[3].refresh_rules()
+		_teeth(kat, mid, 5)
+		# Halkanın dışında, altında ve yukarısında da diş var.
+		for n in 60:
+			kat._thing(1, mid + Vector2.from_angle(n * TAU / 20.0) * (79.0 + 26.0 * (n / 20)))
+		kat._near_left = 0.0
+		if which == "ikiz":
+			kat._twin = {"at": kat._pos, "head": 0.0, "line": PackedVector2Array(), "bites": [] as Array[PackedInt32Array], "length": 0.0, "side": -1.0}
+		_ring(kat, mid, 58.0)
+		var first: int = kat._tally.best
+		_spend(kat, 3.2, Vector2.UP if which == "tekrar" else Vector2.LEFT)
+		var left := 0
+		for item: Dictionary in kat._things:
+			left += int(not item.gone)
+		# Kimi kesim sayısını, kimi halkanın bereketini, kimi toplanan dişi artırır.
+		wins[which] = {"cuts": int(kat._tally.cuts), "best": first, "teeth": 65 - left, "copy": int(kat._things.any(func(item: Dictionary) -> bool: return item.copy))}
+	# KOPAN KENAR bu odanın kendi kuralıdır, hep açıktır: halkaya değen dişler de gelir.
+	check(wins[""].best > 15, "maden: kopan kenar (%d)" % wins[""].best)
+	var proof := {"makas": "cuts", "ikiz": "cuts", "suru": "cuts", "tekrar": "cuts", "kara": "teeth", "yuvarla": "teeth", "miknatis": "teeth", "yapistir": "copy"}
+	for which: String in proof:
+		var key: String = proof[which]
+		check(wins[which][key] > wins[""][key], "maden: %s işe yarar (%d / %d)" % [which, wins[which][key], wins[""][key]])
+	kat = _mine()
+	game.progress.pastes["maden"] = "buyume"
+	game.rooms[3].refresh_rules()
+	var swollen: Dictionary = kat._thing(1, mid + Vector2(0, 90))
+	_spend(kat, 0.9, Vector2.UP)
+	check(swollen.grown > 1.05, "maden: hormonlu diş şişer (%.2f)" % swollen.grown)
+	kat = _mine()
+	game.progress.pastes["maden"] = "kavga"
+	game.rooms[3].refresh_rules()
+	kat._foe("mikrop", mid + Vector2(200, 0)).vel = Vector2.ZERO
+	kat._foe("antikor", mid + Vector2(260, 0)).vel = Vector2.ZERO
+	_spend(kat, 2.0, Vector2.LEFT)
+	check(kat._foes.size() == 1 and kat._foes[0].fat > 2.0, "maden: güreşi kazanan şişer")
+	# Bütün olaylar başlar, biter, yarıda bırakılabilir.
+	for which: String in kat.EVENTS:
+		kat = _mine({"bagaj": 4}, "", Vector2(600, 800))
+		kat._new_giant()
+		kat._near_left = 0.0
+		kat.tick(1.0 / 60.0)
+		kat._start_event(which)
+		for i in 480:
+			kat.bot(1.0 / 60.0)
+			kat._sleep = 30.0
+			kat.tick(1.0 / 60.0)
+		check(kat._mode == kat.DIVE and kat._event.is_empty(), "maden olayı biter: " + which)
+	# Ders oynatarak biter ve bir daha gelmez.
+	fresh(4)
+	seed(5)
+	game.enter_kat(game.rooms[3])
+	kat = game.kat
+	check(kat._lesson == 0, "maden: ilk girişte ders var")
+	for i in 60 * 60:
+		kat.bot(1.0 / 60.0)
+		kat.tick(1.0 / 60.0)
+		if kat._lesson >= 9:
+			break
+	check(kat._lesson == 9 and "maden_ders3" in game.progress.seen and kat._sleep > 30.0, "maden: ders biter, süre ancak o zaman başlar")
+	game.leave_kat()
+	# Her buluntuya ulaşılır; altı devde de içerik bol ve çevresi dönülebilir yerdedir.
+	var code := FileAccess.get_file_as_string("res://scripts/w3/kat/w3_kat_maden.gd")
+	kat = _mine()
+	var ids: Array = kat.SWALLOW.map(func(item: Dictionary) -> String: return item.id)
+	for item: Dictionary in W3Kats.fact("maden", "DEX"):
+		check(code.contains("note(\"%s\"" % item.id) or item.id in kat.ORE_IDS or item.id in ids or item.id in ["mikrop", "antikor", "sinir", "tenya", "kralantikor"], "maden buluntusu bulunabilir: " + item.id)
+	for n in 6:
+		seed(n)
+		kat._giant = n + 1
+		kat._new_giant()
+		var good := true
+		var teeth := 0
+		for item: Dictionary in kat._things:
+			teeth += int(item.kind <= kat.KING)
+			good = good and (item.kind > kat.KING and item.kind < kat.SWALLOWED or item.at.x > item.rx + 28.0 and item.at.x < kat.WIDE - item.rx - 28.0 and item.at.y < kat.DEEP - item.ry - 28.0)
+		check(good and teeth > 450, "maden %d: diş bol, hepsi dönülecek yerde (%d)" % [n + 1, teeth])
+
 
 func _test_facts() -> void:
 	for data in W3Progress.rooms():

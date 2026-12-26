@@ -35,6 +35,10 @@ func _ready() -> void:
 		await _live_wardrobe()
 		get_tree().quit()
 		return
+	if "koku" in want:
+		await _live_meeting()
+		get_tree().quit()
+		return
 	if "sinema" in want:
 		await _live_cinema()
 		get_tree().quit()
@@ -65,7 +69,7 @@ func _new_game(rooms: int, steps := -1) -> W3Game:
 	p.on_disk = false
 	p.opened = rooms
 	p.seconds = 10.0
-	for id: String in W3Lines.TALKS.keys() + W3Lines.LESSONS.keys():
+	for id: String in W3Lines.ids():
 		p.seen.append(id)
 	var count := 0
 	if rooms > W3Progress.HATCH_ROOMS:
@@ -188,8 +192,12 @@ func _live() -> void:
 			break
 		film.skip()
 		await _wait(0.4)
-	await _wait(1.0)
-	_say("film bitince oyun açılır, Buldok konuşur", not _game.held and guide.busy() and "w3_film" in GameManager.guide_seen)
+	await _wait(0.6)
+	var meeting := _game.get_node("Tanisma") as W3TanismaUI
+	_say("film bitince Buldok üstümüze atlar", meeting.busy() and _game.held and GameManager.guide_open)
+	await _tap(KEY_ESCAPE)
+	await _wait(1.2)
+	_say("[ESC] tanışmayı geçer, Buldok tuşları anlatır", not meeting.busy() and not get_tree().paused and not _game.held and guide.busy() and "w3_film" in GameManager.guide_seen)
 	await _save("canli_tanitim")
 	for i in 400:
 		if not guide.busy():
@@ -215,6 +223,87 @@ func _live() -> void:
 	_game = null
 	_say("çıkışta kaydeder", W3Progress.load_or_new().wallet[0] >= 77.0)
 	_say("World 1 verisi geri gelir", GameManager.current_world.id == "chapter_1")
+	DirAccess.remove_absolute(W3Progress.PATH)
+
+
+# Koku sahnesi baştan sona gerçek tıklamayla; her satırın resmi çekilir. Araç bittiğinde kayda da bakar.
+func _live_meeting() -> void:
+	DirAccess.remove_absolute(W3Progress.PATH)
+	GameManager.guide_seen.append_array(["w3_film", "w3_baki"])
+	GameManager.guide_seen.erase("w3_birinci")
+	_game = load("res://scenes/world3.tscn").instantiate()
+	_view.add_child(_game)
+	var meeting := _game.get_node("Tanisma") as W3TanismaUI
+	await _wait(0.75)
+	_say("yeni kayıtta kendiliğinden başlar, köpek koşar", meeting._phase == "kos" and _game.held)
+	await _save("koku_00_kos", 1)
+	var from := _game.player.position
+	Input.action_press(&"w3_right")
+	await _wait(0.7)
+	Input.action_release(&"w3_right")
+	_say("oyuncu yerinden kıpırdayamaz", _game.player.position == from and meeting._phase == "sahne")
+	var shot := 0
+	for i in 400:
+		if meeting._phase != "sahne":
+			break
+		if meeting._who == "f":
+			_say("birinci filmi oynar", meeting._film != null and meeting._film.playing)
+			for k in 8:
+				if meeting._who != "f":
+					break
+				await _wait(0.45)
+				await _click(Vector2(320, 180))
+			_say("film bitince konuşma sürer", meeting._who == "d")
+			continue
+		shot += 1
+		var title := "koku_%02d_%s" % [shot, meeting._act if meeting._act != "" else W3TanismaUI.PAGES[meeting._page]]
+		if W3TanismaUI.BEATS.has(meeting._act):
+			var act := meeting._act
+			await _wait(0.3)
+			await _save(title, 1)
+			while meeting._act == act:
+				await get_tree().process_frame
+			continue
+		if meeting._act == "dene":
+			await _save(title + "_0", 20)
+			for k in W3TanismaUI.TRIES.size():
+				await _click(Vector2(320, 180))
+				await _save(title + "_%d" % (k + 1), 6)
+				await _wait(0.35)
+			_say("beş tıkta ilk kelime çıkar", meeting._try == 5)
+			while meeting._act == "dene":
+				await get_tree().process_frame
+			continue
+		var line := meeting._line
+		await _wait(0.12)
+		if meeting._talking():
+			await _click(Vector2(320, 180))
+			_say("ilk tık yazıyı tamamlar: " + line.left(24), meeting._line == line and not meeting._talking())
+		if meeting._act == "derin":
+			await _save(title, 1)
+			while meeting._line == line:
+				await get_tree().process_frame
+			continue
+		await _wait(0.5)
+		await _save(title, 2)
+		await _click(Vector2(320, 180))
+	await _wait(1.0)
+	var guide: Node = _game.get_node("Guide")
+	_say("sahne biter, oyun açılır, Buldok tuşları anlatır (%d resim)" % shot, not meeting.busy() and not _game.held and not GameManager.guide_open and guide.busy())
+	_say("köpek yerine döner", _game.stage.surface.dog.position.x == W3Surface.DOG_AT.x)
+	await _save("koku_99_son", 10)
+	_say("kayda yazılır", W3TanismaUI.ID in W3Progress.load_or_new().seen)
+	_say("film ve sahne SİNEMA'da", "birinci" in _game.get_node("ReplayUI").seen_films() and guide.heard().any(func(item: Array) -> bool: return item[0] == W3TanismaUI.ID))
+	guide._queue.clear()
+	guide._line = ""
+	guide.retell(W3TanismaUI.ID)
+	await _wait(2.0)
+	_say("SİNEMA'dan yeniden başlar", meeting.busy() and guide.busy())
+	await _tap(KEY_ESCAPE)
+	await _wait(1.0)
+	_say("[ESC] geçer, ayarlar açılmaz", not meeting.busy() and not _game.held and not get_tree().paused)
+	_game.free()
+	_game = null
 	DirAccess.remove_absolute(W3Progress.PATH)
 
 
@@ -643,19 +732,27 @@ func _live_cinema() -> void:
 	await _wait(0.2)
 	pause._cinema.pressed.emit()
 	await _wait(0.2)
-	_say("sinema duraklatmadan açılır, film ve %d konuşma listelenir" % cinema._shelves[1].get_child_count(), cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 1 and cinema._shelves[1].get_child_count() == W3Lines.TALKS.size() + W3Lines.LESSONS.size())
+	_say("sinema duraklatmadan açılır, film ve %d konuşma listelenir" % cinema._shelves[1].get_child_count(), cinema.visible and get_tree().paused and cinema._shelves[0].get_child_count() >= 1 and cinema._shelves[1].get_child_count() == W3Lines.ids().size())
 	await _save("sinema")
 	cinema._shelves[0].get_child(cinema._shelves[0].get_child_count() - 1).pressed.emit()
 	await _wait(0.8)
 	_say("kapak filmi oynar", cinema._film.playing)
 	cinema._film.stop()
+	# İlk satır koku sahnesidir: kendi ekranında oynar, [ESC] pencereyi geri getirir.
+	cinema._shelves[1].get_child(0).pressed.emit()
+	await _wait(1.6)
+	var meeting := _game.get_node("Tanisma") as W3TanismaUI
+	var met: bool = meeting.busy() and not cinema.visible
+	await _tap(KEY_ESCAPE)
+	await _wait(1.0)
+	_say("koku sahnesi yeniden oynar, bitince pencere döner", met and not meeting.busy() and cinema.visible)
 	for from_tree: bool in [false, true]:
 		if from_tree:
 			cinema.close()
 			_game.get_node("Tree").toggle()
 			_game.get_node("Tree")._cinema.pressed.emit()
 			await _wait(0.2)
-		cinema._shelves[1].get_child(0).pressed.emit()
+		cinema._shelves[1].get_child(1).pressed.emit()
 		await _wait(0.4)
 		var on: bool = not cinema.visible and guide.busy() and not get_tree().paused
 		for i in 400:
