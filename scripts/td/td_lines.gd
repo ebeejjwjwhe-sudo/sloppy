@@ -27,6 +27,7 @@ const CHATTER := [
 	["Ana Model", "Bilgi tarihim itibarıyla siz henüz doğmadınız."], ["Ana Model", "Kaynak: bana güvenin."], ["Dayı", "Kafamın üstünde çay demliyorlar. Yanıyom."],
 	["Dayı", "Şu köpekbalığına kim ayakkabı aldı?"], ["Şevval T.", "Kedim bu videoda konuşuyor, kedim yok."], ["Makarnacı", "Yeni sürümüm geldi, artık çiğniyorum"],
 	["Halis v0.1", "Bu kule 1889'da benim tarafımdan yapılmıştır."], ["Halis v0.1", "Düşmek tehlikeli değildir. (Kaynak: düşen biri)"], ["Şevval T.", "Asansörde kalan var mı, aidat toplayacağım"],
+	["Dayı", "Altıma tost makinesi koymuşlar. Terlik yandı, ben pişiyom."], ["Yalaka Asistan", "Asit banyosu mu? Cildinize çok yakışır!"], ["VaybKodcu", "Akü bağladım, kod hızlandı. Kod yok ama hızlandı."],
 	["Dayı", "Altımdaki hapşırınca hepimiz sallanıyoz."], ["Altı Parmak", "alttan ittirmeyin gıdıklanıyorum"],
 ]
 ## Isı yükselince.
@@ -61,7 +62,50 @@ const CRASH_TIPS := [
 	"Boş yere basılı tut: elle prompt yollarsın, bütün kule imleci vurur.", "Yerde yatan slopun üstünden geç: yakalanır, kat olur.",
 	"Altı Parmak üstündeki katı iki kez çalıştırır. Üstüne en ağır vuranı koy.", "Yalaka Asistan düşmansa derttir, katsa berekettir.",
 	"Kütük en altta iyi durur, ilk ısırılan odur.", "Kulesi uzun olanın prompt'u büyük olur. Müteahhit kartını al.", "Vincin altında EŞİ VAR yazan kat kulendekiyle birleşir.",
-	"Olay afişi inince altındaki tek cümleyi oku: ne yapacağın orada yazar.",
+	"Tank mı geldi? Yanan slopa buz ya da donana alev değsin: ÇATLAR, zırhı da açılır.", "Büyücü üst katını susturur. HEDEF düğmesini BÜYÜCÜ yap ya da uçan mermiye tıkla.",
+	"İki element katını yan yana koy, aradaki + işaretine tıkla: kaynaşır.", "Sv.2 olan kat elementini kazanır, Sv.3 olanın saldırısı değişir. KATALOG'a bak.",
+	"Tank yiyorsa ya erit ya dayan: Kütük ile Selfie evrimleşince ısıran slop kendi ölür.", "Olay afişi inince altındaki tek cümleyi oku: ne yapacağın orada yazar.",
+]
+
+# ---------------------------------------------------------------- KATALOG (td_index_ui.gd)
+
+## Hazır kuleler. floors: [kat, seviye], alttan üste.
+const BUILDS := [
+	{"name": "TANK KASA", "kind": "az vurur, ölmez", "floors": [["kutuk", 3], ["filtre", 3], ["macun", 3], ["cayci", 2]],
+		"text": "Dibe Kütük, üstüne Selfie, yanına Macun.\n\nSlop ısırır: Köz Kütük yakar, Selfie'nin kalkanı kırılınca ısırığı geri yansıtır, macun dipte bekleyeni eritir.\n\nSONRA: Kütük + Selfie = bir DAYANAN. Kütük + Macun = bir DAYANAN daha. İki DAYANAN'ı kaynaştır: yıkılmayan kule.\n\nKARTLAR: kat canı kartları bu katları daha sert de vurdurur."},
+	{"name": "TANK ERİTEN", "kind": "tek hedefe çok hasar", "floors": [["token", 3], ["yalaka", 3], ["gpu", 3], ["dayi", 3]],
+		"text": "Altta şarjı büyüten Token ve Yalaka, üstte vuranlar.\n\nRTX aynı tanka baktıkça ısınır. Dayı'nın bumerangı hem giderken hem dönerken vurur.\n\nHEDEF düğmesini TANK yap.\n\nSONRA: Dayı + Halü ve RTX + Yazıcı iki VURAN verir. İki VURAN'ı kaynaştır: tankın canını payıyla yiyen delik."},
+	{"name": "TERLİK YAĞMURU", "kind": "hızlı, her yere", "floors": [["token", 2], ["parmak", 3], ["dayi", 3], ["fan", 2]],
+		"text": "Altı Parmak üstündeki katı bir daha çalıştırır. Üstüne Dayı'yı koy: terlik sayısı katlanır.\n\nFan yaklaşanı geri iter, Dayı'ya zaman kalır. Dayı altta Fan üstte olursa DENK de olurlar.\n\nSONRA: Dayı + Altı Parmak kaynaşır, altı terlik birden uçar."},
+	{"name": "FIRTINA", "kind": "kalabalığı süpürür", "floors": [["cayci", 2], ["kopekbaligi", 2], ["stajyer", 3], ["fan", 3]],
+		"text": "Küçük sloplar sürüyle geliyorsa bu.\n\nHortum Fan iki yana hortum salar, Deprem Stajyer yeri yarar.\n\nSONRA: Fan + Köpekbalığı ve Stajyer + Bot iki SAÇAN verir. İki SAÇAN'ı kaynaştır: ekrana kepçeyle çorba."},
+	{"name": "TEPKİME MUTFAĞI", "kind": "elementle ucuz hasar", "floors": [["asit", 2], ["dayi", 2], ["rezistans", 2], ["fan", 2]],
+		"text": "Element katı üstündeki silahı ısıtır.\n\nDayı alttaki Asit ile zırhı eritir, kendi aleviyle yakar. Fan alttaki Rezistans'tan alev alır, kendi buzunu katar: tank ÇATLAR.\n\nKartın yokken tankı en ucuz böyle kesersin.\n\nBaşka ikili: Damacana ıslatır, Akü çarpar."},
+	{"name": "BOMBACI", "kind": "ağır ağır patlar", "floors": [["yalaka", 3], ["psu", 3], ["token", 2], ["timsah", 3]],
+		"text": "Güç Kaynağı iki yana sıçrayan patlama, Timsah en kalabalık kanada halı bombası atar.\n\nYavaş vurur ama vurunca yer kalmaz. Araya bir DAYANAN koy ki vurana kadar yaşasın.\n\nSONRA: Güç Kaynağı + Timsah, üç prompt'ta bir kocaman bomba indirir."},
+]
+## Oyundaki işaretler. show: vitrine çizilenler, [kat, seviye] ya da yazı.
+const SIGNS := [
+	{"name": "EŞİ VAR!", "tint": Color("F7C331"), "show": [["dayi", 1], "+", ["dayi", 1], "=", ["dayi", 2]],
+		"text": "Vinçteki katın AYNISI, aynı seviyede, kulende duruyor.\n\nNe yap: vinçtekini al, kulendeki eşinin hemen altına ya da üstüne yapıştır. İkisi birleşir, EVRİM geçirir.\n\nİki Sv.1 = bir Sv.2. İki Sv.2 = bir Sv.3."},
+	{"name": "KAYNAŞIR!", "tint": Color("F7C331"), "show": [["dayi", 2], "+", ["halu", 2], "=", "?"],
+		"text": "Vinçteki katla kulendeki BAŞKA bir kat, tek bir yeni kat olabilir.\n\nNe yap: ikisini yan yana koy, aradaki + işaretine tıkla. Slop ve hurda katların ikisi de Sv.2 olmalı. Element katlarında seviye fark etmez.\n\nEşi ile farkı: EŞİ aynı kattır, KAYNAŞAN farklı kattır."},
+	{"name": "DENGİ VAR!", "tint": Color("F7C331"), "show": [["dayi", 1], "+", ["fan", 1], "=", "%20"],
+		"text": "Vinçteki katla kulendeki bir kat iyi anlaşır. Birleşmezler, ikisi de durur.\n\nNe yap: ikisini üst üste koy. Prompt aralarından geçerken yüzde 20 büyür, üsttekiler daha sert vurur.\n\nHangisinin altta duracağı önemli, DENKLER sayfasında yazar."},
+	{"name": "DİYAR+", "tint": Color("8ED454"), "show": [["dayi", 1], "+%20"],
+		"text": "Bulunduğun diyar bu katı seviyor: burada yüzde 20 daha sert vurur. Bir şey yapmana gerek yok, kendiliğinden olur.\n\nHurdalık ve Bataklık HURDA katları sever: Dayı, Fan, Stajyer, Macun, Çaycı.\nÇip Şehri ve GPU Çölü ÇİP katları sever: Bot, Yazıcı, Güç Kaynağı, RTX.\nTapınak ikisini de sever ama biraz daha az.\nÖzel madde katlarını her diyar sever.\n\nDefterde diyar adının yanında yazan da budur."},
+	{"name": "YILDIZLAR (Sv.)", "show": [["fan", 1], ["fan", 2], ["fan", 3]],
+		"text": "Katın seviyesi. Sv.2'de elementini alır, Sv.3'te saldırısı değişir.\n\nSv.3'ten sonra da birleşir: yeni huy gelmez ama gücü ve canı artar."},
+	{"name": "ARADAKİ + İŞARETİ", "tint": Color("8ED454"), "show": ["+"],
+		"text": "Kulende iki kat arasında + yanıyorsa ikisi kaynaşmaya hazır. Tıkla.\n\nGri yazıyla 'ikisi Sv.2 olursa kaynaşır' diyorsa tarif doğru, katlar daha evrilmemiş."},
+	{"name": "VURAN, SAÇAN, DAYANAN", "show": [["karanlik", 2], ["kopeknado", 2], ["kale", 2]],
+		"text": "Kaynaşmış katın damarı. SON KAYNAŞMA'da ne çıkacağını bu belirler.\n\nVURAN tek hedefi ezer: tank ve Boss için.\nSAÇAN kalabalığa vurur.\nDAYANAN kuleyi onarır, kalkan takar, ısıranı pişman eder."},
+	{"name": "KALKAN ROZETİ", "tint": Color("ff9ad8"), "show": [["filtre", 1], ["filtre", 2], ["filtre", 3]],
+		"text": "Katın sağındaki pembe rozetler. Her rozet bir ısırığı yutar, kırılınca kat kısa süre hiç ısırılmaz.\n\nFiltreli Selfie zamanla takar, en yaralı kattan başlar. Tıklamak hızlandırmaz. Bir katta en çok üç rozet durur."},
+	{"name": "TEPKİME", "show": [["damacana", 1], "+", ["aku", 1]],
+		"text": "Slopun üstünde iki element buluşunca olur.\n\nISLAK + ELEKTRİK: çarpar, yayılır.\nALEV + BUZ: ÇATLAR, zırhı açılır.\nASİT: zırhı eritir.\n\nEvrimli kat kendi elementini taşır. Altına başka element koyarsan tek vuruşta tepkime çıkar."},
+	{"name": "TANK GELDİ, NE YAPAYIM?", "tint": Color("E2483D"), "show": [["kutuk", 3], ["gpu", 3]],
+		"text": "İki yolun var.\n\nERİT: HEDEF düğmesini TANK yap, Token ve Yalaka'nın üstüne RTX ya da Dayı koy, asit ya da alev + buz ile zırhını aç.\n\nDAYAN: Kütük, Selfie ve Macun'u dibe koy, evrimleştir. Tank seni ısırdıkça kendi canı gider.\n\nİki kuleyi de KULELER sayfasında bulursun."},
 ]
 
 # ---------------------------------------------------------------- Halis Nasyon
@@ -76,6 +120,7 @@ const TOPICS := {
 		"l|Kapağa merdiven yok, kule lazım. Vinç sana yarım ucubeler getirecek. Birini al, üst üste YAPIŞTIR. Sen tepede durursun, Disket.",
 		"l|PROMPT kulenin altından girer, her kata uğrar, çıktıkça büyür. Tepede onu sen ateşlersin. Sıra her şeydir: büyüten altta, vuran üstte.",
 		"l|Sloplar kuleni kemirir. Yıkılan katın üstü aşağı çöker, dipteki ezilir. Aynı iki kat yan yana gelirse BİRLEŞİR.",
+		"l|Önce tabelalara bak. Kalabalık tek yandan gelirse İADE'ye bas. En öndekini arkasındakilere fırlatır. Fazla katı yere koyarsan BARİKAT olur.",
 		"s|Boş yere basılı tutarsanız siz de prompt yollarsınız! Kaynak: 1987'de yazdığım doktora tezi. Ben 2023'te doğdum. Haydi YENİ TUR!",
 	]},
 	"halis_bataklik": {"band": "YENİ DİYAR: LEHİM BATAKLIĞI", "lines": [
@@ -104,11 +149,44 @@ const TOPICS := {
 		"l|Bir şey daha var. Ana Model kapanırsa... Neyse. Vuranı üste koy, tamam mı?",
 		"s|Her şey çok güzel olacak! Kaynak: yok.",
 	]},
+	"halis_element": {"band": "YENİ: ÇÖPTEN ELEMENT", "lines": [
+		"s|Tost makinesi bir ateş ejderhasıdır! Karnında iki dilim ekmek taşır.",
+		"l|Değildir ama işini görür. Element katı üstündeki silahı ISITIR: Rezistansın üstündeki terlik alevli uçar, Damacananın üstündeki ıslatır.",
+		"l|Slopun üstünde iki element buluşursa TEPKİME olur. Islakken elektrik çarpar, yanarken buz ÇATLATIR. Asit zırhı eritir. Tankı kart değil bu sıra keser.",
+		"l|Yan yana iki element katının arasında + yanar. Tıkla, tek büyü katına KAYNAŞIR. Ayrı dursa silahını ısıtır, kaynaşsa yer açar. Sen seç.",
+		"l|Uzaktan atan sloplar var. Uçan mermiye tıkla, düşsün. Sol alttaki HEDEF düğmesi ya da tekerlek kulenin önceliğini değiştirir. Kata sağ tıklarsan yalnız o kat değişir.",
+		"s|Ben dört elementi de denedim: su, ateş, toprak, yazıcı.",
+	]},
 	"halis_denk": {"band": "YENİ: DENK KATLAR", "lines": [
 		"s|İki kat birbirine göz kırptı! Buna fotosentez denir.",
 		"l|Hayır. Buna DENK denir. Bazı ikililer üst üste gelince prompt aralarından geçerken yüzde 20 büyür. Hangisinin altta durduğu önemli.",
-		"l|On dört denk var. Her birini ilk buluşunda Hurda alırsın. Katların yerini değiştir, dene.",
+		"l|Yirmi dört denk var, listesi KATALOG düğmesinde. Her birini ilk buluşunda Hurda alırsın. Katların yerini değiştir, dene.",
 		"s|Benim dengim bir tost makinesiydi. Sürüm farkından ayrıldık.",
+	]},
+	"halis_isaret": {"band": "VİNCİN ALTINDAKİ YAZILAR", "lines": [
+		"s|Vinçte EŞİ VAR yazıyor! Demek ki kat evlenmiş. Allah mesut etsin!",
+		"l|Evlenmedi. EŞİ VAR demek: bu katın AYNISI kulende duruyor. Al, onun hemen yanına yapıştır. İkisi bir olur, güçlenir. Hepsi bu.",
+		"l|DENGİ VAR başka şey: bu kat, kulendeki FARKLI bir katla iyi geçinir. Üst üste koy, birleşmezler. Aralarından geçen prompt yüzde 20 büyür.",
+		"l|KAYNAŞIR yazıyorsa iki FARKLI kat tek kat olabilir. Yan yana koy, aradaki + işaretine tıkla.",
+		"l|DİYAR+ ise şu: bulunduğun diyar o katı seviyor, burada fazladan sert vurur. Senin bir şey yapman gerekmez. Defterde diyarın yanında yazan da bu.",
+		"l|Kısacası: EŞ aynı kat, DENK iyi komşu, KAYNAŞIR yeni kat, DİYAR+ bedava güç. Unutursan defterdeki KATALOG düğmesine bas, resimli yazıyor.",
+		"s|Benim eşim yok. Dengim de yok. Diyarım çöp kutusu. Çok mutluyum!",
+	]},
+	"halis_evrim": {"band": "YENİ: EVRİM", "lines": [
+		"s|Dayı terliğini ateşe düşürdü! Buna Darwin denir.",
+		"l|Buna EVRİM denir. Dayı'yı düşün: iki tane Sv.1 Dayı yan yana gelir, Sv.2 olur. Artık terliği ALEVLİ. Her katın kendi elementi var.",
+		"l|Sonra iki tane Sv.2 Dayı yan yana gelir, Sv.3 olur. Şimdi saldırısı DEĞİŞİR: terlik bumerang gibi gider, döner, iki kere vurur.",
+		"l|Bütün katlar böyledir. Çaycı da, RTX de, Kütük de. Tank mı seni yiyor? Ya vuranları evrimleştir, erit. Ya Kütük ile Selfie'yi evrimleştir, o seni ısırdıkça kendi ölsün.",
+		"l|Hangi kat neye dönüyor, defterdeki KATALOG'da yazar. Karaltı olanlar daha yapmadıkların.",
+		"s|Ben de evrim geçirdim. 0.1'den 0.1'e.",
+	]},
+	"halis_madde": {"band": "YENİ: KAYNAŞMA VE SON KAYNAŞMA", "lines": [
+		"s|İki katı ezip birini yaptınız. Buna cinayet denir. Tebrikler!",
+		"l|Kaynaşma o. Üç basamak var, sırayla say. BİR: aynı iki kat birleşir, evrim olur.",
+		"l|İKİ: evrimleşmiş iki FARKLI kat kaynaşır, özel bir maddeye döner. Alevli Dayı ile şimşekli Halü'den KARANLIK MADDE çıkar. İkisi de Sv.2 olacak.",
+		"l|ÜÇ: kaynaşmış iki kat bir kez daha kaynaşır. Buna SON KAYNAŞMA denir. Hangi ikisi olursa olsun tutar, boşa gitmez.",
+		"l|Ne çıkacağını damarları belirler: VURAN tankı ezer, SAÇAN kalabalığı süpürür, DAYANAN kuleyi yaşatır. Katın üstüne gelince damarı yazar.",
+		"s|Dördüncü basamakta ben varım. Üstüme basmayın.",
 	]},
 	"halis_bodrum": {"band": "YENİ: KAÇAK BODRUM", "lines": [
 		"s|TEBRİKLER! Bir yer altı sarayı aldınız! Deniz manzaralı.",

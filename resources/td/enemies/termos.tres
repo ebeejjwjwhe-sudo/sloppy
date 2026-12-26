@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "termos"
+title = "Çelik Termos"
+sheet = "w2_termos"
+hp = 74.0
+speed = 26.599999999999998
+heat = 13.0
+scrap = 4.0
+radius = 18.0
+zoom = 1.0
+weight = 0.72
+quirk = 3
+power = 0.078
+tip = "Soğuğa dirençli tank. Ateş veya asit zırhını açar."

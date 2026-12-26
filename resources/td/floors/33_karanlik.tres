@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "karanlik"
+title = "Karanlık Terlik"
+sheet = "w2_karanlik"
+kind = 1
+tint = Color(0.54118, 0.36078, 1.00000, 1)
+role = "Kara terlik kanadı yutarak gider, herkesi çekerek döner."
+act = 19
+damage = 1.35
+power = 30.0
+master_text = "İki terlik birden fırlatır."
+cut = Vector2(22, 60)
+zoom = 1.0
+ingredients = PackedStringArray("dayi", "halu")
+matter = "Karanlık Madde"
+vein = 1
+element = "rezistans+aku"
+sturdy = 1.0

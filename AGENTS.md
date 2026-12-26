@@ -65,7 +65,7 @@ Kod:
 - Üretilen dosyaları (ağaç kartları, resources/td, resources/w3, sprite'lar, sesler) elle düzenleme; tools/ altındaki üreticiyi değiştir (`python -X utf8 ...`). Yeni ses, kart ve simgeden sonra Godot `--import` gerekir.
 - Admin kodunu hiçbir dosyaya YAZMA. Yeni hile girişi `AdminLock.unlocked`'a bağlanır.
 - `GameManager.bit_show` turu dondurur; açan mutlaka kapatır. Yeni World 1 düşmanı delta'yı `Slime.drag(self)` ile çarpar.
-- World 2'de `_act()` ya da `combo_at` / bodrum sırası değişirse `TdChain` de değişir.
+- World 2'de `_act()`, `TdMatter.cast()` ya da `combo_at` / bodrum sırası değişirse `TdChain` de değişir.
 - bittekin_ui.gd ya da skill_tree_ui.gd değişince World 1 ve World 2 birlikte denenir.
 - Silinmiş düşman tipli lambda'ya verilirse oyun çöker: önce tipsiz `is_instance_valid` ile ele. `_draw` içinde `load()` edilen dokuyu üyede tut. Autoload sinyaline statik fonksiyon bağlama. Alanı 0 olan çokgen çizme.
 
@@ -77,10 +77,10 @@ Denetim:
 
 ## Current Progress
 
-- **Sürüm:** 25.12.2026'da kullanıcı isteğiyle oyun `4e0cd5e` (bugfix) haline döndü. Son iş Görev 75'tir (bug taraması).
+- **Sürüm:** 25.12.2026'da kullanıcı isteğiyle oyun `4e0cd5e` (bugfix) haline döndü. Son iş World 2 evrim, kaynaşma ve KATALOG işidir (26.12.2026).
 - **World 1:** 5 Boss, 121 kart, KES-YAPIŞTIR, Gece Baskını, ARAYÜZÜ KES. Rıfkı ve Cevdet'in yeni dövüşleri var; Hasan, Hamam ve AGI eski halinde. Denge ort. 33.4 dk (hedef 28-32).
-- **World 2:** 5 diyar, 18 kat, 109 kart, 26 olay, 14 denk ikili, kaçak bodrum, sonsuz döngü; Halis denk katları, bodrumu ve kabloyu da anlatır. Denge ort. 54.9 dk (hedef 55-65).
+- **World 2:** 5 diyar, 53 kat (18 + 6 element + 9 element kaynaşması + 14 özel madde + 6 son kaynaşma), 109 kart, 26 olay, 24 denk ikili, kaçak bodrum, sonsuz döngü. 18 katın ikişer evrimi var: Sv.2 element, Sv.3 yeni saldırı (`TdMatter`). KATALOG ekranı ve Halis hepsini anlatır. Kalkan zamanla gelir, vuran kule de dayanan kule de tankı yener. Hurdalıkta 3 açılış, yönlü baskınlar, İADE, Boss hamlesini kesme ve 3 tür barikat var. Denge ort. 50,3 dk (4 tohum, hedef 45-55).
 - **World 3:** 8 oda, 8 parkur, ilk Boss, 5 yapıştırma kuralı, 36 karışım, 42 kart, gardırop, merdivende BAKİ.BAK (5 form, her formun kılığı, 7 kart, "baki" filmi, [R], Buldok'un göstererek anlattığı ders). 13 kostüm. Denge formsuz 27.5-28.8 dk (hedef üst sınırı 30). Son Boss BAŞYAPIT `main`'de yok, `origin/duet` dalında bitmiş hali var (e100e30); birleştirme w3_lines.gd, w3_progress.gd, w3_shots.gd ve iki notta çakışır.
 - **Yedek:** Görev 76-78 (Midebayt, Soliter, Kule Acıktı) bu sürümde YOK; git stash'te durur: "YEDEK 25.12.2026: Midebayt + Soliter + Kule Acikti". Kullanıcı istemeden stash'i silme ya da geri yükleme. Yüklerken önce AGENTS.md değişikliğini kaydet ya da geri al, sonra `git stash apply` (`pop` değil, yedek kalsın).
-- **Bekleyen:** İnsan denemesi hiç yapılmadı, bütün denge robotla ölçüldü. Tam liste: docs/notlar/yapilacaklar.md.
+- **Bekleyen:** World 3'te parkur tekrarı hâlâ sorun. Kullanıcı KOLAJ denemesini istemedi. Denge robotla ölçüldü, insan denemesi bekliyor. Tam liste docs/notlar/yapilacaklar.md içinde.
 - **Notlar:** AGENTS.md 25.12.2026'da bölündü; eski görev günlüğü docs/notlar/ içindedir.

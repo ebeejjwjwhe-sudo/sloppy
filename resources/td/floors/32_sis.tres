@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sis"
+title = "Zehirli Sis"
+sheet = "w2_sis"
+kind = 0
+tint = Color(0.58431, 0.85098, 0.45882, 1)
+role = "Asit yağmuru grubu ıslatır."
+act = 18
+damage = 1.22
+power = 3.0
+master_text = "Sis daha geniş alana yayılır."
+unlock_card = ""
+from_board = 0
+cut = Vector2(9, 54)
+zoom = 1.0
+ingredients = PackedStringArray("asit", "damacana")
+vein = 2
+element = "damacana+asit"

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "kutuk"
 title = "Davulcu Kütük"
-sheet = "w2_kutuk"
+sheet = "k2_kutuk"
 kind = 2
 tint = Color(0.65882, 0.41176, 0.23529, 1)
 role = "Dört kat canlı. Kendini ve komşularını onarır."
@@ -18,3 +18,7 @@ unlock_card = ""
 from_board = 1
 cut = Vector2(14, 52)
 zoom = 1.0
+element = "rezistans"
+evo_titles = PackedStringArray("Köz Kütük", "Zelzele Kütük")
+evo_texts = PackedStringArray("Onu ya da komşusunu ısıran yanar.", "Dört prompt'ta bir davul çalar: dipteki herkes sersemler, canlı kule sert vurur.")
+sturdy = 4.0

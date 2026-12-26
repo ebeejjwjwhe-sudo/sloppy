@@ -1,6 +1,6 @@
 extends Node
 # World 2'yi gerçek tıklama olaylarıyla oynar ve ekran görüntüsü alır. Kaydı ezmemek için APPDATA'yı geçici klasöre yönlendirin:
-#   Godot.exe --audio-driver Dummy --path . res://tools/td_shots.tscn -- <çıktı klasörü> [oyun,defter,diyarlar,olaylar,halis,film | gecis] [olay adları: yagmur,goz]
+#   Godot.exe --audio-driver Dummy --path . res://tools/td_shots.tscn -- <çıktı klasörü> [iade,oyun,defter,diyarlar,olaylar,halis,film,katalog,evrim | gecis | deneme] [olay adları: yagmur,goz]
 # Oyun bir SubViewport içinde çalışır: olaylar oraya itilir, bilgisayarın gerçek faresine dokunulmaz.
 
 const SCALE := 2
@@ -21,6 +21,10 @@ func _ready() -> void:
 	var words := OS.get_cmdline_user_args()
 	out = words[0]
 	parts = words[1].split(",") if words.size() > 1 else PackedStringArray(["oyun", "defter", "diyarlar", "olaylar", "halis", "film"])
+	if "deneme" in parts:
+		view.free()
+		_preview.call_deferred()
+		return
 	view.size = Vector2i(640, 360) * SCALE
 	view.size_2d_override = Vector2i(640, 360)
 	view.size_2d_override_stretch = true
@@ -28,6 +32,23 @@ func _ready() -> void:
 	view.handle_input_locally = true
 	add_child(view)
 	_play.call_deferred()
+
+
+# Kayıtsız, etkileşimli ilk tur. Deneme penceresi birinci vinçte oyuncuyu bekler.
+func _preview() -> void:
+	const AdminLock := preload("res://scripts/admin_lock_ui.gd")
+	if not AdminLock.unlocked:
+		get_tree().quit(1)
+		return
+	get_window().title = "Sloppy / World 2 - Hurdalık (ayrı deneme)"
+	game = preload("res://scenes/world2.tscn").instantiate()
+	game.progress = TdProgress.new()
+	game.progress.on_disk = false
+	add_child(game)
+	var guide := game.get_node_or_null("Guide")
+	if guide != null:
+		guide.muted = true
+	game.start_run()
 
 
 func _wait(seconds: float) -> void:
@@ -101,6 +122,10 @@ func _play() -> void:
 	guide.cancel()
 	guide.muted = true
 	await _wait(0.4)
+	if "iade" in parts:
+		await _raid()
+	if "element" in parts:
+		await _elements()
 	if "defter" in parts:
 		await _tree()
 	if "oyun" in parts:
@@ -115,6 +140,10 @@ func _play() -> void:
 		await _halis(guide)
 	if "film" in parts:
 		await _films(guide)
+	if "katalog" in parts:
+		await _index_ui()
+	if "evrim" in parts:
+		await _evolved()
 	if "sinema" in parts:
 		await _cinema(guide)
 	print("BİTTİ, hata: ", _failed)
@@ -219,6 +248,160 @@ func _tree() -> void:
 	game.progress.recount()
 	game.progress.scrap = 0.0
 	game.changed.emit()
+
+
+func _tower(ids: Array) -> void:
+	for floor_ in game.floors:
+		floor_.queue_free()
+	game.floors.clear()
+	for id: String in ids:
+		game.insert(game.floors.size(), TdProgress.floor_of(id), 2)
+
+
+# Element katları gerçek tıklamalarla: vinç ipucu, ısıtma, kaynaştırma, düşman atışı, hedef önceliği.
+func _elements() -> void:
+	var hud: CanvasLayer = game.get_node("Hud")
+	var tree: CanvasLayer = game.get_node("Tree")
+	await _click(_middle(tree._start_button))
+	await _wait(1.0)
+	game._auto_wait = INF
+	game.spells.deck = ["rezistans", "damacana", "aku"]
+	_tower(["damacana", "dayi", "rezistans"])
+	game.offers.clear()
+	for id: String in ["aku", "damacana", "rezistans"]:
+		game.offers.append({"data": TdProgress.floor_of(id), "level": 1})
+	await _wait(0.6)
+	_move(game.hook_point(0) + Vector2(0, 25))
+	await _wait(0.2)
+	await _snap("element_vinc")
+	await _click(game.hook_point(0) + Vector2(0, 25))
+	await _wait(0.1)
+	_check(game.hand.get("data") == TdProgress.floor_of("aku"), "element vinçten alınır")
+	await _click(Vector2(320, TdGame.GROUND - game.height() - 6.0))
+	await _wait(0.7)
+	_check(game.floors.size() == 4 and game.spells.seam(2) != null, "Akü tepeye takılır, dikişte + yanar")
+	_move(game.spells.seam_point(2))
+	await _wait(0.2)
+	await _snap("element_dikis")
+	await _click(game.spells.seam_point(2))
+	_check(game.floors.size() == 3 and game.floors[2].data.id == "ark" and game.floors[2].level == 2, "+ tıklanınca Ark Ocağı olur")
+	await _wait(0.12)
+	await _snap("element_kaynasti")
+	game.wave = 7
+	game._planned_wave = -1
+	game.wait_left = 0.0
+	game._queue.clear()
+	_tower(["damacana", "dayi", "rezistans", "fan", "bobin", "dolu", "asit", "bot"])
+	for i in 9:
+		game.add_enemy(TdProgress.enemy(["parmak", "varil", "termos", "kaynakci", "ayna", "havan", "buyucu", "parmak", "termos"][i]), -1 if i % 2 == 0 else 1, Vector2(320 + (-1 if i % 2 == 0 else 1) * (120 + i * 16), 268))
+	var limit := Time.get_ticks_msec() + 9000
+	while game.threats.shots.is_empty() and Time.get_ticks_msec() < limit:
+		game.wait_left = 0.0
+		if not game.enemies.any(func(foe: TdEnemy) -> bool: return foe.is_ranged() and foe.alive):
+			game.add_enemy(TdProgress.enemy("havan"), -1, Vector2(90, 268))
+		await get_tree().process_frame
+	await _snap("element_savas")
+	await _wait(0.35)
+	await _snap("element_atis")
+	if not game.threats.shots.is_empty():
+		var before: int = game.run.shot_down
+		await _click(game.threats.shots[0].point)
+		_check(game.run.shot_down == before + 1, "uçan mermi gerçek tıklamayla düşer")
+	else:
+		_check(false, "düşman atışı görüldü")
+	await _click(_middle(hud._aim))
+	_check(game.spells.aim == TdSpells.Aim.CASTER, "HEDEF düğmesi önceliği değiştirir")
+	await _wait(1.2)
+	await _snap("element_hedef")
+	print("      element: %d tepkime, tarif %s" % [game.run.reacts, game.progress.recipes])
+	game.give_up()
+	await _wait(1.7)
+	await _click(_middle(game.get_node("Result")._go))
+	await _wait(0.4)
+
+
+func _raid() -> void:
+	var hud: CanvasLayer = game.get_node("Hud")
+	var tree: CanvasLayer = game.get_node("Tree")
+	await _click(_middle(tree._start_button))
+	await _wait(1.0)
+	await _press(&"start")
+	_check(not is_finite(game.wait_left) and hud._wave.disabled, "başlat tuşu ilk seçimi atlamaz")
+	_move(game.hook_point(0) + Vector2(0, 25))
+	await _wait(0.15)
+	await _snap("iade_vinc")
+	await _click(game.hook_point(0) + Vector2(0, 25))
+	await _click(Vector2(320, 245))
+	_move(Vector2(148, 261))
+	await _press(&"start")
+	var limit := Time.get_ticks_msec() + 6000
+	while game.rebound.crowd(-1) < 3 and Time.get_ticks_msec() < limit:
+		await get_tree().process_frame
+	_check(game.rebound.crowd(-1) >= 3, "soldaki grup ilk dalgada yakalanabilir")
+	await _snap("iade_baskin")
+	await _press(&"start")
+	_check(game.run.returns == 1 and game.rebound.loaded == 0, "nişan alınan tarafta İADE")
+	await _wait(0.08)
+	await _snap("iade_vurus")
+	await _wait(0.45)
+	_check(game.run.streak >= 2, "öndeki arkadakilere çarptı")
+	await _snap("iade_zincir")
+	limit = Time.get_ticks_msec() + 15000
+	while not game.rebound.ready() and Time.get_ticks_msec() < limit:
+		if is_finite(game.wait_left) and game.wait_left > 0:
+			game.call_early()
+		await get_tree().process_frame
+	var side := 1 if game.rebound.crowd(1) > 0 else -1
+	limit = Time.get_ticks_msec() + 6000
+	while game.rebound.crowd(side) < 1 and Time.get_ticks_msec() < limit:
+		if game.wait_left > 0:
+			game.call_early()
+		if game.rebound.crowd(-side) > 0:
+			side = -side
+		await get_tree().process_frame
+	await get_tree().process_frame
+	await _click(_middle(hud._lanes[side]))
+	_check(game.run.returns == 2, "yerdeki düğme fareyle İADE yapar")
+	await _wait(0.3)
+	game.give_up()
+	await _wait(1.7)
+	await _snap("iade_son")
+	await _click(_middle(game.get_node("Result")._go))
+	await _wait(0.3)
+	_check(game.phase == TdGame.Phase.HUB, "İADE sonrası turdan dönülür")
+	await _click(_middle(tree._start_button))
+	await _wait(0.9)
+	await _click(game.hook_point(0) + Vector2(0, 25))
+	await _click(Vector2(320, 245))
+	game.picks = 1
+	game._call_crane()
+	await _wait(0.8)
+	await _click(game.hook_point(1) + Vector2(0, 25))
+	_move(Vector2(445, 277))
+	await _wait(0.2)
+	await _snap("barikat_kur")
+	await _click(Vector2(445, 277))
+	_check(game.barricade.walls.has(1) and game.hand.is_empty(), "eldeki kat sağa barikat olur")
+	_move(Vector2(511, 174))
+	await _wait(4.3)
+	await _snap("barikat")
+	game._queue.clear()
+	for foe in game.enemies:
+		foe.alive = false
+	var big := game.add_enemy(TdProgress.enemy("makarna"), -1, Vector2(154, 257))
+	game.boss = big
+	big._casting = TdEnemy.CAST
+	_move(Vector2(151, 180))
+	await _wait(0.16)
+	await _snap("iade_boss")
+	await _press(&"start")
+	_check(game.run.blocks == 1 and big._casting == 0.0, "Boss hamlesi zamanında tuşla kesilir")
+	await _wait(0.15)
+	await _snap("iade_kes")
+	game.give_up()
+	await _wait(0.65)
+	await _press(&"start")
+	await _wait(0.3)
 
 
 func _first_run() -> void:
@@ -601,3 +784,77 @@ func _films(guide: CanvasLayer) -> void:
 		_check(shot >= 2 and not film.playing, "film oynar ve biter: %s, %d plan" % [id, shot])
 		guide.cancel()
 		await _wait(0.2)
+
+
+# KATALOG: her sayfa, boş ve dolu; yazılar vitrine sığar.
+func _index_ui() -> void:
+	var book: CanvasLayer = game.get_node("TdIndexUI")
+	game.get_node("Tree")._index.pressed.emit()
+	await _wait(0.2)
+	_check(book.visible and get_tree().paused, "KATALOG defterden açılır")
+	await _snap("katalog_bos")
+	game.progress.cleared = 5
+	for card: UpgradeData in TdProgress.pool("cards"):
+		game.progress.levels[card.id] = 1
+	game.progress.evos.assign(TdProgress.evo_ids())
+	game.progress.recipes.assign(TdProgress.recipe_ids())
+	for i in 6:
+		await _click(_middle(book._tabs[i]))
+		await _wait(0.2)
+		for k in book._items.size():
+			book._pick(k)
+			await get_tree().process_frame
+			if book._text.get_content_height() > 144 and i != 0:
+				print("      uzun: ", book._name.text, " ", book._text.get_content_height())
+		book._pick(0)
+		await _wait(0.1)
+		await _snap("katalog_%d" % i)
+	book.close()
+	var pause: CanvasLayer = game.get_children().filter(func(node: Node) -> bool: return node.get_script() == preload("res://scripts/pause_menu_ui.gd"))[0]
+	pause.open()
+	await _wait(0.4)
+	await _snap("katalog_dur")
+	pause._index.pressed.emit()
+	await _wait(0.2)
+	_check(book.visible, "KATALOG duraklatma menüsünden açılır")
+	book.close()
+	_check(not get_tree().paused, "KATALOG kapanınca oyun sürer")
+	game.progress.cleared = 0
+	game.progress.levels.clear()
+	game.progress.evos.clear()
+	game.progress.recipes.clear()
+	game.progress.recount()
+
+
+# Evrimli ve kaynaşmış kuleler iş başında.
+func _evolved() -> void:
+	game.progress.levels["sogutma_1"] = 1
+	for case: Array in [["bumerang", ["dayi:3", "fan:3", "stajyer:3", "macun:3"]], ["madde", ["karanlik:2", "kopeknado:2", "gunes:3", "recel:2"]], ["madde2", ["haciz:3", "nukleer:2", "ruya:2", "toplanti:2", "kirkayak:2"]],
+			["son_vuran", ["kiyamet:2", "kusan:2"]], ["son_sacan", ["yumruk:2", "bulamac:2", "yosun:2"]], ["tank", ["muteahhit:2", "kutukguzeli:2", "kale:3", "surat:2", "demlik:2"]], ["destek", ["filtre:3", "kutuk:3", "kopekbaligi:3", "timsah:3", "psu:3"]]]:
+		game.start_run()
+		game._auto_wait = INF
+		game.drop_hand()
+		game.offers.clear()
+		game.picks = 0
+		for floor_ in game.floors:
+			floor_.queue_free()
+		game.floors.clear()
+		for item: String in case[1]:
+			game.insert(game.floors.size(), TdProgress.floor_of(item.get_slice(":", 0)), int(item.get_slice(":", 1)))
+		game.wave = 6
+		game.wait_left = INF
+		for i in 12:
+			var foe := game.add_enemy(TdProgress.enemy("kutuk" if i % 4 == 0 else "parmak"), -1 if i % 2 == 0 else 1)
+			foe.position.x = game.CENTER + (-1 if i % 2 == 0 else 1) * (60.0 + i * 17.0)
+			foe.max_hp *= 40.0
+			foe.hp = foe.max_hp
+		if case[0] in ["tank", "destek"]:
+			for i in game.floors.size():
+				game.matter.shield(game.floors[i], i % 4)
+		for i in 3:
+			await _wait(1.1)
+			await _snap("evrim_%s_%d" % [case[0], i])
+		game.give_up()
+		await _wait(0.1)
+		game.get_node("Result").hide()
+		game.return_to_hub()

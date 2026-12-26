@@ -12,6 +12,12 @@ var _guest := false
 
 
 func _init() -> void:
+	# World 1 için oluşturulan ama bu sahneye hiç girmeyecek düğümler.
+	var unused_view: Control = _shatter.get("_view")
+	if is_instance_valid(unused_view) and unused_view.get_parent() == null:
+		unused_view.free()
+	_shatter.free()
+	_film.free()
 	_shatter = Sorry.new()
 	_film = Films.new()
 
@@ -115,7 +121,7 @@ func _pending() -> String:
 		return topic
 	# Kartla ya da oynayarak açılan mekanikler.
 	var p := game.progress
-	for extra: Array in [["halis_denk", not p.combos.is_empty()], ["halis_bodrum", p.has("bodrum")], ["halis_kablo", p.has("dongu")]]:
+	for extra: Array in [["halis_element", p.runs > 0], ["halis_isaret", p.runs > 1], ["halis_evrim", p.runs > 1 and not p.evos.is_empty()], ["halis_madde", not p.recipes.is_empty()], ["halis_denk", not p.combos.is_empty()], ["halis_bodrum", p.has("bodrum")], ["halis_kablo", game.has_cable()]]:
 		if extra[1] and extra[0] not in GameManager.guide_seen:
 			return extra[0]
 	return ""

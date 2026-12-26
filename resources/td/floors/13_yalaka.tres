@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "yalaka"
 title = "Yalaka Asistan"
-sheet = "w2_yalaka"
+sheet = "k2_yalaka"
 kind = 2
 tint = Color(1.00000, 0.61961, 0.79608, 1)
 role = "'Harika soru!' Üstündeki kat +%60 vurur."
@@ -18,3 +18,6 @@ unlock_card = ""
 from_board = 1
 cut = Vector2(9, 46)
 zoom = 1.0
+element = "dondurucu"
+evo_titles = PackedStringArray("Buz Gibi Yalaka", "Yağ Fıçısı Yalaka")
+evo_texts = PackedStringArray("Üstündeki silah buzlar.", "Övgüsü iki silaha birden yeter. Utanan slop donakalır.")

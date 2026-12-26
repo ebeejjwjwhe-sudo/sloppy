@@ -12,8 +12,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resources
 
 # ---------------------------------------------------------------- kule katlari
 # id | ad | sinif | renk | ne yapar | is | hasar (sarjin kati) | guc | 3. seviye | acan kart | diyar | kesim ust-alt | boy
-# Sayfasi hep w2_<id>. Kesim: ust yarimin karede basladigi ve makasin gectigi satir. Diyar: slop kat vincte ne zaman cikar.
-ACTS = "SLIPPER GUST SMASH CHAIN PUDDLE SNIPE BLAST BEAM TEA TOKEN AGAIN PRAISE ECHO RUSH WALL FILTER CARGO BOMBS".split()
+# Sayfasi w2_<id>, slop katlarda k2_<id> (dusman sayfasi w2_<id>). Kesim: ust yarimin karede basladigi ve makasin gectigi satir. Diyar: slop kat vincte ne zaman cikar.
+ACTS = "SLIPPER GUST SMASH CHAIN PUDDLE SNIPE BLAST BEAM TEA TOKEN AGAIN PRAISE ECHO RUSH WALL FILTER CARGO BOMBS SPELL MATTER".split()
 KINDS = ["hurda", "cip", "slop"]
 FLOORS = """
 dayi|Hurdacı Dayı|hurda|4a86d8|En yakındakine terlik atar.|SLIPPER|1.0|0|Terliğin iki tekini de atar.||0|18-56|1
@@ -30,11 +30,83 @@ parmak|Altı Parmak|slop|f0b090|Üstündeki vurucu kat bir kez daha çalışır.
 halu|Halüsinasyon|slop|c77dff|Altındaki katı uydurur, onun işini yapar.|ECHO|0|0.7|Uydurması gerçeğini geçer.||0|4-40|1
 kopekbaligi|Terlikli Köpekbalığı|slop|5fa8d8|Isırır. Prompt'lar %12 daha hızlı koşar.|RUSH|0.8|0.12|Daha hızlı koşturur.||0|15-46|1.1
 yalaka|Yalaka Asistan|slop|ff9ecb|'Harika soru!' Üstündeki kat +%60 vurur.|PRAISE|0|0.6|Övgüsü katlanır.||1|9-46|1
-filtre|Filtreli Selfie|slop|ffb0e0|Beş prompt'ta bir, rastgele kata kalkan verir.|FILTER|0|0|İki ısırıklık kalkan.||1|4-42|1
+filtre|Filtreli Selfie|slop|ffb0e0|Birkaç saniyede bir, en yaralı kata kalkan takar.|FILTER|0|0|İki ısırıklık kalkan.||1|4-42|1
 kutuk|Davulcu Kütük|slop|a8693c|Dört kat canlı. Kendini ve komşularını onarır.|WALL|0|0.03|Daha çok onarır.||1|14-52|1
 kamyon|Slop Kamyonu|slop|e05a4a|Dört prompt'ta bir, üst katlara fazladan prompt taşır.|CARGO|0|0.7|Kargosu tam doludur.||2|15-56|0.9
 timsah|Bombacı Timsah|slop|6fae4a|Rastgele sloplara üç bomba bırakır.|BOMBS|0.6|2|Bir bomba daha.||2|12-46|1.05
+rezistans|Rezistans|hurda|ff7043|Yakar. Üstündeki silahı alevlendirir.|SPELL|0.97|1|Alev yandakilere sıçrar.||0|9-54|1
+damacana|Damacana|hurda|4fbeff|Grubu ıslatır. Üstündeki silah da ıslatır.|SPELL|0.61|2|Daha geniş alanı ıslatır.||0|9-54|1
+aku|Akü|cip|ffdc47|Atışı keser. Üstündeki silaha elektrik verir.|SPELL|1.1|1|Kuru hedefte de seker.||0|9-54|1
+dondurucu|Derin Dondurucu|cip|98f5ff|Yavaşlatır. Üstündeki silahı buzlar.|SPELL|0.86|1|Buzu bir hedefe daha yayar.||0|9-54|1
+asit|Asit Bidonu|hurda|95e24a|Zırhı eritir. Üstündeki silah da eritir.|SPELL|0.78|1|Asidi alana püskürtür.||0|9-54|1
+miknatis|Mıknatıs|cip|ca8bff|Toplar. Birindeki elementi hepsine bulaştırır.|SPELL|0.76|2|Çekim alanı büyür.||0|9-54|1
+kazan|Buhar Kazanı|hurda|ffb787|Buhar patlar, grubu ıslatır ve iter.|SPELL|1.62|2|Buhar daha uzağa iter.||0|9-54|1
+bobin|Tesla Bobini|cip|51e3ff|Islatır ve zincirle çarpar.|SPELL|1.32|3|İki hedefe daha seker.||0|9-54|1
+ark|Ark Ocağı|cip|ff9560|Yakar ve büyüyü keser.|SPELL|2.4|1|İkinci hedefi de yakar.||0|9-54|1
+dolu|Dolu Topu|hurda|c6f8ff|Sürüyü yerinde dondurur.|SPELL|1.25|2|Dolu daha geniş alana yağar.||0|9-54|1
+termit|Termit Fırını|hurda|ff533c|Zırhı eritir, tankı yakar.|SPELL|2.3|1|Yakındaki zırhı da eritir.||0|9-54|1
+ray|Ray Topu|cip|a996ff|Tek kanadı boydan boya deler.|SPELL|1.64|2|İki hedef daha deler.||0|9-54|1
+pas|Pas Öğütücü|hurda|c1cd51|Çeker, zırhları söker.|SPELL|1.42|2|Çekim alanı büyür.||0|9-54|1
+azot|Azot Tüpü|cip|68e6ce|Zırhı çatlatır ve dondurur.|SPELL|1.95|1|Üç hedefi birden çatlatır.||0|9-54|1
+sis|Zehirli Sis|hurda|95d975|Asit yağmuru grubu ıslatır.|SPELL|1.22|3|Sis daha geniş alana yayılır.||0|9-54|1
 """.strip().splitlines()
+FUSIONS = dict(kazan=("rezistans","damacana"), bobin=("damacana","aku"), ark=("rezistans","aku"),
+               dolu=("dondurucu","damacana"), termit=("miknatis","rezistans"), ray=("miknatis","aku"),
+               pas=("miknatis","asit"), azot=("dondurucu","asit"), sis=("asit","damacana"))
+
+# ---------------------------------------------------------------- evrimler
+# Seviye = evrim. Sv.2'de kat kendi elementini kazanir, Sv.3'te saldirinin kendisi degisir (isleyisi td_matter.gd ve TdGame._act).
+# id | element | Sv.2 adi | Sv.2 ne yapar | Sv.3 adi | Sv.3 ne yapar
+EVOS = """
+dayi|rezistans|Közlü Dayı|Terliği alevli uçar, değdiği yanar.|Bumerang Dayı|Terlik kafaya çarpar, geri dönerken yoldakilere bir daha vurur.
+fan|dondurucu|Buzluklu Fan|Üflediği üşür, yavaşlar.|Hortum Fan|İki yana hortum salar. Hortum yakaladığını sürükleyip döver.
+stajyer|aku|Statik Stajyer|Klavyesi çarpar, hazırlanan atışı keser.|Deprem Stajyer|Klavye yeri yarar: sarsıntı iki yana koşar, sersemletir.
+bot|aku|Voltajlı Bot|Mail elektrikle gider.|Herkese Cevap Botu|Mail kime değerse ondan iki yeni mail çıkar.
+macun|asit|Kezzap Macun|Birikinti zırhı eritir.|Gayzer Macun|Birikinti fışkırır, omuza çıkanı da uçanı da haşlar.
+yazici|damacana|Mürekkep Kusan|Fatura vurduğunu ıslatır.|Fatura Matkabı|Fatura durmaz, kanadı boydan boya deler.
+cayci|damacana|Haşlayan Çaycı|Üstündeki silah ıslatır.|Semaver Ağa|Çayı koyulaşır. Her prompt'ta dibe kaynar su döker.
+psu|asit|Aküsü Akan Kutu|Patlaması zırhı eritir.|Zincirleme Kontak|Patlama sersemletir, üç yere daha sıçrar.
+gpu|rezistans|Kızaran RTX|Işını yakar.|Güneş Yutan RTX|Işın deler geçer, arkadakileri de yakar. Hedef değişse de soğumaz.
+token|aku|Şarjlı Token|Üstündeki silaha elektrik verir.|Token Yağmuru|Her prompt'ta slopların kafasına token yağar.
+parmak|asit|Asitli Parmak|Üstündeki silah zırh eritir.|Altmış Altı Parmak|Üstündeki iki kez daha çalışır. Kendisi de tokat atar.
+halu|aku|Şimşek Halü|Uydurduğu iş elektrik çarpar.|Çift Gören Halü|Altındakinin de üstündekinin de işini yapar.
+kopekbaligi|damacana|Islak Köpekbalığı|Isırığı ıslatır.|Torpido Köpekbalığı|Yerden dalar, kanadı yara yara gider ve döner.
+yalaka|dondurucu|Buz Gibi Yalaka|Üstündeki silah buzlar.|Yağ Fıçısı Yalaka|Övgüsü iki silaha birden yeter. Utanan slop donakalır.
+filtre|dondurucu|Buzlu Selfie|Kalkan kırılınca ısıran slop donar.|Ayna Ayna Selfie|Kalkan kırılınca ısırığı misliyle geri yansıtır.
+kutuk|rezistans|Köz Kütük|Onu ya da komşusunu ısıran yanar.|Zelzele Kütük|Dört prompt'ta bir davul çalar: dipteki herkes sersemler, canlı kule sert vurur.
+kamyon|asit|Egzozu Delik Kamyon|Üstündeki silah zırh eritir.|Slop Treni|İki prompt'ta bir kargo. Gelirken kanadı ezip geçer.
+timsah|rezistans|Napalm Timsah|Bombaları yakar.|Halı Bombacısı|Bombalar en kalabalık kanada dizi dizi yağar.
+""".strip().splitlines()
+
+# Ikinci tur: Sv.2 olmus iki kat (soldaki tablo) ozel bir maddeye kaynasir. Son tur: kaynasmis HERHANGI iki kat bir daha kaynasir,
+# ne cikacagini damarlari belirler (vuran / sacan / dayanan).
+# id | ad | madde | renk | damar | a | b | elementler | hasar | guc | can kati | ne yapar | 3. seviye
+VEINS = ["", "vuran", "sacan", "dayanan"]
+MATTERS = """
+karanlik|Karanlık Terlik|Karanlık Madde|8a5cff|vuran|dayi|halu|rezistans+aku|1.35|30|1|Kara terlik kanadı yutarak gider, herkesi çekerek döner.|İki terlik birden fırlatır.
+kirkayak|Kırk Ayaklı Dayı|Parmak Eti|ff9a7a|vuran|dayi|parmak|rezistans+asit|0.62|6|1|Her parmağında bir terlik: altısını birden savurur.|Dokuz terlik savurur.
+gunes|Taksitli Güneş|Plazma|ffd23a|vuran|gpu|yazici|rezistans+damacana|1.15|3|1|Borcu bitmeyen ışın: ısındıkça büyür, deldiğini buharlaştırır.|İki kanada birden bakar.
+cuzdan|Patlayan Cüzdan|Kriptonit|7dff5a|vuran|psu|token|asit+aku|4.6|54|1|İki prompt'ta bir patlar. Patlama prompt'u da şişirir.|Patlama üç yere daha sıçrar.
+haciz|Haciz Kamyonu|Haciz Betonu|c9b08a|vuran|yazici|kamyon|damacana+asit|1.9|0|1|Kanadı ezip geçer, ağır slopa iki kat vurur.|Bir kamyon da öbür kanada gider.
+kopeknado|Köpeknado|Fırtına Eti|66c8ff|sacan|fan|kopekbaligi|dondurucu+damacana|0.55|34|1|İçinde köpekbalığı dönen iki hortum. Islatır, dondurur.|Hortumlar büyür.
+toplanti|Bitmeyen Toplantı|Yüksek Gerilim|fff04a|sacan|stajyer|bot|aku|0.85|14|1|Ekrandaki herkesi toplantıya çağırır, çarpar.|Çağrılan sersemler.
+recel|Timsah Reçeli|Napalm Reçeli|ff6a2a|sacan|macun|timsah|asit+rezistans|0.95|3|1|Yapışkan bombalar yağdırır, düştüğü yer yanmaya devam eder.|Beş bomba yağdırır.
+ruya|Rüya Gören Ekran|Uydurmanyum|ff7ae0|sacan|halu|gpu|aku+rezistans|1.05|3|1|Üç slopu aynı anda rüyasında yakar.|Beş slopu birden yakar.
+nukleer|Nükleer Timsah|Çekirdeksiz Uranyum|b6ff3a|sacan|timsah|psu|rezistans+asit|7.0|105|1|Üç prompt'ta bir gökten kocaman bir bomba indirir.|Bombanın yanında üç yavrusu iner.
+kutukguzeli|Kütük Güzeli|Aynalı Meşe|ffb48a|dayanan|kutuk|filtre|rezistans+dondurucu|1.0|84|3.5|Kuleyi onarır, kalkan takar, ısıranı yansıtıp yakar. Dibi döver.|Kalkanı iki kata birden takar.
+demlik|Yağlı Demlik|Şekerli Yalan|ffcf7a|dayanan|cayci|yalaka|damacana+dondurucu|0.9|82|2|Prompt'u demler, üstünü över, kuleyi onarır, dibi haşlar.|Demi ve övgüsü koyulaşır.
+kale|Zift Kalesi|Sıcak Zift|b06a3a|dayanan|kutuk|macun|rezistans+asit|0.8|3.4|4|Dibi zifte boğar. Komşularını onarır, ısıranı yakar.|Zift fışkırır.
+surat|Donmuş Surat|Donmuş Makyaj|b8f0ff|dayanan|filtre|fan|dondurucu|1.0|104|2|Buz üfler, kalkan takar. Kırılan kalkan ısıranı dondurur.|Kalkanı iki kata birden takar.
+kiyamet|Ağzı Olan Delik|Kara Delik|5a2aff|vuran|@vuran|@vuran|rezistans+dondurucu|1.5|92|1.5|En iri slopun üstüne kara delik açar: yutar, ezer, tankı canının payıyla eritir.|Delik daha uzun açık kalır.
+kusan|Lazer Kusan Surat|Gama Kusmuğu|9cff2a|vuran|@vuran|@sacan|rezistans+aku|2.6|3|1.5|İki kanada birden kusar. Kustukça ısınır, hiçbir şey durduramaz.|Kusmuk zırhı da eritir.
+yumruk|Kolu Çıkan Buzdolabı|Canlı Çelik|c8d4ff|vuran|@vuran|@dayanan|asit+aku|5.6|64|3.5|Gökten yumruk iner: ezer, sersemletir. Kendi de zor yıkılır.|Yumruk yeri de yarar.
+bulamac|Evrenin Çorbası|Hiçlik Çorbası|ff5ac8|sacan|@sacan|@sacan|damacana+aku|2.7|20|1.5|Kepçeyi ekrana boca eder: herkes ıslanır, herkes çarpılır.|Çorba iki kez dökülür.
+yosun|Nefes Alan Apartman|Et Beton|ff8a9a|dayanan|@sacan|@dayanan|damacana+dondurucu|2.1|190|4|Bütün sahayı yavaşlatır, kuleyi onarır, yaklaşanı sıkar.|Onarımı ikiye katlanır.
+muteahhit|Yıkılmayan Müteahhit|Kaçak Elmas|7affea|dayanan|@dayanan|@dayanan|rezistans+asit|2.4|170|7|Bütün kuleye kalkan takar, her ısırığı yansıtır, yeri sarsar.|Kalkanlar iki kat sık gelir.
+""".strip().splitlines()
+# Element kaynasmalarinin damari ve tasidiklari: son kaynasmaya onlar da girer.
+BREWS = dict(kazan=("dayanan", "damacana"), bobin=("sacan", "damacana+aku"), ark=("vuran", "rezistans+aku"), dolu=("dayanan", "damacana+dondurucu"),
+             termit=("vuran", "rezistans+asit"), ray=("vuran", "aku"), pas=("sacan", "asit"), azot=("vuran", "asit+dondurucu"), sis=("sacan", "damacana+asit"))
 
 # ---------------------------------------------------------------- denk katlar
 # alt | ust | ad | laf       Prompt ikiliden gecerken COMBO_POWER kadar buyur.
@@ -54,6 +126,16 @@ kutuk|kopekbaligi|Uykusuz Çocuk Kanalı|Aynı video, dokuz saat.
 psu|gpu|Sigorta Attı|Mahalle karanlık, kare hızı güzel.
 kamyon|bot|Kargonuz Yolda|Üç yıldır yolda.
 kopekbaligi|timsah|Eski Dostlar|İkisi de aynı prompt'tan doğdu.
+rezistans|cayci|Demli Tost|Kahvaltı hazır, masa yok.
+damacana|fan|Bedava Klima|Islak bez, dönen pervane, beş yıldızlı otel.
+aku|bot|Şarjlı Spam|Artık fişsiz de mail atıyor.
+asit|macun|Kireç Çözücü|Lavaboyu da çözdü, lavabo yok.
+dondurucu|stajyer|Buzlukta Staj|Sigorta yok ama taze kalıyor.
+miknatis|dayi|Geri Dönen Terlik|Attığın gibi geri geliyor, kafana dikkat.
+rezistans|yazici|Sıcak Baskı|Fatura fırından yeni çıktı.
+kazan|cayci|Çay Ocağı|Ocak var, bardak zimmetli.
+bobin|psu|Kesintisiz Güç|Kesildi.
+sis|filtre|Doğal Güzellik|Sisin arkasında herkes yakışıklı.
 """.strip().splitlines()
 
 # ---------------------------------------------------------------- sloplar
@@ -76,6 +158,12 @@ karides|Karides Guru|330|24|13|45|24|0.8|1|BOSS|0|
 kup|Unutan Küp|330|24|13|45|24|0.8|1|BOSS|0|
 vayb|Vayb Kodcu|360|22|13|45|24|0.8|1|BOSS|0|
 ana_model|Ana Model|520|20|15|60|26|0.9|1|BOSS|0|
+havan|Teneke Havan|23|39|6|2|15|1|0.2|NONE|0|Havan uzaktan ateş eder. Mermiyi tıklayıp düşür veya Akü ile atışı kes.
+buyucu|Tüplü Büyücü|25|37|6|2|14|1|0.1|NONE|0|Üst katını susturur. Önceliği Büyücü yap ya da atışını tıkla.
+kaynakci|Seyyar Kaynakçı|23|41|5|2|14|1|0.2|NONE|0|Zırhlıları korur. Önce Kaynakçı'yı indir.
+ayna|Ayna Kalkan|19|43|6|1.6|13|1|0.25|NONE|0|Kalkana vuran atışı geri yollar. Dönen atışı tıklayıp söndür.
+varil|Kızgın Varil|13|42|6|1.3|12|1|0.15|NONE|0|Kalabalıkta vur. Patlayınca çevresini de yakar.
+termos|Çelik Termos|74|28|13|4|18|1|0.72|ARMOR|0.078|Soğuğa dirençli tank. Ateş veya asit zırhını açar.
 """.strip().splitlines()
 
 # ---------------------------------------------------------------- diyarlar
@@ -86,22 +174,22 @@ BOARDS = [
          boss="makarna", chips=2, hp=2.8, growth=1.5, scrap=0.5, waves="""
 parmak*6@1.2
 parmak*9@.9
-token*14@.4
-parmak*6@.8 kopekbaligi*4@.8
-halu*5@1.4 parmak*8@.7
-kopekbaligi*8@.6 token*14@.3
-kutuk*2@3 parmak*10@.6
-halu*7@1 kopekbaligi*8@.5
-kutuk*4@2 token*24@.22
+token*6@.4 varil*1@.45 token*6@.4
+parmak*4@.8 havan*1@1 kopekbaligi*4@.8
+halu*4@1.4 buyucu*1@1 parmak*8@.7
+kopekbaligi*6@.6 ayna*1@.8 token*14@.3
+kutuk*2@2.4 varil*2@.55 parmak*8@.6
+halu*6@1 buyucu*1@.6 kopekbaligi*8@.5
+kutuk*2@1.5 termos*2@1.4 kaynakci*1@.8 token*19@.22
 parmak*8@.6 makarna*1@4 parmak*10@1.4"""),
     dict(id="bataklik", title="Lehim Bataklığı", subtitle="Rakım 404. Asansörden sarkma, çamur maaş istiyor.", ground="2f5a52", trace="8ed46a", favors="hurda",
          boss="karides", chips=3, hp=60, growth=1.65, scrap=1.1, waves="""
 parmak*10@.8
 kopekbaligi*8@.6 token*10@.35
-yalaka*2@2 parmak*10@.7
+yalaka*2@2 havan*1@.8 parmak*8@.7
 halu*8@.9 kopekbaligi*6@.6
 filtre*6@1 parmak*8@.6
-token*30@.2 yalaka*2@2
+token*24@.2 varil*2@.55 yalaka*2@2
 kutuk*4@2 filtre*6@.8
 kopekbaligi*18@.35
 yalaka*4@1.5 halu*8@.8 kutuk*3@1.6
@@ -110,10 +198,10 @@ token*12@.3 karides*1@4 parmak*8@1 filtre*8@1.2"""),
          boss="kup", chips=4, hp=620, growth=1.8, scrap=1.1, waves="""
 parmak*12@.6
 timsah*6@1.2 token*14@.3
-filtre*10@.7
+filtre*7@.7 ayna*3@.7
 kopekbaligi*12@.4 timsah*6@.8
 kamyon*2@4 parmak*10@.5
-kutuk*6@1.5 yalaka*3@1.5
+kutuk*3@1.5 termos*3@1.5 kaynakci*2@1 yalaka*2@1.5
 timsah*14@.5 halu*8@.7
 kamyon*4@2.5 kopekbaligi*10@.4
 filtre*14@.5 kutuk*5@1.2 yalaka*3@1
@@ -122,22 +210,22 @@ timsah*8@.6 kup*1@4 kopekbaligi*12@.8 kamyon*2@2"""),
          boss="vayb", chips=5, hp=9000, growth=1.9, scrap=1.1, waves="""
 kopekbaligi*14@.45 parmak*8@.5
 halu*14@.6
-yalaka*5@1.2 filtre*10@.6
+yalaka*4@1.2 buyucu*2@1 filtre*8@.6
 timsah*18@.4
-kamyon*5@2 token*20@.2
+kamyon*5@2 varil*2@.55 token*15@.2
 kutuk*10@1 kopekbaligi*10@.4
 filtre*20@.4 yalaka*4@1
 timsah*14@.4 kamyon*5@1.6
 kutuk*10@.9 halu*14@.5 yalaka*4@1
 filtre*10@.5 vayb*1@4 timsah*10@.7 kopekbaligi*16@.6"""),
     dict(id="tapinak", title="Ana Model'in Tapınağı", subtitle="Rakım: kapağın hemen altı. Çizimlerin duvarda.", ground="3a2f5e", trace="5fe0f0", favors="ikisi",
-         boss="ana_model", chips=6, hp=75000, growth=1.95, scrap=1.4, waves="""
+         boss="ana_model", chips=6, hp=95000, growth=1.95, scrap=1.4, waves="""
 parmak*18@.4 kopekbaligi*10@.4
 filtre*16@.45 timsah*8@.6
 kamyon*3@2.6 yalaka*4@1 parmak*10@.5
-kutuk*12@.9 token*20@.2
+kutuk*7@.9 termos*5@.9 havan*2@.8 token*14@.2
 timsah*18@.4 kopekbaligi*8@.4
-halu*20@.4 yalaka*6@.8 kopekbaligi*14@.3
+halu*17@.4 buyucu*2@1 yalaka*5@.8 ayna*3@.6 kopekbaligi*12@.3
 kamyon*9@1.2 filtre*14@.4
 kutuk*16@.7 timsah*14@.4
 yalaka*8@.7 kamyon*8@1 filtre*20@.3 kutuk*8@.7
@@ -297,7 +385,7 @@ c_agi|AGI (Bu Hafta Geldi)|Geldi, çay istedi. (Cevapların %20'si 3.5 kat vurur
 """.strip().splitlines()
 
 # Diyara gore Hurda fiyat carpani: denge ayari icin tek kol budur.
-PRICE = [1.1, 12.6, 95.0, 570.0, 2950.0]
+PRICE = [1.18, 13.7, 104.0, 625.0, 3200.0]
 
 
 def esc(text):
@@ -326,13 +414,32 @@ for folder in ("floors", "enemies", "boards", "cards", "combos", "events"):
         os.remove(old)
 
 card_ids = [row.split("|")[0] for row in CARDS if row.strip()]
+evos = {row.split("|")[0]: row.split("|") for row in EVOS}
+base_ids = [row.split("|")[0] for row in FLOORS]
+assert all(len(v) == 6 and v[0] in base_ids and v[1] in base_ids for v in evos.values())
+
+
+def strings(items):
+    return "PackedStringArray(%s)" % ", ".join(map(text, items))
+
+
+for order, row in enumerate(MATTERS):
+    v = row.split("|")
+    assert len(v) == 13 and all(x in evos or x[1:] in VEINS for x in v[5:7]) and all(x in base_ids for x in v[7].split("+")), row
+    write("floors", "%02d_%s" % (len(FLOORS) + order, v[0]), ("td/td_floor_data.gd", "TdFloorData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text("w2_" + v[0])), ("kind", KINDS.index("cip")), ("tint", color(v[3])),
+        ("role", text(v[11])), ("act", ACTS.index("MATTER")), ("damage", float(v[8])), ("power", float(v[9])), ("master_text", text(v[12])), ("cut", "Vector2(22, 60)"), ("zoom", 1.0 if v[5][0] != "@" else 1.15),
+        ("ingredients", strings(v[5:7])), ("matter", text(v[2])), ("vein", VEINS.index(v[4])), ("element", text(v[7])), ("sturdy", float(v[10]))])
+
 for order, row in enumerate(FLOORS):
     v = row.split("|")
     assert len(v) == 13 and (not v[9] or v[9] in card_ids), row
     top, bottom = v[11].split("-")
-    write("floors", "%02d_%s" % (order, v[0]), ("td/td_floor_data.gd", "TdFloorData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text("w2_" + v[0])), ("kind", KINDS.index(v[2])), ("tint", color(v[3])), ("role", text(v[4])),
+    write("floors", "%02d_%s" % (order, v[0]), ("td/td_floor_data.gd", "TdFloorData"), [("id", text(v[0])), ("title", text(v[1])), ("sheet", text(("k2_" if v[2] == "slop" else "w2_") + v[0])), ("kind", KINDS.index(v[2])), ("tint", color(v[3])), ("role", text(v[4])),
         ("act", ACTS.index(v[5])), ("damage", float(v[6])), ("power", float(v[7])), ("master_text", text(v[8])), ("unlock_card", text(v[9])), ("from_board", int(v[10])),
-        ("cut", f"Vector2({top}, {bottom})"), ("zoom", float(v[12]))])
+        ("cut", f"Vector2({top}, {bottom})"), ("zoom", float(v[12]))] +
+        ([("ingredients", strings(FUSIONS[v[0]])), ("vein", VEINS.index(BREWS[v[0]][0])), ("element", text(BREWS[v[0]][1]))] if v[0] in FUSIONS else []) +
+        ([("element", text(evos[v[0]][1])), ("evo_titles", strings(evos[v[0]][2::2])), ("evo_texts", strings(evos[v[0]][3::2]))] if v[0] in evos else []) +
+        ([("sturdy", dict(kutuk=4.0, filtre=2.0)[v[0]])] if v[0] in ("kutuk", "filtre") else []))
 
 floor_ids = [row.split("|")[0] for row in FLOORS]
 for order, row in enumerate(COMBOS):

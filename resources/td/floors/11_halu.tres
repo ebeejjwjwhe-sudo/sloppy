@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "halu"
 title = "Halüsinasyon"
-sheet = "w2_halu"
+sheet = "k2_halu"
 kind = 2
 tint = Color(0.78039, 0.49020, 1.00000, 1)
 role = "Altındaki katı uydurur, onun işini yapar."
@@ -18,3 +18,6 @@ unlock_card = ""
 from_board = 0
 cut = Vector2(4, 40)
 zoom = 1.0
+element = "aku"
+evo_titles = PackedStringArray("Şimşek Halü", "Çift Gören Halü")
+evo_texts = PackedStringArray("Uydurduğu iş elektrik çarpar.", "Altındakinin de üstündekinin de işini yapar.")

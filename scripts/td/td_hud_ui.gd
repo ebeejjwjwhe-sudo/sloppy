@@ -21,6 +21,8 @@ var _quit: Button
 var _roll: Button
 var _oc: Button
 var _drop: Button
+var _aim: Button
+var _lanes: Dictionary[int, Button] = {}
 var _paint := Control.new()
 ## Olayın kendisi, afişi, fişi ve bildirimler: düğmelerin de üstünde ama çubukların arasında kalır.
 var _stage := Control.new()
@@ -46,6 +48,10 @@ func _ready() -> void:
 	_drop = _slim("", Rect2(575, BAR_Y, 61, 38), func() -> void: game.topple_tower(), 8)
 	_oc.draw.connect(_draw_power.bind(_oc, "w2_overclock", &"rage"))
 	_drop.draw.connect(_draw_power.bind(_drop, "w2_devril", &"spray"))
+	_aim = _slim("", Rect2(2, 294, 64, 19), game.spells.cycle, 7)
+	for side: int in [-1, 1]:
+		var x := TdGame.CENTER + side * 192.0
+		_lanes[side] = _slim("", Rect2(x - 60, 294, 120, 19), game.rebound.fire.bind(side), 9)
 	_place(_paint, Rect2(0, 0, 640, 360))
 	var window := Control.new()
 	window.clip_contents = true
@@ -75,6 +81,8 @@ func _slim(caption: String, bounds: Rect2, action: Callable, font: int) -> Butto
 
 func _on_phase(phase: TdGame.Phase) -> void:
 	visible = phase != TdGame.Phase.HUB
+	for button: Button in _lanes.values():
+		button.hide()
 	_chat.clear()
 	_refresh()
 
@@ -126,7 +134,7 @@ func _process(delta: float) -> void:
 	if game.wait_left > 0.0:
 		_wave.text = "ÖNCE BİR KAT YAPIŞTIR" if not is_finite(game.wait_left) else "DALGA %d%s  %d sn  [%s]%s" % [game.wave + 1, total, ceili(game.wait_left),
 			SettingsManager.key_name(&"start"), "  +%s" % TdProgress.short(game.early_bonus()) if game.early_bonus() >= 1.0 else ""]
-		_wave.disabled = false
+		_wave.disabled = not is_finite(game.wait_left)
 	else:
 		_wave.text = "DALGA %d%s  /  %d SLOP" % [game.wave + 1, total, game.enemies.size() + game._queue.size()]
 		_wave.disabled = true
@@ -135,6 +143,31 @@ func _process(delta: float) -> void:
 		RetroUI.apply_button(_wave, GREEN)
 	_oc.queue_redraw()
 	_drop.queue_redraw()
+	if _aim.get_meta(&"mode", -1) != game.spells.aim:
+		_aim.set_meta(&"mode", game.spells.aim)
+		_aim.text = "HEDEF %s" % TdSpells.AIM_WORDS[game.spells.aim]
+		RetroUI.apply_button(_aim, [PLAIN, RetroUI.SHIELD_BLUE, RetroUI.ACCENT_RED, AMBER][game.spells.aim])
+	_update_lanes()
+
+
+func _update_lanes() -> void:
+	for side: int in _lanes:
+		var button := _lanes[side]
+		button.visible = game.wait_left <= 0.0
+		if not button.visible:
+			continue
+		var n := game.rebound.crowd(side)
+		var hot := game.rebound.ready()
+		var active := hot and n > 0
+		var state := 0 if not active else (2 if n >= 3 else 1)
+		if button.get_meta(&"glow", -1) != state:
+			button.set_meta(&"glow", state)
+			RetroUI.apply_button(button, [PLAIN, GREEN, AMBER][state])
+		button.disabled = not active
+		var label := "SOL" if side < 0 else "SAĞ"
+		button.text = "%s   İADE   %d hedef" % [label, n] if hot else "%s   İADE   %d/%d" % [label, game.rebound.loaded, TdRebound.LOAD]
+		if hot and game.rebound.counter(side):
+			button.text = "%s   HAMLEYİ KES!" % label
 
 
 # ---------------------------------------------------------------- çizim
@@ -170,6 +203,8 @@ func _draw_live() -> void:
 	_draw_boss()
 	if game.wait_left > 0.0 and game.boss == null and game.event == null and game.receipt.is_empty():
 		_draw_next_wave()
+	elif game.wait_left <= 0.0 and game.event == null:
+		_draw_attack()
 	if game.event == null:
 		_draw_note()
 
@@ -219,6 +254,7 @@ func _draw_path() -> void:
 	_paint.draw_string(RetroUI.TITLE_FONT, Vector2(6, 328), "PROMPT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, GOLD)
 	_paint.draw_string(ThemeDB.fallback_font, Vector2(6, 337), "alttan" if game.cellar.roots.is_empty() else "%d bodrum" % game.cellar.roots.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, RetroUI.TEXT_DIM)
 	_paint.draw_string(ThemeDB.fallback_font, Vector2(6, 345), "üste >", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, RetroUI.TEXT_DIM)
+	var carry := Color.TRANSPARENT
 	for i in count:
 		var floor_ := game.floors[i]
 		var box := Rect2(46 + i * step, BAR_Y, step - 2, STEP.y)
@@ -235,6 +271,14 @@ func _draw_path() -> void:
 		if game.combo_at(i) != null:
 			_paint.draw_circle(Vector2(box.position.x - 1, BAR_Y + 14), 5.0, RetroUI.INK_BLACK)
 			_paint.draw_circle(Vector2(box.position.x - 1, BAR_Y + 14), 3.5, RetroUI.ACCENT_AMBER)
+		# Alttaki elementin ısıttığı silah: kutunun dibinde o elementin rengi.
+		if floor_.data.act == TdFloorData.Act.SPELL:
+			carry = floor_.data.tint if not floor_.data.is_fused() else Color.TRANSPARENT
+		elif floor_.data.act in TdGame.GANG and carry.a <= 0.0 and not TdMatter.own(floor_.data, floor_.level).is_empty():
+			carry = TdMatter.tint_of(floor_.data.element)
+		elif carry.a > 0.0 and floor_.data.act not in TdGame.GANG:
+			_paint.draw_rect(Rect2(box.position + Vector2(1, STEP.y - 4), Vector2(box.size.x - 2, 3)), carry)
+			carry = Color.TRANSPARENT
 		if i < _track.size():
 			_write(box.position + Vector2(0, 36), TdProgress.short(_track[i]), 8, Color.WHITE, box.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if _track.size() > count:
@@ -267,17 +311,46 @@ func _draw_crane() -> void:
 		if offer.level > 1:
 			TdFloor.stars(_paint, offer.level, at + Vector2(0, 30))
 		_write(box.position + Vector2(3, 10), str(i + 1), 9, Color.WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, 4)
-		_paint.draw_string(RetroUI.TITLE_FONT, Vector2(box.position.x + 2, at.y + 41), item.title, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 4, 8 if item.title.length() < 14 else 7, INK)
+		var title := item.title_at(offer.level)
+		_paint.draw_string(RetroUI.TITLE_FONT, Vector2(box.position.x + 2, at.y + 41), title, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 4, 8 if title.length() < 14 else 7, INK)
 		_paint.draw_multiline_string(ThemeDB.fallback_font, Vector2(box.position.x + 3, at.y + 50), item.role, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 6, 7, 4, RetroUI.TEXT_DARK)
 		var twin := game.floors.any(func(floor_: TdFloor) -> bool: return floor_.same(item.id, offer.level))
 		var fits := game.floors.any(func(floor_: TdFloor) -> bool: return TdProgress.combo(floor_.data.id, item.id) != null or TdProgress.combo(item.id, floor_.data.id) != null)
-		if twin or fits or game.favor_share(item) > 0.0:
-			var tag := "EŞİ VAR!" if twin else ("DENGİ VAR!" if fits else "DİYAR+")
-			_write(Vector2(box.position.x, at.y + 89), tag, 8, RetroUI.ACCENT_AMBER if twin or fits else RetroUI.ACCENT_GREEN, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	if not game.offers.is_empty() and game.hand.is_empty() and fmod(_clock, 0.9) < 0.65 and not game.auto_pick:
-		_write(Vector2(26, 216 if _roll.visible else 200), "VİNÇ GELDİ: BİR KAT SEÇ", 11, RetroUI.ACCENT_AMBER)
+		var brews := game.spells.fits(item)
+		if twin or fits or brews or game.favor_share(item) > 0.0:
+			var tag := "EŞİ VAR!" if twin else "KAYNAŞIR!" if brews else ("DENGİ VAR!" if fits else "DİYAR+")
+			_write(Vector2(box.position.x, at.y + 89), tag, 8, RetroUI.ACCENT_AMBER if twin or fits or brews else RetroUI.ACCENT_GREEN, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	if not game.offers.is_empty() and game.hand.is_empty() and not game.auto_pick:
+		var hint := _advice(game.offers[aim].data, game.offers[aim].level) if aim >= 0 else ""
+		var text := "VİNÇ GELDİ   /   BİR KAT SEÇ" if hint.is_empty() else hint
+		_advise(212 if _roll.visible else 199, text, RetroUI.ACCENT_AMBER if hint.is_empty() else RetroUI.ACCENT_GREEN)
 	elif not game.hand.is_empty() and not game.near_tower(game.aim_point):
-		_write(Vector2(120, 306), "Kuleye götür, araya yapıştır. Sağ tık: aşağı at.", 10, Color.WHITE, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		var hint := _advice(game.hand.data, int(game.hand.level))
+		_advise(142, hint if not hint.is_empty() else "Kuleye götür, araya yapıştır.", RetroUI.ACCENT_GREEN)
+		var extra := "Her dalgada bir barikat kurabilirsin." if game.barricade.building() and game.barricade.walls.size() < 2 else "Sağ tıkla aşağı at."
+		_write(Vector2(14, 166), extra, 9, RetroUI.STICKER)
+
+
+# İpucu kulenin soluna sığar: uzun satır küçülür, element tarifleri iki satıra iner.
+func _advise(top: float, text: String, tint: Color) -> void:
+	for line in text.split("\n"):
+		var size := 10
+		while size > 7 and RetroUI.TITLE_FONT.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 262.0:
+			size -= 1
+		_write(Vector2(14, top), line, size, tint)
+		top += 11.0
+
+
+# Vinçteki etiketin düz Türkçesi.
+func _advice(item: TdFloorData, level: int) -> String:
+	if game.floors.any(func(floor_: TdFloor) -> bool: return floor_.same(item.id, level)):
+		return "EŞİ VAR: aynısı kulende. Yanına koy, %s" % ("%s olsun." % item.title_at(level + 1) if not item.evo_titles.is_empty() and level < 3 else "Sv.%d olsun." % (level + 1))
+	var words := game.spells.hint(item)
+	if words.is_empty():
+		words = TdDraft.hint(game, item)
+	if words.is_empty() and game.favor_share(item) > 0.0:
+		words = "DİYAR+: bu diyarda %%%d sert vurur." % roundi(100.0 * game.favor_share(item))
+	return words
 
 
 func _draw_boss() -> void:
@@ -292,6 +365,12 @@ func _draw_boss() -> void:
 	_paint.draw_rect(Rect2(bar.position, Vector2(bar.size.x * boss.hp / boss.max_hp, bar.size.y)), talk.tint if not boss.rage else RetroUI.ACCENT_RED)
 	_paint.draw_line(bar.position + Vector2(120, 0), bar.position + Vector2(120, 8), RetroUI.INK_BLACK, 1.0)
 	_write(Vector2(160, 33), talk.name + ("  -  GÖNDERİLER KORUYOR" if not game.cards.is_empty() else ""), 10, Color.WHITE, 320, HORIZONTAL_ALIGNMENT_CENTER)
+	if game.rebound.ready() and boss.counter_window() > 0.0 and game.event == null and game.receipt.is_empty():
+		var side := "SOL" if boss.side < 0 else "SAĞ"
+		var hint := "%s    [%s]   HAMLEYİ KES!" % [side, SettingsManager.key_name(&"start")]
+		_paint.draw_rect(Rect2(227, 47, 186, 19), RetroUI.INK_BLACK)
+		_paint.draw_rect(Rect2(230, 61, boss.counter_window() * 180.0, 3), RetroUI.ACCENT_RED)
+		_write(Vector2(228, 58), hint, 10, RetroUI.ACCENT_AMBER, 184, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 # Diyar olayı: duyuruda ekranı boydan boya kesen afiş, sonra üstte adı, sayacı ve kalan süresi.
@@ -385,18 +464,77 @@ func _draw_receipt() -> void:
 
 # Sıradaki dalgada kimler var.
 func _draw_next_wave() -> void:
-	var parts := game.wave_parts(game.wave)
-	var width := 12.0 + parts.size() * 46.0
-	var x := 320.0 - width * 0.5
-	_paint.draw_style_box(RetroUI.make_window_style(), Rect2(x, 23, width, 27))
-	x += 8.0
-	for part: Array in parts:
-		var face := CastArt.portrait(part[0].sheet)
+	var plan := game.forecast()
+	if plan.is_empty():
+		return
+	var title := TdRaid.title(game, game.wave)
+	if not title.is_empty():
+		_write(Vector2(190, 39), title, 13, RetroUI.ACCENT_AMBER, 260, HORIZONTAL_ALIGNMENT_CENTER)
+	for side: int in [-1, 1]:
+		var troop := {}
+		for entry in plan:
+			if entry.side == side:
+				troop[entry.data] = troop.get(entry.data, 0) + 1
+		if troop.is_empty():
+			continue
+		var first: bool = plan[0].side == side
+		var words := "SOL" if side < 0 else "SAĞ"
+		if first:
+			words = "İLK   /   " + words
+		var x := 78.0 if side < 0 else 562.0
+		_write(Vector2(x - 94, 233), words, 10, RetroUI.ACCENT_AMBER if first else RetroUI.STICKER, 188, HORIZONTAL_ALIGNMENT_CENTER)
+		_draw_pack(troop, Vector2(x, 250))
+		if not game.barricade.building() and not game.barricade.walls.has(side):
+			_arrows(side, 251, first)
+
+
+func _draw_pack(troop: Dictionary, at: Vector2) -> void:
+	var step := minf(42.0, 138.0 / troop.size())
+	var width := 10.0 + troop.size() * step
+	var x := at.x - width * 0.5
+	_paint.draw_style_box(RetroUI.make_window_style(), Rect2(x, at.y - 14, width, 27))
+	x += 5.0
+	for kind: TdEnemyData in troop:
+		var face := CastArt.portrait(kind.sheet)
 		var extent := face.get_size()
-		extent *= minf(20.0 / extent.y, 24.0 / extent.x)
-		_paint.draw_texture_rect(face, Rect2(Vector2(x + 11, 36) - extent * 0.5, extent), false)
-		_paint.draw_string(RetroUI.TITLE_FONT, Vector2(x + 22, 40), "x%d" % part[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, RetroUI.PEN_RED if part[0].quirk == TdEnemyData.Trait.BOSS else INK)
-		x += 46.0
+		extent *= minf(20.0 / extent.y, step * 0.5 / extent.x)
+		_paint.draw_texture_rect(face, Rect2(Vector2(x + step * 0.25, at.y) - extent * 0.5, extent), false)
+		_paint.draw_string(RetroUI.TITLE_FONT, Vector2(x + step * 0.5, at.y + 4), "x%d" % troop[kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, RetroUI.PEN_RED if kind.quirk == TdEnemyData.Trait.BOSS else INK)
+		x += step
+
+
+func _arrows(side: int, y: float, first: bool) -> void:
+	for i in 3:
+		var x := TdGame.CENTER + side * (117.0 - i * 10 - 4.0 * sin(_clock * 6))
+		var pts := PackedVector2Array([Vector2(x, y - 5), Vector2(x - side * 5, y), Vector2(x, y + 5)])
+		_paint.draw_polyline(pts, RetroUI.INK_BLACK, 5.0)
+		_paint.draw_polyline(pts, RetroUI.ACCENT_AMBER if first else RetroUI.STICKER, 2.0)
+
+
+func _draw_attack() -> void:
+	if not game._queue.is_empty() and game._spawn_left < 2.3:
+		var next := game._queue[0]
+		var pack := {}
+		var delay := game._spawn_left
+		for entry in game._queue:
+			if entry.side != next.side or delay > 2.4:
+				break
+			pack[entry.data] = pack.get(entry.data, 0) + 1
+			delay += entry.wait
+		_draw_pack(pack, Vector2(58 if next.side < 0 else 582, 238))
+	if game.boss != null or not game.receipt.is_empty() or not game.hand.is_empty():
+		return
+	var key := SettingsManager.key_name(&"start")
+	var aim := -1 if game.aim_point.x < TdGame.CENTER else 1
+	var side := "SOL" if aim < 0 else "SAĞ"
+	if game.rebound.ready():
+		var teach: bool = game.run.returns == 0 and game.wave < 2
+		var caption := "İADE   [%s]   %s" % [key, side]
+		if teach:
+			caption = "Fareyle yön seç, [%s] ile geri fırlat!" % key
+		_write(Vector2(138, 39), caption, 10, RetroUI.ACCENT_AMBER, 336, HORIZONTAL_ALIGNMENT_CENTER)
+	elif game.wave < 2 and game.rebound.side == 0:
+		_write(Vector2(140, 39), "Otomatik CEVAP'lar İADE'yi doldurur.", 10, RetroUI.STICKER, 332, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 # Telefon bildirimi gibi: Slopgram, sağ üstte.
@@ -424,7 +562,19 @@ func _draw_note() -> void:
 		return
 	var floor_ := game.floors[at]
 	var font := ThemeDB.fallback_font
-	var words := floor_.data.role + ("\nSv.3: " if not floor_.is_master() else "\nUSTA: ") + floor_.data.master_text
+	var words := floor_.data.role
+	if not floor_.data.evo_titles.is_empty():
+		# Şu anki evrimi ve sıradaki.
+		for stage in range(2, mini(floor_.level, 3) + 1):
+			words += "\n%s: %s" % [TdSpells.WORD[floor_.data.element] if stage == 2 else "YENİ SALDIRI", floor_.data.role_at(stage)]
+		if floor_.level < 3:
+			words += "\nSıradaki evrim (Sv.%d): %s" % [floor_.level + 1, floor_.data.title_at(floor_.level + 1)]
+	else:
+		words += ("\nSv.3: " if not floor_.is_master() else "\nUSTA: ") + floor_.data.master_text
+		if floor_.data.is_final():
+			words += "\nMadde: %s. Son kaynaşma." % floor_.data.matter
+		elif floor_.data.is_fused():
+			words += "\n%sDamarı %s: kaynaşmış başka bir katla yan yana gelince SON KAYNAŞMA olur." % ["Madde: %s. " % floor_.data.matter if not floor_.data.matter.is_empty() else "", TdSpells.VEIN_WORDS[floor_.data.vein]]
 	if game.favor_share(floor_.data) > 0.0:
 		words += "\nBu diyar onu seviyor: +%%%d hasar" % roundi(100 * game.favor_share(floor_.data))
 	var pair := game.combo_at(at)
@@ -436,5 +586,5 @@ func _draw_note() -> void:
 	if game.aim_point.y > BAR_Y:
 		box.position = Vector2(clampf(game.aim_point.x - 60, 4, 450), 308 - box.size.y)
 	_paint.draw_style_box(RetroUI.make_window_style(), box)
-	_paint.draw_string(RetroUI.TITLE_FONT, box.position + Vector2(8, 13), "%d. kat: %s   Sv.%d" % [at + 1, floor_.data.title, floor_.level], HORIZONTAL_ALIGNMENT_LEFT, 172, 9, INK)
+	_paint.draw_string(RetroUI.TITLE_FONT, box.position + Vector2(8, 13), "%d. kat: %s   Sv.%d" % [at + 1, floor_.title(), floor_.level], HORIZONTAL_ALIGNMENT_LEFT, 172, 9, INK)
 	_paint.draw_multiline_string(font, box.position + Vector2(8, 24), words, HORIZONTAL_ALIGNMENT_LEFT, 172, 8, -1, RetroUI.TEXT_DARK)

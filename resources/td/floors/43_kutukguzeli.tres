@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kutukguzeli"
+title = "Kütük Güzeli"
+sheet = "w2_kutukguzeli"
+kind = 1
+tint = Color(1.00000, 0.70588, 0.54118, 1)
+role = "Kuleyi onarır, kalkan takar, ısıranı yansıtıp yakar. Dibi döver."
+act = 19
+damage = 1.0
+power = 84.0
+master_text = "Kalkanı iki kata birden takar."
+cut = Vector2(22, 60)
+zoom = 1.0
+ingredients = PackedStringArray("kutuk", "filtre")
+matter = "Aynalı Meşe"
+vein = 3
+element = "rezistans+dondurucu"
+sturdy = 3.5

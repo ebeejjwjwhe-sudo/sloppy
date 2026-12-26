@@ -23,7 +23,7 @@ const Act := TdFloorData.Act
 const CENTER := 320.0
 const GROUND := 296.0
 const WAVES := 10
-const WAVE_WAIT := 7.0
+const WAVE_WAIT := 5.5
 const LINGER := 9.0
 ## Dalga bu kadar uzarsa slopların sabrı taşar: itilmez, donmaz, hızlanır, gitgide sert ısırırlar. Tur böylece hep biter.
 const PATIENCE := 45.0
@@ -101,6 +101,13 @@ var flipped := 0.0
 ## Yıkılan katların kök tuttuğu bodrum ve prompt'u döndüren uzatma kablosu.
 var cellar := TdCellar.new()
 var loop := TdLoop.new()
+var rebound := TdRebound.new()
+var barricade := TdBarricade.new()
+## Elementler, kaynaştırma, hedef önceliği ve düşman atışları.
+var spells := TdSpells.new()
+var threats := TdThreats.new()
+## Evrimler, özel maddeler, kalkan ve diken.
+var matter := TdMatter.new()
 ## Eldeki kat: {data, level} ya da boş.
 var hand := {}
 var boss: TdEnemy
@@ -129,7 +136,8 @@ var aim_point := Vector2(CENTER, 200)
 var _piles := {-1: [] as Array[TdEnemy], 1: [] as Array[TdEnemy]}
 var _queue: Array[Dictionary] = []
 var _spawn_left := 0.0
-var _spawned := 0
+var _plan: Array[Dictionary] = []
+var _planned_wave := -1
 var _linger := 0.0
 var _beat := 0.0
 var _click_left := 0.0
@@ -164,6 +172,11 @@ func _ready() -> void:
 		progress = TdProgress.load_or_new()
 	cellar.game = self
 	loop.game = self
+	rebound.game = self
+	barricade.game = self
+	spells.game = self
+	threats.game = self
+	matter.game = self
 	add_child(_world)
 	_world.add_child(_sky)
 	_back.z_index = 2
@@ -213,7 +226,9 @@ func _build_menus() -> void:
 	cinema.talks = guide.heard
 	cinema.replay = guide.present.bind(true)
 	cinema.busy = func() -> bool: return GameManager.guide_open
-	for node: CanvasLayer in [home, admin, cursor, pause, crt, cinema]:
+	var index_ui := preload("res://scripts/td/td_index_ui.gd").new()
+	index_ui.game = self
+	for node: CanvasLayer in [home, admin, cursor, pause, crt, cinema, index_ui]:
 		add_child(node)
 
 
@@ -281,7 +296,8 @@ func start_run() -> void:
 	_hot_said = false
 	_beat = 0.6
 	run = {"board": index, "wave": 0, "kills": 0, "scrap": 0.0, "chips": 0, "won": false, "time": 0.0, "first": false, "overtime": progress.is_overtime(index),
-		"height": 0, "peak": 0.0, "merges": 0, "caught": 0, "events": [], "guest": randi_range(1, 2)}
+		"height": 0, "peak": 0.0, "merges": 0, "caught": 0, "returns": 0, "streak": 0, "walls": 0, "blocks": 0, "reacts": 0, "fusions": 0, "shot_down": 0, "events": [], "guest": randi_range(1, 2)}
+	spells.deal()
 	speed = mini(speed, max_speed())
 	_set_phase(Phase.PLAY)
 	cue("connect")
@@ -296,6 +312,17 @@ func start_run() -> void:
 
 func _clear_field() -> void:
 	close_event()
+	rebound.reset()
+	spells.reset()
+	threats.reset()
+	matter.reset()
+	barricade.walls.clear()
+	barricade.built_at = -1
+	_planned_wave = -1
+	_plan.clear()
+	_holding = false
+	_aiming = 0.0
+	_click_left = 0.0
 	for group: Array in [floors, enemies, shots]:
 		for item: Node in group:
 			item.queue_free()
@@ -401,6 +428,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_flash = maxf(0.0, _flash - delta)
+	spells.fx.tick(delta)
 	_shake = maxf(0.0, _shake - delta * 14.0)
 	_hook_drop = minf(1.0, _hook_drop + delta * 2.2)
 	_world.position = Vector2.from_angle(randf() * TAU) * _shake
@@ -457,6 +485,13 @@ func tick(delta: float) -> void:
 		if wait_left <= 0.0:
 			_begin_wave()
 	_spawn(delta)
+	rebound.tick(delta)
+	barricade.tick(delta)
+	spells.tick(delta)
+	threats.tick(delta)
+	matter.tick(delta)
+	if phase != Phase.PLAY:
+		return
 	_tick_floors(delta)
 	if topple >= 0.0:
 		_tick_topple(delta)
@@ -524,11 +559,22 @@ func wave_text(at: int) -> String:
 	return from.waves[random.randi_range(2, WAVES - 2)] + " " + from.waves[random.randi_range(1, WAVES - 2)]
 
 
+## Aynı planı vinç, tabelalar ve sahadaki sıra kullanır. İlk düşman çıkınca da değişmez.
+func forecast() -> Array[Dictionary]:
+	if _planned_wave != wave:
+		_plan = TdRaid.plan(self, wave)
+		_planned_wave = wave
+	return _plan
+
+
 ## Dalgadaki sloplar: [TdEnemyData, adet].
 func wave_parts(at: int) -> Array:
+	var counts := {}
+	for unit: Dictionary in forecast() if at == wave else TdRaid.plan(self, at):
+		counts[unit.data] = counts.get(unit.data, 0) + 1
 	var parts := []
-	for group in wave_text(at).split(" ", false):
-		parts.append([TdProgress.enemy(group.get_slice("*", 0)), _count_of(group)])
+	for kind: TdEnemyData in counts:
+		parts.append([kind, counts[kind]])
 	return parts
 
 
@@ -543,13 +589,8 @@ func toughness(at: int) -> float:
 
 func _begin_wave() -> void:
 	wait_left = 0.0
-	_queue.clear()
-	for group in wave_text(wave).split(" ", false):
-		var kind := TdProgress.enemy(group.get_slice("*", 0))
-		for i in _count_of(group):
-			_queue.append({"data": kind, "wait": float(group.get_slice("@", 1))})
+	_queue.assign(forecast())
 	_spawn_left = 0.2
-	_spawned = 0
 	_linger = 0.0
 	cue("message")
 	if not quiet:
@@ -659,8 +700,7 @@ func _spawn(delta: float) -> void:
 	while _spawn_left <= 0.0 and not _queue.is_empty():
 		var next: Dictionary = _queue.pop_front()
 		_spawn_left += next.wait
-		var foe := add_enemy(next.data, -1 if _spawned % 2 == 0 else 1)
-		_spawned += 1
+		var foe := add_enemy(next.data, next.side)
 		if foe.is_boss():
 			_boss_arrives(foe)
 
@@ -700,7 +740,7 @@ func early_bonus() -> float:
 
 
 func call_early() -> void:
-	if phase != Phase.PLAY or wait_left <= 0.0:
+	if phase != Phase.PLAY or wait_left <= 0.0 or not is_finite(wait_left):
 		return
 	var bonus := early_bonus()
 	if bonus > 0.0:
@@ -713,6 +753,9 @@ func call_early() -> void:
 
 func shop() -> Array:
 	return TdProgress.pool("floors").filter(func(item: TdFloorData) -> bool:
+		if item.act in [Act.SPELL, Act.MATTER]:
+			# Kaynaşma katı vinçten gelmez, oyuncu yapar. Elementlerin üçü bu turun payına düşer.
+			return not item.is_fused() and item.id in spells.deck
 		return item.from_board <= index if item.is_slop() else (item.unlock_card.is_empty() or progress.has(item.unlock_card)))
 
 
@@ -733,9 +776,10 @@ func _call_crane() -> void:
 
 func _roll() -> void:
 	offers.clear()
-	var pool := shop()
+	var draft := TdDraft.candidates(self)
+	var pool := shop() if draft.is_empty() else []
 	for i in offer_count():
-		var item := _draw_offer(pool)
+		var item := _draw_offer(pool) if draft.is_empty() else draft[i]
 		offers.append({"data": item, "level": 1 + int(randf() < progress.total("vinc_kalite")) + int(randf() < progress.total("vinc_kalite") * 0.35)})
 	_hook_drop = 0.0
 	cue("vinc")
@@ -748,8 +792,18 @@ func _draw_offer(pool: Array) -> TdFloorData:
 		var item: TdFloorData = pool.pick_random()
 		if not floors.is_empty() and randf() < 0.38:
 			item = (floors.pick_random() as TdFloor).data
+			if item.is_fused():
+				# Son kaynaşmanın malzemesi bir damardır, vinçten gelmez.
+				item = null if item.is_final() else TdProgress.floor_of(item.ingredients[randi() % 2])
+		elif randf() < 0.24 and not spells.deck.is_empty():
+			item = TdProgress.floor_of(spells.deck.pick_random())
+		if item not in pool:
+			continue
 		if item.is_slop() and randf() < 0.45:
 			continue
+		if offers.all(func(offer: Dictionary) -> bool: return offer.data != item):
+			return item
+	for item: TdFloorData in pool:
 		if offers.all(func(offer: Dictionary) -> bool: return offer.data != item):
 			return item
 	return pool.pick_random()
@@ -853,6 +907,7 @@ func insert(at: int, what: TdFloorData, level: int) -> void:
 	floors.insert(at, floor_)
 	refresh()
 	floor_.hp = floor_.max_hp
+	_note_evolution(floor_)
 	run.height = maxi(run.height, floors.size())
 	cue("yapis")
 	wave_ring(CENTER * Vector2.RIGHT + Vector2(0, GROUND - floor_.lift - 12.0), 34.0, what.tint)
@@ -866,12 +921,29 @@ func _level_up(at: int) -> void:
 	floor_.hp = floor_.max_hp
 	floor_.swing = 1.0
 	var spot := Vector2(CENTER, GROUND - floor_.lift - floor_.tall * 0.5)
-	puff(spot + Vector2(0, -18), "BİRLEŞTİ! Sv.%d" % floor_.level if floor_.level != 3 else "USTALAŞTI!", RetroUI.ACCENT_AMBER, 1.0)
+	var evolved := floor_.level <= 3 and not floor_.data.evo_titles.is_empty()
+	puff(spot + Vector2(0, -18), "EVRİM! %s" % MelezCatalog.upper(floor_.title()) if evolved else ("BİRLEŞTİ! Sv.%d" % floor_.level if floor_.level != 3 else "USTALAŞTI!"), RetroUI.ACCENT_AMBER, 1.5 if evolved else 1.0)
 	wave_ring(spot, 46.0, RetroUI.ACCENT_AMBER)
+	if evolved:
+		spells.fx.evolve(spot, TdMatter.tint_of(floor_.data.element))
+	_note_evolution(floor_)
 	cue("level")
 	if not quiet:
 		Art.burst(_world, spot, RetroUI.ACCENT_AMBER, false, 14)
 	_join(at)
+
+
+# İlk kez görülen evrim KATALOG'a yazılır ve bir kez Hurda verir. Sv.3 vinçten gelirse Sv.2'si de öğrenilir.
+func _note_evolution(floor_: TdFloor) -> void:
+	if floor_.data.evo_titles.is_empty():
+		return
+	for stage in range(2, mini(floor_.level, 3) + 1):
+		var id := "%s:%d" % [floor_.data.id, stage]
+		if id in progress.evos:
+			continue
+		progress.evos.append(id)
+		_earn_scrap(8.0 * (wave + 1) * data.scrap_scale)
+		said.emit("", "YENİ EVRİM: %s. %s" % [floor_.data.title_at(stage), floor_.data.role_at(stage)])
 
 
 # Çökme ya da birleşmeyle yan yana gelen ikizler de birleşir.
@@ -920,6 +992,11 @@ func floor_at(point: Vector2) -> int:
 
 # ---------------------------------------------------------------- kulenin gövdesi
 
+## Katın ortası.
+func floor_point(floor_: TdFloor) -> Vector2:
+	return _leaning(Vector2(CENTER, GROUND - floor_.lift - floor_.tall * 0.5))
+
+
 # Yatık kulede imlecin dik kuledeki karşılığı.
 func _upright(point: Vector2) -> Vector2:
 	return point if lean == 0.0 else Vector2(CENTER, GROUND) + (point - Vector2(CENTER, GROUND)).rotated(-lean)
@@ -955,6 +1032,8 @@ func _tick_floors(delta: float) -> void:
 		floor_.asleep = maxf(0.0, floor_.asleep - delta)
 		floor_.mute = maxf(0.0, floor_.mute - delta / speed)
 		floor_.bless = maxf(0.0, floor_.bless - delta)
+		floor_.safe = maxf(0.0, floor_.safe - delta)
+		matter.tend(floor_, delta)
 		if floor_.settle(target, delta) > 170.0 and _smash:
 			_smash = false
 			_crush(floors.size() - i)
@@ -1008,9 +1087,13 @@ func bite(foe: TdEnemy) -> void:
 	for i in floors.size():
 		var floor_ := floors[i]
 		if level < floor_.lift + floor_.tall * squeeze():
+			if floor_.safe > 0.0:
+				return
 			if floor_.shield > 0:
 				floor_.shield -= 1
+				matter.shield_broke(floor_, foe)
 				return
+			matter.thorns(i, foe)
 			floor_.hp -= harm
 			floor_.hurt = 0.14
 			cue("isir")
@@ -1023,7 +1106,7 @@ func bite(foe: TdEnemy) -> void:
 func _break_floor(at: int) -> void:
 	var floor_ := floors[at]
 	var spot := Vector2(CENTER, GROUND - floor_.lift - floor_.tall * 0.5)
-	puff(spot, "%s ÇÖKTÜ!" % MelezCatalog.upper(floor_.data.title), RetroUI.ACCENT_RED, 1.1)
+	puff(spot, "%s ÇÖKTÜ!" % MelezCatalog.upper(floor_.title()), RetroUI.ACCENT_RED, 1.1)
 	cellar.bury(floor_)
 	if not quiet:
 		Art.burst(_world, spot, floor_.data.tint, true, 16)
@@ -1111,6 +1194,7 @@ func _arrange_piles() -> void:
 	for side: int in _piles:
 		var tall := 0.0
 		var row := 0
+		var waiting := 0
 		var limit := height() + 26.0
 		for foe: TdEnemy in _piles[side]:
 			if not foe.alive or foe.mode != TdEnemy.Mode.PILE:
@@ -1121,7 +1205,9 @@ func _arrange_piles() -> void:
 				foe.perch = Vector2(CENTER + side * (foe.contact() + 2.0 * sin(row * 2.4)), GROUND - tall - foe.half())
 				tall += step
 			else:
-				foe.perch = Vector2(CENTER + side * (foe.contact() + 34.0 + 9.0 * (row - PILE_ROOM + 1)), GROUND - foe.half())
+				foe.row = 0
+				foe.perch = Vector2(CENTER + side * (foe.contact() + 34.0 + 9.0 * waiting), GROUND - foe.half())
+				waiting += 1
 				foe._bite = 0.6
 			row += 1
 
@@ -1157,7 +1243,7 @@ func walk_pace() -> float:
 
 
 func launch(share: float, by_hand: bool, from := -1, child := false) -> void:
-	pulses.append({"charge": base_charge() * share * (event.charge(by_hand) if event != null and event.is_live() else 1.0), "at": from, "wait": STEP, "again": 0, "boost": 1.0, "brew": 0.0, "hand": by_hand, "child": child, "alive": true, "lap": 0})
+	pulses.append({"charge": base_charge() * share * (event.charge(by_hand) if event != null and event.is_live() else 1.0), "at": from, "wait": STEP, "again": 0, "boost": 1.0, "brew": 0.0, "hand": by_hand, "child": child, "alive": true, "lap": 0, "charm": ""})
 	if from < 0:
 		cellar.prime(pulses[-1])
 
@@ -1233,11 +1319,30 @@ func _visit(pulse: Dictionary, floor_: TdFloor, at: int) -> void:
 		times += mini(MOST_AGAIN, pulse.again)
 		boost = pulse.boost
 		pulse.again = 0
-		pulse.boost = 1.0
+		# Yağ Fıçısı Yalaka'nın övgüsü iki silaha yeter.
+		if pulse.get("cheer", false):
+			pulse.cheer = false
+		else:
+			pulse.boost = 1.0
 	if randf() < progress.total("tekrar_" + floor_.data.id):
 		times += 1
+	# Alttaki elementin ısıttığı silah o elementle vurur.
+	var mine := TdMatter.own(floor_.data, floor_.level)
+	if _job(at) not in GANG and _job(at) != Act.SPELL:
+		# Evrimli silah kendi elementini de taşır: ikisi tek vuruşta tepkime çıkarır.
+		spells.charm = TdMatter.mix(pulse.charm, mine)
+		if not pulse.charm.is_empty():
+			floor_.charm_tint = TdMatter.tint_of(pulse.charm)
+			floor_.charm_left = 0.7
+		pulse.charm = ""
 	for i in times:
+		var carried := spells.charm
 		_act(floor_, floor_.data, floor_, at, pulse, boost)
+		spells.charm = carried
+	spells.charm = ""
+	# Evrimli destek vurmaz, elementini üstündeki silaha verir.
+	if _job(at) in GANG and not mine.is_empty() and pulse.charm.is_empty():
+		pulse.charm = mine
 	if times > 1 and not pulse.hand:
 		puff(Vector2(CENTER - 44, GROUND - floor_.lift - 12), "x%d" % times, RetroUI.ACCENT_AMBER)
 	if pulse.lap == 0:
@@ -1290,15 +1395,22 @@ func _job(at: int) -> Act:
 # who: işi yapan veri (Halüsinasyon alttakinin verisiyle çalışır), floor_: gücü ve yeri veren kat.
 func _act(floor_: TdFloor, who: TdFloorData, host: TdFloor, at: int, pulse: Dictionary, boost: float) -> void:
 	var p := progress
-	var power: float = pulse.charge * who.damage * floor_.force() * boost * p.mult("hasar_" + who.id) * (1.0 + favor_share(who)) * _team() * (2.0 if host.bless > 0.0 else 1.0)
+	var power: float = pulse.charge * who.damage * floor_.force() * boost * _own_mult(who) * (1.0 + favor_share(who)) * _team() * (2.0 if host.bless > 0.0 else 1.0)
 	var gang := floor_.soft() * boost * (p.mult("slop_guc") if who.is_slop() else 1.0)
 	var from := Vector2(host.position.x if not quiet else CENTER, GROUND - host.lift - host.tall * 0.5)
 	match who.act:
+		Act.SPELL:
+			spells.cast(who, floor_, from, power, pulse)
+		Act.MATTER:
+			matter.cast(who, floor_, host, at, from, power, pulse)
 		Act.SLIPPER:
 			var count := 1 + int(floor_.is_master()) + int(p.total("ek_dayi"))
-			var found := targets(count)
-			for i in found.size() if found.size() < count else count:
-				shoot(from, found[i], TdShot.Look.SLIPPER, power, who.id)
+			var found := targets(count, false, who.id)
+			for i in mini(found.size(), count):
+				if floor_.is_master():
+					matter.boomerang("terlik", from, found[i], power * 0.55, who.id, spells.charm)
+				else:
+					shoot(from, found[i], TdShot.Look.SLIPPER, power, who.id)
 			host.count += 1
 			if p.has("dayi_hop") and host.count % 5 == 0:
 				for foe in enemies:
@@ -1311,88 +1423,154 @@ func _act(floor_: TdFloor, who: TdFloorData, host: TdFloor, at: int, pulse: Dict
 					foe.shove(13.0 * p.mult("itme"))
 				if floor_.is_master():
 					foe.slow(0.3, 1.5)
+			if floor_.is_master():
+				for side: int in [-1, 1]:
+					matter.tornado("hortum", side, power * 0.45, who.id, spells.charm, 24.0 * p.mult("alan_fan"))
 			wave_ring(from, 60.0, who.tint)
 			cue("fan")
 		Act.SMASH:
-			var found := targets(1, true)
+			var found := targets(1, true, who.id)
 			if not found.is_empty():
 				var spot := found[0].position
 				for foe in enemies_near(spot, who.power * p.mult("alan_stajyer"), true):
 					if floor_.is_master():
 						foe.stun(0.45)
 					hit(foe, power, who.id)
+				if floor_.is_master():
+					for side: int in [-1, 1]:
+						var wave_ := matter.roll("sarsinti", side, power * 0.55, who.id, spells.charm, (spot.x - CENTER) * side, 130.0)
+						wave_.stuns = 0.3
 				wave_ring(spot, who.power, who.tint)
 				_beam(from, spot, who.tint, 5.0)
 		Act.CHAIN:
-			var found := targets(1)
+			var found := targets(1, false, who.id)
 			if not found.is_empty():
-				_chain(from, found[0], int(who.power) + int(p.total("ek_bot")) + (3 if floor_.is_master() else 0), power, who.id)
+				_chain(from, found[0], int(who.power) + int(p.total("ek_bot")) + (3 if floor_.is_master() else 0), power, who.id, floor_.is_master())
 		Act.PUDDLE:
 			for side: int in [-1, 1]:
-				_pour(side, 30.0 * (1.5 if floor_.is_master() else 1.0), who.power * p.mult("sure_macun"), power, minf(0.75, 0.35 + p.total("yavas")))
+				_pour(side, 30.0 * (1.5 if floor_.is_master() else 1.0), who.power * p.mult("sure_macun"), power, minf(0.75, 0.35 + p.total("yavas")), floor_.is_master())
 			cue("splat")
 		Act.SNIPE:
 			var target: TdEnemy = null
-			for foe in enemies:
-				if foe.alive and (target == null or foe.hp > target.hp):
-					target = foe
+			if spells.aim_of(who.id) != TdSpells.Aim.NEAR:
+				target = targets(1, false, who.id).pop_front()
+			else:
+				for foe in enemies:
+					if foe.alive and (target == null or foe.hp > target.hp):
+						target = foe
 			if target != null:
 				host.count += 1
-				shoot(from, target, TdShot.Look.PAPER, power * (3.0 if floor_.is_master() and host.count % 3 == 0 else 1.0), who.id)
+				if floor_.is_master():
+					# Matkap durmaz: hedefi deler, kanadın sonuna kadar gider.
+					var drill := matter.throw(TdMatter.Move.PIERCE, "fatura", from, from.direction_to(target.position), power * (3.0 if host.count % 3 == 0 else 1.0), who.id, spells.charm)
+					drill.speed = 620.0
+					drill.radius = 17.0
+					drill.reach = 340.0
+				else:
+					shoot(from, target, TdShot.Look.PAPER, power, who.id)
 				cue("print")
 		Act.BLAST:
 			host.count += 1
 			if host.count % 3 != 0:
 				return
-			var found := targets(1)
+			var found := targets(1, false, who.id)
 			if not found.is_empty():
 				var shot := shoot(from, found[0], TdShot.Look.FUSE, power, who.id)
 				shot.blast = who.power * p.mult("alan_psu")
 				shot.stuns = 0.6 if floor_.is_master() else 0.0
+				shot.splits = 3 if floor_.is_master() else 0
 		Act.BEAM:
-			var found := targets(2 if floor_.is_master() else 1)
+			var found := targets(2 if floor_.is_master() else 1, false, who.id)
 			if found.is_empty():
 				return
 			var id := found[0].get_instance_id()
-			host.heat = minf(1.0, host.heat + 0.12) if id == host.focus else 0.0
+			host.heat = minf(1.0, host.heat + 0.12) if id == host.focus or floor_.is_master() else 0.0
 			host.focus = id
 			for foe in found:
-				_beam(from, foe.position, Color("7dff6a").lerp(Color("ff5a3c"), host.heat), 3.0 + 4.0 * host.heat)
-				hit(foe, power * (1.0 + (who.power - 1.0) * p.mult("rampa") * host.heat), who.id)
+				var glow := Color("7dff6a").lerp(Color("ff5a3c"), host.heat)
+				var hot := power * (1.0 + (who.power - 1.0) * p.mult("rampa") * host.heat)
+				if floor_.is_master():
+					matter.ray(from, foe, hot, who.id, glow, 5.0 + 5.0 * host.heat)
+				else:
+					_beam(from, foe.position, glow, 3.0 + 4.0 * host.heat)
+					hit(foe, hot, who.id)
 		Act.TEA:
 			var gain := maxf(pulse.brew, who.power * gang * p.mult("cay"))
 			pulse.charge *= (1.0 + gain) / (1.0 + pulse.brew)
 			pulse.brew = gain
 			_steam(from)
+			if floor_.is_master():
+				_jab_all(enemies_near(Vector2(CENTER, GROUND - 34.0), 84.0), matter.jab(who, floor_, pulse), who)
 		Act.TOKEN:
 			pulse.charge += base_charge() * who.power * gang * (click_share() if pulse.hand else 1.0)
+			if floor_.is_master():
+				for foe in targets(3, false, who.id):
+					matter.drop("token", foe.position, matter.jab(who, floor_, pulse), 16.0, who.id, who.element)
 		Act.AGAIN:
 			pulse.again = maxi(pulse.again, 1 + int((floor_.level - 1) * 0.5))
+			if floor_.is_master():
+				for foe in targets(1, false, who.id):
+					_beam(from, foe.position, who.tint, 9.0)
+					_jab_all([foe], matter.jab(who, floor_, pulse), who)
+					if foe.alive and not pulse.hand:
+						foe.shove(14.0)
 		Act.PRAISE:
 			pulse.boost = maxf(pulse.boost, 1.0 + who.power * gang)
+			if floor_.is_master():
+				pulse["cheer"] = true
+				for foe in targets(2, false, who.id):
+					foe.stun(0.3)
 		Act.ECHO:
 			if at > 0 and floors[at - 1].data.act != Act.ECHO:
 				_act(floor_, floors[at - 1].data, host, at - 1, pulse, boost * who.power * (p.mult("slop_guc")))
+			# Çift Gören Halü üstündekini de uydurur (destekleri değil, çarpan patlamasın).
+			if floor_.is_master() and at + 1 < floors.size() and host == floor_ and floors[at + 1].data.act not in GANG and floors[at + 1].data.act != Act.ECHO:
+				if spells.charm.is_empty():
+					spells.charm = TdMatter.own(who, floor_.level)
+				_act(floor_, floors[at + 1].data, host, at + 1, pulse, boost * who.power * p.mult("slop_guc"))
 		Act.RUSH:
-			var found := targets(1)
+			var found := targets(1, false, who.id)
 			if not found.is_empty():
+				if floor_.is_master():
+					var fish := matter.roll("w2_kopekbaligi", 1 if found[0].position.x > CENTER else -1, power * 0.8, who.id, spells.charm, 24.0, 250.0)
+					fish.move = TdMatter.Move.BOOM
 				hit(found[0], power, who.id)
 				_beam(from, found[0].position, who.tint, 3.0)
 		Act.WALL:
 			for next: int in [at - 1, at, at + 1]:
 				if next >= 0 and next < floors.size():
 					floors[next].hp = minf(floors[next].max_hp, floors[next].hp + floors[next].max_hp * who.power * gang)
+			if floor_.is_master() and not pulse.hand:
+				host.count += 1
+				if host.count % 4 == 0:
+					var pile := enemies_near(Vector2(CENTER, GROUND - 40.0), 130.0)
+					for foe in pile:
+						foe.stun(0.5)
+					_jab_all(pile, matter.jab(who, floor_, pulse) * 3.4 * (0.4 + 0.6 * host.hp / host.max_hp), who)
+					wave_ring(Vector2(CENTER, GROUND - 20.0), 120.0, who.tint)
+					puff(from + Vector2(-50, 0), "GÜM TAK!", RetroUI.ACCENT_AMBER, 0.6)
 		Act.FILTER:
-			host.count += 1
-			if host.count % 5 == 0 and not floors.is_empty():
-				(floors.pick_random() as TdFloor).shield += 1 + int(gang)
+			# Kalkanı prompt değil zaman takar: TdMatter.tend().
+			pass
 		Act.CARGO:
 			host.count += 1
-			if host.count % 4 == 0 and not pulse.child:
+			if host.count % (2 if floor_.is_master() else 4) == 0 and not pulse.child:
+				if floor_.is_master():
+					matter.roll("w2_kamyon", matter.busy_side(), matter.jab(who, floor_, pulse), who.id, who.element)
 				launch(1.0, false, at, true)
 				pulses[-1].charge = pulse.charge * minf(1.0, who.power * gang)
 				puff(from + Vector2(46, 0), "KARGO!", RetroUI.ACCENT_AMBER)
 		Act.BOMBS:
+			if floor_.is_master():
+				# Halı bombardımanı: en kalabalık kanada dizi dizi.
+				var side := matter.busy_side()
+				var count := int(who.power) + floor_.level
+				var row := enemies.filter(func(foe: TdEnemy) -> bool: return foe.alive and signf(foe.position.x - CENTER) == side)
+				row.sort_custom(func(a: TdEnemy, b: TdEnemy) -> bool: return absf(a.position.x - CENTER) < absf(b.position.x - CENTER))
+				for i in count if not row.is_empty() else 0:
+					var spot: Vector2 = row[i % row.size()].position + Vector2(randf_range(-9, 9), 0)
+					matter.drop("bomba", spot, power, 30.0, who.id, spells.charm, 0.0, 0.05 * i)
+				return
 			for i in int(who.power) + floor_.level:
 				if enemies.is_empty():
 					break
@@ -1402,15 +1580,36 @@ func _act(floor_: TdFloor, who: TdFloorData, host: TdFloor, at: int, pulse: Dict
 					shot.blast = 24.0
 
 
+# Desteğin kendi vuruşu, kendi elementiyle.
+func _jab_all(list: Array[TdEnemy], power: float, who: TdFloorData) -> void:
+	spells.charm = who.element
+	for foe in list:
+		hit(foe, power, who.id)
+	spells.charm = ""
+
+
+# Kartların kata kattığı güç: elementin ve kaynaşmışın kendi kartı yoktur, tank katını dayanıklılık kartları da besler.
+func _own_mult(who: TdFloorData) -> float:
+	if not who.is_fused() and who.act != Act.SPELL:
+		return progress.mult("hasar_" + who.id)
+	return maxf(progress.spell_mult(), matter.bulk()) if who.vein == TdFloorData.Vein.KEEPER else progress.spell_mult()
+
+
 ## Tepedeki Disket prompt'u cevap olarak ateşler.
 func _answer(pulse: Dictionary) -> void:
+	rebound.feed(pulse)
+	if not pulse.hand and not pulse.child and pulse.lap == 0:
+		barricade.reply(pulse.charge)
 	run.peak = maxf(run.peak, pulse.charge)
 	var found := targets(1 + int(progress.total("cevap_ek")))
 	var from := top_point()
+	# En üstte kalan element Disket'in cevabına da geçer.
+	spells.charm = pulse.charm
 	for foe in found:
 		var shot := shoot(from, foe, TdShot.Look.ANSWER, pulse.charge * progress.mult("cevap") * (3.5 if progress.has("c_agi") and not pulse.hand and randf() < 0.2 else 1.0), "imlec" if pulse.hand else "disket")
 		shot.blast = splash() if pulse.hand else progress.total("cevap_alan")
 		shot.slows = 0.35 if pulse.hand and progress.has("islak") else 0.0
+	spells.charm = ""
 	if not pulse.hand:
 		_flash_answer(pulse.charge)
 
@@ -1437,7 +1636,7 @@ func _team() -> float:
 func favor_share(what: TdFloorData) -> float:
 	if what.is_slop():
 		return 0.0
-	if data.favors == TdBoardData.Favor.BOTH:
+	if data.favors == TdBoardData.Favor.BOTH or what.act == Act.MATTER:
 		return FAVOR_BOTH
 	return FAVOR if int(data.favors) == int(what.kind) else 0.0
 
@@ -1446,15 +1645,15 @@ func favor_share(what: TdFloorData) -> float:
 func refresh() -> void:
 	for floor_ in floors:
 		var before := floor_.hp / floor_.max_hp
-		floor_.max_hp = FLOOR_HP * HEAT_SCALE[mini(index, HEAT_SCALE.size() - 1)] * pow(1.6, floor_.level - 1) * progress.mult("kule_can") * (3.5 if floor_.data.act == Act.WALL else 1.0)
+		floor_.max_hp = FLOOR_HP * HEAT_SCALE[mini(index, HEAT_SCALE.size() - 1)] * pow(1.6, floor_.level - 1) * progress.mult("kule_can") * floor_.data.sturdy
 		floor_.hp = floor_.max_hp * before
 	changed.emit()
 
 
 # ---------------------------------------------------------------- dövüş
 
-## Vurulacak sloplar: oyuncu tıklıyorsa imlecin yanındakiler, yoksa kuleye en yakınlar.
-func targets(count: int, grounded := false) -> Array[TdEnemy]:
+## Vurulacak sloplar: oyuncu tıklıyorsa imlecin yanındakiler, yoksa katın hedef önceliği (TdSpells.rank).
+func targets(count: int, grounded := false, who := "") -> Array[TdEnemy]:
 	var found: Array[TdEnemy] = []
 	for foe in enemies:
 		if foe.alive and not (grounded and foe.is_flying()) and absf(foe.position.x - CENTER) < 330.0:
@@ -1463,7 +1662,11 @@ func targets(count: int, grounded := false) -> Array[TdEnemy]:
 		found.sort_custom(func(a: TdEnemy, b: TdEnemy) -> bool: return a.position.distance_squared_to(aim_point) < b.position.distance_squared_to(aim_point))
 	else:
 		# Tepeye çıkan ve uçan slop önce gelir, Disket'i onlar yakar.
-		found.sort_custom(func(a: TdEnemy, b: TdEnemy) -> bool: return a.remaining() - a.row * 9.0 - 60.0 * int(a.is_flying()) < b.remaining() - b.row * 9.0 - 60.0 * int(b.is_flying()))
+		var mode := spells.aim_of(who)
+		var ranks := {}
+		for foe in found:
+			ranks[foe] = spells.rank(foe, mode)
+		found.sort_custom(func(a: TdEnemy, b: TdEnemy) -> bool: return ranks[a] < ranks[b])
 	if found.size() > count:
 		found.resize(count)
 	return found
@@ -1483,6 +1686,7 @@ func shoot(from: Vector2, target: TdEnemy, look: TdShot.Look, damage: float, sou
 	shot.target = target
 	shot.damage = damage
 	shot.source = source
+	shot.element = spells.charm
 	shot.position = from
 	shot.z_index = 30
 	_world.add_child(shot)
@@ -1490,7 +1694,10 @@ func shoot(from: Vector2, target: TdEnemy, look: TdShot.Look, damage: float, sou
 	return shot
 
 
-func _chain(from: Vector2, first: TdEnemy, hops: int, damage: float, source: String) -> void:
+func _chain(from: Vector2, first: TdEnemy, hops: int, damage: float, source: String, fork := false) -> void:
+	if fork:
+		_fork(from, first, hops, damage, source)
+		return
 	var points: Array[Vector2] = [from]
 	var visited: Array[TdEnemy] = []
 	var next := first
@@ -1514,8 +1721,35 @@ func _chain(from: Vector2, first: TdEnemy, hops: int, damage: float, source: Str
 		AudioManager.play_electric_zap(visited.size() - 1)
 
 
+# Herkese Cevap: maili alan iki kişiye daha yollar.
+func _fork(from: Vector2, first: TdEnemy, hops: int, damage: float, source: String) -> void:
+	var line: Array = [[from, first]]
+	var visited: Array[TdEnemy] = [first]
+	var at := 0
+	while at < line.size():
+		var spot: Vector2 = (line[at][1] as TdEnemy).position
+		at += 1
+		for i in 2:
+			var next: TdEnemy = null
+			var near := 170.0
+			for foe in enemies:
+				if foe.alive and foe not in visited and foe.position.distance_to(spot) < near:
+					near = foe.position.distance_to(spot)
+					next = foe
+			if next == null or visited.size() >= hops * 2:
+				break
+			visited.append(next)
+			line.append([spot, next])
+	for link: Array in line:
+		_beam(link[0], link[1].position, Color("ffdc47"), 2.5)
+	for foe in visited:
+		hit(foe, damage, source)
+	if not quiet:
+		AudioManager.play_electric_zap(visited.size() - 1)
+
+
 # Macun kulenin dibine dökülür: yığının tam altına.
-func _pour(side: int, radius: float, seconds: float, damage: float, slow: float) -> void:
+func _pour(side: int, radius: float, seconds: float, damage: float, slow: float, geyser := false) -> void:
 	for spot in puddles:
 		if spot.side == side and spot.left > 0.0:
 			spot.left = seconds
@@ -1523,8 +1757,11 @@ func _pour(side: int, radius: float, seconds: float, damage: float, slow: float)
 			spot.radius = radius
 			spot.damage = maxf(spot.damage, damage)
 			spot.slow = slow
+			spot.geyser = spot.geyser or geyser
+			if not spells.charm.is_empty():
+				spot.element = spells.charm
 			return
-	puddles.append({"side": side, "radius": radius, "left": seconds, "life": seconds, "beat": 0.0, "damage": damage, "slow": slow})
+	puddles.append({"side": side, "radius": radius, "left": seconds, "life": seconds, "beat": 0.0, "damage": damage, "slow": slow, "element": spells.charm, "geyser": geyser, "gush": 0.8})
 
 
 func _tick_puddles(delta: float) -> void:
@@ -1536,7 +1773,17 @@ func _tick_puddles(delta: float) -> void:
 			for foe in enemies:
 				if foe.alive and not foe.is_flying() and foe.side == spot.side and absf(foe.position.x - CENTER) < 26.0 + spot.radius * 2.0:
 					foe.slow(spot.slow, 0.6)
+					spells.touch(foe, spot.element, spot.damage * 0.4)
 					hit(foe, spot.damage * 0.4, "macun", false)
+			spot.gush -= 0.4
+			if spot.geyser and spot.gush <= 0.0:
+				spot.gush = 1.6
+				# Fışkıran macun yığının tepesine ve uçana da değer.
+				spells.charm = spot.element
+				for foe in enemies:
+					if foe.alive and foe.side == spot.side and absf(foe.position.x - CENTER) < 40.0 + spot.radius * 2.0:
+						hit(foe, spot.damage * 1.8, "macun")
+				spells.charm = ""
 	puddles = puddles.filter(func(spot: Dictionary) -> bool: return spot.left > 0.0)
 
 
@@ -1555,16 +1802,26 @@ func explode(at: Vector2, radius: float, damage: float, stuns: float, source: St
 func hit(foe: TdEnemy, amount: float, source := "", loud := true) -> void:
 	if not foe.alive:
 		return
+	if loud and foe.shield <= 0 and not spells.charm.is_empty():
+		# Tepkimenin kendi vuruşları yeniden element taşımasın.
+		var element := spells.charm
+		spells.charm = ""
+		spells.touch(foe, element, amount)
+		spells.charm = element
+		if not foe.alive:
+			return
 	if foe.shield > 0 and loud:
 		foe.shield -= 1
 		foe.hurt(0.0)
-		puff(foe.position + Vector2(0, -14), "FİLTRE", Color("ffb0e0"))
+		puff(foe.position + Vector2(0, -14), "YANSIDI!" if foe.data.id == "ayna" else "FİLTRE", Color("ffb0e0"))
 		return
 	var critical := loud and randf() < 0.05 + progress.total("kritik")
 	if critical:
 		amount *= 2.0 * progress.mult("kritik_guc")
 	if foe.data.quirk == TdEnemyData.Trait.ARMOR:
-		amount = maxf(amount * 0.25, amount - foe.max_hp * foe.data.power * maxf(0.0, 1.0 - progress.total("zirh_del")))
+		# Asit zırhı bütünüyle, alev yarıdan çok açar.
+		var plate := 0.0 if foe.corroded > 0.0 else (0.4 if foe.burning > 0.0 else 1.0)
+		amount = maxf(amount * 0.35, amount - foe.max_hp * foe.data.power * plate * maxf(0.0, 1.0 - progress.total("zirh_del")))
 	if foe.is_boss():
 		amount *= progress.mult("boss")
 		if not cards.is_empty() and not foe.errand:
@@ -1619,6 +1876,7 @@ func _kill(foe: TdEnemy) -> void:
 			for i in int(foe.data.power):
 				add_enemy(TdProgress.enemy("token"), foe.side, foe.position + Vector2(i * 8.0 - 20.0, 0))
 	_faint(foe)
+	threats.killed(foe)
 	_dirty = true
 	if foe == boss:
 		boss = null
@@ -1944,17 +2202,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode >= KEY_1 and event.keycode <= KEY_4:
 		take_offer(event.keycode - KEY_1)
 	elif event.is_action_pressed(&"start"):
-		call_early()
+		if wait_left > 0.0:
+			call_early()
+		else:
+			rebound.fire(-1 if get_global_mouse_position().x < CENTER else 1)
 	elif event.is_action_pressed(&"rage"):
 		overclock()
 	elif event.is_action_pressed(&"spray"):
 		topple_tower()
 	elif event.is_action_pressed(&"finish"):
 		give_up()
+	elif event is InputEventKey and event.is_action_pressed(&"attack"):
+		_holding = true
+		_aiming = 0.5
+		send_prompt()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			if not loop.cancel():
+			var at := floor_at(get_global_mouse_position())
+			if loop.cancel():
+				pass
+			elif hand.is_empty() and at >= 0:
+				spells.cycle_floor(floors[at])
+			else:
 				drop_hand()
+		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			spells.cycle(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 		elif event.button_index == MOUSE_BUTTON_LEFT and _click(get_global_mouse_position()):
 			return
 		if event.is_action_pressed(&"attack"):
@@ -1966,6 +2238,9 @@ func _unhandled_input(event: InputEvent) -> void:
 # true: tıklama bir şeye değdi, prompt gitmez.
 func _click(point: Vector2) -> bool:
 	aim_point = point
+	if threats.click(point):
+		run.shot_down += 1
+		return true
 	if close_card(point):
 		return true
 	if event != null and event.is_live() and event.click(point):
@@ -1978,6 +2253,10 @@ func _click(point: Vector2) -> bool:
 		return true
 	if not hand.is_empty() and near_tower(point):
 		return place(slot_at(point))
+	if barricade.place(barricade.pad(point)):
+		return true
+	if spells.fuse(spells.seam_at(point)):
+		return true
 	var at := floor_at(point)
 	if at >= 0 and hand.is_empty():
 		lift_floor(at)
@@ -2062,6 +2341,15 @@ func _draw_back() -> void:
 		_back.draw_circle(Vector2.ZERO, spot.radius + 1.5, Color(RetroUI.INK_BLACK, 0.7 * fade))
 		_back.draw_circle(Vector2.ZERO, spot.radius, Color("c3c9d8", 0.95 * fade))
 		_back.draw_circle(Vector2(-spot.radius * 0.3, -spot.radius * 0.3), spot.radius * 0.35, Color(1, 1, 1, 0.8 * fade))
+		if spot.geyser and spot.gush > 1.0:
+			var up: float = sin((1.6 - spot.gush) / 0.6 * PI)
+			_back.draw_set_transform(Vector2(x, GROUND))
+			for i in 5:
+				var foot := Vector2((i - 2) * spot.radius * 0.5, 0)
+				var tall := (120.0 - absf(i - 2.0) * 34.0) * up
+				_back.draw_line(foot, foot + Vector2(sin(i * 3.0 + _clock * 9.0) * 5.0, -tall), Color(RetroUI.INK_BLACK, 0.7), 11.0)
+				_back.draw_line(foot, foot + Vector2(sin(i * 3.0 + _clock * 9.0) * 5.0, -tall), Color("b9e86a"), 7.0)
+				_back.draw_circle(foot + Vector2(sin(i * 3.0 + _clock * 9.0) * 5.0, -tall), 6.0, Color("e6ffb0"))
 	_back.draw_set_transform(Vector2.ZERO)
 	if phase == Phase.HUB:
 		return
@@ -2112,6 +2400,8 @@ func _draw_eaten() -> void:
 func _draw_front() -> void:
 	if phase == Phase.PLAY:
 		_draw_eaten()
+		barricade.draw(_front, _clock)
+		rebound.draw(_front)
 	if phase != Phase.HUB:
 		_draw_core()
 	if phase == Phase.PLAY:
@@ -2123,6 +2413,10 @@ func _draw_front() -> void:
 		_front.draw_line(beam.from, beam.to, Color(beam.tint, 0.4 * fade), beam.width * 2.2)
 		_front.draw_line(beam.from, beam.to, Color((beam.tint as Color).lightened(0.6), fade), beam.width * 0.7)
 	_draw_pulses()
+	if phase == Phase.PLAY:
+		matter.draw(_front)
+		spells.draw(_front, _clock)
+		threats.draw(_front)
 	for ring in _rings:
 		if ring.age >= 0.0:
 			var t: float = ring.age / 0.3
@@ -2172,7 +2466,8 @@ func _draw_pulses() -> void:
 func _draw_hand() -> void:
 	var item: TdFloorData = hand.data
 	var over := near_tower(aim_point)
-	var spot := aim_point + Vector2(0, 14)
+	var pad := barricade.pad(aim_point)
+	var spot := TdBarricade.spot(pad) - Vector2(0, 4) if pad != 0 else aim_point + Vector2(0, 14)
 	if over:
 		var at := slot_at(aim_point)
 		var twin := partner(at, item.id, hand.level)
@@ -2180,7 +2475,7 @@ func _draw_hand() -> void:
 		var note := "BURAYA YAPIŞTIR"
 		var tint := RetroUI.ACCENT_GREEN
 		if twin >= 0:
-			note = "BİRLEŞİR: Sv.%d" % (int(hand.level) + 1)
+			note = "EVRİM: %s" % item.title_at(int(hand.level) + 1) if not item.evo_titles.is_empty() and int(hand.level) < 3 else "BİRLEŞİR: Sv.%d" % (int(hand.level) + 1)
 			tint = RetroUI.ACCENT_AMBER
 			lift = floors[twin].lift + floors[twin].tall * 0.4
 		elif floors.size() >= roof():
@@ -2199,6 +2494,6 @@ func _draw_hand() -> void:
 		_front.draw_string_outline(RetroUI.TITLE_FONT, spot + Vector2(54, 4), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 5, RetroUI.INK_BLACK)
 		_front.draw_string(RetroUI.TITLE_FONT, spot + Vector2(54, 4), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, tint)
 	_front.draw_set_transform(spot, 0.08 * sin(_clock * 6.0))
-	TdFloor.stamp(_front, item, hand.level, 0, 1.0, Color(1, 1, 1, 0.75 if over else 1.0))
+	TdFloor.stamp(_front, item, hand.level, 0, 0.53 if pad != 0 else 1.0, Color(1, 1, 1, 0.75 if over else 1.0))
 	TdFloor.stars(_front, hand.level, Vector2(0, 7))
 	_front.draw_set_transform(Vector2.ZERO)

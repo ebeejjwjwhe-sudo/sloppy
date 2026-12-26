@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "timsah"
 title = "Bombacı Timsah"
-sheet = "w2_timsah"
+sheet = "k2_timsah"
 kind = 2
 tint = Color(0.43529, 0.68235, 0.29020, 1)
 role = "Rastgele sloplara üç bomba bırakır."
@@ -18,3 +18,6 @@ unlock_card = ""
 from_board = 2
 cut = Vector2(12, 46)
 zoom = 1.05
+element = "rezistans"
+evo_titles = PackedStringArray("Napalm Timsah", "Halı Bombacısı")
+evo_texts = PackedStringArray("Bombaları yakar.", "Bombalar en kalabalık kanada dizi dizi yağar.")

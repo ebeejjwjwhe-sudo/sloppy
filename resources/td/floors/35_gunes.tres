@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gunes"
+title = "Taksitli Güneş"
+sheet = "w2_gunes"
+kind = 1
+tint = Color(1.00000, 0.82353, 0.22745, 1)
+role = "Borcu bitmeyen ışın: ısındıkça büyür, deldiğini buharlaştırır."
+act = 19
+damage = 1.15
+power = 3.0
+master_text = "İki kanada birden bakar."
+cut = Vector2(22, 60)
+zoom = 1.0
+ingredients = PackedStringArray("gpu", "yazici")
+matter = "Plazma"
+vein = 1
+element = "rezistans+damacana"
+sturdy = 1.0

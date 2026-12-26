@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ruya"
+title = "Rüya Gören Ekran"
+sheet = "w2_ruya"
+kind = 1
+tint = Color(1.00000, 0.47843, 0.87843, 1)
+role = "Üç slopu aynı anda rüyasında yakar."
+act = 19
+damage = 1.05
+power = 3.0
+master_text = "Beş slopu birden yakar."
+cut = Vector2(22, 60)
+zoom = 1.0
+ingredients = PackedStringArray("halu", "gpu")
+matter = "Uydurmanyum"
+vein = 2
+element = "aku+rezistans"
+sturdy = 1.0

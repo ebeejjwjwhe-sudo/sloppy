@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "kamyon"
 title = "Slop Kamyonu"
-sheet = "w2_kamyon"
+sheet = "k2_kamyon"
 kind = 2
 tint = Color(0.87843, 0.35294, 0.29020, 1)
 role = "Dört prompt'ta bir, üst katlara fazladan prompt taşır."
@@ -18,3 +18,6 @@ unlock_card = ""
 from_board = 2
 cut = Vector2(15, 56)
 zoom = 0.9
+element = "asit"
+evo_titles = PackedStringArray("Egzozu Delik Kamyon", "Slop Treni")
+evo_texts = PackedStringArray("Üstündeki silah zırh eritir.", "İki prompt'ta bir kargo. Gelirken kanadı ezip geçer.")

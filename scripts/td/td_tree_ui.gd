@@ -16,6 +16,7 @@ var _board_name := Label.new()
 var _back := Button.new()
 var _forth := Button.new()
 var _exit := Button.new()
+var _index := Button.new()
 
 
 # World 1'in _ready'si GameManager'a bağlanır, burada yalnızca görüntü kurucuları kullanılır.
@@ -62,10 +63,16 @@ func _ready() -> void:
 	_exit.focus_mode = Control.FOCUS_NONE
 	_exit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_exit.z_index = 3
-	_exit.position = Vector2(474, 230)
+	_exit.position = Vector2(474, 212)
 	_exit.size = Vector2(150, 24)
 	_exit.pressed.connect(GameManager.open_chapter.bind(GameManager.CHAPTER_3))
 	_panel.add_child(_exit)
+	_nav(_panel, _index, "KATALOG", 554, 70, func() -> void: get_parent().get_node("TdIndexUI").open())
+	RetroUI.apply_button(_index, RetroUI.ACCENT_AMBER)
+	_index.position.y = 238
+	_index.size.y = 19
+	_index.z_index = 3
+	_index.add_theme_font_size_override("font_size", 9)
 	_window.draw.connect(_draw_grid)
 	_window.gui_input.connect(_navigate)
 	_window.mouse_exited.connect(_set_hover.bind(""))
@@ -99,7 +106,10 @@ func _show_exit() -> void:
 
 
 func _exit_tree() -> void:
-	pass
+	# Ortak defterde oluşturulup World 2'de kullanılmayan denetimler sahneyle silinmez.
+	for item: Node in [_reset, _confirm, _dex, _case, _freaks, _wardrobe, _toggle]:
+		if is_instance_valid(item) and item.get_parent() == null:
+			item.free()
 
 
 func _note_run(summary: Dictionary) -> void:
@@ -160,7 +170,7 @@ func _refresh() -> void:
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   ÇÖP KUTUSU   /   Büyük slop %d/%d%s" % [p.cleared, boards, _last_run])
 	_balance.text = TdProgress.short(p.scrap) + " HURDA"
 	_count.text = "%d ÇİP" % p.chips
-	_board_name.text = "FAZLA MESAİ   (en iyi: %d. dalga)" % p.best_overtime if p.is_overtime(p.board) else "%d. %s%s   [%s]" % [p.board + 1, TdProgress.board_data(p.board).title, " (temiz)" if p.board < p.cleared else "", ["Hurda katlar+", "Çip katlar+", "Hepsi+"][TdProgress.board_data(p.board).favors]]
+	_board_name.text = "FAZLA MESAİ   (en iyi: %d. dalga)" % p.best_overtime if p.is_overtime(p.board) else "%d. %s%s  (%s %%%d güçlü)" % [p.board + 1, TdProgress.board_data(p.board).title, " (temiz)" if p.board < p.cleared else "", ["hurda katlar", "çip katlar", "hurda + çip"][TdProgress.board_data(p.board).favors], roundi(100.0 * (TdGame.FAVOR_BOTH if TdProgress.board_data(p.board).favors == TdBoardData.Favor.BOTH else TdGame.FAVOR))]
 	_back.disabled = p.board <= 0
 	_forth.disabled = p.board >= p.last_board()
 	_refresh_cards()
@@ -203,7 +213,7 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 	if data.effect_type == "kule":
 		for item: TdFloorData in TdProgress.pool("floors"):
 			if item.unlock_card == data.id:
-				return "%s   /   Sv.3: %s" % [item.role, item.master_text]
+				return "%s   /   Sv.3: %s" % [item.role, item.role_at(3) if not item.evo_texts.is_empty() else item.master_text]
 	if data.max_level == 1:
 		return ""
 	var p := game.progress

@@ -16,11 +16,26 @@ const GRID: Dictionary[String, Vector2i] = {
 	# World 2 (tools/build_cast2.py)
 	"w2_parmak": Vector2i(7, 1), "w2_token": Vector2i(7, 1), "w2_kopekbaligi": Vector2i(7, 1), "w2_yalaka": Vector2i(7, 1), "w2_halu": Vector2i(7, 1),
 	"w2_kaynak": Vector2i(7, 1), "w2_kutuk": Vector2i(7, 1), "w2_filtre": Vector2i(7, 1), "w2_kamyon": Vector2i(7, 1), "w2_timsah": Vector2i(7, 1),
+	"w2_havan": Vector2i(7, 1), "w2_buyucu": Vector2i(7, 1), "w2_kaynakci": Vector2i(7, 1),
+	"w2_ayna": Vector2i(7, 1), "w2_varil": Vector2i(7, 1), "w2_termos": Vector2i(7, 1),
 	"w2_gonderi": Vector2i(5, 1), "w2_disket": Vector2i(5, 1),
 	"w2_makarna": Vector2i(6, 1), "w2_karides": Vector2i(6, 1), "w2_kup": Vector2i(6, 1), "w2_vayb": Vector2i(6, 1), "w2_ana_model": Vector2i(6, 1),
 	# Kulelerde satır = seviye.
 	"w2_dayi": Vector2i(4, 3), "w2_fan": Vector2i(4, 3), "w2_bot": Vector2i(4, 3), "w2_macun": Vector2i(4, 3), "w2_yazici": Vector2i(4, 3), "w2_cayci": Vector2i(4, 3),
 	"w2_psu": Vector2i(4, 3), "w2_gpu": Vector2i(4, 3), "w2_stajyer": Vector2i(7, 3),
+	"w2_rezistans": Vector2i(4, 3), "w2_damacana": Vector2i(4, 3), "w2_aku": Vector2i(4, 3),
+	"w2_dondurucu": Vector2i(4, 3), "w2_asit": Vector2i(4, 3), "w2_miknatis": Vector2i(4, 3),
+	"w2_kazan": Vector2i(4, 3), "w2_bobin": Vector2i(4, 3), "w2_ark": Vector2i(4, 3),
+	"w2_dolu": Vector2i(4, 3), "w2_termit": Vector2i(4, 3), "w2_ray": Vector2i(4, 3),
+	"w2_pas": Vector2i(4, 3), "w2_azot": Vector2i(4, 3), "w2_sis": Vector2i(4, 3),
+	# Slop katlar: düşmanın kareleri, satır = evrim. Altında özel maddeler ve son kaynaşmalar.
+	"k2_token": Vector2i(7, 3), "k2_parmak": Vector2i(7, 3), "k2_halu": Vector2i(7, 3), "k2_kopekbaligi": Vector2i(7, 3), "k2_yalaka": Vector2i(7, 3),
+	"k2_filtre": Vector2i(7, 3), "k2_kutuk": Vector2i(7, 3), "k2_kamyon": Vector2i(7, 3), "k2_timsah": Vector2i(7, 3),
+	"w2_karanlik": Vector2i(4, 3), "w2_kirkayak": Vector2i(4, 3), "w2_gunes": Vector2i(4, 3), "w2_cuzdan": Vector2i(4, 3),
+	"w2_haciz": Vector2i(4, 3), "w2_kopeknado": Vector2i(4, 3), "w2_toplanti": Vector2i(4, 3), "w2_recel": Vector2i(4, 3),
+	"w2_ruya": Vector2i(4, 3), "w2_nukleer": Vector2i(4, 3), "w2_kutukguzeli": Vector2i(4, 3), "w2_demlik": Vector2i(4, 3),
+	"w2_kale": Vector2i(4, 3), "w2_surat": Vector2i(4, 3), "w2_kiyamet": Vector2i(4, 3), "w2_kusan": Vector2i(4, 3),
+	"w2_yumruk": Vector2i(4, 3), "w2_bulamac": Vector2i(4, 3), "w2_yosun": Vector2i(4, 3), "w2_muteahhit": Vector2i(4, 3),
 }
 
 

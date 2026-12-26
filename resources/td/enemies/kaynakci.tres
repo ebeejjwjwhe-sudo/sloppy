@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kaynakci"
+title = "Seyyar Kaynakçı"
+sheet = "w2_kaynakci"
+hp = 23.0
+speed = 38.949999999999996
+heat = 5.0
+scrap = 2.0
+radius = 14.0
+zoom = 1.0
+weight = 0.2
+quirk = 0
+power = 0.0
+tip = "Zırhlıları korur. Önce Kaynakçı'yı indir."

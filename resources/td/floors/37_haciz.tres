@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "haciz"
+title = "Haciz Kamyonu"
+sheet = "w2_haciz"
+kind = 1
+tint = Color(0.78824, 0.69020, 0.54118, 1)
+role = "Kanadı ezip geçer, ağır slopa iki kat vurur."
+act = 19
+damage = 1.9
+power = 0.0
+master_text = "Bir kamyon da öbür kanada gider."
+cut = Vector2(22, 60)
+zoom = 1.0
+ingredients = PackedStringArray("yazici", "kamyon")
+matter = "Haciz Betonu"
+vein = 1
+element = "damacana+asit"
+sturdy = 1.0

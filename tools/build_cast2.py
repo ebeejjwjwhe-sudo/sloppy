@@ -7,6 +7,8 @@ import sys
 from multiprocessing import Pool
 
 from pixel_lab import *
+from cast2_evo import FINALS, adorn, chimera
+from cast2_elements import ELEMENT_TOWERS, ELEMENT_ENEMIES
 
 SKIN, SKIN2 = "eba878", "d98a5e"
 RUST, STEEL, IRON, DARK = "a8562e", "9aa4bc", "5d647e", "343a52"
@@ -777,15 +779,55 @@ def w2_gpu(f, lv):
     return s.finish()
 
 
-ENEMIES = [w2_parmak, w2_token, w2_kopekbaligi, w2_yalaka, w2_halu, w2_kaynak, w2_kutuk, w2_filtre, w2_kamyon, w2_timsah]
+ENEMIES = [w2_parmak, w2_token, w2_kopekbaligi, w2_yalaka, w2_halu, w2_kaynak, w2_kutuk, w2_filtre, w2_kamyon, w2_timsah] + ELEMENT_ENEMIES
 BOSSES = [w2_makarna, w2_karides, w2_kup, w2_vayb, w2_ana_model]
-TOWERS = [w2_dayi, w2_fan, w2_bot, w2_macun, w2_yazici, w2_cayci, w2_psu, w2_gpu]
+TOWERS = [w2_dayi, w2_fan, w2_bot, w2_macun, w2_yazici, w2_cayci, w2_psu, w2_gpu] + ELEMENT_TOWERS
 PAGES = {d.__name__: (d, 7, 0) for d in ENEMIES} | {d.__name__: (d, 6, 0) for d in BOSSES} | {d.__name__: (d, 5, 0) for d in (w2_disket, w2_gonderi)} | {d.__name__: (d, 4, 3) for d in TOWERS} | {"w2_stajyer": (w2_stajyer, 7, 3)}
+
+
+def table(name):
+    """Evrim ve kaynasma tablosu tek yerde durur: build_world2.py. Dosya calistirilmadan metin olarak okunur."""
+    source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_world2.py"), encoding="utf-8").read()
+    return source.split("\n%s = \"\"\"\n" % name)[1].split('\n"""')[0].splitlines()
+
+
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sprites", "cast")
+
+
+EVOS = {row.split("|")[0]: row.split("|") for row in table("EVOS")}
+FLOORS = {row.split("|")[0]: row.split("|") for row in table("FLOORS")}
+MATTERS = {row.split("|")[0]: row.split("|") for row in table("MATTERS")}
+SLOPS = [i for i in EVOS if FLOORS[i][2] == "slop"]
+PAGES |= {d.__name__: (d, 4, 3) for d in FINALS}
+PAGES |= {"k2_" + i: (PAGES["w2_" + i][0], 7, 3) for i in SLOPS} | {"w2_" + i: (None, 4, 3) for i, v in MATTERS.items() if v[5][0] != "@"}
+
+
+def shape(i):
+    """Katin kesimi ve boyu."""
+    return tuple(map(int, FLOORS[i][11].split("-"))), float(FLOORS[i][12])
+
+
+def evolved(i, f, lv):
+    """Katin f karesi (0 1 durur, 2 vurur, 3 susar), evrimi giydirilmis."""
+    draw = PAGES["w2_" + i][0]
+    if i in SLOPS: im = draw([0, 1, 2, 6][f])
+    elif i == "stajyer": im = draw([4, 4, 5, 6][f], lv)
+    else: im = draw(f, lv)
+    return adorn(im, EVOS[i][1], lv, shape(i)[0], f)
 
 
 def render(name):
     draw, frames, rows = PAGES[name]
+    who = name[3:]
+    if name.startswith("k2_"):
+        # Slop kat: dusmanin kareleri, 2. ve 3. satirda evrimi ustunde.
+        draw = lambda f, lv: adorn(PAGES["w2_" + who][0](f), EVOS[who][1], lv, shape(who)[0], 3 if f == 6 else 2 if f == 2 else f % 2)
+    elif draw is None:
+        v = MATTERS[who]
+        draw = lambda f, lv: chimera((evolved(v[5], f, 3), *shape(v[5])), (evolved(v[6], f, 3), *shape(v[6])), v[3], lv, f)
+    elif who in EVOS and rows:
+        plain = draw
+        draw = lambda f, lv: adorn(plain(f, lv), EVOS[who][1], lv, shape(who)[0], f if who != "stajyer" else {5: 2, 6: 3}.get(f, f % 2))
     page = stack([strip([draw(f, lv + 1) for f in range(frames)]) for lv in range(rows)]) if rows else strip([draw(f) for f in range(frames)])
     page.save(os.path.join(OUT, name + ".png"))
     return name, page.size

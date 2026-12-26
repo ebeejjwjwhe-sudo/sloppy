@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dolu"
+title = "Dolu Topu"
+sheet = "w2_dolu"
+kind = 0
+tint = Color(0.77647, 0.97255, 1.00000, 1)
+role = "Sürüyü yerinde dondurur."
+act = 18
+damage = 1.25
+power = 2.0
+master_text = "Dolu daha geniş alana yağar."
+unlock_card = ""
+from_board = 0
+cut = Vector2(9, 54)
+zoom = 1.0
+ingredients = PackedStringArray("dondurucu", "damacana")
+vein = 3
+element = "damacana+dondurucu"

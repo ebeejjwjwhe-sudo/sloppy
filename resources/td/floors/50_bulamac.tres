@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bulamac"
+title = "Evrenin Çorbası"
+sheet = "w2_bulamac"
+kind = 1
+tint = Color(1.00000, 0.35294, 0.78431, 1)
+role = "Kepçeyi ekrana boca eder: herkes ıslanır, herkes çarpılır."
+act = 19
+damage = 2.7
+power = 20.0
+master_text = "Çorba iki kez dökülür."
+cut = Vector2(22, 60)
+zoom = 1.15
+ingredients = PackedStringArray("@sacan", "@sacan")
+matter = "Hiçlik Çorbası"
+vein = 2
+element = "damacana+aku"
+sturdy = 1.5

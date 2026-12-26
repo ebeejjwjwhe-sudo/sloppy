@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "termit"
+title = "Termit Fırını"
+sheet = "w2_termit"
+kind = 0
+tint = Color(1.00000, 0.32549, 0.23529, 1)
+role = "Zırhı eritir, tankı yakar."
+act = 18
+damage = 2.3
+power = 1.0
+master_text = "Yakındaki zırhı da eritir."
+unlock_card = ""
+from_board = 0
+cut = Vector2(9, 54)
+zoom = 1.0
+ingredients = PackedStringArray("miknatis", "rezistans")
+vein = 1
+element = "rezistans+asit"

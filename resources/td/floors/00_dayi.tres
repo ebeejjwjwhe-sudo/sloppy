@@ -18,3 +18,6 @@ unlock_card = ""
 from_board = 0
 cut = Vector2(18, 56)
 zoom = 1.0
+element = "rezistans"
+evo_titles = PackedStringArray("Közlü Dayı", "Bumerang Dayı")
+evo_texts = PackedStringArray("Terliği alevli uçar, değdiği yanar.", "Terlik kafaya çarpar, geri dönerken yoldakilere bir daha vurur.")

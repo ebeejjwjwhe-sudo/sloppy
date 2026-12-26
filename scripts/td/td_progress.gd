@@ -28,6 +28,10 @@ var peak := 0.0
 var met: Array[String] = []
 ## Bulunan denk katlar: "alt+üst".
 var combos: Array[String] = []
+## Bulunan tepkimeler ve kaynaşmalar (TdSpells).
+var recipes: Array[String] = []
+## Görülen evrimler: "dayi:2".
+var evos: Array[String] = []
 ## Son görülen diyar olayları, en yenisi sonda: aynı olay art arda gelmesin (TdEvents.pick).
 var events: Array[String] = []
 ## Denetim aracı diske yazmaz.
@@ -35,6 +39,7 @@ var on_disk := true
 
 var _sum: Dictionary[String, float] = {}
 var _product: Dictionary[String, float] = {}
+var _spell := 1.0
 
 
 # ---------------------------------------------------------------- veri
@@ -73,6 +78,24 @@ static func combo(below: String, above: String) -> TdComboData:
 		if item.below == below and item.above == above:
 			return item
 	return null
+
+
+## Bulunabilecek bütün tarifler: tepkimeler, sonra kaynaşma katları.
+static func recipe_ids() -> Array[String]:
+	var ids: Array[String] = ["carpti", "dondu", "catladi", "buhar", "zehir", "pil", "bulasti"]
+	for item: TdFloorData in pool("floors"):
+		if item.is_fused():
+			ids.append(item.id)
+	return ids
+
+
+## Bütün evrimler: "dayi:2", "dayi:3"...
+static func evo_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for item: TdFloorData in pool("floors"):
+		for stage in item.evo_titles.size():
+			ids.append("%s:%d" % [item.id, stage + 2])
+	return ids
 
 
 static func card(id: String) -> UpgradeData:
@@ -136,6 +159,18 @@ func restore(state: Dictionary) -> void:
 			var ids := str(id).split("+")
 			if ids.size() == 2 and combo(ids[0], ids[1]) != null and str(id) not in combos:
 				combos.append(str(id))
+	recipes.clear()
+	var brewed: Variant = state.get("recipes")
+	if brewed is Array:
+		for id: Variant in brewed:
+			if str(id) in recipe_ids() and str(id) not in recipes:
+				recipes.append(str(id))
+	evos.clear()
+	var grown: Variant = state.get("evos")
+	if grown is Array:
+		for id: Variant in grown:
+			if str(id) in evo_ids() and str(id) not in evos:
+				evos.append(str(id))
 	events.clear()
 	var played: Variant = state.get("events")
 	if played is Array:
@@ -158,7 +193,7 @@ func save() -> void:
 		push_warning("World 2 kaydı yazılamadı.")
 		return
 	file.store_string(JSON.stringify({"scrap": scrap, "chips": chips, "levels": levels, "cleared": cleared, "runs": runs, "kills": kills,
-		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met, "combos": combos, "events": events}))
+		"seconds": seconds, "board": board, "best_overtime": best_overtime, "tallest": tallest, "peak": peak, "met": met, "combos": combos, "recipes": recipes, "evos": evos, "events": events}))
 	file.close()
 	if DirAccess.rename_absolute(PATH + ".tmp", PATH) != OK:
 		push_warning("World 2 kaydı yazılamadı.")
@@ -230,6 +265,11 @@ func mult(effect: String) -> float:
 	return _product.get(effect, 1.0)
 
 
+## Büyü katlarının kendi güç kartı yoktur: oyuncunun en çok güçlendirdiği katın payını alırlar, ileri diyarda da işe yararlar.
+func spell_mult() -> float:
+	return _spell
+
+
 func has(id: String) -> bool:
 	return level_of(id) > 0
 
@@ -242,3 +282,7 @@ func recount() -> void:
 		if gain > 0.0:
 			_sum[item.effect_type] = total(item.effect_type) + gain
 			_product[item.effect_type] = mult(item.effect_type) * (1.0 + gain)
+	_spell = 1.0
+	for effect in _product:
+		if effect.begins_with("hasar_"):
+			_spell = maxf(_spell, _product[effect])

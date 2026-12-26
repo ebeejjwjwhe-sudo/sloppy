@@ -83,7 +83,8 @@ func _write(at: Vector2, text: String, size: int, tint := Color.WHITE, align := 
 
 func _numbers() -> Array:
 	var kept := TdProgress.short(_summary.scrap * minf(1.0, _age / 0.9))
-	return [["DALGA", "%d" % _summary.wave if _summary.overtime else "%d / %d" % [_summary.wave, TdGame.WAVES]], ["SİLİNEN SLOP", str(_summary.kills)],
+	var chain := "  /  İADE x%d" % _summary.streak if _summary.streak > 1 else ""
+	return [["DALGA", "%d" % _summary.wave if _summary.overtime else "%d / %d" % [_summary.wave, TdGame.WAVES]], ["SİLİNEN SLOP", str(_summary.kills) + chain],
 		["EN YÜKSEK KULE", "%d kat" % _summary.height], ["EN BÜYÜK CEVAP", TdProgress.short(_summary.peak)],
 		["SÜRE", "%d:%02d" % [int(_summary.time) / 60, int(_summary.time) % 60]], ["TOPLANAN HURDA", "+" + kept]]
 

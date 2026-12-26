@@ -18,3 +18,6 @@ unlock_card = "k_gpu"
 from_board = 0
 cut = Vector2(6, 46)
 zoom = 1.0
+element = "rezistans"
+evo_titles = PackedStringArray("Kızaran RTX", "Güneş Yutan RTX")
+evo_texts = PackedStringArray("Işını yakar.", "Işın deler geçer, arkadakileri de yakar. Hedef değişse de soğumaz.")

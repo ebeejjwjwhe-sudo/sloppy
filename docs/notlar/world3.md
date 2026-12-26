@@ -43,6 +43,7 @@ Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md.
 ## Parkur ve tezgâhlar (Görev 67)
 
 - Görev 67: World 3 artık parkur incremental'dır. Her odanın uzak duvarındaki kapı bir parkura çıkar (w3_tracks.gd veri, w3_track.gd kural, w3_track_view.gd çizim). İlk tur yeni hareket (duvar, çift zıplama, atılma, turbo) ve bir "SEN - Kopya" kazandırır; kopyalar en iyi turunu koşup para basar, kafalarına basılınca zıplatır. Alt basamaklar o odanın parkuru bitmeden kazılmaz (`dig_block()`).
+  - Kullanıcı parkurların tekrar ettiğini belirtti. İlk turdan sonra açılan üç sayfalık KOLAJ denemesi isteği üzerine kaldırıldı. Mevcut sekiz parkurla `w3_check.tscn` denetiminde 592 kontrol geçti. Test kapanırken 363 CanvasItem için kaynak uyarısı var.
 - Görev 67: Basmalı tezgâhlar parkurun başındadır (w3_stand.gd, kural W3Room.tick_pads): tabelada resim, ad, fiyat; yanına gelince "şimdi > sonra" kartı; `W3Progress.advice` en kârlısını "BUNU AL" ile gösterir. Üstünde durmak ya da üstüne zıplamak alır, koşup geçmek almaz.
 - Görev 67: Parkur ölçüsü ya da oyuncu hızı değişirse dördünü de yeniden kanıtla: `--headless res://tools/w3_track_bot.tscn -- <0-3> [altin]` (gerçek fizikle bitirir). Robotun süreleri 15.1 / 9.9 / 15.7 / 11.3 sn, madalya süreleri `times` bunlara göre seçildi.
 - Görev 67: Gerçek tuşlarla canlı koşu ve kare süresi: w3_shots.tscn `pist` (~7 ms). shots.tscn `opening` tıklaması çok sayıda test aynı anda açılırsa kaçar, onu tek koş. Denge robotu parkuru zıplamaz, tahmini insan süresi bekler; insan denemesi bekliyor.

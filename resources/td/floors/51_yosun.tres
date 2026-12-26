@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "yosun"
+title = "Nefes Alan Apartman"
+sheet = "w2_yosun"
+kind = 1
+tint = Color(1.00000, 0.54118, 0.60392, 1)
+role = "Bütün sahayı yavaşlatır, kuleyi onarır, yaklaşanı sıkar."
+act = 19
+damage = 2.1
+power = 190.0
+master_text = "Onarımı ikiye katlanır."
+cut = Vector2(22, 60)
+zoom = 1.15
+ingredients = PackedStringArray("@sacan", "@dayanan")
+matter = "Et Beton"
+vein = 3
+element = "damacana+dondurucu"
+sturdy = 4.0

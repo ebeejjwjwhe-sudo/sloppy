@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "muteahhit"
+title = "Yıkılmayan Müteahhit"
+sheet = "w2_muteahhit"
+kind = 1
+tint = Color(0.47843, 1.00000, 0.91765, 1)
+role = "Bütün kuleye kalkan takar, her ısırığı yansıtır, yeri sarsar."
+act = 19
+damage = 2.4
+power = 170.0
+master_text = "Kalkanlar iki kat sık gelir."
+cut = Vector2(22, 60)
+zoom = 1.15
+ingredients = PackedStringArray("@dayanan", "@dayanan")
+matter = "Kaçak Elmas"
+vein = 3
+element = "rezistans+asit"
+sturdy = 7.0

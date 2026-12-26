@@ -18,3 +18,6 @@ unlock_card = "k_macun"
 from_board = 0
 cut = Vector2(24, 60)
 zoom = 1.0
+element = "asit"
+evo_titles = PackedStringArray("Kezzap Macun", "Gayzer Macun")
+evo_texts = PackedStringArray("Birikinti zırhı eritir.", "Birikinti fışkırır, omuza çıkanı da uçanı da haşlar.")

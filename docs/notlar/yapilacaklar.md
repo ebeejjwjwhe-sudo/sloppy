@@ -12,6 +12,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 ## World 1 ve 2
 
 - Görev 73: Yapılmadı: SÜRÜM düğmesi ve 161 kartın sadeleşmesi, kırılma düğümleri, öbür Boss'ların yeni dövüşleri, notlardaki öbür mekanikler, insan denemesi. Yeni 8 sesi insan kulağı dinlemedi.
+- World 2 elementleri, evrimleri ve kaynaşmaları: yeni ses yapılmadı (eskiler kullanılıyor), insan denemesi yapılmadı. Denge yalnız robotla ölçüldü.
 - Görev 74: Yapılmadı: yeni ses (eskiler kullanılıyor), öbür Boss'lar (Hasan, Hamam, AGI, W2'nin beşi), insan denemesi.
 
 ## World 3

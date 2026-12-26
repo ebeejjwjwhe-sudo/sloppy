@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rezistans"
+title = "Rezistans"
+sheet = "w2_rezistans"
+kind = 0
+tint = Color(1.00000, 0.43922, 0.26275, 1)
+role = "Yakar. Üstündeki silahı alevlendirir."
+act = 18
+damage = 0.97
+power = 1.0
+master_text = "Alev yandakilere sıçrar."
+unlock_card = ""
+from_board = 0
+cut = Vector2(9, 54)
+zoom = 1.0

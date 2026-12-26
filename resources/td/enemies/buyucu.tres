@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "buyucu"
+title = "Tüplü Büyücü"
+sheet = "w2_buyucu"
+hp = 25.0
+speed = 35.15
+heat = 6.0
+scrap = 2.0
+radius = 14.0
+zoom = 1.0
+weight = 0.1
+quirk = 0
+power = 0.0
+tip = "Üst katını susturur. Önceliği Büyücü yap ya da atışını tıkla."

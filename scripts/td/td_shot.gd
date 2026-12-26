@@ -12,7 +12,11 @@ var damage := 0.0
 var blast := 0.0
 var stuns := 0.0
 var slows := 0.0
+## Patlama bu kadar parçaya sıçrar.
+var splits := 0
 var source := ""
+## Isınmış silahın elementi (TdSpells).
+var element := ""
 var alive := true
 var _life := 2.5
 var _aim := Vector2.ZERO
@@ -29,12 +33,16 @@ func tick(delta: float, game: TdGame) -> void:
 	var step: float = PACE[look] * delta
 	if position.distance_to(_aim) <= step + (target.data.radius * 0.6 if chasing else 0.0):
 		alive = false
+		game.spells.charm = element
 		if blast > 0.0:
 			game.explode(_aim, blast, damage, stuns, source)
+			if splits > 0:
+				game.matter.scatter(_aim, splits, damage * 0.45, blast * 0.75, source, element)
 		elif chasing:
 			if slows > 0.0:
 				target.slow(slows, 1.2)
 			game.hit(target, damage, source)
+		game.spells.charm = ""
 		return
 	var way := position.direction_to(_aim)
 	position += way * step
@@ -42,6 +50,10 @@ func tick(delta: float, game: TdGame) -> void:
 
 
 func _draw() -> void:
+	if not element.is_empty():
+		var glow := TdMatter.tint_of(element)
+		draw_line(Vector2(-26, 0), Vector2.ZERO, Color(glow, 0.45), 9.0)
+		draw_circle(Vector2.ZERO, 11.0, Color(glow, 0.5))
 	match look:
 		Look.SLIPPER:
 			CastArt.stamp(self, "slipper")

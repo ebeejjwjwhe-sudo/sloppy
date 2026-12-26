@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ark"
+title = "Ark Ocağı"
+sheet = "w2_ark"
+kind = 1
+tint = Color(1.00000, 0.58431, 0.37647, 1)
+role = "Yakar ve büyüyü keser."
+act = 18
+damage = 2.4
+power = 1.0
+master_text = "İkinci hedefi de yakar."
+unlock_card = ""
+from_board = 0
+cut = Vector2(9, 54)
+zoom = 1.0
+ingredients = PackedStringArray("rezistans", "aku")
+vein = 1
+element = "rezistans+aku"

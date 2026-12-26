@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TdEnemyData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ayna"
+title = "Ayna Kalkan"
+sheet = "w2_ayna"
+hp = 19.0
+speed = 40.85
+heat = 6.0
+scrap = 1.6
+radius = 13.0
+zoom = 1.0
+weight = 0.25
+quirk = 0
+power = 0.0
+tip = "Kalkana vuran atışı geri yollar. Dönen atışı tıklayıp söndür."

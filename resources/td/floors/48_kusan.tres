@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kusan"
+title = "Lazer Kusan Surat"
+sheet = "w2_kusan"
+kind = 1
+tint = Color(0.61176, 1.00000, 0.16471, 1)
+role = "İki kanada birden kusar. Kustukça ısınır, hiçbir şey durduramaz."
+act = 19
+damage = 2.6
+power = 3.0
+master_text = "Kusmuk zırhı da eritir."
+cut = Vector2(22, 60)
+zoom = 1.15
+ingredients = PackedStringArray("@vuran", "@sacan")
+matter = "Gama Kusmuğu"
+vein = 1
+element = "rezistans+aku"
+sturdy = 1.5

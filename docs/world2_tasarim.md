@@ -1,6 +1,6 @@
 # World 2: Çöp Kutusu (Kapağa Çıkan Kule)
 
-Klasik kule savunma değildir: yol, soket ve menzil yoktur. Ortada tek bir ucube kule vardır, oyuncu onu yarım ucubelerden yapıştırarak diker. Neden böyle olduğu: `docs/research/yeni_mekanik/OZET.md`.
+Ortada tek bir kule vardır. Oyuncu yarım ucubeleri üst üste yapıştırır, iki kanadı barikatlarla savunur. Tasarımın çıkış noktası `docs/research/yeni_mekanik/OZET.md` içinde.
 
 ## Hikâye
 Oyuncunun kim olduğunu World 1'in açılış filmi anlatır (scripts/opening_film.gd); World 2 yalnızca hatırlatır. World 1'in son Boss'u AGI kapanırken "gereksiz dosyaları temizle" yazdı; 1 KB olan Disket bitlerle birlikte **GERİ DÖNÜŞÜM KUTUSU**'na atıldı. Silinen her şey burada kilobayt kilobayt kaynar. Kapağın önünde **Ana Model** oturur, "KUTUYU BOŞALT" düğmesi onundur. Kapağa merdiven yok, kule lazım. Ana Model silinince kapak açılır, içeri masaüstünün ışığı girer (td_result_ui.gd `_paint_lid`). Bütün hikâye: `docs/lore.md`.
@@ -18,6 +18,15 @@ Defter (ağaç) → YENİ TUR → 10 dalga → mavi ekran ya da büyük slop'u s
 4. Sloplar iki yandan gelir, dipte birbirinin omzuna çıkar (**yığın**), eriştikleri katı ısırır. Kırılan katın üstü aşağı çöker.
 5. Dibe varan ısırık Disket'i ısıtır. 100 derecede mavi ekran.
 
+## İlk dalgadan itibaren savunma
+
+Tabelalar her kanattaki düşmanları ve ilk gelecek tarafı gösterir. Hurdalıkta ilk iki dalga için üç farklı açılış var. Örneğin ilk tur soldaki dört Altı Parmak'la başlar. Arkasından sağa gelen Köpekbalığı öndeki slopa yetişir. İki taraf da aynı İADE hakkını kullanır.
+
+- **İlk vinç** ile Fan'ı üste koyup yığını dağıtabilir, Token'ı alta koyup şarjı büyütebilir veya Köpekbalığı'nı alta koyup atışları hızlandırabilirsin.
+- **İADE** için savaşta imleci bir tarafa götürüp başlatma tuşuna bas (varsayılan Boşluk) veya yandaki İADE düğmesini tıkla. Öndeki hafif slop geriye yuvarlanır. Darbe sıralı kara hedeflerini vurdukça güçlenir. Boş tarafa basmak hakkı harcamaz. Otomatik cevaplar yayı tekrar kurar. Dalgalar arasında aynı tuş sonraki dalgayı erken çağırır.
+- **Barikat** için ilk yerleştirmeden sonra eldeki katı yerde işaretli bölgeye bırak. Her dalgada bir tane kurabilirsin. Destek katı Zırh olur. Tek hedefe vuran kat Yaylım, alana vuran kat Şok olur. Düşmanlar barikatı ısırırken arkalarında birikir. Uçanlar üzerinden geçer, Boss ezip geçer.
+- **Boss hamlesi** sırasında HAMLEYİ KES yazısı çıkınca o kanada İADE yap. Sonraki saldırı kesilemez. Bu sırada hakkını sıradan düşmanlara harcamakla Boss için saklamak arasında seçim yaparsın.
+
 ## Sıra neden önemli
 Kombo sırası ile dayanma sırası aynı listedir. Büyüten (Token, Çaycı) en altta en iyidir ama ilk ısırılan da en alttakidir. Ağır vuran en üstte en iyidir ama uçanlar oraya dalar.
 
@@ -25,8 +34,22 @@ Kombo sırası ile dayanma sırası aynı listedir. Büyüten (Token, Çaycı) e
 - Vuran kat hazır olan övgüyü ve tekrarı harcar.
 - Sıranın önemi `td_check -- sira <diyar> <Hurda>` ile ölçülür (iyi sıra, rastgele sıradan ortalama 0.8-1.2 dalga ileri gider).
 
-## Katlar (18)
+## Katlar (18 + 6 element + 29 kaynaşma)
 Sınıflar: HURDA, ÇİP, SLOP. Slop katları, silinen düşmanların taraf değiştirmiş halidir ("düşmanını katın yap"); kendi diyarından başlayarak vince girer.
+
+## Elementler
+Çöplükten element çıkar: Rezistans yakar, Damacana ıslatır, Akü çarpar, Derin Dondurucu dondurur, Asit Bidonu eritir, Mıknatıs çeker. Element katı üstündeki silahı da kendi elementiyle doldurur. Islak slopa elektrik ya da yanan slopa buz değince tepkime çıkar; tankın çaresi kart değil doğru sıradır.
+
+Üst üste duran iki element elle KAYNAŞTIRILIR (9 kaynaşma: Buhar Kazanı, Tesla Bobini, Ark Ocağı...). Kaynaşma bir kat yer açar ama iki ayrı elementi tek kata indirir.
+
+## Üç basamak: evrim, kaynaşma, son kaynaşma
+1. Aynı iki kat birleşir. Sv.2'de element kazanır, Sv.3'te saldırısı değişir (Dayı'nın terliği bumerang olur).
+2. İki farklı Sv.2 kat özel bir maddeye kaynaşır (Alevli Dayı + Şimşek Halü = Karanlık Terlik, 14 madde).
+3. Kaynaşmış herhangi iki kat bir kez daha kaynaşır. Sonucu damarları belirler: VURAN, SAÇAN, DAYANAN (6 son).
+
+Vinçteki kart sayısı artmaz, çeşitlilik eldeki katlardan doğar. Tanka iki cevap vardır: vuranları evrimleştirip eritmek ya da Kütük, Selfie ve Macun'u evrimleştirip dayanmak.
+
+Havancı, büyücü ve kaynakçı uzaktan çalışır. Oyuncu HEDEF ile kuleye önce kimi vuracağını söyler, uçan mermiyi tıklayıp düşürür.
 
 ## 5 diyar
 | # | Diyar | Büyük slop | Oyunu | Göndermesi |
@@ -40,7 +63,7 @@ Sınıflar: HURDA, ÇİP, SLOP. Slop katları, silinen düşmanların taraf değ
 Kule tırmandıkça manzara da aşağı kayar; her diyarın dibi ve tepesi ayrı çizilmiştir. Beşincisi bitince **FAZLA MESAİ** (sonsuz dalga) açılır.
 
 ## Denk katlar
-Bazı iki kat üst üste gelince denk düşer (Çaycı üstüne Dayı = Çay Molası) ve prompt aradan geçerken %20 daha büyür. 14 ikili vardır, ters sıra sayılmaz. Bulunmamış olan "DENK: ???" diye görünür; ilk bulunuş Hurda verir.
+Bazı iki kat üst üste gelince denk düşer (Çaycı üstüne Dayı = Çay Molası) ve prompt aradan geçerken %20 daha büyür. 24 ikili vardır, ters sıra sayılmaz. Bulunmamış olan "DENK: ???" diye görünür; ilk bulunuş Hurda verir.
 
 ## Diyar olayları
 Turda üç olay olur: 3., 6. ve 8. dalgada (`TdGame.EVENT_WAVES`). Önce 2.4 sn afiş iner (ad ve ne yapılacağı), sonra olay oynanır, sonunda fiş "ne kazandın" der: HARİKA, İDARE EDER ya da OLMADI. Kule olay boyunca çalışır.

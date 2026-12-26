@@ -89,8 +89,8 @@ func prime(pulse: Dictionary) -> void:
 					var above := game.floors[0]
 					above.hp = minf(above.max_hp, above.hp + above.max_hp * who.power * gang)
 			Act.FILTER:
-				if root.count % 17 == 0 and not game.floors.is_empty():
-					game.floors[0].shield += 1
+				if root.count % 17 == 0 and not pulse.hand and not game.floors.is_empty():
+					game.matter.shield(game.floors[0], 1)
 			_:
 				if not pulse.hand and root.count % 12 == 1:
 					game.puff(spot(i) + Vector2(0, 2), SAY[(root.count / 12 + i) % SAY.size()], Color("d9c6ff"), 0.9)

@@ -22,12 +22,19 @@ var asleep := 0.0
 ## Ayakta geçirdiği dalga (bodruma inebilmek için, td_cellar.gd).
 var waves := 0
 var shield := 0
+## Kalkan yeni takıldı (parlar), kırıldı (kısa süre ısırılmaz) ve bir sonrakine kalan sayaç (TdMatter).
+var shine := 0.0
+var safe := 0.0
+var knit := 0.0
 ## Küsen kat: prompt içinden geçer ama iş yapmaz. Diyar olayları verir, kendiliğinden geçer.
 var mute := 0.0
 var grudge := ""
 ## Mahkemede haklı çıkan kat bu süre iki kat vurur (TdChain'in tahminine girmez, geçicidir).
 var bless := 0.0
 var count := 0
+## Alttaki elementin ısıttığı silahın rengi ve sönmesine kalan süre (TdSpells).
+var charm_tint := Color.WHITE
+var charm_left := 0.0
 ## Işının ısısı ve son baktığı düşman.
 var heat := 0.0
 var focus := 0
@@ -54,6 +61,10 @@ func sulk(seconds: float, why: String) -> void:
 ## Vuruş gücü katı.
 func force() -> float:
 	return pow(LEVEL_POWER, level - 1)
+
+
+func title() -> String:
+	return data.title_at(level)
 
 
 func soft() -> float:
@@ -87,6 +98,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	swing = maxf(0.0, swing - delta * 5.0)
 	hurt = maxf(0.0, hurt - delta)
+	charm_left = maxf(0.0, charm_left - delta)
+	shine = maxf(0.0, shine - delta)
 	queue_redraw()
 
 
@@ -148,6 +161,10 @@ func _draw() -> void:
 		tint = Color(1.25, 1.18, 0.9)
 	elif swing > 0.55:
 		tint = Color(1.25, 1.2, 1.1)
+	if charm_left > 0.0:
+		var glow := minf(1.0, charm_left * 1.6)
+		draw_rect(Rect2(-30, -tall - 2, 60, tall + 3), Color(charm_tint, 0.28 * glow))
+		draw_rect(Rect2(-30, -tall - 2, 60, tall + 3), Color(charm_tint, 0.9 * glow), false, 2.0)
 	stamp(self, data, level, _frame(), 1.0, tint)
 	# Çatlaklar canı anlatır.
 	for i in int(wounded * 5.0):
@@ -157,8 +174,9 @@ func _draw() -> void:
 	if level > 1:
 		stars(self, level, Vector2(-27, -tall * 0.5))
 	if shield > 0:
-		draw_rect(Rect2(-26, -tall - 1, 52, tall + 2), Color(0.45, 0.8, 1.0, 0.16 + 0.05 * shield))
-		draw_rect(Rect2(-26, -tall - 1, 52, tall + 2), Color(0.6, 0.9, 1.0, 0.7), false, 1.5)
+		_draw_shields()
+	elif safe > 0.0:
+		_corners(Color(RetroUI.STICKER, safe / 0.6), 4.0)
 	if wounded > 0.02:
 		draw_rect(Rect2(24, -tall + 2, 4, tall - 6), RetroUI.INK_BLACK)
 		var share := (tall - 8) * hp / max_hp
@@ -179,6 +197,27 @@ func _draw() -> void:
 		draw_circle(Vector2(34, -tall * 0.5 + bob), 8, RetroUI.INK_BLACK)
 		draw_circle(Vector2(34, -tall * 0.5 + bob), 7, RetroUI.ACCENT_AMBER)
 		draw_string(RetroUI.TITLE_FONT, Vector2(26, -tall * 0.5 + 5 + bob), "!", HORIZONTAL_ALIGNMENT_CENTER, 16, 12, RetroUI.INK_BLACK)
+
+
+# Kalkan katın üstünü boyamaz, canı görünsün: sağda sayısı kadar selfie rozeti, köşelerde pembe ataç.
+func _draw_shields() -> void:
+	_corners(RetroUI.STICKER.lerp(Color("ff7ac8"), 1.0 - shine / 0.4), 3.0 + 10.0 * shine)
+	for i in shield:
+		var at := Vector2(36.0 + 11.0 * i, -tall * 0.5)
+		var shape := PackedVector2Array([at + Vector2(-5, -6), at + Vector2(5, -6), at + Vector2(5, 1), at + Vector2(0, 7), at + Vector2(-5, 1)])
+		var rim := PackedVector2Array([at + Vector2(-6.5, -7.5), at + Vector2(6.5, -7.5), at + Vector2(6.5, 2), at + Vector2(0, 9), at + Vector2(-6.5, 2)])
+		draw_colored_polygon(rim, RetroUI.INK_BLACK)
+		draw_colored_polygon(shape, Color("ff9ad8").lerp(Color.WHITE, shine * 2.0))
+		draw_rect(Rect2(at + Vector2(-3, -4), Vector2(2, 5)), Color(1, 1, 1, 0.85))
+
+
+func _corners(tint: Color, far: float) -> void:
+	for dx: int in [-1, 1]:
+		for dy: int in [0, 1]:
+			var at := Vector2(dx * (28.0 + far * 0.3), -tall - 1.0 - far * 0.3 if dy == 0 else 1.0)
+			var into := Vector2(-dx * 7.0, 6.0 if dy == 0 else -6.0)
+			for wide: float in [4.0, 2.0]:
+				draw_polyline(PackedVector2Array([at + Vector2(into.x, 0), at, at + Vector2(0, into.y)]), Color(RetroUI.INK_BLACK, tint.a) if wide > 3.0 else tint, wide)
 
 
 # Makarna Yiyen Adam'ın işi: katın üstüne dolanan spagetti.

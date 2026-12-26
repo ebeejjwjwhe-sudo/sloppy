@@ -1,6 +1,6 @@
 extends Node
-## World 2 denetimi. Ekransız:  godot --headless --path . res://tools/td_check.tscn -- [test | denge <tohum> <en çok tur> | sira <diyar> <harcanan Hurda> | olay <deneme>]
-## test: kural denetimleri. denge: kendi kendine oynayan bir oyuncu World 2'yi baştan bitirir, her turu bir satır yazar.
+## World 2 denetimi. Ekransız:  godot --headless --path . res://tools/td_check.tscn -- [test | kural | buyu | evrim | denge <tohum> <en çok tur> | sira <diyar> <harcanan Hurda> | olay <deneme>]
+## test: kural denetimleri (kural, buyu ve evrim onun üç parçası). denge: kendi kendine oynayan bir oyuncu World 2'yi baştan bitirir, her turu bir satır yazar.
 ## olay: her diyar olayını vasat bir oyuncuyla oynatır; ne sıklıkta HARİKA / İDARE EDER / OLMADI çıktığını ve ortalama ödülünü yazar.
 ## sira: aynı kartlarla iyi ve rastgele kat sırasını karşılaştırır; sıranın ne kadar işe yaradığı böyle ölçülür.
 ## Sayı denemek için: hp=1,7,40,220,1500 (diyar başına can), artis=... (dalga başına can katı), hurda=... (diyar başına ödül), fiyat=1,1,1,1,1 (diyar başına fiyat çarpanı).
@@ -13,6 +13,7 @@ const CLICKS := 0.55
 var game: TdGame
 var _random := RandomNumberGenerator.new()
 var _scatter := false
+var _use_return := true
 var _failed := 0
 var _stamps := []
 ## Son turda Boss'un canının ne kadarı gitti.
@@ -22,10 +23,27 @@ var _fell := 0
 
 
 func _ready() -> void:
+	# Başsız denetimde ilk karede menü müziği yüklenmesin.
+	AudioManager.music.order = "-"
 	var words := OS.get_cmdline_user_args()
+	if "buyu" in words or "evrim" in words or "kural" in words:
+		# Uzun denetimin parçaları ayrı pencerelerde aynı anda koşabilsin.
+		if "kural" in words:
+			_test()
+			await _lost_targets()
+		elif "buyu" in words:
+			_spell_rules()
+		else:
+			_evo_rules()
+		print("BİTTİ, hata: ", _failed)
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	_use_return = "iadesiz" not in words
 	if words.is_empty() or words[0] == "test":
 		_test()
 		await _lost_targets()
+		_spell_rules()
+		_evo_rules()
 		print("BİTTİ, hata: ", _failed)
 	elif words[0] == "olay":
 		_odds(int(words[1]) if words.size() > 1 else 20)
@@ -75,7 +93,7 @@ func _balance(seed_number: int, limit: int) -> void:
 		if game.run.won or detail:
 			var share := []
 			for key: String in game.run:
-				if key in ["imlec", "disket", "devril", "atik", "cokme", "sigorta"] or TdProgress.floor_of(key) != null:
+				if key in ["imlec", "disket", "devril", "atik", "cokme", "sigorta", "iade", "barikat", "tepki", "varil"] or TdProgress.floor_of(key) != null:
 					share.append([key, game.run[key]])
 			share.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 			var sum: float = share.reduce(func(total: float, item: Array) -> float: return total + item[1], 0.0)
@@ -85,7 +103,7 @@ func _balance(seed_number: int, limit: int) -> void:
 			story.append("%d. diyar %d turda (%.0f. dk)" % [board + 1, tries, minutes])
 			tries = 0
 		if detail:
-			print("      dalga başları ", _stamps)
+			print("      dalga başları ", _stamps, " İADE ", game.run.returns, " en iyi x", game.run.streak, " barikat ", game.run.walls, " tepkime ", game.run.reacts, " kaynaşma ", game.run.fusions)
 		game.return_to_hub()
 		if Time.get_ticks_msec() - started > 100000:
 			print("SÜRE DOLDU")
@@ -223,6 +241,14 @@ func _play() -> void:
 
 func _act(early: float) -> void:
 	game.loop.robot()
+	# Uçan atışı gören oyuncu çoğunu düşürür.
+	if not game.threats.shots.is_empty() and _random.randf() < 0.45:
+		game.threats.click(game.threats.shots[0].point)
+	if _use_return and game.rebound.ready():
+		var left := game.rebound.crowd(-1)
+		var right := game.rebound.crowd(1)
+		if maxi(left, right) >= 3 or (game._queue.is_empty() and left + right > 0):
+			game.rebound.fire(1 if right > left else -1)
 	if not game.cards.is_empty() and _random.randf() < 0.7:
 		game.close_card(game.cards[0].at)
 	for floor_ in game.floors:
@@ -310,7 +336,10 @@ func _pulse() -> void:
 func _test() -> void:
 	print("World 2 kural denetimi")
 	var cards := TdProgress.pool("cards")
-	_check(cards.size() == 109 and TdProgress.pool("boards").size() == 5 and TdProgress.pool("floors").size() == 18, "veri: 109 kart, 5 diyar, 18 kat (%d, %d)" % [cards.size(), TdProgress.pool("floors").size()])
+	_check(cards.size() == 109 and TdProgress.pool("boards").size() == 5 and TdProgress.pool("floors").size() == 53, "veri: 109 kart, 5 diyar, 53 kat (%d, %d)" % [cards.size(), TdProgress.pool("floors").size()])
+	for item: Resource in TdProgress.pool("floors") + TdProgress.pool("enemies"):
+		if not ResourceLoader.exists("res://assets/sprites/cast/%s.png" % item.sheet) or not CastArt.GRID.has(item.sheet):
+			_check(false, "çizim yok, oyun çöker: " + item.sheet)
 	var used := {}
 	for data: UpgradeData in cards:
 		used[data.effect_type] = true
@@ -495,7 +524,7 @@ func _test() -> void:
 	p.recount()
 	game.select_board(4)
 	game.start_run()
-	_check(game.shop().size() == 18, "bütün katlar vince gelir")
+	_check(game.shop().size() == 21, "18 kat ve turun üç elementi vince gelir (%d)" % game.shop().size())
 	game.return_to_hub()
 	_check(game.roof() == TdGame.MAX_ROOF, "bütün kartlarla kule %d kat (tavan %d)" % [game.roof(), TdGame.MAX_ROOF])
 	for board in 6:
@@ -523,6 +552,115 @@ func _test() -> void:
 	_check(again.combos == ["dayi+fan"], "bulunan ikililer kayıttan gelir, bozuk olan atlanır")
 	_check(again.events == ["kum", "goz"], "görülen olaylar kayıttan gelir, bozuk olan atlanır")
 	_check(again.level_of("tornavida") == 10 and not again.levels.has("olmayan") and not again.levels.has("hava") and again.cleared == 2, "eski kayıt okunur, bozuk ve kalkmış kartlar atlanır")
+	_raid_rules()
+
+
+func _raid_rules() -> void:
+	var p := TdProgress.new()
+	game = _new_game(p)
+	game.start_run()
+	game._auto_wait = INF
+	var ids := game.offers.map(func(o: Dictionary) -> String: return o.data.id)
+	_check(ids == TdDraft.OPENING, "ilk vinç alan, güç ve hız sunar")
+	game.call_early()
+	_check(not is_finite(game.wait_left) and game._queue.is_empty(), "ilk kez kat seçmeden erken çağrı yapılamaz")
+	var wave_ok := true
+	var draws_ok := true
+	var titles := {}
+	for n in 10:
+		p.runs = n
+		for w in TdGame.WAVES:
+			var plan := TdRaid.plan(game, w)
+			var last := 0
+			if w == 0:
+				titles[TdRaid.title(game, w)] = true
+			for entry in plan:
+				wave_ok = wave_ok and entry.data != null and entry.wait > 0.0 and absi(entry.side) == 1
+				if w == 9:
+					wave_ok = wave_ok and last != entry.side
+				last = entry.side
+			wave_ok = wave_ok and not plan.is_empty() and plan == TdRaid.plan(game, w)
+		for w in 3:
+			game.wave = w
+			game._roll()
+			var seen := []
+			for item in game.offers:
+				draws_ok = draws_ok and item.data in game.shop() and item.data not in seen
+				seen.append(item.data)
+	_check(titles.size() == 3 and wave_ok, "10 tur ve 100 dalgada plan tutarlı, üç açılış, Boss sırası sabit")
+	_check(draws_ok, "30 vinç elinde kilitli kat ve çift kanca yok")
+	game.return_to_hub()
+	p.runs = 0
+	game.start_run()
+	game._auto_wait = INF
+	game.take_offer(0)
+	_check(not game.barricade.place(-1), "ilk kat yere kurulmaz")
+	game.place(1)
+	game.call_early()
+	var plan := game.forecast()
+	game._spawn(0.21)
+	_check(plan.size() == game._queue.size() + 1 and game.enemies[0].data == plan[0].data and game.enemies[0].side == plan[0].side, "ilk düşman tabeladan gelir, önizleme kuyruğu eksilmez")
+	var r := game.rebound
+	var first := game.enemies[0]
+	first.position = Vector2(202, 280)
+	var second := game.add_enemy(TdProgress.enemy("parmak"), -1, Vector2(165, 280))
+	var other := game.add_enemy(TdProgress.enemy("parmak"), 1, Vector2(450, 280))
+	var fly := game.add_enemy(TdProgress.enemy("timsah"), -1, Vector2(172, 160))
+	_check(r.fire(-1) and not r.fire(1) and first.mode == TdEnemy.Mode.ROLL, "iki yön tek İADE hakkını paylaşır")
+	r.tick(0.15)
+	_check(second.hp < second.max_hp and other.hp == other.max_hp and fly.hp == fly.max_hp and game.run.streak == 2, "İADE sadece kendi kanadındaki kara sloplarına değer")
+	game.hit(first, first.max_hp * 10)
+	game._sweep()
+	r.tick(1.0)
+	_check(r.side == 0 and not r.ready(), "öndeki silinince darbe biter, şarj harcanmıştır")
+	for source: Array in [[true, false, 0], [false, true, 0], [false, false, 1]]:
+		r.feed({"hand": source[0], "child": source[1], "lap": source[2], "charge": 20.0})
+	_check(r.loaded == 0, "elle gönderilen, kargo ve kablo cevapları yayı doldurmaz")
+	for i in TdRebound.LOAD:
+		r.tick(1.5)
+		r.feed({"hand": false, "child": false, "lap": 0, "charge": 20.0})
+	_check(r.ready(), "dört ayrı otomatik cevap yayı kurar")
+	var big := game.add_enemy(TdProgress.enemy("makarna"), 1, Vector2(390, 270))
+	game._boss_arrives(big)
+	big._casting = 0.7
+	r.fire(1)
+	_check(big._casting == 0 and big.mode == TdEnemy.Mode.WALK and game.run.blocks == 1, "zamanında İADE Boss hamlesini keser, Boss savrulmaz")
+	big._casting = 0.8
+	_check(big.counter_window() == 0, "sonraki Boss saldırısı korunur")
+	var b := game.barricade
+	game.hand = {"data": TdProgress.floor_of("token"), "level": 1}
+	_check(b.place(1) and game.hand.is_empty() and b.walls[1].hp == 8, "destek katı kalın barikat olur")
+	game.hand = {"data": TdProgress.floor_of("dayi"), "level": 2}
+	_check(not b.place(-1) and not game.hand.is_empty(), "aynı dalgada ikinci barikat kurulamaz, eldeki kat kalır")
+	other.position.x = 466
+	_check(b.stops(other, 0.5) and b.walls[1].hp == 7, "barikat ısırık yiyip yolu kapatır")
+	big.position.x = 466
+	_check(not b.stops(big, 0.1) and not b.walls.has(1), "Boss barikatı ezer")
+	game.wave += 1
+	_check(b.place(-1) and b.walls[-1].kind == TdBarricade.Kind.VOLLEY, "sonraki dalgada tekli barikat kurulur")
+	var n_shots := game.shots.size()
+	b.reply(12)
+	_check(game.shots.size() == n_shots + 1, "tekli barikat kendi önüne atış yapar")
+	game.wave += 1
+	game.hand = {"data": TdProgress.floor_of("fan"), "level": 1}
+	b.place(1)
+	var before := other.hp
+	b.reply(12)
+	_check(other.hp < before and other.stun_left > 0, "alan barikatı grubu sersemletir")
+	game.give_up()
+	game.return_to_hub()
+	game.start_run()
+	_check(game.run.returns == 0 and game.barricade.walls.is_empty() and game.barricade.built_at == -1 and r.loaded == TdRebound.LOAD and r.side == 0, "yeni tura önceki İADE ve barikatlar taşınmaz")
+	game._auto_wait = INF
+	var one_side := true
+	for i in 12:
+		var foe := game.add_enemy(TdProgress.enemy("parmak"), -1)
+		game.join_pile(foe)
+	game._arrange_piles()
+	for foe in game.enemies:
+		one_side = one_side and foe.perch.x < TdGame.CENTER - 24.0
+	_check(one_side, "kısa kulede 12 kişilik yığın öbür yana taşmaz")
+	game.queue_free()
 
 
 # KAÇAK BODRUM ve SONSUZ DÖNGÜ kuralları, kendi ilerlemesiyle.
@@ -645,6 +783,8 @@ func _events(p: TdProgress) -> void:
 				foe.max_hp = 1.0e7
 				foe.hp = foe.max_hp
 				foe.stun_left = 99.0
+				# Olayın kendi sersemletmesi bu dondurmayı kısaltmasın.
+				foe._stun_rest = 99.0
 			var started := [_mark(), game.tempo(), game.walk_pace(), p.scrap]
 			game.heat = game.heat_max * 0.8
 			game.start_event(item.id)
@@ -741,3 +881,427 @@ func _lost_targets() -> void:
 		await get_tree().process_frame
 	_check(game.run.kills > 25, "hedefi silinen atışlar ve ışınlar çökmez (%d slop)" % game.run.kills)
 	game.queue_free()
+
+
+# Elementler: ısıtma, tepkimeler, kaynaştırma, hedef önceliği, düşman atışları ve kartsız tank denemesi.
+func _spell_rules() -> void:
+	var p := TdProgress.new()
+	game = _new_game(p)
+	game.start_run()
+	game._auto_wait = INF
+	var s := game.spells
+	for deck: Array in TdSpells.DECKS:
+		var pairs := 0
+		for i in 3:
+			for j in range(i + 1, 3):
+				pairs += int(TdSpells.blend(TdProgress.floor_of(deck[i]), TdProgress.floor_of(deck[j])) != null)
+		if pairs < 2:
+			_check(false, "üçlüde en az iki kaynaşma: %s (%d)" % [deck, pairs])
+	_check(s.deck.size() == 3 and game.shop().all(func(item: TdFloorData) -> bool: return item.ingredients.is_empty()), "turda üç element çıkar, kaynaşma vinçten gelmez")
+	game.drop_hand()
+	var fresh := func(id: String) -> TdEnemy:
+		for foe in game.enemies:
+			foe.alive = false
+		game._sweep()
+		var foe := game.add_enemy(TdProgress.enemy(id), -1, Vector2(200, 270))
+		foe.max_hp = 1000.0
+		foe.hp = 1000.0
+		return foe
+	# Tepkimeler: hangi iki element, hangi sonuç; sıra fark etmez.
+	for case: Array in [["damacana", "aku", "carpti"], ["damacana", "dondurucu", "dondu"], ["rezistans", "dondurucu", "catladi"], ["damacana", "rezistans", "buhar"], ["asit", "rezistans", "zehir"], ["asit", "aku", "pil"]]:
+		for flip in 2:
+			var foe: TdEnemy = fresh.call("parmak")
+			p.recipes.clear()
+			s.touch(foe, case[flip], 10.0)
+			s.touch(foe, case[1 - flip], 10.0)
+			_check(p.recipes == [case[2]] and foe.hp < 1000.0, "%s + %s = %s" % [case[flip], case[1 - flip], case[2]])
+	# Zırh: aynı vuruş çıplak zırha, yanan zırha ve asitli zırha.
+	var tank: TdEnemy = fresh.call("termos")
+	seed(1)
+	game.hit(tank, 60.0, "", false)
+	var bare := 1000.0 - tank.hp
+	tank.hp = 1000.0
+	tank.burning = 1.0
+	game.hit(tank, 60.0, "", false)
+	var hot := 1000.0 - tank.hp
+	tank.hp = 1000.0
+	tank.corroded = 1.0
+	game.hit(tank, 60.0, "", false)
+	_check(bare < hot and hot < 1000.0 - tank.hp and is_equal_approx(1000.0 - tank.hp, 60.0), "termos zırhı: çıplak %.0f < alev %.0f < asit 60" % [bare, hot])
+	# Isıtma: elementin üstündeki silah o elementle vurur, destek kat harcamaz.
+	var build := func(ids: Array) -> void:
+		for floor_ in game.floors:
+			floor_.queue_free()
+		game.floors.clear()
+		for id: String in ids:
+			game.insert(game.floors.size(), TdProgress.floor_of(id), 1)
+		for i in 80:
+			game._tick_floors(0.05)
+	build.call(["damacana", "cayci", "dayi"])
+	var foe: TdEnemy = fresh.call("parmak")
+	game.shots.clear()
+	_pulse()
+	_check(game.shots.any(func(shot: TdShot) -> bool: return shot.source == "dayi" and shot.element == "damacana") and s.charm.is_empty(), "Damacana, aradaki Çaycı'dan geçip terliği ıslatır")
+	foe.soaked = 0.0
+	for i in 60:
+		for shot in game.shots:
+			if shot.alive:
+				shot.tick(0.05, game)
+	_check(foe.soaked > 0.0, "ıslak terlik slopu ıslatır")
+	game._sweep()
+	# Kaynaştırma: her tarif, iki sırada da.
+	var brewed := true
+	for item: TdFloorData in TdProgress.pool("floors"):
+		if not item.is_fused() or item.act != TdFloorData.Act.SPELL:
+			continue
+		for flip in 2:
+			build.call([item.ingredients[flip], item.ingredients[1 - flip], "dayi"])
+			brewed = s.fuse(0) and _names() == item.id + "1 dayi1" and brewed
+			foe = fresh.call("parmak")
+			var before := foe.hp
+			_pulse()
+			brewed = brewed and foe.hp < before
+	_check(brewed, "dokuz kaynaşma iki sırada da kurulur ve vurur")
+	build.call(["dayi", "fan"])
+	_check(not s.fuse(0) and _names() == "dayi1 fan1", "element olmayanlar kaynaşmaz")
+	_check(p.recipes.filter(func(id: String) -> bool: return TdProgress.floor_of(id) != null).size() == 9, "dokuz kaynaşma tarif olarak yazılır")
+	var back := TdProgress.new()
+	back.restore({"recipes": ["kazan", "carpti", "yok", "kazan", 4]})
+	_check(back.recipes == ["kazan", "carpti"], "tarifler kayıttan gelir, bozuk olan atlanır")
+	# Hedef önceliği.
+	var close: TdEnemy = fresh.call("parmak")
+	close.position.x = 280
+	var mage := game.add_enemy(TdProgress.enemy("buyucu"), -1, Vector2(150, 270))
+	var heavy := game.add_enemy(TdProgress.enemy("termos"), 1, Vector2(480, 270))
+	game._aiming = 0.0
+	var picks := []
+	for mode in 3:
+		s.aim = mode as TdSpells.Aim
+		picks.append(game.targets(1)[0])
+	_check(picks == [close, mage, heavy], "öncelik: yakın, büyücü, tank")
+	s.aim = TdSpells.Aim.NEAR
+	s.aims["dayi"] = TdSpells.Aim.TANK
+	_check(game.targets(1, false, "dayi")[0] == heavy and game.targets(1, false, "fan")[0] == close, "tek katın önceliği kuleninkinden ayrıdır")
+	mage.alive = false
+	game._sweep()
+	s.aim = TdSpells.Aim.CASTER
+	_check(game.targets(1)[0] == close, "aranan tür yoksa en yakına döner")
+	s.aim = TdSpells.Aim.NEAR
+	# Düşman atışları.
+	build.call(["dayi", "fan"])
+	mage = fresh.call("buyucu")
+	var t := game.threats
+	t.reset()
+	game._linger = 0.0
+	for i in 20:
+		t.tick(0.05)
+	_check(t.shots.size() == 1, "büyücü nişan alıp atar")
+	_check(t.click(t.shots[0].point) and t.shots.is_empty(), "uçan atış tıklanınca düşer")
+	mage.ranged_rest = 0.0
+	t._gap = 0.0
+	t.tick(0.05)
+	s.touch(mage, "aku", 1.0)
+	t.tick(0.05)
+	_check(mage.charging == 0.0 and t.shots.is_empty(), "elektrik hazırlanan atışı keser")
+	mage.shocked = 0.0
+	mage.ranged_rest = 0.0
+	t._gap = 0.0
+	for i in 60:
+		t.tick(0.05)
+	_check(game.floors[-1].mute > 0.0, "düşürülmeyen büyü üst katı susturur")
+	var glass: TdEnemy = fresh.call("ayna")
+	t.reset()
+	game.hit(glass, 5.0)
+	for i in 20:
+		t.tick(0.05)
+	_check(glass.hp == 1000.0 and t.shots.size() == 1, "ayna vuruşu geri yollar")
+	var drum: TdEnemy = fresh.call("varil")
+	var beside := game.add_enemy(TdProgress.enemy("parmak"), -1, Vector2(215, 270))
+	game.hit(drum, 1.0e6)
+	_check(not beside.alive, "varil patlayınca yanındakini götürür")
+	game.give_up()
+	game.return_to_hub()
+	# Kartsız ve evrimsiz kule, iki tank. Aynı boyda düz kule ile element dizilişi kıyaslanır.
+	var dealt := []
+	for ids: Array in [["token", "dayi", "fan", "dayi", "bot"], ["asit", "dayi", "rezistans", "fan", "dondurucu"]]:
+		seed(4)
+		game.start_run()
+		game._auto_wait = INF
+		game.offers.clear()
+		game.picks = 0
+		build.call(ids)
+		for floor_ in game.floors:
+			floor_.level = 1
+		game.refresh()
+		game.wave = 6
+		game.wait_left = INF
+		for side: int in [-1, 1]:
+			game.add_enemy(TdProgress.enemy("termos"), side)
+		var full := game.enemies[0].max_hp * 2.0
+		var clock := 0.0
+		while not game.enemies.is_empty() and clock < 40.0 and game.phase == TdGame.Phase.PLAY:
+			clock += 0.05
+			game.tick(0.05)
+			game.wait_left = INF
+			game.heat = 0.0
+			for floor_ in game.floors:
+				floor_.hp = floor_.max_hp
+		var rest := 0.0
+		for foe_ in game.enemies:
+			rest += foe_.hp
+		dealt.append(100.0 * (1.0 - rest / full))
+		print("      ", ids, " %.0f sn, %d tepkime" % [clock, game.run.reacts])
+		game.give_up()
+		game.return_to_hub()
+	_check(dealt[1] > dealt[0] * 1.8 and dealt[1] > 55.0, "kartsız Sv.1 kule, iki tank, 40 sn: düz kule canın %%%.0f kadarını, element dizilişi %%%.0f kadarını alır" % dealt)
+	game.queue_free()
+
+
+# Evrimler, özel maddeler, son kaynaşma, kalkan ve tank kurmanın kuralları.
+func _evo_rules() -> void:
+	var p := TdProgress.new()
+	game = _new_game(p)
+	game.start_run()
+	game._auto_wait = INF
+	game.drop_hand()
+	var s := game.spells
+	var m := game.matter
+	var floors_ := TdProgress.pool("floors")
+	var plain := floors_.filter(func(item: TdFloorData) -> bool: return not item.is_fused() and item.act != TdFloorData.Act.SPELL)
+	var mixes := floors_.filter(func(item: TdFloorData) -> bool: return item.act == TdFloorData.Act.MATTER and not item.is_final())
+	var brews := floors_.filter(func(item: TdFloorData) -> bool: return item.is_fused() and not item.is_final())
+	_check(plain.size() == 18 and plain.all(func(item: TdFloorData) -> bool: return item.evo_titles.size() == 2 and item.element in TdSpells.BASE), "18 katın ikişer evrimi ve elementi var")
+	_check(plain.all(func(item: TdFloorData) -> bool: return mixes.any(func(made: TdFloorData) -> bool: return item.id in made.ingredients)), "her kat en az bir özel maddeye girer (%d madde)" % mixes.size())
+	_check(brews.all(func(a: TdFloorData) -> bool: return brews.all(func(b: TdFloorData) -> bool: return TdSpells.blend(a, b) != null and TdSpells.blend(a, b).is_final())), "kaynaşmış her iki kat bir daha kaynaşır (%d x %d)" % [brews.size(), brews.size()])
+	var fresh := func(id: String, x := 200.0, hp := 1000.0) -> TdEnemy:
+		for foe in game.enemies:
+			foe.alive = false
+		game._sweep()
+		m.reset()
+		game.shots.clear()
+		game.puddles.clear()
+		var foe := game.add_enemy(TdProgress.enemy(id), -1, Vector2(x, 270))
+		foe.max_hp = hp
+		foe.hp = hp
+		return foe
+	var build := func(list: Array) -> void:
+		for floor_ in game.floors:
+			floor_.queue_free()
+		game.floors.clear()
+		for item: Array in list:
+			game.insert(game.floors.size(), TdProgress.floor_of(item[0]), item[1])
+		for i in 80:
+			game._tick_floors(0.05)
+	# Prompt'u ve ondan doğan bütün saldırıları sonuna kadar yürütür.
+	var fire := func(times := 1, hand := false) -> void:
+		for n in times:
+			game.launch(1.0, hand)
+			for i in 40:
+				game._tick_pulses(0.05)
+				m.tick(0.05)
+				game._tick_puddles(0.05)
+				for shot in game.shots:
+					if shot.alive:
+						shot.tick(0.05, game)
+				game.shots = game.shots.filter(func(shot: TdShot) -> bool: return shot.alive)
+	# Evrim: iki Dayı birleşir, adı ve elementi değişir, KATALOG'a yazılır.
+	build.call([["dayi", 1]])
+	game.insert(1, TdProgress.floor_of("dayi"), 1)
+	_check(_names() == "dayi2" and game.floors[0].title() == "Közlü Dayı" and p.evos == ["dayi:2"], "iki Dayı Közlü Dayı olur, evrim yazılır")
+	var foe: TdEnemy = fresh.call("parmak")
+	fire.call()
+	_check(foe.burn_power > 0.0, "Közlü Dayı'nın terliği yakar")
+	# Her Sv.2 vuran kat kendi elementiyle, her Sv.2 destek üstündeki silahı ısıtarak vurur.
+	var marked := []
+	for item: TdFloorData in plain:
+		build.call([["dayi", 1], [item.id, 2]] if item.act == TdFloorData.Act.ECHO else ([[item.id, 2], ["fan", 1]] if item.act in TdGame.GANG and item.act != TdFloorData.Act.ECHO else [[item.id, 2]]))
+		foe = fresh.call("parmak", 270.0, 1.0e6)
+		foe.shocked = 0.0
+		for i in 3:
+			fire.call()
+		var left: float = {"rezistans": foe.burn_power, "damacana": foe.soaked, "aku": foe.shocked, "dondurucu": foe.chilled, "asit": foe.corroded}[item.element]
+		if left <= 0.0:
+			marked.append(item.id)
+	_check(marked.is_empty(), "Sv.2 her kat elementini slopa taşır %s" % [marked])
+	# Bumerang: tek prompt'ta aynı slopa iki kez değer.
+	build.call([["dayi", 3]])
+	foe = fresh.call("parmak", 200.0, 1.0e6)
+	var hits := []
+	game.launch(1.0, false)
+	var last := foe.hp
+	for i in 60:
+		if game.pulses.size() > 0 and game.pulses[0].at < 0:
+			game._tick_pulses(0.05)
+		m.tick(0.05)
+		if foe.hp < last:
+			hits.append(roundi(last - foe.hp))
+		last = foe.hp
+	game.pulses.clear()
+	_check(hits.size() >= 2 and m._flyers.is_empty(), "bumerang terlik giderken de dönerken de vurur %s" % [hits])
+	# Her Sv.3 kat ve her kaynaşmış, düz halinden sert vurur; hiçbir saldırı takılı kalmaz.
+	var weak := []
+	for item: TdFloorData in plain + mixes + floors_.filter(func(made: TdFloorData) -> bool: return made.is_final()):
+		var sum := []
+		for level in [2, 3]:
+			var under := [["token", 1]] if item.act == TdFloorData.Act.ECHO else []
+			build.call(under + [[item.id, level]] + ([["dayi", 1]] if item.act == TdFloorData.Act.ECHO else []))
+			foe = fresh.call("parmak", 262.0, 1.0e9)
+			for i in 5:
+				var other := game.add_enemy(TdProgress.enemy("parmak"), -1 if i % 2 == 0 else 1, Vector2([240, 400, 180, 460, 210][i], 270))
+				other.max_hp = 1.0e9
+				other.hp = 1.0e9
+			game.run["disket"] = 0.0
+			seed(5)
+			fire.call(6)
+			var dealt := 0.0
+			for each in game.enemies:
+				dealt += each.max_hp - each.hp
+			sum.append(dealt - float(game.run["disket"]))
+			for i in 100:
+				m.tick(0.05)
+			if not m._flyers.is_empty():
+				weak.append(item.id + " takıldı")
+		if sum[1] <= sum[0] * 1.15 and item.id not in ["filtre", "yalaka"]:
+			weak.append("%s %.0f>%.0f" % [item.id, sum[0], sum[1]])
+	_check(weak.is_empty(), "Sv.3 her kat Sv.2'den sert vurur, saldırılar biter %s" % [weak])
+	# Kaynaşma: Sv.1'ler kaynaşmaz, Sv.2'ler iki sırada da kaynaşır; sonra ikisi bir daha.
+	build.call([["dayi", 1], ["halu", 2]])
+	_check(not s.fuse(0) and TdSpells.raw(TdSpells.blend(TdProgress.floor_of("dayi"), TdProgress.floor_of("halu")), 1, 2), "evrilmemiş kat kaynaşmaz")
+	var good := true
+	for item: TdFloorData in mixes:
+		for flip in 2:
+			build.call([[item.ingredients[flip], 2], [item.ingredients[1 - flip], 2]])
+			good = s.fuse(0) and _names() == item.id + "2" and good
+	_check(good, "%d özel madde iki sırada da kurulur" % mixes.size())
+	good = true
+	for pair: Array in [["karanlik", "kazan"], ["gunes", "ark"], ["recel", "haciz"], ["bobin", "sis"], ["kale", "toplanti"], ["surat", "kutukguzeli"]]:
+		build.call([[pair[0], 2], [pair[1], 2]])
+		good = s.fuse(0) and game.floors[0].data.is_final() and good
+	build.call([["kiyamet", 2], ["karanlik", 2]])
+	_check(good and not s.fuse(0) and p.recipes.filter(func(id: String) -> bool: return TdProgress.floor_of(id) != null and TdProgress.floor_of(id).is_final()).size() == 6, "altı son kaynaşmanın altısı da kurulur, üstüne bir daha kaynaşmaz")
+	for i in 40:
+		game._draw_offer(game.shop())
+	# Kalkan: tıklamak kalkan yığmaz, tavanı vardır, zamanla gelir.
+	build.call([["filtre", 3], ["dayi", 1], ["fan", 1]])
+	game.wait_left = 0.0
+	for floor_ in game.floors:
+		floor_.shield = 0
+		floor_.knit = 0.0
+	fire.call(20, true)
+	_check(game.floors.all(func(floor_: TdFloor) -> bool: return floor_.shield == 0), "elle prompt kalkan yığmaz")
+	for i in 1600:
+		game._tick_floors(0.05)
+	_check(game.floors.all(func(floor_: TdFloor) -> bool: return floor_.shield == TdMatter.MOST_SHIELD), "kalkan zamanla gelir, katta en çok %d durur" % TdMatter.MOST_SHIELD)
+	foe = fresh.call("parmak", 290.0)
+	foe.position.y = TdGame.GROUND - 6.0
+	game.bite(foe)
+	_check(foe.hp < 1000.0 and foe.stun_left > 0.0 and game.floors[0].shield == TdMatter.MOST_SHIELD - 1, "Ayna Selfie: kırılan kalkan ısırığı yansıtır")
+	build.call([["kutuk", 2], ["dayi", 1]])
+	foe = fresh.call("parmak", 290.0)
+	foe.position.y = TdGame.GROUND - game.floors[1].lift - 6.0
+	game.bite(foe)
+	_check(foe.hp < 1000.0 and foe.burn_power > 0.0, "Köz Kütük komşusunu ısıranı da yakar")
+	var back := TdProgress.new()
+	back.restore({"evos": ["dayi:3", "dayi:4", "yok:2", "dayi:3", 7], "recipes": ["karanlik", "kiyamet"]})
+	_check(back.evos == ["dayi:3"] and back.recipes == ["karanlik", "kiyamet"], "evrimler kayıttan gelir, bozuk olan atlanır")
+	game.give_up()
+	game.return_to_hub()
+	_builds()
+	_advised()
+	game.queue_free()
+
+
+# KATALOG'un önerdiği altı kule: katları gerçek, sekiz tankı atlatırlar (FIRTINA 26 küçüğü, ucuz TEPKİME iki tankı).
+func _advised() -> void:
+	var Talk := preload("res://scripts/td/td_lines.gd")
+	var lost := []
+	for build: Dictionary in Talk.BUILDS:
+		if build.floors.any(func(item: Array) -> bool: return TdProgress.floor_of(item[0]) == null):
+			lost.append(build.name)
+			continue
+		var told := _trial(build.floors, 2 if build.name == "TEPKİME MUTFAĞI" else (26 if build.name == "FIRTINA" else 8), build.name == "FIRTINA")
+		print("      %-16s %.0f sn, canın %%%.0f'i, %d kat ayakta" % [build.name, told.clock, told.share * 100.0, told.floors])
+		if told.share < 0.999:
+			lost.append(build.name)
+	_check(lost.is_empty(), "KATALOG'daki kuleler kendi dalgasını atlatır %s" % [lost])
+	for sign_: Dictionary in Talk.SIGNS:
+		for piece: Variant in sign_.show:
+			if piece is Array and TdProgress.floor_of(piece[0]) == null:
+				_check(false, "işaret resmi yok: " + sign_.name)
+
+
+# Kartsız kule, 7. dalga canı, yarısı kütük yarısı termos.
+func _trial(list: Array, count: int, small := false) -> Dictionary:
+	seed(4)
+	game.start_run()
+	game._auto_wait = INF
+	game.drop_hand()
+	game.offers.clear()
+	game.picks = 0
+	for floor_ in game.floors:
+		floor_.queue_free()
+	game.floors.clear()
+	for item: Array in list:
+		game.insert(game.floors.size(), TdProgress.floor_of(item[0]), item[1])
+	game.wave = 7
+	for i in count:
+		game.add_enemy(TdProgress.enemy("parmak" if small else ("kutuk" if i % 2 == 0 else "termos")), -1 if i < count / 2 else 1)
+	var sum := 0.0
+	for foe in game.enemies:
+		sum += foe.max_hp
+	var clock := 0.0
+	while not game.enemies.is_empty() and clock < 90.0 and game.phase == TdGame.Phase.PLAY:
+		clock += 0.05
+		game.wait_left = INF
+		game.offers.clear()
+		game.picks = 0
+		game.tick(0.05)
+	var rest := 0.0
+	for foe in game.enemies:
+		rest += foe.hp
+	var told := {"clock": clock, "share": 1.0 - rest / sum, "floors": game.floors.size()}
+	game.give_up()
+	game.return_to_hub()
+	return told
+
+
+# Üç kule, aynı masraf, kart yok, altı tanklı kalabalık: düz kule yetmez; vuran da dayanan da başarır, biri çabuk öteki uzun yoldan.
+func _builds() -> void:
+	var told := {}
+	for case: Array in [["düz", [["token", 2], ["dayi", 2], ["fan", 2], ["bot", 2], ["dayi", 1]]], ["vuran", [["yalaka", 2], ["karanlik", 2], ["fan", 2], ["gunes", 2]]], ["dayanan", [["kutuk", 2], ["surat", 2], ["kale", 2], ["dayi", 2]]]]:
+		seed(4)
+		game.start_run()
+		game._auto_wait = INF
+		game.drop_hand()
+		game.offers.clear()
+		game.picks = 0
+		for floor_ in game.floors:
+			floor_.queue_free()
+		game.floors.clear()
+		for item: Array in case[1]:
+			game.insert(game.floors.size(), TdProgress.floor_of(item[0]), item[1])
+		game.wave = 7
+		var clock := 0.0
+		for i in 8:
+			game.add_enemy(TdProgress.enemy("kutuk" if i % 2 == 0 else "termos"), -1 if i < 4 else 1)
+		game.wait_left = INF
+		var sum := 0.0
+		for foe in game.enemies:
+			sum += foe.max_hp
+		while not game.enemies.is_empty() and clock < 90.0 and game.phase == TdGame.Phase.PLAY:
+			clock += 0.05
+			game.tick(0.05)
+			game.wait_left = INF
+			game.offers.clear()
+			game.picks = 0
+		var rest := 0.0
+		for foe in game.enemies:
+			rest += foe.hp
+		var life := 0.0
+		for floor_ in game.floors:
+			life += floor_.hp / floor_.max_hp
+		told[case[0]] = [rest <= 0.0 and game.phase == TdGame.Phase.PLAY, clock]
+		print("      %-8s %.0f sn, tank canının %%%.0f'i gitti, %d kat ayakta (can %.1f), ısı %d°   %s" % [case[0], clock, 100.0 * (1.0 - rest / sum), game.floors.size(), life, game.degrees(), _names()])
+		game.give_up()
+		game.return_to_hub()
+	_check(told["vuran"][0] and told["dayanan"][0] and told["vuran"][1] < told["dayanan"][1], "sekiz tank: vuran kule de dayanan kule de temizler, vuran daha çabuk")

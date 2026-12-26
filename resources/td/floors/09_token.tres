@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "token"
 title = "Token"
-sheet = "w2_token"
+sheet = "k2_token"
 kind = 2
 tint = Color(1.00000, 0.78824, 0.23529, 1)
 role = "Prompt'a sayı ekler. En altta en iyi."
@@ -18,3 +18,6 @@ unlock_card = ""
 from_board = 0
 cut = Vector2(8, 33)
 zoom = 1.3
+element = "aku"
+evo_titles = PackedStringArray("Şarjlı Token", "Token Yağmuru")
+evo_texts = PackedStringArray("Üstündeki silaha elektrik verir.", "Her prompt'ta slopların kafasına token yağar.")

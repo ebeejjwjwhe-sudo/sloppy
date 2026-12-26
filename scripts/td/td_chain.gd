@@ -19,6 +19,8 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 	var boost := 1.0
 	var pace := 1.0
 	var guard := 0.0
+	var charm := false
+	var brews: Array[String] = []
 	# Bodrum: TdCellar.prime() ile aynı sıra, en dipten yukarı.
 	for i in range(game.cellar.roots.size() - 1, -1, -1):
 		var root := game.cellar.roots[i]
@@ -72,8 +74,28 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 				boost = maxf(boost, 1.0 + body.power * gang)
 			Act.WALL, Act.FILTER:
 				guard += 0.05 * soft
+			Act.SPELL:
+				var blow := charge * body.damage * force * with * times * float(TdSpells.CROWD.get(body.id, 1.0)) * p.spell_mult() * (1.0 + game.favor_share(body))
+				# Ustalaşan büyü yayılır ya da bir hedef daha bulur.
+				total += blow * (1.4 if level >= 3 else 1.0)
+				charm = not body.is_fused()
+				if body.id not in brews:
+					brews.append(body.id)
 			Act.CARGO:
-				total += charge * 0.8 * soft
+				total += charge * 0.8 * soft * (1.8 if level >= 3 else 1.0)
+			Act.MATTER:
+				var keeper := body.vein == TdFloorData.Vein.KEEPER
+				total += charge * body.damage * force * with * times * float(TdMatter.CROWD.get(body.id, 2.0)) * (1.2 if level >= 3 else 1.0) * maxf(p.spell_mult(), game.matter.bulk() if keeper else 1.0) * (1.0 + game.favor_share(body)) * (TdSpells.CHARM_GAIN if charm else 1.0)
+				charm = false
+				guard += (0.18 if body.is_final() else 0.12) * soft if keeper else 0.0
+				match body.id:
+					"demlik":
+						var gain := maxf(brew, (0.42 if level >= 3 else 0.3) * soft)
+						charge *= (1.0 + gain) / (1.0 + brew)
+						brew = gain
+						boost = maxf(boost, 1.0 + (0.7 if level >= 3 else 0.5) * soft)
+					"cuzdan":
+						charge += TdGame.BASE_CHARGE * p.mult("hasar") * 0.35 * soft
 			_:
 				var crowd: float = CROWD.get(act, 1.0)
 				if act == Act.CHAIN:
@@ -84,15 +106,31 @@ static func power_of(game: TdGame, chain: Array, track: Array = []) -> float:
 					crowd *= body.power + level
 				elif act == Act.BEAM and level >= 3:
 					crowd *= 1.8
+				if charm:
+					crowd *= TdSpells.CHARM_GAIN
+					charm = false
+				if level >= 2:
+					crowd *= TdSpells.CHARM_GAIN
+				if level >= 3:
+					crowd *= TdMatter.EVOLVED.get(act, 1.0)
+				# Çift Gören Halü üstündekini de uydurur.
+				if who.act == Act.ECHO and level >= 3 and i + 1 < chain.size() and (chain[i + 1][0] as TdFloorData).act not in TdGame.GANG:
+					crowd *= 1.7
 				total += charge * body.damage * force * with * times * crowd * p.mult("hasar_" + body.id) * (1.0 + game.favor_share(body))
 				if act == Act.RUSH:
 					pace = maxf(pace, 1.0 + body.power * soft * p.mult("slop_guc"))
+		if act in TdGame.GANG and level >= 2 and not who.evo_titles.is_empty():
+			charm = true
+			if level >= 3:
+				total += charge * float(TdMatter.JABS.get(act, 0.0)) * force * 1.6 * p.mult("slop_guc" if body.is_slop() else "cay")
 		charge *= 1.0 + game.climb_share()
 		var pair := TdProgress.combo((chain[i - 1][0] as TdFloorData).id, who.id) if i > 0 else null
 		if pair != null:
 			charge *= 1.0 + pair.power
 	track.append(charge * p.mult("cevap"))
 	total += charge * p.mult("cevap") * (1.0 + p.total("cevap_ek"))
+	# Farklı elementler buluştukça tepkime çıkar.
+	total *= 1.0 + 0.12 * clampi(brews.size() - 1, 0, 2)
 	return total * pace * (1.0 + guard) * (1.0 + 0.03 * chain.size())
 
 
@@ -124,7 +162,16 @@ static func best_spot(game: TdGame, item: TdFloorData, level: int) -> Array:
 	var best := -1.0
 	var spot := 0
 	for at in game.floors.size() + 1:
-		var value := power_of(game, with(game, item, level, at))
+		var chain := with(game, item, level, at)
+		var value := power_of(game, chain)
+		# Yan yana gelince kaynaşacaksa kaynaşmış hali sayılır.
+		for i in chain.size() - 1:
+			var made := TdSpells.blend(chain[i][0], chain[i + 1][0])
+			if made != null and not TdSpells.raw(made, chain[i][1], chain[i + 1][1]):
+				var mixed := chain.duplicate()
+				mixed[i] = [made, maxi(chain[i][1], chain[i + 1][1])]
+				mixed.remove_at(i + 1)
+				value = maxf(value, power_of(game, mixed) * 1.1)
 		# Birleştirme can da verir, eşit durumda o seçilir.
 		if game.partner(at, item.id, level) >= 0:
 			value *= 1.05
@@ -132,6 +179,17 @@ static func best_spot(game: TdGame, item: TdFloorData, level: int) -> Array:
 			best = value
 			spot = at
 	return [best, spot]
+
+
+# Dolu kulede az kayıp göze alınır: boşalan yere yeni kat gelir.
+static func _worth_fusing(game: TdGame, at: int) -> bool:
+	var chain := list_of(game)
+	var before := power_of(game, chain)
+	var made := game.spells.seam(at)
+	var level := maxi(chain[at][1], chain[at + 1][1])
+	chain[at] = [made, level]
+	chain.remove_at(at + 1)
+	return power_of(game, chain) > before * (0.9 if game.floors.size() >= game.roof() else 1.0)
 
 
 ## Vinçten en iyisini alır, en iyi yere yapıştırır; gerekirse gönderi kapatır, dolanan katı kurtarır.
@@ -144,6 +202,11 @@ static func autopilot(game: TdGame) -> void:
 			return
 	if game.topple >= 0.0:
 		return
+	if game.hand.is_empty():
+		for i in game.floors.size() - 1:
+			if game.spells.seam(i) != null and _worth_fusing(game, i):
+				game.spells.fuse(i)
+				return
 	if game.hand.is_empty() and not game.offers.is_empty():
 		var best := -1.0
 		var pick := 0
@@ -159,7 +222,18 @@ static func autopilot(game: TdGame) -> void:
 	if not game.hand.is_empty():
 		var spot := best_spot(game, game.hand.data, game.hand.level)
 		if spot[0] < power_of(game, list_of(game)):
-			game.drop_hand()
+			# Dolu kulede daha zayıf katı atmak yerine en kalabalık açık kanadı koru.
+			var left := game.rebound.crowd(-1)
+			var right := game.rebound.crowd(1)
+			for enemy in game._queue if game.wait_left <= 0.0 else game.forecast():
+				if enemy.data.quirk != TdEnemyData.Trait.FLY:
+					if enemy.side < 0:
+						left += 1
+					else:
+						right += 1
+			var first := -1 if left > right else 1
+			if not game.barricade.place(first) and not game.barricade.place(-first):
+				game.drop_hand()
 		else:
 			game.place(spot[1])
 	elif game.quiet and not game.bodies.is_empty():

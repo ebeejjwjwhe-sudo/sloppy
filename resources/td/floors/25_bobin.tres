@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TdFloorData" format=3]
+
+[ext_resource type="Script" path="res://resources/td/td_floor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bobin"
+title = "Tesla Bobini"
+sheet = "w2_bobin"
+kind = 1
+tint = Color(0.31765, 0.89020, 1.00000, 1)
+role = "Islatır ve zincirle çarpar."
+act = 18
+damage = 1.32
+power = 3.0
+master_text = "İki hedefe daha seker."
+unlock_card = ""
+from_board = 0
+cut = Vector2(9, 54)
+zoom = 1.0
+ingredients = PackedStringArray("damacana", "aku")
+vein = 2
+element = "damacana+aku"

@@ -16,6 +16,8 @@ var _status: Label
 var _resume: Button
 var _home: Button
 var _cinema: Button
+## Yalnız World 2'de: KATALOG (td_index_ui.gd).
+var _index: Button
 var _exit: Button
 var _binds := preload("res://scripts/key_binds_ui.gd").new()
 var _backs := preload("res://scripts/backdrop_ui.gd").new()
@@ -77,6 +79,7 @@ func _ready() -> void:
 	_cinema = _button("SINEMA", Rect2(172,302,96,36), _open_cinema, AMBER)
 	_cinema.tooltip_text = "Filmleri ve anlatilanlari bir daha izle"
 	_home = _button("ANA MENUYE DON", Rect2(274,302,170,36), _return_home)
+	_index = _button("KATALOG", Rect2(218,302,88,36), _open_index, AMBER)
 	_exit = _button("OYUNDAN CIK", Rect2(450,302,170,36), _quit)
 	_dialog.title = "Vurus sesi sec"
 	_dialog.access = FileDialog.ACCESS_FILESYSTEM
@@ -256,6 +259,15 @@ func open() -> void:
 	_home.visible = not _from_main
 	_cinema.visible = not _from_main
 	_resume.size.x = 424 if _from_main else 146
+	_index.visible = not _from_main and get_parent().has_node("TdIndexUI")
+	if _index.visible:
+		_resume.size.x = 116
+		_cinema.position.x = 142
+		_cinema.size.x = 70
+		_home.position.x = 312
+		_home.size.x = 150
+		_exit.position.x = 468
+		_exit.size.x = 152
 	for key: StringName in _toggles:
 		_sync_toggle(key)
 	for key: StringName in _sliders:
@@ -285,6 +297,11 @@ func close() -> void:
 func _open_cinema() -> void:
 	close()
 	get_parent().get_node("ReplayUI").open()
+
+
+func _open_index() -> void:
+	close()
+	get_parent().get_node("TdIndexUI").open()
 
 
 func _return_home() -> void:

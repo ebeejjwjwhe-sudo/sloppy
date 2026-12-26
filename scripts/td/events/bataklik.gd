@@ -180,7 +180,7 @@ class Lehim extends TdEvent:
 			_fixed += 1
 			for floor_ in game.floors:
 				floor_.hp = minf(floor_.max_hp, floor_.hp + floor_.max_hp * 0.35)
-				floor_.shield += 1
+				game.matter.shield(floor_, 1)
 				game.wave_ring(Vector2(CENTER, GROUND - floor_.lift - 12.0), 34.0, Color("dfe6f6"))
 			say(Vector2(CENTER, at.y - 24.0), "KULE LEHİMLENDİ!", GREEN, 1.2)
 			game.cue("level")
