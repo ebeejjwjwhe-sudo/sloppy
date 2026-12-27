@@ -134,6 +134,8 @@ func _laps() -> void:
 
 
 func _goals() -> void:
+	# Coşkular yeniden izlenebilsin.
+	game.progress.wild.clear()
 	for data in W3Progress.rooms():
 		game.progress.feats[data.id] = maxf(game.progress.feat(data.id), 999.0)
 		for item: Dictionary in W3Progress.job_list(data.id):

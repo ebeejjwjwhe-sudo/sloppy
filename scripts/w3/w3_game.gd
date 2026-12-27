@@ -24,6 +24,8 @@ var player: W3Player = W3PlayerEk.new()
 var shaft := W3Shaft.new()
 var baki := W3Baki.new()
 var cilgin := W3Cilgin.new()
+var cosku := preload("res://scripts/w3/w3_cosku.gd").new()
+var kaos := W3Kaos.new()
 var stage: W3Stage
 var rooms: Array[W3Room] = []
 var lanes: Array[W3Track] = []
@@ -92,8 +94,11 @@ func _ready() -> void:
 	add_child(baki)
 	add_child(player)
 	cilgin.setup(self)
+	cosku.game = self
 	add_child(cilgin)
 	add_child(fx)
+	kaos.setup(self)
+	add_child(kaos)
 	player.position = Vector2(-150, 0) if progress.seconds < 1.0 else Vector2(0, 0)
 	rebuild()
 	if quiet:
@@ -250,6 +255,10 @@ func _tick_echoes(delta: float) -> void:
 
 
 func tick(delta: float) -> void:
+	# Coşku açılırken koşu da saati de donar.
+	if kaos.frozen():
+		cosku.tick(delta, W3Progress.PARKUR, cilgin)
+		return
 	time += delta
 	_tick_echoes(delta)
 	progress.seconds += delta
@@ -263,6 +272,8 @@ func tick(delta: float) -> void:
 		_find_room()
 	if lane != null:
 		lane.touch(delta)
+	if lane != null:
+		cosku.tick(delta, W3Progress.PARKUR, cilgin)
 	cilgin.tick(delta)
 	shaft.tick(delta)
 	baki.tick(delta)
@@ -282,7 +293,11 @@ func tick_kat(delta: float) -> void:
 	progress.seconds += delta
 	_tick_income(delta)
 	baki.tick(delta)
-	kat.tick(delta)
+	cosku.tick(delta, kat.index, kat)
+	if kaos.frozen():
+		kat.pad.settle()
+		return
+	kat.tick(delta * kaos.pace())
 
 
 func _tick_income(delta: float) -> void:
@@ -396,6 +411,7 @@ func enter_kat(room: W3Room) -> void:
 func leave_kat() -> void:
 	if kat == null:
 		return
+	cosku.stop()
 	kat.finish()
 	kat.queue_free()
 	if _kat_layer != null:
@@ -446,6 +462,7 @@ func enter_lane(at: int) -> void:
 func leave_lane() -> void:
 	if lane == null:
 		return
+	cosku.stop()
 	lane.running = false
 	lane = null
 	var home := rooms[W3Progress.PARKUR].data
@@ -755,6 +772,9 @@ func shove(from: Vector2, power: float) -> void:
 func earn(at: int, value: float) -> float:
 	var purse := mini(at, W3Progress.COINS - 1)
 	var amount := value * progress.unit(purse)
+	if cosku.on(purse):
+		amount *= cosku.PAY
+		cosku.sum += amount
 	progress.gain(purse, amount)
 	_recent[purse] += amount
 	return amount

@@ -1,25 +1,43 @@
 extends W3Kat
 ## SİSTEM PİYANGOSU: üstten nişan al, topu at; toplar çivilerden seker, altta çarpanlı ceplere düşer.
 ## Her tur birkaç top, turda çarpan çivi sayısıyla yükselir. Birkaç turda bir oyuncu bir çivi seçip tahtaya kendi koyar.
+## Çivilerin altındaki sistem (KÂĞIT, EL, BAĞ, EVRİM, KAYNAŞMA) w3_piyango_el.gd'dedir; tarif oradan değişir.
+
+const El := preload("res://scripts/w3/kat/w3_piyango_el.gd")
+const RECIPES := El.RECIPES
+## F2'den tek tuşla kurulan hazır tahtalar (demo).
+const DEMOS: Array[Dictionary] = [
+	{"id": "karo+kupa", "name": "YUMURTLAYAN KOYUN"},
+	{"id": "karo+sinek", "name": "ÇARKIFELEK"},
+	{"id": "karo+maca", "name": "KASA SOYGUNU"},
+	{"id": "kupa+sinek", "name": "TAVŞAN DELİĞİ"},
+	{"id": "kupa+maca", "name": "BOMBACI KEDİ"},
+	{"id": "sinek+maca", "name": "LANGIRT KOLU"},
+	{"id": "joker", "name": "SON: JOKER"},
+	{"id": "kalp", "name": "SON: MAKİNENİN KALBİ"},
+	{"id": "delik", "name": "SON: KARA DELİK"},
+]
 
 const NAME := "SİSTEM PİYANGOSU"
 const ICON := ["hata", 0, 1.3, 4]
 const HOW: Array[String] = [
 	"Fareyle nişan al, sol tıkla at. Çiviye çarpan top değerlenir.",
 	"A / D: kova. Tutulan top iki kat eder ve geri gelir.",
-	"Sağ tık: tahtayı dürt, toplar fareye doğru savrulur.",
-	"Çivi seçme sırası gelince birini al, tahtaya kendin çak.",
+	"Sağ tık: tahtayı dürt. Sırası gelince çivi seç, kendin çak.",
+	"Özel çivi topa kâğıt takar. Kâğıtlar el olur: PER, KARE, FLOŞ.",
 ]
 const COUNT := "Cebe giren top"
 const JOBS: Array[Dictionary] = [
 	{"id": "dort", "text": "Bir turda 4 top tut", "need": 4, "most": true},
 	{"id": "uclu", "text": "Makarada üçlü getir", "need": 3},
-	{"id": "birles", "text": "Aynı çiviyi üst üste çak", "need": 1},
+	{"id": "birles", "text": "Çivi birleştir, kaynaştır", "need": 3},
 	{"id": "elli", "text": "Bir topu 60 çiviye çarptır", "need": 60, "most": true},
 	{"id": "kenar", "text": "Kenar cebe top sok", "need": 20},
 	{"id": "carpan", "text": "Tur çarpanını x3 yap", "need": 3, "most": true},
 	{"id": "cak", "text": "Tahtaya çivi çak", "need": 8},
 ]
+const WILD := {"name": "MAKİNE BOZULDU", "text": "Top bitmez, basılı tut. Kasa ağlıyor."}
+const PEEK := {"sheet": "hata", "frame": 0, "frames": 4, "line": "BİR TOP AT. Sonra bir tane daha. Sonra ev, araba."}
 const BOARD: Array[Dictionary] = [
 	{"id": "puan", "name": "ÇİVİ CİLASI", "text": "Her çarpış topa daha çok değer katar.", "cost": 5.0, "grow": 1.55, "most": 10, "value": 0.13, "unit": "x", "sheet": "yaldiz", "frame": 0},
 	{"id": "top", "name": "CEP DOLUSU TOP", "text": "Her tur bir top daha. Topların nereden geldiğini sorma.", "cost": 8.0, "grow": 1.95, "most": 6, "value": 1.0, "unit": "+", "base": 3.0, "sheet": "hata", "frame": 0},
@@ -37,6 +55,38 @@ const BOARD: Array[Dictionary] = [
 	{"id": "dev", "name": "TUR TOPU", "text": "Tur bitince kazancın yarısı dev bir top olup yeniden düşer, cebi ne diyorsa bir daha öder.", "cost": 950.0, "grow": 1.0, "most": 1, "value": 1.0, "unit": "+", "sheet": "inek", "frame": 0, "kind": "u", "bad": "Çivileri yamultur. Düzelmeleri biraz sürer.", "need": 480.0},
 ]
 const DEX: Array[Dictionary] = [
+	{"id": "el_per", "name": "PER", "text": "Topun değerine 0.2 kat ekler. Mütevazı başlangıç.", "rare": 0, "sheet": "piyango_kagit", "frame": 4},
+	{"id": "el_doper", "name": "DÖPER", "text": "0.3 kat ekler, makarayı bir kez çevirir.", "rare": 0, "sheet": "piyango_kagit", "frame": 5},
+	{"id": "el_uc", "name": "ÜÇ KÂĞIT", "text": "0.45 kat. KARO altınlar, KUPA iki yavru çağırır, SİNEK topu üçe bölüp fırlatır, MAÇA patlar.", "rare": 1, "sheet": "piyango_kagit", "frame": 6},
+	{"id": "el_takim", "name": "DÖRT TAKIM", "text": "0.5 kat ekler, sıradaki çiviyi bir tur yaklaştırır.", "rare": 1, "sheet": "piyango_kagit", "frame": 7},
+	{"id": "el_ful", "name": "FUL", "text": "0.7 kat ekler, tur çarpanını yükseltir, makarayı çevirir.", "rare": 2, "sheet": "piyango_kagit", "frame": 8},
+	{"id": "el_kare", "name": "KARE", "text": "1 kat ekler. O takımın bütün çivileri birden çalar.", "rare": 2, "sheet": "piyango_kagit", "frame": 9},
+	{"id": "el_flos", "name": "FLOŞ", "text": "1.6 kat ekler. Tavandan dokuz altın top yağar.", "rare": 3, "sheet": "piyango_kagit", "frame": 10},
+	{"id": "bag_karo", "name": "KARO BAĞI", "text": "Yan yana duran iki çivi el ele verdi. Bir çarpışta iki kâğıt.", "rare": 0, "sheet": "piyango_kagit", "frame": 11},
+	{"id": "bag_kupa", "name": "KUPA BAĞI", "text": "Yan yana duran iki çivi el ele verdi. Bir çarpışta iki kâğıt.", "rare": 0, "sheet": "piyango_kagit", "frame": 12},
+	{"id": "bag_sinek", "name": "SİNEK BAĞI", "text": "Yan yana duran iki çivi el ele verdi. Bir çarpışta iki kâğıt.", "rare": 0, "sheet": "piyango_kagit", "frame": 13},
+	{"id": "bag_maca", "name": "MAÇA BAĞI", "text": "Yan yana duran iki çivi el ele verdi. Bir çarpışta iki kâğıt.", "rare": 0, "sheet": "piyango_kagit", "frame": 14},
+	{"id": "evrim_cogal", "name": "FOTOKOPİ MAKİNESİ", "text": "Tek topu dörde çoğaltır. Toner bitti, toplar bitmedi.", "rare": 3, "sheet": "piyango_civi", "frame": 0},
+	{"id": "evrim_patlak", "name": "ZİNCİRLEME HATA", "text": "Patlayınca üç özel çiviyi daha patlatır. Bir hata, üç hata daha çağırdı.", "rare": 3, "sheet": "piyango_civi", "frame": 1},
+	{"id": "evrim_koyun", "name": "SÜRÜ BAŞI", "text": "Her çarpışta tahtaya bir kuzu çağırır. Arkasına bakıyor. Gelen var.", "rare": 3, "sheet": "piyango_civi", "frame": 2},
+	{"id": "evrim_obur", "name": "DİPSİZ MİDE", "text": "Yakındaki bütün topları yutar, üç kat tükürür. Tatlıya hâlâ yeri var.", "rare": 3, "sheet": "piyango_civi", "frame": 3},
+	{"id": "evrim_kumar", "name": "HİLELİ ZAR", "text": "Hiç kaybetmez. Arada beş kat atar. Her yüzü altı. Kimse bakmadı.", "rare": 3, "sheet": "piyango_civi", "frame": 4},
+	{"id": "evrim_durtuk", "name": "DEPREM DÜĞMESİ", "text": "Dört saniyede bir kendi kendine tahtayı hoplatır. Basma yazıyordu. Kendi kendine bastı.", "rare": 3, "sheet": "piyango_civi", "frame": 5},
+	{"id": "evrim_sayan", "name": "PARA MAKİNESİ", "text": "Sekizde değil dörtte bir makara döndürür. Sekize kadar saymak uzun geliyordu.", "rare": 3, "sheet": "piyango_civi", "frame": 6},
+	{"id": "evrim_mavi", "name": "SONSUZ DÖNGÜ", "text": "Top başa döner, kopyası düşmeye devam eder. Top düştü. Top düştü. Top düştü.", "rare": 3, "sheet": "piyango_civi", "frame": 7},
+	{"id": "evrim_zipzip", "name": "TRAMBOLİN", "text": "Topu tahtanın en üstüne fırlatır. Tavanla tanışma fırsatı.", "rare": 3, "sheet": "piyango_civi", "frame": 8},
+	{"id": "evrim_simsek", "name": "TRAFO", "text": "Tahtadaki on özel çiviye birden çarpar. Mahallenin elektriği gitti, bizimki geldi.", "rare": 3, "sheet": "piyango_civi", "frame": 9},
+	{"id": "evrim_altin", "name": "KÜLÇE", "text": "Çevresindeki düz çivileri de altına çevirir. Dokunduğu altın oluyor. Tuvalete gidemiyor.", "rare": 3, "sheet": "piyango_civi", "frame": 10},
+	{"id": "evrim_kedi", "name": "ALTI KOLLU PATİ", "text": "Yakından geçen her topu birden yukarı vurur. Altı pati, sıfır pişmanlık.", "rare": 3, "sheet": "piyango_civi", "frame": 11},
+	{"id": "kay_karo+kupa", "name": "YUMURTLAYAN KOYUN", "text": "Yürür, çarpınca altın yumurta top bırakır.", "rare": 3, "sheet": "piyango_civi", "frame": 12},
+	{"id": "kay_karo+sinek", "name": "ÇARKIFELEK", "text": "Her çarpışta döner: kat, top, makara, çarpan. Boş yok.", "rare": 3, "sheet": "piyango_civi", "frame": 13},
+	{"id": "kay_karo+maca", "name": "KASA SOYGUNU", "text": "Patlar, topun parasını o an öder. Top da sende kalır.", "rare": 3, "sheet": "piyango_civi", "frame": 14},
+	{"id": "kay_kupa+sinek", "name": "TAVŞAN DELİĞİ", "text": "Top içine düşer, başka bir özel çivinin üstünden çıkar.", "rare": 3, "sheet": "piyango_civi", "frame": 15},
+	{"id": "kay_kupa+maca", "name": "BOMBACI KEDİ", "text": "Durmadan özel çivilere bomba atar.", "rare": 3, "sheet": "piyango_civi", "frame": 16},
+	{"id": "kay_sinek+maca", "name": "LANGIRT KOLU", "text": "Topu yukarı çakar. Sonraki çarpışlar üç kat.", "rare": 3, "sheet": "piyango_civi", "frame": 17},
+	{"id": "son_joker", "name": "JOKER", "text": "Topun elinde en çok ne varsa ondan iki kâğıt daha takar.", "rare": 5, "sheet": "piyango_civi", "frame": 18},
+	{"id": "son_kalp", "name": "MAKİNENİN KALBİ", "text": "Her 40 çarpışta bir atar, bütün özel çiviler aynı anda çalar.", "rare": 5, "sheet": "piyango_civi", "frame": 19},
+	{"id": "son_delik", "name": "KARA DELİK", "text": "Topları çevresinde döndürür, sonra hepsini değerlenmiş fırlatır.", "rare": 5, "sheet": "piyango_civi", "frame": 20},
 	{"id": "cogal", "name": "ÇOĞALTAN", "text": "Bir girdi, iki çıktı. Muhasebe ağlıyor.", "rare": 0, "sheet": "cerez", "frame": 0},
 	{"id": "patlak", "name": "PATLAYAN", "text": "Çivi değil, sorun.", "rare": 0, "sheet": "hata", "frame": 0},
 	{"id": "koyun", "name": "KOYUN ÇİVİ", "text": "Çakıldığını kabul etmiyor.", "rare": 1, "sheet": "koyun", "frame": 0},
@@ -71,7 +121,7 @@ const COMBOS: Array[Dictionary] = [
 	{"id": "saganak", "a": "top", "b": "cift", "name": "SON TOP SAĞANAĞI", "text": "Turun son topu üç top olarak çıkar."},
 	{"id": "sert", "a": "durt", "b": "puan", "name": "SERT DÜRTÜŞ", "text": "Dürtülen topların sonraki dört çarpışı üç kat sayar."},
 	{"id": "dipsiz", "a": "kova", "b": "cep", "name": "DİPSİZ KOVA", "text": "Kova iki değil iki buçuk kat öder."},
-	{"id": "civili", "a": "makara", "b": "usta", "name": "ÇİVİLİ MAKARA", "text": "Makarada üçlü gelince tahtaya bedava özel çivi çakılır."},
+	{"id": "civili", "a": "makara", "b": "usta", "name": "ÇİVİLİ MAKARA", "text": "Makarada üçlü gelince bedava özel çivi çakılır. Tahta doluysa bir çivi seviye atlar."},
 	{"id": "sadik", "a": "kopek", "b": "ask", "name": "YAVRU AŞKI", "text": "Yavru köpekler âşık çivilere koşar, aşk iki kat çarpan verir."},
 	{"id": "talih", "a": "takla", "b": "fon", "name": "TERS TALİH", "text": "Tahta tersken her çarpış fonu da büyütür."},
 	{"id": "posta", "a": "not", "b": "kopek", "name": "POSTACI YAVRU", "text": "Yavruların taşıdığı notta kötü haber olmaz."},
@@ -100,6 +150,10 @@ const POCKET_PAY: Array[float] = [5.0, 1.2, 0.5, 1.0, 0.5, 1.2, 5.0]
 const POCKET_TINT: Array[Color] = [Color("ffcf3f"), Color("4a9be0"), Color("8a4bd0"), Color("e2483d"), Color("8a4bd0"), Color("4a9be0"), Color("ffcf3f")]
 
 const PLAIN := "duz"
+## Tahtadaki çivi yeri sayısı (_lay).
+const BOARD_PINS := 76
+## ÇİVİLİ MAKARA bu kadar özel çiviye dek yenisini çakar.
+const FREE_PINS := 16
 ## Özel çiviler: sıra boya sayfasındaki sıradır. rare: seçenekte çıkma ağırlığı.
 const PINS: Dictionary[String, Dictionary] = {
 	"cogal": {"name": "ÇOĞALTAN", "text": "Çarpan top ikiye bölünür", "rare": 9.0, "tint": Color("7ee05a"), "r": 7.5, "wait": 2.4},
@@ -135,13 +189,13 @@ const NEON := Color("ff4f7a")
 const GOLD_TINT := Color("ffcf3f")
 
 # ---------------------------------------------------------------- durum
-## Tahta kattan çıkınca kaybolmasın: aynı oyunda yeniden girince geri gelir.
-static var _kept: Array[Dictionary] = []
-static var _kept_for := 0
+var el := El.new()
+## Bu seçimde kalan yenileme hakkı.
+var _rolls := 1
 
-## {at, home, kind, lv, cool, flash, count, grow, way, off, copy, life, sulk}
+## {at, home, kind, lv, evo, cool, flash, count, grow, way, off, copy, life, sulk, rest, beat, gild}
 var _pins: Array[Dictionary] = []
-## {at, vel, r, worth, hits, kind, age, last, last_age, stuck, gold, ghost, flat, note, back, hot, fat}
+## {at, vel, r, worth, hits, kind, age, last, last_age, stuck, gold, ghost, flat, note, back, hot, cards, card_age, mute}
 var _balls: Array[Dictionary] = []
 var _grid: Array[Array] = []
 var _ammo := 3
@@ -184,6 +238,9 @@ var _bolts: Array[Dictionary] = []
 var _event := {}
 var _last_event := ""
 var _next_event := 24.0
+## Coşkuda ikinci olay da aynı anda sürer.
+var _also := ""
+var _wild_rain := 0.0
 var _event_beat := 0.0
 var _tax := 0.0
 var _tax_at := 1
@@ -198,29 +255,83 @@ var _bot_left := 0.0
 var _bot_angle := PI * 0.5
 
 
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+const WILD_PAIRS: Array = [["yagmur", "suru"], ["yagmur", "dev"], ["yagmur", "yana"], ["dev", "suru"], ["yagmur", "altin"], ["dev", "altin"]]
+
+
+func wild_ready() -> bool:
+	return _offer.is_empty() and _hold.is_empty()
+
+
+func wild_step(delta: float) -> void:
+	_ammo = _ammo_max()
+	_wild_rain -= delta
+	if _wild_rain <= 0.0 and _balls.size() < 34:
+		_wild_rain = 0.4
+		_free_ball()
+
+
+func wild_beat(n: int) -> void:
+	_also = ""
+	for which: String in WILD_PAIRS[n % WILD_PAIRS.size()]:
+		_start_event(which)
+	_also = WILD_PAIRS[n % WILD_PAIRS.size()][0]
+	for i in 16 if n == WILD_PAIRS.size() - 1 else 3:
+		_free_ball()
+
+
+func wild_end() -> void:
+	_also = ""
+
+
+func _free_ball() -> void:
+	_spawn(Vector2(randf_range(150, 490), 40), Vector2(randf_range(-60, 60), 10), 0.025 * (1.0 + up("puan")))
+
+
 func begin() -> void:
 	_grid.resize(13 * 12)
-	if _kept_for == game.progress.get_instance_id() and not _kept.is_empty():
-		for old in _kept:
-			_pins.append(_new_pin(old.home, old.kind, old.lv))
-	else:
+	el.k = self
+	if not _unpack():
 		_lay()
 	_ammo = _ammo_max()
 	_nudges = _nudge_max()
+	_next_event *= rush()
 	if not quiet:
 		_paint()
 
 
 func finish() -> void:
-	_kept.clear()
-	_kept_for = game.progress.get_instance_id()
+	_pack()
+
+
+## Tahta kayda yazılır: oyuncunun kurduğu çiviler oyundan çıkınca da durur.
+func _pack() -> void:
+	var list := []
 	for pin in _pins:
 		if pin.life < 0.0:
-			_kept.append({"home": pin.home, "kind": pin.kind if pin.copy <= 0.0 else PLAIN, "lv": pin.lv})
+			var real: bool = pin.copy <= 0.0
+			list.append([pin.home.x, pin.home.y, pin.kind if real else PLAIN, pin.lv if real else 1, pin.evo and real])
+	game.progress.tahta = list
+
+
+func _unpack() -> bool:
+	var list: Array = game.progress.tahta
+	if list.size() != BOARD_PINS:
+		return false
+	for row: Variant in list:
+		if not (row is Array and row.size() == 5 and row[2] is String and (row[2] == PLAIN or PINS.has(row[2]) or El.is_new(row[2]))):
+			_pins.clear()
+			return false
+		var home := Vector2(clampf(W3Progress._clean(row[0]), 140, 500), clampf(W3Progress._clean(row[1]), 80, 300))
+		var pin := _new_pin(home, row[2], clampi(int(W3Progress._clean(row[3])), 1, El.MOST))
+		pin.evo = row[4] is bool and row[4] and PINS.has(row[2])
+		_pins.append(pin)
+	return true
 
 
 func _new_pin(home: Vector2, kind := PLAIN, level := 1) -> Dictionary:
-	return {"at": home, "home": home, "kind": kind, "lv": level, "cool": 0.0, "flash": 0.0, "count": 0, "grow": 0.0, "way": 1.0 if randf() < 0.5 else -1.0, "off": Vector2.ZERO, "copy": 0.0, "life": -1.0, "sulk": 0.0, "strike": false}
+	return {"at": home, "home": home, "kind": kind, "lv": level, "cool": 0.0, "flash": 0.0, "count": 0, "grow": 0.0, "way": 1.0 if randf() < 0.5 else -1.0, "off": Vector2.ZERO, "copy": 0.0, "life": -1.0, "sulk": 0.0, "strike": false, "evo": false, "rest": 0.0, "beat": 0.0, "gild": 0.0}
 
 
 func _lay() -> void:
@@ -229,6 +340,8 @@ func _lay() -> void:
 		for n in 10 if odd else 9:
 			_pins.append(_new_pin(Vector2(320.0 + (n - (4.5 if odd else 4.0)) * 38.0, 92.0 + row * 28.0)))
 	_nail("zipzip", Vector2(320, 120))
+	# Sv.2 başlar: ilk seçilen çivi hemen kaynaşabilsin.
+	_nail("cogal", Vector2(240, 150))
 	_nail("cogal", Vector2(240, 150))
 	_nail("sayan", Vector2(400, 176))
 	_nail("koyun", Vector2(300, 205))
@@ -238,19 +351,24 @@ func _lay() -> void:
 		_nail(_roll_pin(), Vector2(randf_range(160, 480), randf_range(95, 285)))
 
 
-## En yakın çivinin yerine çakar; aynı türse birleşip güçlenir.
-func _nail(kind: String, at: Vector2) -> Dictionary:
+## En yakın çivinin yerine çakar; aynı türse birleşip güçlenir. Elle çakılan çivi başka takımla kaynaşabilir.
+func _nail(kind: String, at: Vector2, by_hand := false) -> Dictionary:
 	var pick := _closest(at)
 	if pick.is_empty():
 		return {}
-	if pick.kind == kind and pick.copy <= 0.0:
-		pick.lv = mini(5, int(pick.lv) + 1)
+	var what := el.what_if(kind, pick)
+	if by_hand and what == "kaynas":
+		el.fuse(pick, kind)
+		return pick
+	if what in ["ayni", "dolu"] or by_hand and what == "besle":
+		pick.lv = mini(El.MOST, int(pick.lv) + 1)
 		note("yildiz", pick.at)
 		fx.word(pick.at, "BİRLEŞTİ: %d. SEVİYE" % pick.lv, GOLD_TINT, 12)
 	else:
 		pick.kind = kind
 		pick.lv = 1
 		pick.copy = 0.0
+		pick.evo = false
 	pick.flash = 0.4
 	pick.cool = 0.0
 	return pick
@@ -287,6 +405,10 @@ func _odds(kind: String, rich: float) -> float:
 	return rare * rich if rare < 6.5 else rare
 
 
+func _info(kind: String) -> Dictionary:
+	return PINS[kind] if PINS.has(kind) else El.info(kind)
+
+
 # ---------------------------------------------------------------- güçler
 
 func _ammo_max() -> int:
@@ -312,7 +434,7 @@ func _raise(amount: float) -> void:
 
 
 func _is(event: String) -> bool:
-	return _event.get("id", "") == event
+	return _event.get("id", "") == event or _also == event and not _event.is_empty()
 
 
 ## Makara ve ödül çivilerinin para birimi.
@@ -337,6 +459,9 @@ func _ball_r(ball: Dictionary) -> float:
 # ---------------------------------------------------------------- adım
 
 func step(delta: float) -> void:
+	if el.show_left > 0.0:
+		el.step_show(delta)
+		return
 	_shot_left -= delta
 	_tilt = maxf(0.0, _tilt - delta)
 	_nudge_flash = maxf(0.0, _nudge_flash - delta * 3.0)
@@ -347,6 +472,7 @@ func step(delta: float) -> void:
 	_step_event(delta)
 	_step_slot(delta)
 	_step_pins(delta)
+	el.step(delta)
 	if _offer.is_empty() and _hold.is_empty():
 		_step_shoot(delta)
 	else:
@@ -407,7 +533,7 @@ func _shoot() -> void:
 
 
 func _spawn(at: Vector2, vel: Vector2, worth: float, kind := 0) -> Dictionary:
-	var ball := {"at": at, "vel": vel, "r": BALL_R, "worth": worth, "boost": 1.0, "hits": 0, "kind": kind, "age": 0.0, "last": {}, "last_age": 9.0, "stuck": 0.0, "gold": 1.0, "ghost": false, "flat": false, "note": -1, "back": false, "hot": 0, "eaten": {}, "sit": randf_range(1.0, 4.0)}
+	var ball := {"at": at, "vel": vel, "r": BALL_R, "worth": worth, "boost": 1.0, "hits": 0, "kind": kind, "age": 0.0, "last": {}, "last_age": 9.0, "stuck": 0.0, "gold": 1.0, "ghost": false, "flat": false, "note": -1, "back": false, "hot": 0, "eaten": {}, "sit": randf_range(1.0, 4.0), "cards": [], "card_age": 9.0, "mute": false}
 	if has_up("not"):
 		ball.note = randi() % NOTES.size()
 		if kind == 1 and combo("posta"):
@@ -456,21 +582,33 @@ func _end_round() -> void:
 	_round_wait = 0.0
 	if _craft >= _craft_need:
 		_craft = 0
-		_craft_need = mini(12, _craft_need + 1)
-		_offer.clear()
-		while _offer.size() < 3:
-			var kind := _roll_pin()
-			if kind not in _offer:
-				_offer.append(kind)
-		_offer_age = 0.0
+		_craft_need = mini(4, _craft_need + 1)
+		_rolls = 1
+		_deal_offer()
 		play("yuzde")
 		_talk("Bir çivi seç. İade yok.", 2)
+
+
+## Üç çivi: iki kaynaşmış çivi varsa biri SON ÇİVİ kartıdır, biri de çoğu zaman tahtadakini büyütür.
+func _deal_offer() -> void:
+	_offer.clear()
+	_offer_age = 0.0
+	var plan := el.last_plan()
+	if not plan.is_empty():
+		_offer.append(plan.key)
+	var mine: Array = _pins.filter(func(pin: Dictionary) -> bool: return PINS.has(pin.kind) and pin.life < 0.0 and pin.copy <= 0.0 and pin.lv < El.EVOLVE)
+	if not mine.is_empty() and randf() < 0.85:
+		_offer.append(mine.pick_random().kind)
+	while _offer.size() < 3:
+		var kind := _roll_pin()
+		if kind not in _offer:
+			_offer.append(kind)
 
 
 # ---------------------------------------------------------------- çivi seçme
 
 func _card(n: int) -> Rect2:
-	return Rect2(146 + n * 118, 126, 112, 116)
+	return Rect2(146 + n * 118, 122, 112, 130)
 
 
 func _step_offer(delta: float) -> void:
@@ -478,6 +616,11 @@ func _step_offer(delta: float) -> void:
 	if _offer_age < (0.5 if _hold.is_empty() else 0.2):
 		return
 	if _hold.is_empty():
+		if _rolls > 0 and (pad.fill or pad.tap and ROLL_AREA.has_point(pad.aim)):
+			_rolls -= 1
+			_deal_offer()
+			play("ret", 1.2)
+			return
 		var pick := pad.digit - 1
 		if pad.tap:
 			for n in _offer.size():
@@ -486,23 +629,34 @@ func _step_offer(delta: float) -> void:
 		if baki("uyku") and _offer_age > 6.0:
 			pick = randi() % 3
 		if pick >= 0 and pick < _offer.size():
-			_hold = _offer[pick]
+			var kind := _offer[pick]
 			_offer.clear()
 			_offer_age = 0.0
 			play("dll_al")
+			if El.LASTS.has(kind):
+				el.finish_last()
+				_shot_left = 0.3
+				_pack()
+			else:
+				_hold = kind
+				if not El.MIXES.keys().any(func(key: String) -> bool: return el.known("kay_" + key)) and _pins.any(func(pin: Dictionary) -> bool: return el.what_if(kind, pin) == "kaynas"):
+					_quip_left = 0.0
+					_talk("Mor halkaya çak. İkisi tek çivi olur.", 2)
 		return
 	if pad.tap and BOX.has_point(pad.aim) or baki("uyku") and _offer_age > 4.0:
-		var pin := _nail(_hold, pad.aim)
+		var pin := _nail(_hold, pad.aim, true)
 		note(_hold, pin.at)
 		job("cak")
-		if pin.lv > 1:
+		if pin.lv > 1 and PINS.has(pin.kind):
 			job("birles")
 		play("cit", 0.7)
 		jolt(3.0)
-		fx.ring(pin.at, PINS[_hold].tint, 36.0)
-		fx.burst(pin.at, PINS[_hold].tint, 14)
+		fx.ring(pin.at, _info(pin.kind).tint, 36.0)
+		fx.burst(pin.at, _info(pin.kind).tint, 14)
 		_hold = ""
 		_shot_left = 0.3
+		el._check_evolve(pin)
+		_pack()
 
 
 # ---------------------------------------------------------------- dürtme, kova, yerçekimi
@@ -604,7 +758,7 @@ func _fill_grid() -> void:
 
 
 func _pin_r(pin: Dictionary) -> float:
-	var r: float = PIN_R if pin.kind == PLAIN else float(PINS[pin.kind].r)
+	var r: float = PIN_R if pin.kind == PLAIN else float(_info(pin.kind).r) * (1.25 if pin.evo else 1.0)
 	return r * (1.0 + 0.3 * float(pin.grow))
 
 
@@ -775,13 +929,18 @@ func _touch(ball: Dictionary, pin: Dictionary) -> void:
 			pin.cool = 1.0
 			_booms.append({"at": pin.at, "reach": 52.0, "power": 1.0, "left": 0.05})
 		return
-	if kind == PLAIN or pin.cool > 0.0:
+	if kind == PLAIN:
+		if pin.gild > 0.0:
+			ball.gold = minf(2.5, float(ball.gold) + 0.12)
 		return
-	if kind != "sayan":
+	if pin.cool > 0.0:
+		return
+	if kind != "sayan" and PINS.has(kind):
 		note(kind, pin.at)
-	pin.cool = float(PINS[kind].wait) / (1.0 + 0.25 * (int(pin.lv) - 1))
+	pin.cool = float(_info(kind).wait) / (1.0 + 0.25 * (int(pin.lv) - 1))
 	_ring(ball, pin)
-	if rule("bulasma") and pin.copy <= 0.0 and kind not in ["koyun", "sayan"] and _copies() < 7:
+	el.deal(ball, pin)
+	if rule("bulasma") and pin.copy <= 0.0 and not El.LASTS.has(kind) and kind not in ["koyun", "sayan"] and _copies() < 7:
 		var near := {}
 		var low := 58.0
 		for other in _pins:
@@ -808,6 +967,8 @@ func _copies() -> int:
 
 ## Özel çivinin işi.
 func _ring(ball: Dictionary, pin: Dictionary) -> void:
+	if el.ring(ball, pin):
+		return
 	var at: Vector2 = pin.at
 	var tint: Color = PINS[pin.kind].tint
 	var skill := _skill(pin)
@@ -1025,6 +1186,9 @@ func _heat(ball: Dictionary) -> float:
 
 ## Topu bozdurur. Doğruysa top (notu yüzünden) oyunda kalır.
 func _cash(ball: Dictionary, times: float, at: Vector2) -> bool:
+	if not ball.flat and ball.cards.size() >= 2:
+		el.open_hand(ball, at)
+	ball.cards.clear()
 	var worth: float
 	if ball.flat:
 		worth = float(ball.worth) * clampf(times, 1.0, 2.0)
@@ -1090,13 +1254,14 @@ func _step_pins(delta: float) -> void:
 			pin.copy -= delta
 			if pin.copy <= 0.0:
 				pin.kind = PLAIN
+				pin.lv = 1
 		if pin.life >= 0.0:
 			pin.life -= delta
 			if pin.life < 0.0:
 				_pins.remove_at(n)
 				continue
 		var at: Vector2 = pin.home
-		if pin.kind == "koyun":
+		if pin.kind in ["koyun", "karo+kupa"]:
 			at = pin.at - pin.off * 0.0
 			at.x += pin.way * 24.0 * delta
 			if at.x < BOX.position.x + 14.0 or at.x > BOX.end.x - 14.0:
@@ -1241,10 +1406,21 @@ func _finish_slot(reels: Array) -> void:
 				_slot_word = "4 TOP DAHA"
 		if combo("civili"):
 			var pin := _closest(Vector2(randf_range(160, 480), randf_range(95, 285)), true)
-			if not pin.is_empty():
+			var mine := _pins.filter(func(one: Dictionary) -> bool: return one.kind != PLAIN and one.life < 0.0 and one.copy <= 0.0)
+			if mine.size() < FREE_PINS and not pin.is_empty():
 				pin.kind = _roll_pin()
 				pin.flash = 0.5
 				fx.word(pin.at, "BEDAVA ÇİVİ", GOLD_TINT, 11)
+			else:
+				# Tahta dolu: yeni çivi değil, seviye. Yoksa seçtiğin çivinin önemi kalmıyor.
+				mine = mine.filter(func(one: Dictionary) -> bool: return one.lv < El.MOST)
+				if not mine.is_empty():
+					pin = mine.pick_random()
+					pin.lv += 1
+					pin.flash = 0.5
+					fx.word(pin.at, "BEDAVA SEVİYE", GOLD_TINT, 11)
+					el._check_evolve(pin)
+			_pack()
 		return
 	if reels[0] == reels[1] or reels[1] == reels[2] or reels[0] == reels[2]:
 		_slot_word = "ÇİFT"
@@ -1285,7 +1461,7 @@ func _step_event(delta: float) -> void:
 		for pin in _pins:
 			pin.strike = false
 		_event = {}
-		_next_event = randf_range(28.0, 42.0)
+		_next_event = randf_range(28.0, 42.0) * rush()
 		return
 	if _is("yagmur") and _event_beat <= 0.0:
 		_event_beat = 0.5
@@ -1295,10 +1471,9 @@ func _step_event(delta: float) -> void:
 		_tax_at = 1 + randi() % 5
 
 
-func _start_event() -> void:
-	var pool := EVENTS.keys()
-	pool.erase(_last_event)
-	var pick: String = pool[randi() % pool.size()]
+func _start_event(pick := "") -> void:
+	if pick.is_empty():
+		pick = fresh(EVENTS.keys().filter(func(what: String) -> bool: return what != _last_event))
 	_last_event = pick
 	_event = {"id": pick, "left": float(EVENTS[pick].time), "full": float(EVENTS[pick].time)}
 	_event_beat = 0.0
@@ -1334,10 +1509,19 @@ func bot(delta: float) -> void:
 	if not _offer.is_empty():
 		if _bot_left <= 0.0:
 			_bot_left = 0.8
-			pad.digit = 1 + randi() % 3
+			# Orta karar oyuncu: çoğu zaman tahtadakini büyüteni ya da kaynaşanı seçer.
+			var pick := randi() % 3
+			for n in _offer.size():
+				if El.LASTS.has(_offer[n]) or randf() < 0.6 and _pins.any(func(pin: Dictionary) -> bool: return el.what_if(_offer[n], pin) in ["ayni", "kaynas"]):
+					pick = n
+					break
+			pad.digit = 1 + pick
 		return
 	if not _hold.is_empty():
 		pad.aim = Vector2(randf_range(170, 470), randf_range(100, 280))
+		var good := _pins.filter(func(pin: Dictionary) -> bool: return pin.life < 0.0 and el.what_if(_hold, pin) in ["ayni", "kaynas", "besle"])
+		if not good.is_empty() and randf() < 0.7:
+			pad.aim = good.pick_random().at
 		if _bot_left <= 0.0:
 			_bot_left = 0.8
 			pad.tap = true
@@ -1357,6 +1541,7 @@ func bot(delta: float) -> void:
 # ---------------------------------------------------------------- çizim
 
 const TILE := 36
+const ROLL_AREA := Rect2(258, 262, 124, 20)
 const ORDER: Array[String] = ["duz", "cogal", "patlak", "koyun", "obur", "kumar", "durtuk", "sayan", "mavi", "zipzip", "simsek", "altin", "kedi"]
 
 func _paint() -> void:
@@ -1463,6 +1648,7 @@ func _draw() -> void:
 	_draw_pockets()
 	_draw_pins()
 	_draw_balls()
+	el.draw_high(_off)
 	_draw_gun()
 	_draw_kova()
 	_draw_left()
@@ -1470,6 +1656,8 @@ func _draw() -> void:
 	_draw_event()
 	if not _offer.is_empty() or not _hold.is_empty():
 		_draw_offer()
+	if el.show_left > 0.0:
+		el.draw_show()
 
 
 func _draw_back() -> void:
@@ -1553,6 +1741,7 @@ func _draw_pockets() -> void:
 
 
 func _draw_pins() -> void:
+	el.draw_low(_off)
 	for pair in _pairs:
 		var a: Vector2 = pair.a.at + _off
 		var b: Vector2 = pair.b.at + _off
@@ -1575,21 +1764,36 @@ func _draw_pins() -> void:
 		if flash > 0.0:
 			draw_circle(at, r + 5.0, Color(1.0, 0.95, 0.7, flash * 2.2))
 		elif kind != PLAIN and pin.cool <= 0.0 and not pin.strike:
-			draw_circle(at, r + 3.0 + sin(clock * 3.0 + at.x) * 0.8, Color(PINS[kind].tint, 0.18))
+			draw_circle(at, r + 3.0 + sin(clock * 3.0 + at.x) * 0.8, Color(_info(kind).tint, 0.18))
 		if pin.grow > 0.05:
 			tint = tint.lerp(Color("a8ff7a"), pin.grow * 0.6)
+		if pin.gild > 0.0:
+			tint = Color("ffd23f")
+		if kind != PLAIN and not pin.strike:
+			# Takımın rengi çivinin çevresinde durur.
+			var suits := El.suits_of(kind) if not El.LASTS.has(kind) else El.ORDER as Array
+			for n in suits.size():
+				draw_arc(at, r + 1.5, -PI * 0.5 + n * TAU / suits.size(), -PI * 0.5 + (n + 1) * TAU / suits.size(), 14, El.SUITS[suits[n]].tint, 1.6)
 		match kind:
-			"koyun":
+			"koyun" when not pin.evo:
 				stamp("koyun", int(clock * 8.0) % 6, at, 0.4 * r / 8.5, tint, 0.0, pin.way < 0.0)
-			"kedi":
+			"kedi" when not pin.evo:
 				stamp("altin_kedi", int(clock * 4.0) % 6, at, 0.42 * r / 10.0 * (1.0 + flash), tint, -flash, sin(at.x + clock * 0.5) < 0.0)
+			_ when pin.evo or El.is_new(kind):
+				var spin := 0.0
+				if kind == "karo+sinek":
+					spin = pin.beat * 18.0
+				elif kind == "sinek+maca":
+					spin = -pin.beat * 4.0
+				var beat := 0.12 * maxf(0.0, sin(clock * 5.0)) if kind == "kalp" else 0.0
+				el.icon(kind, pin.evo, at, r * 2.7 * (1.0 + flash + beat), tint, spin, kind == "karo+kupa" and pin.way < 0.0)
 			_:
 				if pin.life >= 0.0:
 					_heart(at, 5.0 + sin(clock * 8.0))
 				else:
 					_pic(ORDER.find(kind), 0, at, size, tint)
 		if kind == "sayan":
-			text(at + Vector2(0, r + 9), "%d/8" % (int(pin.count) % 8), 7, GOLD_TINT)
+			text(at + Vector2(0, r + 9), "%d/%d" % [int(pin.count) % (4 if pin.evo else 8), 4 if pin.evo else 8], 7, GOLD_TINT)
 		if pin.strike and (int(pin.home.x) + int(pin.home.y)) % 5 == 0:
 			draw_line(at, at + Vector2(0, -12), RetroUI.WOOD, 2.0)
 			box(Rect2(at + Vector2(-13, -21), Vector2(26, 10)), RetroUI.PANEL_BEIGE, 1.0)
@@ -1605,7 +1809,7 @@ func _draw_pins() -> void:
 		var from: Vector2 = bolt.from + _off
 		var to: Vector2 = bolt.to + _off
 		var middle := (from + to) * 0.5 + Vector2(randf_range(-7, 7), randf_range(-7, 7))
-		draw_polyline(PackedVector2Array([from, middle, to]), Color("ffe95a"), 3.0)
+		draw_polyline(PackedVector2Array([from, middle, to]), bolt.get("tint", Color("ffe95a")), 3.0)
 		draw_polyline(PackedVector2Array([from, middle, to]), Color.WHITE, 1.2)
 
 
@@ -1647,6 +1851,8 @@ func _draw_balls() -> void:
 		if int(ball.note) >= 0:
 			draw_rect(Rect2(at + Vector2(3, -r - 7), Vector2(7, 8)), RetroUI.INK_BLACK)
 			draw_rect(Rect2(at + Vector2(4, -r - 6), Vector2(5, 6)), RetroUI.PANEL_BEIGE)
+		if not ball.cards.is_empty():
+			el.draw_cards(ball, at, r)
 		if ball.flat:
 			text(at + Vector2(0, 5), "TUR", 11, RetroUI.INK_BLACK, true, 0)
 
@@ -1723,7 +1929,7 @@ func _draw_left() -> void:
 	var heat := clampf((_mult - 1.0) / 4.0, 0.0, 1.0)
 	var size := int(24 + 8 * heat + 2.0 * sin(clock * 10.0) * heat)
 	text(Vector2(60, 72), "x%.2f" % _mult, size, Color.WHITE.lerp(GOLD_TINT, minf(1.0, heat * 2.0)))
-	text(Vector2(60, 91), "%d çarpış" % _hits, 8, RetroUI.TEXT_DIM)
+	text(Vector2(60, 91), "%d çarpış" % _hits if not baki("hinc") else "%d çarpış  HINÇ %d/5" % [_hits, _anger], 8, RetroUI.TEXT_DIM)
 	_panel(Rect2(6, 106, 108, 44), "TOPLAR")
 	for n in mini(_ammo, 18):
 		_pic(3, 1, Vector2(16 + (n % 9) * 11, 127 + (n / 9) * 12), 11.0)
@@ -1734,8 +1940,7 @@ func _draw_left() -> void:
 		stamp("disket_el", 2, Vector2(20 + n * 12.5, 183), 0.72)
 	if _nudges == 0:
 		text(Vector2(60, 187), "bitti, zorlama", 8, RetroUI.TEXT_DIM)
-	if baki("hinc"):
-		text(Vector2(60, 206), "HINÇ %d/5" % _anger, 9, W3Forms.tint("hinc"))
+	el.draw_panel(Rect2(6, 202, 108, 32))
 	# Krupiye
 	draw_rect(Rect2(0, 322, 120, 38), RetroUI.INK_BLACK)
 	draw_rect(Rect2(0, 324, 120, 36), Color("1f6b48"))
@@ -1759,20 +1964,17 @@ func _draw_right() -> void:
 	var counts := {}
 	for pin in _pins:
 		if pin.kind != PLAIN and pin.life < 0.0:
-			counts[pin.kind] = int(counts.get(pin.kind, 0)) + 1
+			var key: String = pin.kind + ("!" if pin.evo else "")
+			counts[key] = int(counts.get(key, 0)) + 1
 	_panel(Rect2(526, 30, 108, 92), "ÇİVİ DESTEN", Color("4a7bd0"))
 	var n := 0
-	for kind: String in PINS:
-		if not counts.has(kind):
+	# Kıymetlisi önde: son, kaynaşmış, evrimli, sonra düz özel çiviler.
+	for kind: String in El.LASTS.keys() + El.MIXES.keys() + El.EVO_ORDER.map(func(one: String) -> String: return one + "!") + PINS.keys():
+		if not counts.has(kind) or n >= 15:
 			continue
-		var at := Vector2(538 + (n % 4) * 26, 54 + (n / 4) * 25)
-		if kind == "koyun":
-			stamp("koyun", 0, at, 0.36)
-		elif kind == "kedi":
-			stamp("altin_kedi", 0, at, 0.3)
-		else:
-			_pic(ORDER.find(kind), 0, at, 17.0)
-		text(at + Vector2(9, 9), str(counts[kind]), 8, RetroUI.TEXT_LIGHT)
+		var at := Vector2(537 + (n % 5) * 21, 54 + (n / 5) * 25)
+		el.icon(kind.trim_suffix("!"), kind.ends_with("!"), at, 18.0)
+		text(at + Vector2(8, 10), str(counts[kind]), 8, RetroUI.TEXT_LIGHT)
 		n += 1
 	# Slot makarası
 	var area := Rect2(526, 140, 108, 116)
@@ -1843,7 +2045,8 @@ func _draw_offer() -> void:
 		text(Vector2(320, 108), "ÇİVİ SEÇ: 1, 2, 3 YA DA TIKLA", 13, GOLD_TINT)
 		for n in _offer.size():
 			var kind := _offer[n]
-			var info := PINS[kind]
+			var info := _info(kind)
+			var last := El.LASTS.has(kind)
 			var slide := pow(1.0 - clampf(_offer_age * 4.0 - n * 0.25, 0.0, 1.0), 2.0)
 			var area := _card(n)
 			area.position.y += 200.0 * slide
@@ -1852,31 +2055,123 @@ func _draw_offer() -> void:
 				area.position.y -= 4.0
 			draw_rect(Rect2(area.position + Vector2(4, 5), area.size), Color(0, 0, 0, 0.5))
 			draw_rect(area.grow(3.0 if over else 2.0), GOLD_TINT if over else RetroUI.INK_BLACK)
-			draw_rect(area, RetroUI.PANEL_BEIGE)
-			draw_rect(Rect2(area.position, Vector2(area.size.x, 15)), (info.tint as Color).darkened(0.45))
-			text(area.position + Vector2(area.size.x * 0.5, 11), info.name, 9, RetroUI.TEXT_LIGHT, true, 2)
+			draw_rect(area, RetroUI.PANEL_BEIGE if not last else Color("e6d2ff"))
+			draw_rect(Rect2(area.position, Vector2(area.size.x, 15)), (info.tint as Color).darkened(0.45) if not last else Color("5a2391"))
+			text(area.position + Vector2(area.size.x * 0.5, 11), info.name if not last else "SON KAYNAŞMA", 9, RetroUI.TEXT_LIGHT, true, 2)
 			var middle := area.position + Vector2(area.size.x * 0.5, 43)
 			draw_circle(middle, 22.0, (info.tint as Color).lightened(0.55))
-			if kind == "koyun":
-				stamp("koyun", int(clock * 8.0) % 6, middle, 0.85)
-			elif kind == "kedi":
-				stamp("altin_kedi", int(clock * 6.0) % 6, middle, 0.68)
+			var words: String = info.text
+			if last:
+				var plan := el.last_plan()
+				if not plan.is_empty():
+					el.icon(plan.a.kind, false, middle - Vector2(24, 0), 30.0)
+					el.icon(plan.b.kind, false, middle + Vector2(24, 0), 30.0)
+					text(middle + Vector2(0, 5), "+", 14, RetroUI.TEXT_DARK, true, 0)
+				if not el.known("son_" + kind):
+					words = "Ne çıkacağını kaynaştırınca görürsün."
 			else:
-				_pic(ORDER.find(kind), 0, middle, 34.0 + 2.0 * sin(clock * 5.0 + n))
-			draw_multiline_string(THIN, area.position + Vector2(6, 78), info.text, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 12, 9, 3, RetroUI.TEXT_DARK)
+				el.icon(kind, false, middle, 34.0 + 2.0 * sin(clock * 5.0 + n))
+				el.card_at(El.OF_PIN[kind], area.position + Vector2(area.size.x - 13, 30), 22.0, 0.14)
+			draw_multiline_string(THIN, area.position + Vector2(6, 78), words, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 12, 9, 3, RetroUI.TEXT_DARK)
 			text(area.position + Vector2(9, 27), str(n + 1), 11, RetroUI.PEN_RED, true, 0)
+			var hint := el.hint(kind)
+			if hint[0] != "":
+				draw_rect(Rect2(area.position + Vector2(0, 114), Vector2(area.size.x, 16)), Color(hint[1], 0.16))
+				var size := 9
+				while size > 6 and BOLD.get_string_size(hint[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > area.size.x - 6.0:
+					size -= 1
+				text(area.position + Vector2(area.size.x * 0.5, 125), hint[0], size, hint[1], true, 0)
+		if _rolls > 0:
+			var hot := ROLL_AREA.has_point(pad.aim)
+			box(ROLL_AREA, RetroUI.PANEL_BEIGE if not hot else GOLD_TINT)
+			text(ROLL_AREA.get_center() + Vector2(0, 4), "[F] YENİLE", 10, RetroUI.TEXT_DARK, true, 0)
 		return
 	var pick := _closest(pad.aim)
-	text(Vector2(320, 300), "TAHTADA YERİNİ TIKLA. AYNISININ ÜSTÜ: BİRLEŞİR", 10, GOLD_TINT)
+	# Neresi ne işe yarar: yeşil büyür, mor kaynaşır.
+	var purple := Color("d79bff")
+	for pin in _pins:
+		if pin.life >= 0.0:
+			continue
+		var what := el.what_if(_hold, pin)
+		if what in ["ayni", "besle", "kaynas"]:
+			var tint := purple if what == "kaynas" else RetroUI.ACCENT_GREEN
+			draw_circle(pin.at, 17.0 + 2.0 * sin(clock * 6.0), Color(tint, 0.22))
+			draw_arc(pin.at, 17.0 + 2.0 * sin(clock * 6.0), 0, TAU, 20, tint, 1.6)
+	draw_rect(Rect2(150, 288, 340, 17), Color(RetroUI.HEADER_DARK, 0.85))
+	text(Vector2(320, 300), "YEŞİL: BÜYÜR   MOR: KAYNAŞIR   AYNI TAKIMIN YANI: BAĞ", 9, GOLD_TINT)
 	if not pick.is_empty():
 		var at: Vector2 = pick.at
-		var same: bool = pick.kind == _hold
-		draw_arc(at, 13.0 + 2.0 * sin(clock * 8.0), 0, TAU, 20, RetroUI.ACCENT_GREEN if same else GOLD_TINT, 2.0)
-		if pick.kind != PLAIN:
-			text(at + Vector2(0, -16), "BİRLEŞİR" if same else "YERİNE GEÇER", 9, RetroUI.ACCENT_GREEN if same else RetroUI.ACCENT_RED)
-	if _hold == "koyun":
-		stamp("koyun", 0, pad.aim, 0.5)
-	elif _hold == "kedi":
-		stamp("altin_kedi", 0, pad.aim, 0.45)
-	else:
-		_pic(ORDER.find(_hold), 0, pad.aim, 21.0)
+		var what := el.what_if(_hold, pick)
+		var tint: Color = {"kaynas": purple, "ayni": RetroUI.ACCENT_GREEN, "besle": RetroUI.ACCENT_GREEN, "koy": GOLD_TINT}.get(what, RetroUI.ACCENT_RED)
+		draw_arc(at, 13.0 + 2.0 * sin(clock * 8.0), 0, TAU, 20, tint, 2.0)
+		if what == "koy":
+			for pin in _pins:
+				if El.OF_PIN[_hold] in El.suits_of(pin.kind) and (pin.at as Vector2).distance_to(at) < El.BOND:
+					draw_dashed_line(at, pin.at, El.SUITS[El.OF_PIN[_hold]].tint, 2.0, 4.0)
+		var words: String = {"ayni": "Sv.%d OLUR" % (int(pick.lv) + 1), "besle": "BESLE: Sv.%d" % (int(pick.lv) + 1), "sil": "YERİNE GEÇER", "dolu": "EN ÜST SEVİYE"}.get(what, "")
+		if what == "kaynas":
+			words = "KAYNAŞIR: " + el.title(El.pair(El.OF_PIN[_hold], El.OF_PIN[pick.kind]))
+		if words != "":
+			text(at + Vector2(0, -18), words, 10, tint)
+	el.icon(_hold, false, pad.aim, 21.0)
+
+
+func wild_skip() -> void:
+	_offer.clear()
+	_hold = ""
+	el.show_left = 0.0
+
+
+## F2'nin hazır tahtaları: "kart" (kaynaşacak çivi elde), "el" (dört takım bağlı), "evrim" (hepsi evrimli), kaynaşmış ve son çiviler.
+func demo(what: String) -> void:
+	wild_skip()
+	for pin in _pins:
+		if pin.kind != PLAIN or pin.lv > 1:
+			pin.kind = PLAIN
+			pin.lv = 1
+			pin.evo = false
+			pin.at = pin.home
+	var put := func(kind: String, at: Vector2, level := 1, evo := false) -> void:
+		var pin := _closest(at)
+		pin.kind = kind
+		pin.lv = level
+		pin.evo = evo
+		pin.cool = 0.0
+		pin.beat = 0.0
+	match what:
+		"kart":
+			for item: Array in [["altin", 240, 150], ["kedi", 330, 176], ["cogal", 400, 150], ["patlak", 280, 232], ["obur", 380, 232]]:
+				put.call(item[0], Vector2(item[1], item[2]), 2)
+			_rolls = 1
+			_offer.assign(["simsek", "zipzip", "sayan"])
+			_offer_age = 0.0
+		"el":
+			var groups := [["altin", "kumar", "altin", 225], ["obur", "kedi", "obur", 285], ["cogal", "zipzip", "cogal", 350], ["patlak", "simsek", "patlak", 410]]
+			for group: Array in groups:
+				for n in 3:
+					put.call(group[n], Vector2(group[3] + (n % 2) * 19, 148 + n * 28 + 28 * (groups.find(group) % 2)), 1)
+		"evrim":
+			for n in El.EVO_ORDER.size():
+				put.call(El.EVO_ORDER[n], Vector2(200 + (n % 4) * 80, 120 + (n / 4) * 62), 3, true)
+		_:
+			if El.MIXES.has(what):
+				for at: Vector2 in [Vector2(230, 150), Vector2(400, 150), Vector2(320, 205), Vector2(240, 260), Vector2(400, 260)]:
+					put.call(what, at, 2)
+				for item: Array in [["zipzip", 320, 120], ["patlak", 180, 205], ["obur", 460, 205], ["altin", 320, 270]]:
+					put.call(item[0], Vector2(item[1], item[2]), 1)
+				note("kay_" + what, Vector2(320, 180))
+			else:
+				put.call(what, Vector2(320, 190), 2)
+				for item: Array in [["altin", 230, 150], ["kumar", 250, 178], ["cogal", 410, 150], ["zipzip", 390, 178], ["obur", 240, 250], ["kedi", 260, 278], ["patlak", 400, 250], ["simsek", 380, 278]]:
+					put.call(item[0], Vector2(item[1], item[2]), 1)
+				note("son_" + what, Vector2(320, 180))
+	_ammo = maxi(_ammo, 5)
+	for n in 6 if what != "kart" else 0:
+		_spawn(Vector2(190 + n * 52, 42 + (n % 2) * 8), Vector2(randf_range(-30, 30), 10), 0.025 * (1.0 + up("puan")))
+
+
+## W3_IZ=1 denemesinde: tahtada ne var?
+func trace() -> String:
+	var list := _pins.filter(func(pin: Dictionary) -> bool: return pin.kind != PLAIN and pin.life < 0.0).map(func(pin: Dictionary) -> String: return "%s%s%d" % [pin.kind, "!" if pin.evo else "", pin.lv])
+	list.sort()
+	return "tur %d  el %d  bağ %d  %s" % [_round, el.hands, el.links.size(), " ".join(PackedStringArray(list))]

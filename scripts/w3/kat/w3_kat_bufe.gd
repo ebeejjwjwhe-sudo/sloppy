@@ -1,19 +1,34 @@
 extends W3Kat
 ## KAT 7, SLOP BÜFE: sipariş yetiştirme. Müşterinin balonundaki yığını aşağıdan yukarı dizer, köfteyi yeşilken ocaktan alır, tabağı verirsin.
 ## Bekleyen müşteri şişer (BÜYÜME): geç servis çok öder ama şişen, yanındakini sıkıştırır ve küserse olay çıkarır.
+## Tezgâhtaki aletlerin sistemi (MUTFAK HATTI: tat, lezzet, evrim, kaynaşma) w3_bufe_hat.gd'dedir; tarif oradan değişir.
+
+const Hat := preload("res://scripts/w3/kat/w3_bufe_hat.gd")
+const RECIPES := Hat.RECIPES
+## F2'den tek tuşla kurulan hazır hatlar (demo).
+const DEMOS: Array[Dictionary] = [
+	{"id": "hepsi", "name": "HAT: HER ŞEY DAHİL"},
+	{"id": "evrim_a", "name": "EVRİMLER: ACI, TATLI"},
+	{"id": "evrim_b", "name": "EVRİMLER: EKŞİ, TUZLU"},
+	{"id": "kay_a", "name": "KAYNAŞMIŞ ÜÇ ALET"},
+	{"id": "kay_b", "name": "KAYNAŞMIŞ ÖBÜR ÜÇÜ"},
+	{"id": "sef", "name": "SON: YAPAY ŞEF"},
+	{"id": "yanardag", "name": "SON: YANARDAĞ"},
+	{"id": "dolap", "name": "SON: KARA BUZDOLABI"},
+]
 
 const NAME := "SLOP BÜFE"
 const ICON := ["cerez", 0, 1.5, 4]
 const HOW: Array[String] = [
 	"Müşterinin balonundaki yığını aşağıdan yukarı diz, sonra ona tıkla.",
 	"Malzeme: rakam tuşu ya da tıkla. BOŞLUK: tabağı uyan müşteriye ver.",
-	"KÖFTE (2) önce ocağa girer. Yeşil yanınca 2'ye bir daha bas, tabağa geçsin.",
-	"Sağ tık: tabağı ya da ocaktakini çöpe at. Kusursuz servis seri yapar.",
+	"KÖFTE (2) ocağa girer, yeşilken bir daha 2. Sağ tık: çöpe at.",
+	"Tabak giderken aletlerden geçer: yan yana iki tat LEZZET olur. [F]: kargo aç.",
 ]
 const COUNT := "Doyan müşteri"
 const JOBS: Array[Dictionary] = [
 	{"id": "seri", "text": "15 kusursuz servis yap", "need": 15, "most": true},
-	{"id": "menu", "text": "5 ayrı yemek pişir", "need": 5, "most": true},
+	{"id": "lezzet", "text": "5 ayrı lezzet bul", "need": 5, "most": true},
 	{"id": "gunun", "text": "Günün yemeğini ver", "need": 8},
 	{"id": "denetci", "text": "Denetçiyi geçir", "need": 1},
 	{"id": "unlu", "text": "Eleştirmeni doyur", "need": 1},
@@ -21,6 +36,8 @@ const JOBS: Array[Dictionary] = [
 	{"id": "fare", "text": "Hırsız fareyi yakala", "need": 6},
 ]
 
+const WILD := {"name": "HERKES HER ŞEYİ YER", "text": "Tabağa ne koyarsan koy. Bir tabak bütün kuyruğu doyurur."}
+const PEEK := {"sheet": "cerez", "frame": 0, "frames": 4, "line": "KAZANDIN MI? O zaman yemekler senden. Kuyruk şimdiden uzun."}
 const BOARD: Array[Dictionary] = [
 	{"id": "bahsis", "name": "BAHŞİŞ KAVANOZU", "text": "Herkes daha çok öder.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.18, "unit": "x", "sheet": "cerez", "frame": 0},
 	{"id": "ates", "name": "HARLI ATEŞ", "text": "Köfte daha çabuk pişer.", "cost": 6.0, "grow": 1.55, "most": 6, "value": 0.17, "unit": "x", "sheet": "hizlandirici", "frame": 0},
@@ -64,6 +81,44 @@ const DEX: Array[Dictionary] = [
 	{"id": "kule", "name": "YIĞIN TAŞMASI", "text": "Isırmak için yönetici izni gerekir.", "rare": 3, "sheet": "cerez", "frame": 1},
 	{"id": "balik", "name": "GÜNÜN DOSYASI", "text": "Bu sabah indirildi. Hâlâ kıpırdıyor.", "rare": 3, "sheet": "mp3", "frame": 0},
 	{"id": "pasta", "name": "DÜĞÜN PASTASI.PSD", "text": "Yüz katman. Biri gizli, kimse bulamıyor.", "rare": 4, "sheet": "leke", "frame": 0},
+	{"id": "kart", "name": "EKRAN KARTI IZGARASI", "text": "Oyun açılmıyor ama tost çok güzel.", "rare": 1, "sheet": "bufe_alet", "frame": 0},
+	{"id": "tup", "name": "YANGIN TÜPÜ", "text": "Yangını söndürmez, cesaretlendirir.", "rare": 1, "sheet": "bufe_alet", "frame": 1},
+	{"id": "kavanoz", "name": "ÇEREZ KAVANOZU", "text": "Tümünü kabul ettin. Kapağı kapanmıyor.", "rare": 1, "sheet": "bufe_alet", "frame": 2},
+	{"id": "fan", "name": "PAMUK ŞEKER FANI", "text": "Bilgisayarı soğutmaz, şişmanlatır.", "rare": 1, "sheet": "bufe_alet", "frame": 3},
+	{"id": "blender", "name": "BLENDER", "text": "Ne koyarsan koy, aynısını iki kere söyler.", "rare": 1, "sheet": "bufe_alet", "frame": 4},
+	{"id": "fare", "name": "LİMON FARE", "text": "Sağ tıklayınca göze sıkar.", "rare": 1, "sheet": "bufe_alet", "frame": 5},
+	{"id": "buzluk", "name": "BUZLUK", "text": "Kapağı açık kalmış. 2003'ten beri.", "rare": 1, "sheet": "bufe_alet", "frame": 6},
+	{"id": "yazici", "name": "FİŞ YAZICISI", "text": "Kâğıt sıkıştı. Zaten hep sıkışıktı.", "rare": 1, "sheet": "bufe_alet", "frame": 7},
+	{"id": "lez_karamel", "name": "KARAMEL PATLAMASI", "text": "Müşteri patladı. Yandakiler tatlı niyetine yedi.", "rare": 1, "sheet": "bufe_tat", "frame": 4},
+	{"id": "lez_yangin", "name": "MİDE YANGINI", "text": "İtfaiye geldi, o da sipariş verdi.", "rare": 1, "sheet": "bufe_tat", "frame": 5},
+	{"id": "lez_su", "name": "SU SU SU", "text": "Suyun fiyatını kimse sormadı.", "rare": 1, "sheet": "bufe_tat", "frame": 6},
+	{"id": "lez_kriz", "name": "ŞEKER KRİZİ", "text": "Zıplıyor. Kapatma düğmesi bulunamadı.", "rare": 1, "sheet": "bufe_tat", "frame": 7},
+	{"id": "lez_bagim", "name": "BAĞIMLILIK", "text": "Kalkmıyor. Tabureyle bütünleşti.", "rare": 2, "sheet": "bufe_tat", "frame": 8},
+	{"id": "lez_tursu", "name": "TURŞU OLDU", "text": "İçeri müşteri girdi, dışarı turşu çıktı.", "rare": 2, "sheet": "bufe_tat", "frame": 9},
+	{"id": "cift_aci", "name": "ÇİFTE ACI", "text": "Kulaktan duman çıkıyor. Normalmiş.", "rare": 1, "sheet": "bufe_tat", "frame": 10},
+	{"id": "cift_tatli", "name": "DİŞ ÇÜRÜTEN", "text": "Altın diş tezgâhta kaldı. Bizimdir.", "rare": 1, "sheet": "bufe_tat", "frame": 11},
+	{"id": "cift_eksi", "name": "YÜZ BURUŞTURAN", "text": "Yüz geri açılmadı.", "rare": 1, "sheet": "bufe_tat", "frame": 12},
+	{"id": "cift_tuzlu", "name": "DENİZ SUYU", "text": "İçinden bir balık selam verdi.", "rare": 1, "sheet": "bufe_tat", "frame": 13},
+	{"id": "tabak_dort", "name": "DÖRT MEVSİM", "text": "Aynı lokmada hem yanıyor hem üşüyor.", "rare": 2, "sheet": "bufe_tat", "frame": 14},
+	{"id": "tabak_saf", "name": "TEK DERT", "text": "İnat da bir lezzettir.", "rare": 3, "sheet": "bufe_tat", "frame": 15},
+	{"id": "tabak_hepsi", "name": "HER ŞEY DAHİL", "text": "Bileklik takmadan veremeyiz.", "rare": 4, "sheet": "bufe_tat", "frame": 16},
+	{"id": "evrim_kart", "name": "MADENCİ IZGARASI", "text": "Dokuz fan, sıfır kâr. Köfte harika.", "rare": 3, "sheet": "bufe_alet", "frame": 8},
+	{"id": "evrim_tup", "name": "EJDER TÜPÜ", "text": "Etiketinde 'çalkalamayınız' yazıyordu. Çalkalandı.", "rare": 3, "sheet": "bufe_alet", "frame": 9},
+	{"id": "evrim_kavanoz", "name": "DİPSİZ KAVANOZ", "text": "Elini sokan omzuna kadar gidiyor.", "rare": 3, "sheet": "bufe_alet", "frame": 10},
+	{"id": "evrim_fan", "name": "ŞEKER FIRTINASI", "text": "Hava durumu: yer yer pembe.", "rare": 3, "sheet": "bufe_alet", "frame": 11},
+	{"id": "evrim_blender", "name": "SONSUZ BLENDER", "text": "Kapatma düğmesini de çekti.", "rare": 3, "sheet": "bufe_alet", "frame": 12},
+	{"id": "evrim_fare", "name": "YEDİ DÜĞMELİ LİMON", "text": "Altısı ne işe yarıyor bilen yok.", "rare": 3, "sheet": "bufe_alet", "frame": 13},
+	{"id": "evrim_buzluk", "name": "BUZUL ÇAĞI", "text": "Mamutlar sipariş vermek istiyor.", "rare": 3, "sheet": "bufe_alet", "frame": 14},
+	{"id": "evrim_yazici", "name": "FİŞ SELİ", "text": "Durdur dedikçe bir tane daha basıyor.", "rare": 3, "sheet": "bufe_alet", "frame": 15},
+	{"id": "kay_aci+tatli", "name": "ÇİKOLATA VOLKANI", "text": "Tatlı niyetine doğal afet.", "rare": 3, "sheet": "bufe_alet", "frame": 16},
+	{"id": "kay_aci+eksi", "name": "MİKRODALGA", "text": "Metal koyma yazıyordu. Kendisi metal.", "rare": 3, "sheet": "bufe_alet", "frame": 17},
+	{"id": "kay_aci+tuzlu", "name": "ŞARJLI TUZLUK", "text": "Yüzde yüz tuz. Fişten çekme.", "rare": 3, "sheet": "bufe_alet", "frame": 18},
+	{"id": "kay_tatli+eksi", "name": "JÖLE TRAMBOLİN", "text": "Tabak geri geldi. Tabak yine geri geldi.", "rare": 3, "sheet": "bufe_alet", "frame": 19},
+	{"id": "kay_tatli+tuzlu", "name": "MISIR.ZIP", "text": "Açınca dört katı yer kaplıyor.", "rare": 3, "sheet": "bufe_alet", "frame": 20},
+	{"id": "kay_eksi+tuzlu", "name": "TURŞU MÜHRÜ", "text": "Resmî evrakta turşu.", "rare": 3, "sheet": "bufe_alet", "frame": 21},
+	{"id": "son_sef", "name": "YAPAY ŞEF v9", "text": "Tarifleri uyduruyor ama çok emin.", "rare": 5, "sheet": "bufe_alet", "frame": 22},
+	{"id": "son_yanardag", "name": "YANARDAĞ FIRIN", "text": "Pompei'de de açmışlar, tutmuş.", "rare": 5, "sheet": "bufe_alet", "frame": 23},
+	{"id": "son_dolap", "name": "KARA BUZDOLABI", "text": "Işığı kapanınca içeride ne olduğunu biliyoruz artık.", "rare": 5, "sheet": "bufe_alet", "frame": 24},
 ]
 
 const RULES: Dictionary = {
@@ -150,7 +205,7 @@ const CAKE: Array[int] = [1, 3, 1, 1, 3, 1, 1, 3]
 const FOOD: Array[String] = ["", "EKMEK", "KÖFTE", "SOS", "PEYNİR", "KABLO", "ÇEREZ", "BALIK"]
 const FOOD_TINT: Array[Color] = [Color.WHITE, Color("d99a52"), Color("8a4b36"), Color("e2483d"), Color("ffd24a"), Color("5fb8d8"), Color("b9793f"), Color("ff9a5a")]
 
-const PRICE := 0.36
+const PRICE := 0.19
 const RIM := 178.0
 const BOARD_AT := Vector2(262, 284)
 const STOVE := Rect2(424, 216, 206, 78)
@@ -185,6 +240,8 @@ var _served := 0
 var _event := {}
 var _event_left := 0.0
 var _event_next := 32.0
+## Coşkuda ikinci olay da aynı anda sürer.
+var _also := ""
 var _event_tick := 0.0
 var _event_last := ""
 var _event_score := 0
@@ -221,16 +278,54 @@ var _sway := Vector2.ZERO
 ## GÜNÜN YEMEĞİ: bunu isteyen iki kat öder.
 var _special := 1
 var _special_left := 28.0
+## Mutfak hattı: aletler, yoldaki tabaklar, kargo.
+var hat := Hat.new()
+
+
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+const WILD_PAIRS: Array = [["otobus", "mutlu"], ["otobus", "fare"], ["mutlu", "karisik"], ["fare", "otobus"], ["mutlu", "fare"], ["otobus", "mutlu"]]
+
+
+func wild_ready() -> bool:
+	return not hat.busy()
+
+
+func wild_start() -> void:
+	if _spoiled:
+		_plate.clear()
+		_spoiled = false
+
+
+func wild_beat(n: int) -> void:
+	_also = ""
+	for which: String in WILD_PAIRS[n % WILD_PAIRS.size()]:
+		if which != "karisik" or _bins() >= 4:
+			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
+	_also = WILD_PAIRS[n % WILD_PAIRS.size()][0]
+
+
+func wild_step(_delta: float) -> void:
+	_gone.fill(0.0)
+
+
+## Coşku biter bitmez tabaktaki karma karışık yemek kimseye uymaz: silinir.
+func wild_end() -> void:
+	_also = ""
+	_plate.clear()
 
 
 func begin() -> void:
+	hat.k = self
+	hat.unpack()
 	_line.clear()
+	_event_next *= rush()
 
 
 # ---------------------------------------------------------------- yardımcılar
 
 func _is(event: String) -> bool:
-	return not _event.is_empty() and _event.id == event
+	return not _event.is_empty() and (_event.id == event or _also == event)
 
 
 func _seats() -> int:
@@ -293,6 +388,8 @@ func _want(guest: Dictionary) -> Array:
 
 ## Tabak bu müşterinin siparişinin başı mı? Joker her şeye uyar.
 func _fits(guest: Dictionary) -> bool:
+	if wild():
+		return true
 	var want := _want(guest)
 	if _spoiled or _plate.size() > want.size():
 		return false
@@ -307,12 +404,14 @@ func _fits(guest: Dictionary) -> bool:
 func _done_for(guest: Dictionary) -> bool:
 	if not _fits(guest) or _plate.is_empty():
 		return false
+	if wild():
+		return true
 	return _plate.size() == (guest.order as Array).size() or int(_plate[-1].food) == JOKER
 
 
 ## Antivirüs yanık köfteyi geri çevirir.
 func _refuses(guest: Dictionary) -> bool:
-	if has_up("sanat") or str(GUESTS[int(guest.g)].id) != "antivirus":
+	if wild() or has_up("sanat") or str(GUESTS[int(guest.g)].id) != "antivirus":
 		return false
 	for item in _plate:
 		if int(item.cook) == 2:
@@ -341,8 +440,19 @@ func _focus() -> Dictionary:
 
 # ---------------------------------------------------------------- adım
 
+func finish() -> void:
+	hat.pack()
+
+
 func step(delta: float) -> void:
 	_tune += delta
+	# Seçim ve kaynaşma gösterisi sırasında mutfak durur.
+	if hat.show_left > 0.0:
+		hat.step_show(delta)
+		return
+	if hat.busy():
+		hat.step_offer(delta)
+		return
 	_hand = maxf(0.0, _hand - delta * 5.0)
 	_shake_plate = maxf(0.0, _shake_plate - delta)
 	_grab_wait -= delta
@@ -368,6 +478,12 @@ func step(delta: float) -> void:
 	_step_waiter(delta)
 	_step_pot(delta)
 	_step_mice(delta)
+	hat.step(delta)
+	if hat.busy():
+		return
+	if pad.fill and hat.can_open():
+		hat.open()
+		return
 	if baki("uyku"):
 		_nap -= delta
 		if _nap <= 0.0:
@@ -395,6 +511,8 @@ func _click() -> void:
 			return
 	if _is("sigorta") and pad.aim.distance_to(FUSE) < 40.0:
 		_pull_fuse()
+		return
+	if hat.click(pad.aim):
 		return
 	for slot in 7:
 		if _food_in(slot) > 0 and _bin_rect(slot).grow(2.0).has_point(pad.aim):
@@ -484,7 +602,7 @@ func _step_stove(delta: float) -> void:
 			_stove[i] = minf(before + delta * heat, RAW_TIME + 0.001)
 			if _stove[i] >= RAW_TIME:
 				play("sok", 1.5, 100, -5.0)
-		elif not baki("istif"):
+		elif not baki("istif") and not (hat.freeze > 0.0 and hat.has_evo("buzluk")):
 			_stove[i] += delta if heat > 0.0 else 0.0
 			if before < RAW_TIME + _green() and _stove[i] >= RAW_TIME + _green():
 				play("ret", 0.8, 100, -5.0)
@@ -508,7 +626,7 @@ func _use_bin(slot: int) -> void:
 	var food := _food_in(slot)
 	if food == 0:
 		return
-	if _gone[food] > 0.0:
+	if _gone[food] > 0.0 and not wild():
 		fx.word(_bin_rect(slot).get_center() - Vector2(0, 20), "BOŞ!", RetroUI.ACCENT_RED, 11)
 		play("ret")
 		return
@@ -589,7 +707,8 @@ func _add(food: int, cook: int, from: Vector2) -> void:
 	if any and not fits:
 		_spoiled = true
 		_shake_plate = 0.5
-		_streak = 0
+		if not hat.has_evo("fare"):
+			_streak = 0
 		play("ret", 0.7)
 		fx.word(BOARD_AT - Vector2(0, 60), "BU HİÇBİR ŞEY DEĞİL. SLOP.", RetroUI.ACCENT_RED, 11)
 
@@ -718,7 +837,7 @@ func _come(kind: int, seat: int, dish := -1) -> Dictionary:
 		while order.size() < 6:
 			order.append(randi_range(1, _bins()))
 	var full := (20.0 + 3.2 * order.size()) * float(data.wait) * (1.0 + up("sabir"))
-	var guest := {"g": kind, "x": 690.0, "seat": seat, "dish": dish, "order": order, "back": has_up("garson") and randf() < 0.25, "left": full, "full": full, "grow": 1.0, "served": 0, "plates": int(data.get("plates", 1)), "state": "gelir", "age": 0.0, "ate": false, "ghost": false, "mad": 0.0, "bonus": 1.0, "swapped": false, "nibble": 5.0, "happy": false, "spot": maxf(300.0, _belt_spot())}
+	var guest := {"g": kind, "x": 690.0, "seat": seat, "dish": dish, "order": order, "back": has_up("garson") and randf() < 0.25, "left": full, "full": full, "grow": 1.0, "served": 0, "plates": int(data.get("plates", 1)), "state": "gelir", "age": 0.0, "ate": false, "ghost": false, "mad": 0.0, "bonus": 1.0, "swapped": false, "nibble": 5.0, "happy": false, "spot": maxf(300.0, _belt_spot()), "love": Hat.ORDER.pick_random()}
 	_line.append(guest)
 	return guest
 
@@ -729,8 +848,8 @@ func _step_line(delta: float) -> void:
 	for guest in _line:
 		if guest.state != "gider":
 			waiting += 1
-	if waiting == 0:
-		_next = minf(_next, 0.7)
+	if waiting == 0 or wild():
+		_next = minf(_next, 0.25 if wild() else 0.7)
 	if _next <= 0.0:
 		var seat := _free_seat()
 		if seat >= 0 and (not has_up("bant") or _belt_spot() > 0.0):
@@ -756,6 +875,10 @@ func _step_line(delta: float) -> void:
 				guest.x += (190.0 if bool(guest.happy) else -250.0) * delta
 				if float(guest.x) > 700.0 or float(guest.x) < -60.0:
 					_line.remove_at(i)
+			"yolda":
+				# Tabağı yolda: bekler, sabrı azalmaz.
+				if moving:
+					guest.x = maxf(40.0, float(guest.x) - roll_speed * delta)
 			"bekler":
 				if moving:
 					guest.x -= roll_speed * delta
@@ -767,7 +890,7 @@ func _step_line(delta: float) -> void:
 					drain *= 0.55
 				if _is("sigorta"):
 					drain *= 0.4
-				if bool(guest.ghost) or moving:
+				if bool(guest.ghost) or moving or wild() or hat.freeze > 0.0:
 					drain = 0.0
 				for other in _line:
 					if not is_same(other, guest) and _waiting(other) and float(other.grow) > 1.7 and absf(float(other.x) - float(guest.x)) < 120.0:
@@ -935,9 +1058,10 @@ func _offer(guest: Dictionary) -> void:
 			fx.word(Vector2(guest.x, 116), "bunu taradım, hayır", RetroUI.ACCENT_RED, 10)
 			guest.left = float(guest.left) * 0.85
 			return
+		var slop := _plate.duplicate()
 		_plate.clear()
 		_spoiled = false
-		_feed(guest, 0.3, false)
+		hat.send(guest, 0.3, false, slop, BOARD_AT - Vector2(0, 20))
 		return
 	if not _done_for(guest):
 		fx.word(Vector2(guest.x, 116), "bu ne?" if not _fits(guest) else "yarım bu", RetroUI.TEXT_LIGHT, 10)
@@ -958,10 +1082,10 @@ func _offer(guest: Dictionary) -> void:
 		for item in _plate:
 			if int(item.food) == 2:
 				mult *= 1.2
+	var items := _plate.duplicate()
 	_plate.clear()
 	_joker_mult = 1.0
-	fx.ring(Vector2(guest.x, 160), Color.WHITE, 34.0)
-	_feed(guest, mult, clean)
+	hat.send(guest, mult, clean, items, BOARD_AT - Vector2(0, 20))
 
 
 ## Müşteri doyar. Oyuncu, garson, yuvarlanan tabak, kazan: hepsi buradan geçer.
@@ -975,7 +1099,7 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 	worth *= 1.0 + 0.3 * haste
 	if bool(guest.back):
 		worth *= 2.0
-	if dish == _special:
+	if dish == _special or bool(guest.get("label", false)):
 		job("gunun")
 		worth *= 2.0
 		fx.word(at - Vector2(0, 26), "GÜNÜN YEMEĞİ x2", RetroUI.ACCENT_AMBER, 10)
@@ -987,6 +1111,8 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 		worth *= 0.6
 	if 7 in (guest.order as Array):
 		worth *= (1.0 + 0.04 * _fish_kinds()) * (2.0 if combo("gununbaligi") else 1.0)
+	if hat.freeze > 0.0 and hat.has_evo("buzluk"):
+		worth *= 1.25
 	if _is("mutlu"):
 		worth *= 2.0
 	elif _is("karisik"):
@@ -1024,12 +1150,12 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 	feat()
 	score()
 	_served += 1
+	job("lezzet", Hat.FLAVORS.values().filter(func(row: Dictionary) -> bool: return hat.known("lez_" + str(row.id))).size())
 	if _is("denetci") and clean:
 		_event_score += 1
 	note(data.id if data.id != "gelin" else "pasta", at)
 	if dish >= 0 and not str(DISHES[dish].id).is_empty():
 		note(DISHES[dish].id, at)
-		job("menu", DISHES.filter(func(item: Dictionary) -> bool: return game.progress.dex.has("bufe:" + str(item.id))).size())
 	play("para", 1.0 + 0.03 * mini(_streak, 20), 30, 4.0)
 	fx.burst(at, FOOD_TINT[clampi(int((guest.order as Array)[0]), 0, 7)], 12, 120.0, Vector2(0, -60))
 	guest.served = int(guest.served) + 1
@@ -1139,7 +1265,8 @@ func _step_event(delta: float) -> void:
 			for item in EVENTS:
 				if item.id != _event_last and (item.id != "elestiri" or game.progress.feat(id) >= 25.0) and (item.id != "karisik" or _bins() >= 4):
 					pool.append(item)
-			_start_event(pool.pick_random())
+			var which := fresh(pool.map(func(item: Dictionary) -> String: return item.id))
+			_start_event(pool.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 		return
 	_event_left -= delta
 	_event_tick -= delta
@@ -1159,7 +1286,7 @@ func _step_event(delta: float) -> void:
 			fx.word(Vector2(560, 130), "raporunuz evinize gelir", RetroUI.ACCENT_RED, 11)
 			ouch(Vector2(560, 150), 0.02)
 		_event = {}
-		_event_next = randf_range(28.0, 40.0)
+		_event_next = randf_range(28.0, 40.0) * rush()
 
 
 func _start_event(what: Dictionary) -> void:
@@ -1187,7 +1314,7 @@ func _start_event(what: Dictionary) -> void:
 				# Yer yoksa en sabırlı olan kalkar, parasını da bırakır.
 				var best := _line[0]
 				for guest in _line:
-					if float(guest.left) > float(best.left):
+					if best.state == "yolda" or guest.state != "yolda" and float(guest.left) > float(best.left):
 						best = guest
 				seat = int(best.seat)
 				best.state = "gider"
@@ -1237,6 +1364,8 @@ func _step_mice(delta: float) -> void:
 # ---------------------------------------------------------------- robot
 
 func bot(delta: float) -> void:
+	if hat.bot():
+		return
 	_bot_wait -= delta
 	if _bot_wait > 0.0:
 		return
@@ -1301,6 +1430,7 @@ func _draw() -> void:
 	if _is("denetci"):
 		_put("antivirus", 6 if fmod(clock, 2.0) > 1.0 else 0, Vector2(606, 152), 1.35, Color(0.8, 1.0, 0.85), 0.04 * sin(clock * 4.0), true)
 	_draw_counter()
+	hat.draw_low()
 	for ball in _rolls:
 		draw_circle(Vector2(ball.x, RIM + 2.0), 11.0, RetroUI.INK_BLACK)
 		draw_circle(Vector2(ball.x, RIM + 2.0), 9.5, Color("eef2f6"))
@@ -1314,9 +1444,11 @@ func _draw() -> void:
 			_draw_order(guest)
 	for mouse in _mice:
 		_draw_mouse(mouse)
+	hat.draw_rides()
 	if _dark > 0.0:
 		_draw_dark()
 	_draw_front()
+	hat.draw_high()
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -1367,7 +1499,7 @@ func _draw_room() -> void:
 
 func _draw_guest(guest: Dictionary) -> void:
 	var data := GUESTS[int(guest.g)]
-	var walking: bool = guest.state != "bekler"
+	var walking: bool = guest.state in ["gelir", "gider"]
 	var first := int(data.get("first", 0))
 	var speed := 9.0 if walking else 3.0
 	var frame := first + int(clock * speed + float(guest.seat) * 1.7) % int(data.frames)
@@ -1389,12 +1521,19 @@ func _draw_guest(guest: Dictionary) -> void:
 		at.x += 2.5 * sin(clock * 50.0)
 	if data.id == "hayalet" or bool(guest.ghost):
 		tint = Color(0.62, 0.9, 1.0, 0.55 + 0.25 * sin(clock * 4.0))
+	tint = hat.look_tint(guest, tint)
+	if guest.get("look", "") == "tursu":
+		grow *= 0.72
+		at.y += cell.y * 0.12
+	elif guest.get("look", "") == "kriz":
+		at.y -= 16.0 * absf(sin(clock * 13.0))
 	var turn := 0.05 * sin(clock * 3.0 + float(guest.x))
 	if data.id == "yarasa" and not walking:
 		turn += PI
 	if data.id in ["portre", "kedi", "elestirmen"]:
 		draw_circle(at, cell.x * 0.55 * grow, Color(1.0, 0.85, 0.4, 0.13 + 0.05 * sin(clock * 5.0)))
 	_put(data.sheet, frame, at, float(data.size) * grow, tint, turn, not bool(guest.happy))
+	hat.draw_look(guest, at)
 	if bool(guest.ate):
 		text(at + Vector2(16, 14), "burp", 8, RetroUI.TEXT_DIM)
 	if int(guest.g) == BRIDE:
@@ -1438,6 +1577,10 @@ func _draw_order(guest: Dictionary) -> void:
 		_slab(food, Vector2(area.position.x + 34, y), 0.84, 1, 0.45 if ready else 1.0)
 	if int(guest.dish) == _special:
 		text(area.position + Vector2(56, 7), "x2", 11, RetroUI.ACCENT_AMBER)
+	# Sevdiği tat: hatta varsa parlar.
+	var liked: bool = str(guest.love) in Hat.chain_of(hat.line)
+	draw_circle(area.position + Vector2(0, 1), 8.5, RetroUI.INK_BLACK if not liked else Hat.TATS[guest.love].tint)
+	hat.tat_icon(guest.love, area.position + Vector2(0, 1), 13.0 + (1.5 * sin(clock * 6.0) if liked else 0.0), Color.WHITE if liked else Color(0.6, 0.6, 0.66))
 	if bool(guest.back):
 		text(Vector2(area.get_center().x, area.position.y - 5), "TERS! ↓", 8, Color("ff9a8a"))
 	elif int(guest.plates) > 1:
@@ -1684,13 +1827,14 @@ func _draw_plate() -> void:
 			for j in 6:
 				wave.append(at + Vector2(-18 + i * 18 + 3.0 * sin(clock * 5.0 + j + i), -16.0 - lift - j * 5))
 			draw_polyline(wave, Color(GREEN_HOT, 0.7), 2.0)
-		text(Vector2(at.x, 212), "BU ARTIK SLOP.  BOŞLUK: ucuza ver   SAĞ TIK: at", 9, RetroUI.ACCENT_RED)
+		text(Vector2(at.x, 302), "BU ARTIK SLOP.  BOŞLUK: ucuza ver   SAĞ TIK: at", 9, RetroUI.ACCENT_RED)
 	elif art and has_up("sanat"):
 		_put("tablo_raf", 0, at + Vector2(0, -4.0 - lift * 0.5), 0.9 + lift * 0.004, Color(1, 1, 1, 0.9))
 	for guest in _line:
 		if _waiting(guest) and _done_for(guest) and not _refuses(guest):
 			var hop := 3.0 * absf(sin(clock * 7.0))
-			text(at + Vector2(0, -18.0 - lift - hop), "HAZIR! BOŞLUK", 12, GREEN_HOT)
+			text(at + Vector2(72, -22.0 - hop), "HAZIR!", 13, GREEN_HOT)
+			text(at + Vector2(72, -10.0 - hop), "BOŞLUK", 10, GREEN_HOT)
 			break
 	# Aşçının elleri.
 	var swing := sin(_hand * PI)
@@ -1753,11 +1897,11 @@ func _draw_front() -> void:
 		if _is("denetci"):
 			text(Vector2(606, 118), "%d/3" % _event_score, 14, tint)
 		elif _is("mutlu") or _is("karisik"):
-			text(Vector2(262, 214), "HESAPLAR %s" % ("x2" if _is("mutlu") else "x1.5"), 11, tint)
+			text(Vector2(48, 272), "HESAP %s" % ("x2" if _is("mutlu") else "x1.5"), 11, tint)
 	if _full > 0.0:
-		text(Vector2(262, 226), "AĞZIM DOLU: x2  %.0f" % _full, 10, Color("a6f04a"))
+		text(Vector2(48, 284), "DOLU x2 %.0f" % _full, 9, Color("a6f04a"))
 	if _rage > 0:
-		text(Vector2(262, 238), "ACI SOS x%d" % _rage, 10, RetroUI.ACCENT_RED)
+		text(Vector2(48, 296), "ACI SOS x%d" % _rage, 9, RetroUI.ACCENT_RED)
 	if has_up("menude"):
 		var ready := 1.0 - clampf(_grab_wait / GRAB_WAIT, 0.0, 1.0)
 		gauge(Rect2(424, 342, 90, 9), ready, Color("ff8fd0"))
@@ -1778,7 +1922,65 @@ func _draw_front() -> void:
 		elif not _plate.is_empty():
 			words = "SIRADAKİ PARLIYOR: %d" % (_slot_of(next) + 1)
 		var wide := BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 16.0
-		var area := Rect2(roundf(262.0 - wide * 0.5), 200, wide, 16)
+		var area := Rect2(roundf(262.0 - wide * 0.5), 236, wide, 16)
 		draw_rect(area.grow(1.5), RetroUI.INK_BLACK)
 		draw_rect(area, RetroUI.ACCENT_AMBER)
-		text(Vector2(262, 212), words, 10, RetroUI.INK_BLACK, true, 0)
+		text(Vector2(262, 248), words, 10, RetroUI.INK_BLACK, true, 0)
+
+
+func wild_skip() -> void:
+	hat.offer.clear()
+	hat.hold = ""
+	hat.show_left = 0.0
+
+
+## F2'nin hazır hatları: "kart" (kaynaşacak alet elde), "sira" (aynı aletler, sırası oyuncunun), "hepsi" (altı lezzet), evrimler, kaynaşmışlar, sonlar.
+func demo(what: String) -> void:
+	wild_skip()
+	hat.rides.clear()
+	var ready_line: Dictionary = {
+		"kart": [["kart", 2], ["kavanoz", 2], ["blender", 2], [], []],
+		"sira": [["kart", 2], ["tup", 2], ["fan", 2], ["kavanoz", 2], ["blender", 2]],
+		"hepsi": [["aci+tatli", 2], ["eksi+tuzlu", 2], ["aci+eksi", 2], ["tatli+tuzlu", 2], ["aci+tuzlu", 2]],
+		"evrim_a": [["kart", 3, true], ["fan", 3, true], ["tup", 3, true], ["kavanoz", 3, true], []],
+		"evrim_b": [["buzluk", 3, true], ["fare", 3, true], ["yazici", 3, true], ["blender", 3, true], []],
+		"kay_a": [["aci+tatli", 2], [], ["aci+eksi", 2], [], ["aci+tuzlu", 2]],
+		"kay_b": [["tatli+tuzlu", 2], [], ["tatli+eksi", 2], [], ["eksi+tuzlu", 2]],
+		"sef": [["sef", 2], ["kart", 2], ["aci+eksi", 2], [], []],
+		"yanardag": [["yanardag", 2], ["blender", 2], ["fan", 2], ["kavanoz", 2], []],
+		"dolap": [["dolap", 2], ["kart", 2], ["kavanoz", 2], ["tup", 2], []],
+	}
+	for i in Hat.SLOTS:
+		var row: Array = ready_line[what][i]
+		hat.line[i] = Hat.make(row[0], row[1], row.size() > 2) if not row.is_empty() else {}
+		if not row.is_empty():
+			note({"evrim": "evrim_" + str(row[0]), "kay": "kay_" + str(row[0]), "son": "son_" + str(row[0]), "": str(row[0])}["evrim" if row.size() > 2 else "kay" if Hat.MIXES.has(row[0]) else "son" if Hat.LASTS.has(row[0]) else ""], hat.slot_at(i))
+	if what == "hepsi":
+		hat.line[3].flip = true
+	hat.pack()
+	# Kuyruk dolu gelsin, tabaklar hemen yola çıksın.
+	_plate.clear()
+	_spoiled = false
+	_line.clear()
+	_event = {}
+	for seat in _seats():
+		var guest := _come([0, 1, 5, 9, 10, 2][seat], seat)
+		guest.x = _seat_x(seat) if not has_up("bant") else 585.0 - 95.0 * seat
+		guest.state = "bekler"
+	if what == "kart":
+		hat.boxes = 1
+		hat.open()
+		hat.offer.assign(["buzluk", "fare", "tup"])
+	elif what == "sira":
+		hat.boxes = 0
+	else:
+		hat.boxes = 0
+		hat.till = 5
+		hat._opened = maxi(1, hat._opened)
+		for n in 2:
+			hat.send(_line[n], 1.0, true, hat._plain_items(_line[n]), BOARD_AT - Vector2(0, 20))
+
+
+## W3_IZ=1 denemesinde: hatta ne var?
+func trace() -> String:
+	return "servis %d  kutu %d  %s" % [_served, hat.boxes, " ".join(PackedStringArray(hat.line.map(func(tool: Dictionary) -> String: return "-" if tool.is_empty() else "%s%s%d" % [tool.kind, "!" if tool.evo else "", tool.lv])))]

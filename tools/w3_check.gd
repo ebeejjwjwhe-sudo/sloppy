@@ -6,6 +6,8 @@ extends Node
 ##   ... --headless res://tools/w3_check.tscn -- denge [tohum]   bütün katları sırayla oynayan robot: kapıların, Boss'un dakikası. Tek katın dengesi: w3_kat_test
 
 const STEP := 1.0 / 60.0
+const Hat := preload("res://scripts/w3/kat/w3_bufe_hat.gd")
+const Dolap := preload("res://scripts/w3/kat/w3_poligon_dolap.gd")
 
 var game: W3Game
 var _failed := 0
@@ -1616,6 +1618,1050 @@ func _test_sheet() -> void:
 	deep.on_disk = false
 	deep.restore({"v": 2, "opened": 6, "steps": 28, "hatch_open": true, "boss_wins": 1, "feats": {"kuzu": 1400}})
 	check(deep.jobs_done(4) == 5 and deep.steps == 28 and deep.jobs_done(5) == 3 and deep.dig_block() == 5, "ikinci kuyudaki eski kayıt da sürer")
+
+
+func _test_cosku() -> void:
+	var thin: Font = preload("res://assets/fonts/sloppy.ttf")
+	var bold: Font = preload("res://assets/fonts/sloppy_kalin.ttf")
+	for at in W3Progress.COINS:
+		var id := W3Progress.rooms()[at].id
+		var fact: Dictionary = W3Kats.fact(id, "WILD")
+		check(bold.get_string_size("%s   x2 PARA   24" % fact.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x < 310.0 and bold.get_string_size(str(fact.get("wait", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x < 310.0, id + ": coşku yazısı şeride sığar")
+		if at < W3Progress.COINS - 1:
+			fresh(W3Progress.COINS)
+			var peek: Dictionary = game.cosku.peek(at)
+			check(W3Art.FRAMES.has(peek.sheet) and int(peek.frame) + int(peek.frames) <= int(W3Art.FRAMES[peek.sheet]), id + ": alttan uzanan resim var")
+			check(thin.get_multiline_string_size(peek.line, HORIZONTAL_ALIGNMENT_LEFT, 190, 12).y < 70.0, id + ": laf balona sığar")
+		if id == "parkur":
+			continue
+		fresh(W3Progress.COINS)
+		var p := game.progress
+		p.hatch_open = true
+		p.boss_wins = 1
+		var told := {"wild": 0, "wild_end": 0, "knocked_out": 0}
+		game.happened.connect(func(event: StringName, _detail: Dictionary) -> void:
+			if told.has(str(event)):
+				told[str(event)] += 1)
+		game.enter_kat(game.rooms[at])
+		for i in 600:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(told.wild == 0 and not p.wild_due(at), id + ": fiş dolmadan coşmaz")
+		for item: Dictionary in W3Progress.job_list(id).slice(0, W3Progress.NEED):
+			game.work(id, item.id, 9999.0)
+		check(p.wild_due(at) and p.cleared(at), id + ": beşinci iş coşkuyu hazırlar, yol da açıktır")
+		var left := 60 * 150
+		while told.wild == 0 and left > 0:
+			left -= 1
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(told.wild == 1, id + ": kat coşar")
+		told.knocked_out = 0
+		var purse := p.wallet[at]
+		var one := game.earn(at, 1.0)
+		check(is_equal_approx(one, 2.0 * p.unit(at)), id + ": coşkuda para iki kat")
+		var worst := 0
+		while told.wild_end == 0 and left > 0:
+			left -= 1
+			game.kat.bot(STEP)
+			var before := Time.get_ticks_usec()
+			game.tick_kat(STEP)
+			worst = maxi(worst, Time.get_ticks_usec() - before)
+		check(told.wild_end == 1 and told.knocked_out == 0, id + ": coşku biter, oyuncu yere serilmez")
+		check(id in p.wild and not p.wild_due(at) and p.wallet[at] > purse, id + ": bir kez görülür, para bırakır")
+		check(is_equal_approx(game.earn(at, 1.0), p.unit(at)), id + ": sonra para eski haline döner")
+		for i in 300:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(told.wild == 1, id + ": ikinci kez coşmaz")
+		game.leave_kat()
+	# Yarıda çıkan: az gördüyse baştan, çoğunu gördüyse bitmiş.
+	for beats: int in [2, 5]:
+		fresh(W3Progress.COINS)
+		for item: Dictionary in W3Progress.job_list("bufe").slice(0, W3Progress.NEED):
+			game.work("bufe", item.id, 9999.0)
+		game.enter_kat(game.rooms[6])
+		while game.cosku._count < beats:
+			game.tick_kat(STEP)
+		game.leave_kat()
+		check(game.progress.wild_due(6) == (beats < 4) and game.cosku.left <= 0.0, "yarıda çıkınca: %d dalga" % beats)
+	# Parkur: coşku koşuda yaşanır.
+	fresh(W3Progress.COINS)
+	for item: Dictionary in W3Progress.job_list("parkur").slice(0, W3Progress.NEED):
+		game.work("parkur", item.id, 9999.0)
+	game.enter_lane(0)
+	var coins := game.progress.wallet[W3Progress.PARKUR]
+	var most := 0
+	for i in 60 * int(game.cosku.TIME + 3.0):
+		game.tick(STEP)
+		most = maxi(most, game.cilgin.rain.size())
+	check("parkur" in game.progress.wild and most > 20 and game.progress.wallet[W3Progress.PARKUR] > coins, "parkurda gökten para yağar, durana da değer (%d)" % most)
+	check(game.cilgin.rain.is_empty(), "yağmur coşkuyla biter")
+	# Kayıt.
+	var back := W3Progress.new()
+	back.on_disk = false
+	back.restore(JSON.parse_string(JSON.stringify(game.progress.state())))
+	check("parkur" in back.wild and not back.wild_due(W3Progress.PARKUR), "coşku kaydedilir")
+	back.restore({"v": 2, "opened": 2, "feats": {"gol": 130}, "wild": ["yok", 3, "gol", "gol"]})
+	check(back.wild == (["gol"] as Array[String]), "bozuk coşku kaydı temizlenir")
+	back.restore({"v": 2, "opened": 2, "feats": {"gol": 130}})
+	check(back.wild_due(0), "eski kayıtta geçilen kat da bir kez coşar")
+
+
+## Coşkunun ortak yüzü: yaratıklar, KAOS basamakları, tertemiz bitiş.
+func _test_kaos() -> void:
+	for kin: String in W3Kaos.KIN:
+		var look: Dictionary = W3Kaos.KIN[kin]
+		check(int(look.first) + int(look.frames) <= int(W3Art.FRAMES[look.sheet]) and int(look.dead) < int(W3Art.FRAMES[look.sheet]), kin + ": resmi var")
+		check(W3Audio.DB.has(look.cry), kin + ": sesi var")
+	for data in W3Progress.rooms():
+		var fact: Dictionary = W3Kaos.KATS[data.id]
+		check(W3Kaos.KIN.has(fact.dev) and fact.waves.all(func(wave: String) -> bool: return W3Kaos.WAVES.has(wave)), data.id + ": dalgaları var")
+	# Fare gezdiren hızlı, duran yavaş tırmanır; ikisi de sona varır.
+	for sweeps: bool in [true, false]:
+		fresh(W3Progress.COINS)
+		for item: Dictionary in W3Progress.job_list("bufe").slice(0, W3Progress.NEED):
+			game.work("bufe", item.id, 9999.0)
+		game.enter_kat(game.rooms[6])
+		var most := 0
+		var early := 0
+		var top := 0
+		for i in 60 * 36:
+			game.kat.pad.aim = Vector2(320.0 + sin(i * 0.09) * 280.0, 180.0 + sin(i * 0.053) * 140.0) if sweeps else Vector2(-900, -900)
+			game.tick_kat(STEP)
+			most = maxi(most, game.kaos.mob.size())
+			top = maxi(top, game.kaos.rank)
+			if game.cosku.left > 24.0 and game.cosku.left < 24.1:
+				early = game.kaos.rank
+		check(top == 4 and most > 15 and most <= W3Kaos.MOST, "kaos sona varır (%d yaratık)" % most)
+		check(early >= 2 if sweeps else early == 1, "patlatan daha çabuk çıldırtır: %d" % early)
+		check(game.kaos.caught > 40 if sweeps else game.kaos.caught == 0, "fare değince patlar: %d" % game.kaos.caught)
+		check(game.kaos.mob.is_empty() and game.kaos.pace() == 1.0 and "bufe" in game.progress.wild, "coşku bitince ekran temizlenir")
+
+
+## F2 paneli: her kata, olaya ve Boss formuna gider; kayıt aynen geri gelir.
+func _test_dene() -> void:
+	fresh(2)
+	var p := game.progress
+	p.wallet[0] = 77.0
+	p.boards["gol:olta"] = 3
+	# Bir kez kayıttan okunmuş hali: eksik alanlar dolmuş olsun.
+	p.restore(JSON.parse_string(JSON.stringify(p.state())))
+	var before := JSON.stringify(p.state())
+	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
+	panel.game = game
+	game.add_child(panel)
+	for item: Dictionary in panel.NEWS:
+		check(item.kat == "boss" or W3Progress.room_index(item.kat) >= 0, item.title + ": yeri var")
+	for data in W3Progress.rooms():
+		panel.run(data.id, "oyna")
+		check(game.kat != null and game.kat.id == data.id and (game.kat.wild_ready() or data.id in ["gol", "maden", "kuzu"]), data.id + ": doğrudan açılır")
+		panel.run(data.id, "cildir")
+		for i in 60 * 6:
+			if game.kat != null:
+				game.tick_kat(STEP)
+			else:
+				game.tick(STEP)
+		check(game.cosku.left > 0.0 and game.kaos.caught + game.kaos.mob.size() > 0, data.id + ": hemen çıldırır")
+		panel.run(data.id, "son")
+		for i in 60 * 14:
+			if game.kat != null:
+				game.tick_kat(STEP)
+			else:
+				game.tick(STEP)
+			# Kuzuda kart seçimi saati durdurur: robot seçer.
+			if data.id == "kuzu":
+				game.kat.wild_skip()
+			panel._process(STEP)
+		check(data.id in game.progress.wild, data.id + ": sonuna atlar")
+		var events: Array = panel.events_of(data.id)
+		check(events.size() > 0 and events.size() <= panel.EVENT_SLOTS, data.id + ": olayları panele sığar")
+		for item: Dictionary in events:
+			panel.run(data.id, "olay:" + str(item.id))
+			if data.id == "parkur":
+				check(game.lane != null and game.lane.index == int(item.id), "parkur açılır: " + item.name)
+				continue
+			for i in 60 * 4:
+				if panel._due.is_empty():
+					break
+				game.tick_kat(STEP)
+				panel._process(STEP)
+			var now: Variant = game.kat.get("_event") if data.id not in ["poligon", "kuzu"] else {"id": game.kat.call("_event_id")}
+			check(now.get("id", "") == item.id, "%s: olay başlar: %s" % [data.id, item.name])
+	for form in 3:
+		panel.run("boss", "form:%d" % form)
+		check(game.boss != null and game.boss.page == form, "Boss form %d doğrudan açılır" % (form + 1))
+		for i in 120:
+			game.tick(STEP)
+	panel.restore()
+	check(JSON.stringify(p.state()) == before and game.boss == null and game.kat == null and game.lane == null and not panel.trying(), "kayıt aynen geri gelir")
+	run(1.0)
+	check(game.player.grounded, "oyuncu masaüstüne döner")
+
+
+## Kuzunun altındaki sistem: her tarif yapılabilir, yazılır, KATALOG'da görünür, F2'den açılır.
+func _test_huy() -> void:
+	const Huy := preload("res://scripts/w3/kat/w3_kuzu_huy.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	var dex: Array = W3Kats.fact("kuzu", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	var arms: Dictionary = W3Kats.fact("kuzu", "ARMS")
+	var perks: Dictionary = W3Kats.fact("kuzu", "PERKS")
+	check(arms.keys().all(func(key: String) -> bool: return Huy.OF_ARM.has(key)), "her silahın huyu var")
+	check(Huy.ORDER.all(func(one: String) -> bool: return Huy.OF_ARM.values().count(one) == 2), "her huydan iki silah var")
+	for recipe: Dictionary in Huy.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for key: String in arms:
+		var line: Dictionary = Huy.RECIPES.filter(func(recipe: Dictionary) -> bool: return recipe.id == "evrim_" + key)[0]
+		check(_plain(line.how).contains(_plain(perks[arms[key].mate].name)), key + ": evrim tarifi doğru güçle yazılı: " + line.how)
+	game.enter_kat(game.rooms[W3Progress.room_index("kuzu")])
+	var kat: Node2D = game.kat
+	kat.wild_skip()
+	# Uyanma: Sv.1 huysuz, Sv.2 huylu; ikinci aynı huy ÇİFT.
+	kat.arms.assign({"bicak": 1, "mayin": 2})
+	kat.huy.refresh()
+	check(kat.huy.wake("bicak") == "" and kat.huy.wake("mayin") == "ates" and kat.huy.twins.is_empty(), "huy Sv.2'de uyanır")
+	kat._take({"what": "arm", "id": "bicak", "name": "FIRLATMA BIÇAĞI"})
+	check(kat.huy.twins == (["ates"] as Array[String]) and p.dex.has("kuzu:cift_ates"), "iki ateş silahı ÇİFT olur")
+	# Altı tepkime.
+	for key: String in Huy.REACTS:
+		kat.herd.clear()
+		var sheep: Object = kat._spawn("inek", kat.me + Vector2(60, 0))
+		kat._spawn("inek", kat.me + Vector2(75, 0))
+		kat._make_grid()
+		kat.huy._budget = 5
+		kat.huy.reacts = 0
+		var two: PackedStringArray = key.split("+")
+		sheep.mark = ""
+		kat.huy.touch(sheep, two[1])
+		check(sheep.mark == two[1] and kat.huy.reacts == 0, key + ": tek huy işaretler")
+		kat.huy.touch(sheep, two[0])
+		check(kat.huy.reacts >= 1 and p.dex.has("kuzu:tepki_" + key), key + ": tepkime olur ve yazılır")
+	# Altı kaynaşma: hangi silah çiftiyle olursa olsun, kart hazır gelir, yuva boşalır.
+	for a: String in arms:
+		for b: String in arms:
+			if a >= b:
+				continue
+			kat.hand.clear()
+			kat.evolved.clear()
+			kat.arms.assign({a: 3, b: 3})
+			var mix := Huy.pair(Huy.OF_ARM[a], Huy.OF_ARM[b])
+			kat.picks = 1
+			kat._deal()
+			var cards: Array = kat.hand.filter(func(card: Dictionary) -> bool: return card.what == "mix")
+			if Huy.OF_ARM[a] == Huy.OF_ARM[b]:
+				check(cards.is_empty(), "%s + %s: aynı huy kaynaşmaz" % [a, b])
+				continue
+			check(cards.size() == 1 and cards[0].id == mix and kat.hand.size() >= 3, "%s + %s: kaynaşma kartı gelir" % [a, b])
+			check(cards[0].name == ("???" if not p.dex.has("kuzu:kay_" + mix) else Huy.MIXES[mix].name), mix + ": bulunmadan adı söylenmez")
+			kat._take(cards[0])
+			check(kat.arms.size() == 1 and kat.arms.get(mix, 0) == 1 and p.dex.has("kuzu:kay_" + mix), mix + ": iki silah tek yuvaya iner")
+	kat.arms.assign({"bicak": 4, "makas": 3})
+	kat.evolved.assign(["bicak"])
+	kat.huy.fuse("bicak", "makas", "ates+buz")
+	check(kat.arms["ates+buz"] == 2 and kat.evolved.is_empty(), "evrimli silah kaynaşınca bir seviye yukarıda doğar")
+	# Son kaynaşma: her ikili bir sona çıkar, üçü de bulunur.
+	var mixes: Array = Huy.MIXES.keys()
+	for i in mixes.size():
+		for j in range(i + 1, mixes.size()):
+			var last := Huy.last_of(mixes[i], mixes[j])
+			kat.hand.clear()
+			kat.arms.assign({mixes[i]: 1, mixes[j]: 1})
+			kat.picks = 1
+			kat._deal()
+			check(kat.hand[0].what == "mix" and kat.hand[0].id == last, "%s ile %s: %s" % [mixes[i], mixes[j], last])
+			kat._take(kat.hand[0])
+			check(kat.arms.size() == 1 and kat.arms.has(last) and p.dex.has("kuzu:" + last), last + ": son kaynaşma olur")
+	# Kart yenileme iki kez.
+	kat.hand.clear()
+	kat.arms.assign({"bicak": 1})
+	kat.rolls = 2
+	kat.picks = 1
+	kat._deal()
+	for i in 3:
+		kat.hand_age = 1.0
+		kat.pad.fill = true
+		kat._step_hand(STEP)
+		kat.pad.settle()
+	check(kat.rolls == 0 and kat.picks == 0 and kat.hand.size() >= 3, "kartlar gecede iki kez yenilenir")
+	kat.wild_skip()
+	# KATALOG: bulunmayan karaltıdır ve nasıl yapılacağı yazar; kat açılmadan sekme yok.
+	var book := W3KatalogUI.new()
+	book.game = game
+	var rows: Array = book._list_tarif().filter(func(row: Dictionary) -> bool: return str(row.sub).contains(W3Kats.fact("kuzu", "NAME")))
+	check(rows.size() == Huy.RECIPES.size() and rows.filter(func(row: Dictionary) -> bool: return row.got).size() >= 20, "TARİFLER sekmesi dolu")
+	p.dex.clear()
+	rows = book._list_tarif().filter(func(row: Dictionary) -> bool: return str(row.sub).contains(W3Kats.fact("kuzu", "NAME")))
+	check(rows.filter(func(row: Dictionary) -> bool: return row.got).size() == 4 and rows[-1].name == "???" and str(rows[-1].text[0][0]).begins_with("NASIL"), "bulunmayan tarif adını söylemez, yolunu söyler")
+	p.opened = 2
+	check(book._recipe_rooms().is_empty(), "poligon açılmadan TARİFLER görünmez")
+	p.opened = W3Progress.COINS
+	book.free()
+	# F2: her hazır el çalışır, robot onunla bir süre oynar.
+	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
+	panel.game = game
+	game.add_child(panel)
+	check(panel.events_of("kuzu").size() + panel.demos_of("kuzu").size() <= panel.EVENT_SLOTS, "kuzu: hazır eller panele sığar")
+	for item: Dictionary in panel.demos_of("kuzu") + [{"id": "kart", "run": "tarif:kart"}, {"id": "tepki", "run": "tarif:tepki"}]:
+		panel.run("kuzu", item.run)
+		for i in 60 * 4:
+			if panel._due.is_empty():
+				break
+			game.tick_kat(STEP)
+			panel._process(STEP)
+		check(game.kat.arms.has(item.id) or item.id in ["kart", "tepki"] and game.kat.arms.size() == 4, "F2 hazır el: " + str(item.id))
+		check(item.id != "kart" or game.kat.hand.any(func(card: Dictionary) -> bool: return card.what == "mix"), "F2: kaynaşma kartı masada")
+		for i in 60 * 6:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+	panel.restore()
+
+
+## Piyangonun altındaki sistem: eller, bağ, evrim, kaynaşma, son çivi; tahta kayda yazılır, F2 hazır tahtaları çalışır.
+func _test_civi() -> void:
+	const El := preload("res://scripts/w3/kat/w3_piyango_el.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	var dex: Array = W3Kats.fact("piyango", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in El.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for key: String in El.EVOLVES:
+		var line: Dictionary = El.RECIPES.filter(func(recipe: Dictionary) -> bool: return recipe.id == "evrim_" + key)[0]
+		check(_plain(line.how).contains(_plain(W3Kats.row("piyango", El.EVOLVES[key].up).name)), key + ": evrim tarifi doğru geliştirmeyi yazar")
+	for suit: String in El.ORDER:
+		check(El.OF_PIN.values().count(suit) == 3, suit + ": üç çivisi var")
+	# Eller: her beşli bir ele çıkar.
+	for item: Array in [[["karo"], ""], [["karo", "kupa"], ""], [["karo", "karo"], "per"], [["karo", "karo", "maca", "maca"], "doper"], [["kupa", "kupa", "kupa"], "uc"], [["karo", "kupa", "sinek", "maca"], "takim"], [["sinek", "sinek", "sinek", "maca", "maca"], "ful"], [["maca", "maca", "karo", "maca", "maca"], "kare"], [["karo", "karo", "karo", "karo", "karo"], "flos"]]:
+		check(El.best(item[0]) == item[1], "el: %s = %s" % [item[0], item[1]])
+	for n in 1024:
+		var five := []
+		for i in 5:
+			five.append(El.ORDER[(n >> (i * 2)) & 3])
+		if El.best(five) == "":
+			check(false, "beş kâğıt elsiz kaldı: %s" % [five])
+	game.enter_kat(game.rooms[W3Progress.room_index("piyango")])
+	var kat: Node2D = game.kat
+	check(kat.PINS.keys().all(func(kind: String) -> bool: return El.OF_PIN.has(kind) and El.EVOLVES.has(kind)) and kat._pins.size() == kat.BOARD_PINS, "her çivinin takımı ve evrimi var, tahta tam")
+	# Beşinci kâğıt eli havada açar; düşen top kalan kâğıtları açar.
+	for hand: Array in [["karo", "karo", "karo", "karo", "karo"], ["kupa", "kupa", "kupa", "kupa", "maca"], ["sinek", "sinek", "sinek", "maca", "maca"]]:
+		kat._balls.clear()
+		var ball: Dictionary = kat._spawn(Vector2(320, 150), Vector2.ZERO, 0.1)
+		var had: float = ball.boost
+		for suit: String in hand:
+			kat.el._give_card(ball, suit)
+		check(ball.cards.is_empty() and ball.boost > had and p.dex.has("piyango:el_" + El.best(hand)), "el havada açılır: " + El.best(hand))
+	for hand: Array in [["karo", "karo"], ["karo", "karo", "maca", "maca"], ["karo", "kupa", "sinek", "maca"]]:
+		var ball: Dictionary = kat._spawn(Vector2(320, 150), Vector2.ZERO, 0.1)
+		ball.cards = hand.duplicate()
+		kat._cash(ball, 1.0, Vector2(320, 320))
+		check(kat.el.last_hand == El.best(hand), "el cepte açılır: " + kat.el.last_hand)
+	for suit: String in El.ORDER:
+		kat._balls.clear()
+		var ball: Dictionary = kat._spawn(Vector2(320, 150), Vector2.ZERO, 0.1)
+		ball.cards = [suit, suit, suit]
+		kat._cash(ball, 1.0, Vector2(320, 320))
+		check(kat.el.last_hand == "uc", suit + ": üç kâğıt cepte açılır")
+	# Bağ: yan yana aynı takım iki kâğıt verir.
+	kat.demo("evrim")
+	for pin: Dictionary in kat._pins:
+		pin.kind = kat.PLAIN
+		pin.evo = false
+		pin.lv = 1
+		pin.at = pin.home
+	var one: Dictionary = kat._closest(Vector2(300, 176))
+	var two: Dictionary = kat._closest(one.home + Vector2(38, 0))
+	for suit: String in ["kupa", "sinek", "maca"]:
+		one.kind = El.OF_PIN.find_key(suit)
+		two.kind = one.kind
+		one.rest = 0.0
+		kat.el._relink()
+		kat.el.deal(kat._spawn(one.at, Vector2.ZERO, 0.1), one)
+		check(p.dex.has("piyango:bag_" + suit), suit + " bağı yazılır")
+	one.rest = 0.0
+	one.kind = "altin"
+	two.kind = "kumar"
+	kat.el._relink()
+	check(kat.el.links.size() == 1, "yan yana iki KARO bağlanır")
+	kat._balls.clear()
+	var ball: Dictionary = kat._spawn(one.at, Vector2.ZERO, 0.1)
+	kat.el.deal(ball, one)
+	check(ball.cards == ["karo", "karo"] and p.dex.has("piyango:bag_karo"), "bağlı çivi iki kâğıt verir")
+	kat.el.deal(ball, one)
+	check(ball.cards.size() == 2, "çivi dinlenmeden kâğıt vermez")
+	# Kaynaşma: Sv.1 kaynaşmaz, Sv.2 her takım çiftiyle kaynaşır.
+	for a: String in El.OF_PIN:
+		for b: String in El.OF_PIN:
+			one.kind = a
+			one.lv = 1
+			one.evo = false
+			one.copy = 0.0
+			if a == b:
+				check(kat.el.what_if(b, one) == "ayni", a + ": aynısı büyütür")
+				continue
+			check(kat.el.what_if(b, one) == "sil", "%s Sv.1 kaynaşmaz" % a)
+			one.lv = 2
+			kat._nail(b, one.home, true)
+			var key := El.pair(El.OF_PIN[a], El.OF_PIN[b])
+			if El.OF_PIN[a] == El.OF_PIN[b]:
+				check(one.kind == b, "%s + %s: aynı takım kaynaşmaz" % [a, b])
+			else:
+				check(one.kind == key and p.dex.has("piyango:kay_" + key), "%s + %s: %s" % [a, b, key])
+				kat._nail(a, one.home, true)
+				check(one.kind == key and one.lv == 2, key + ": takımından çiviyle beslenir")
+	# Evrim: Sv.3 ve geliştirme ister.
+	for key: String in El.EVOLVES:
+		p.boards.erase("piyango:" + str(El.EVOLVES[key].up))
+		one.kind = key
+		one.lv = 3
+		one.evo = false
+		one.cool = 0.0
+		kat.el._check_evolve(one)
+		var early: bool = one.evo
+		p.boards["piyango:" + str(El.EVOLVES[key].up)] = El.NEED
+		kat.el._check_evolve(one)
+		check(not early and one.evo and p.dex.has("piyango:evrim_" + key), key + ": evrimleşir")
+		kat._balls.clear()
+		var hit: Dictionary = kat._spawn(one.at, Vector2(0, 90), 0.1)
+		kat._touch(hit, one)
+	# Son çivi: her ikili.
+	var mixes: Array = El.MIXES.keys()
+	for i in mixes.size():
+		for j in range(i + 1, mixes.size()):
+			for pin: Dictionary in kat._pins:
+				pin.kind = kat.PLAIN
+				pin.evo = false
+				pin.lv = 1
+			one.kind = mixes[i]
+			two.kind = mixes[j]
+			var last := El.last_of(mixes[i], mixes[j])
+			kat._deal_offer()
+			check(kat._offer[0] == last, "%s ile %s: %s kartı" % [mixes[i], mixes[j], last])
+			kat._offer_age = 1.0
+			kat.pad.digit = 1
+			kat._step_offer(STEP)
+			kat.pad.settle()
+			check(kat._pins.filter(func(pin: Dictionary) -> bool: return pin.kind == last).size() == 1 and kat._hold == "" and p.dex.has("piyango:son_" + last), last + ": iki çivi tek olur")
+	# Yenileme bir kez.
+	kat._deal_offer()
+	kat._rolls = 1
+	for i in 2:
+		kat._offer_age = 1.0
+		kat.pad.fill = true
+		kat._step_offer(STEP)
+		kat.pad.settle()
+	check(kat._rolls == 0 and kat._offer.size() == 3, "seçenekler bir kez yenilenir")
+	kat.wild_skip()
+	# Tahta kayda yazılır, bozuk kayıt tahtayı bozmaz.
+	one.kind = "kedi"
+	one.lv = 4
+	one.evo = true
+	game.leave_kat()
+	var again := W3Progress.new()
+	again.on_disk = false
+	again.restore(JSON.parse_string(JSON.stringify(p.state())))
+	check(again.tahta.size() == 76, "tahta kayda yazılır")
+	p.tahta = again.tahta
+	game.enter_kat(game.rooms[W3Progress.room_index("piyango")])
+	check(game.kat._pins.any(func(pin: Dictionary) -> bool: return pin.kind == "kedi" and pin.lv == 4 and pin.evo), "kurduğun tahta geri gelir")
+	for bad: Array in [[], [1, 2], p.tahta.slice(0, 75) + [["a", 1, "yok", 2, true]], p.tahta.slice(0, 75) + [[null, "x", 4, 2, true]]]:
+		game.leave_kat()
+		p.tahta = bad
+		game.enter_kat(game.rooms[W3Progress.room_index("piyango")])
+		check(game.kat._pins.size() == 76, "bozuk tahta kaydı yeni tahta kurar")
+	# KATALOG ve F2.
+	var book := W3KatalogUI.new()
+	book.game = game
+	var rows := book._list_tarif().filter(func(row: Dictionary) -> bool: return str(row.sub).contains("PİYANGO"))
+	check(rows.size() == El.RECIPES.size() and rows.all(func(row: Dictionary) -> bool: return row.got), "bütün piyango tarifleri bulunabilir")
+	book.free()
+	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
+	panel.game = game
+	game.add_child(panel)
+	check(panel.events_of("piyango").size() + panel.demos_of("piyango").size() <= panel.EVENT_SLOTS, "piyango: hazır tahtalar panele sığar")
+	for item: Dictionary in panel.demos_of("piyango") + [{"id": "kart", "run": "tarif:kart"}, {"id": "el", "run": "tarif:el"}, {"id": "evrim", "run": "tarif:evrim"}]:
+		panel.run("piyango", item.run)
+		for i in 60 * 4:
+			if panel._due.is_empty():
+				break
+			game.tick_kat(STEP)
+			panel._process(STEP)
+		check(panel._due.is_empty(), "F2 hazır tahta: " + str(item.id))
+		check(item.id != "kart" or game.kat._offer.size() == 3 and game.kat._pins.any(func(pin: Dictionary) -> bool: return game.kat.el.what_if(game.kat._offer[0], pin) == "kaynas"), "F2: kaynaşacak çivi elde")
+		for i in 60 * 6:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+	panel.restore()
+
+
+## Büfenin altındaki sistem: tat, lezzet, sıra, kargo, evrim, kaynaşma, son alet; hat kayda yazılır, F2 hazır hatları çalışır.
+func _test_hat() -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	var dex: Array = W3Kats.fact("bufe", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in Hat.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for kind: String in Hat.TOOLS:
+		var row: Dictionary = Hat.TOOLS[kind]
+		var line: Dictionary = Hat.RECIPES.filter(func(recipe: Dictionary) -> bool: return recipe.id == "evrim_" + kind)[0]
+		check(kind in dex and _plain(line.how).contains(_plain(W3Kats.row("bufe", row.up).name)) and _plain(line.how).contains(_plain(row.name)), kind + ": evrim tarifi doğru alet ve geliştirmeyi yazar")
+		check(_plain(Hat.RECIPES[Hat.ORDER.find(row.tat)].how).contains(_plain(row.name)), kind + ": tadının satırında yazılı")
+	for tat: String in Hat.ORDER:
+		check(Hat.TOOLS.values().filter(func(row: Dictionary) -> bool: return row.tat == tat).size() == 2, tat + ": iki aleti var")
+	game.enter_kat(game.rooms[W3Progress.room_index("bufe")])
+	var kat: Node2D = game.kat
+	var hat: RefCounted = kat.hat
+	check(Hat.chain_of(hat.line) == ["aci", "tatli"], "başta iki alet hazır, ilk tabak lezzetli gider")
+	# Bir hattı kurar, tabağı yollar, varınca yolculuğu döndürür.
+	var crew := func(kinds: Array) -> void:
+		for i in 5:
+			hat.line[i] = Hat.make(kinds[i]) if i < kinds.size() and kinds[i] != "" else {}
+	var seat_all := func() -> Array:
+		kat._line.clear()
+		hat.rides.clear()
+		hat.boxes = 0
+		hat.till = 99
+		kat._event = {}
+		kat._event_next = 99.0
+		for seat in 3:
+			var guest: Dictionary = kat._come(0, seat, 2)
+			guest.x = kat._seat_x(seat)
+			guest.state = "bekler"
+			guest.love = ""
+		return kat._line
+	var ride := func(copy := false) -> Dictionary:
+		var guest: Dictionary = seat_all.call()[1]
+		hat.send(guest, 1.0, true, hat._plain_items(guest), Vector2(262, 264), 0, copy)
+		var one: Dictionary = hat.rides[0] if not hat.rides.is_empty() else {}
+		for i in 240:
+			if hat.rides.is_empty():
+				break
+			game.tick_kat(STEP)
+		check(hat.rides.is_empty(), "tabak müşteriye varır")
+		return one
+	# Altı lezzet, iki yönde de; dört çift.
+	for a: String in Hat.TOOLS:
+		for b: String in Hat.TOOLS:
+			if a == b or "tup" in [a, b] or "blender" in [a, b]:
+				continue
+			crew.call([a, b])
+			var done: Dictionary = ride.call()
+			var one: String = Hat.TOOLS[a].tat
+			var two: String = Hat.TOOLS[b].tat
+			check(done.tats == [one, two], "%s, %s: tatlar sırayla gelir" % [a, b])
+			if one != two:
+				check(done.lez.has(Hat.pair(one, two)) and p.dex.has("bufe:lez_" + Hat.FLAVORS[Hat.pair(one, two)].id), "%s + %s: lezzet yazılır" % [one, two])
+	for kinds: Array in [["kart", "kart"], ["fan", "kavanoz"], ["fare", "fare"], ["buzluk", "yazici"]]:
+		crew.call(kinds)
+		ride.call()
+		check(p.dex.has("bufe:cift_" + Hat.TOOLS[kinds[0]].tat), "çift yazılır: " + str(kinds))
+	# Sıraya bakan aletler.
+	crew.call(["tup", "fan"])
+	check(ride.call().tats == ["aci", "tatli", "tatli"], "Yangın Tüpü sonrakini iki kere çalıştırır")
+	crew.call(["fan", "tup"])
+	check(ride.call().tats == ["tatli", "aci"], "Yangın Tüpü sonda işe yaramaz: sıra önemli")
+	crew.call(["kart", "blender"])
+	check(ride.call().tats == ["aci", "eksi", "aci"], "Blender önceki tadı tekrarlar")
+	crew.call(["blender"])
+	check(ride.call().tats == ["eksi"], "Blender başta yalnız kendi tadını verir")
+	# Tabaklar.
+	crew.call(["kart", "fan", "fare", "buzluk"])
+	ride.call()
+	check(p.dex.has("bufe:tabak_dort") and not p.dex.has("bufe:tabak_hepsi"), "dört tat: DÖRT MEVSİM")
+	crew.call(["kart", "kart", "kart", "kart"])
+	ride.call()
+	check(p.dex.has("bufe:tabak_saf"), "aynı dört tat: TEK DERT")
+	kat.demo("hepsi")
+	check(ride.call().lez.size() == 6 and p.dex.has("bufe:tabak_hepsi"), "altı lezzet: HER ŞEY DAHİL")
+	# Aletsiz hat eskisi gibi hemen servis eder; coşkuda da kimse açıkta kalmaz.
+	crew.call([])
+	var served: int = kat._served
+	ride.call()
+	check(kat._served > served, "hat boşken tabak doğrudan gider")
+	# Yoldaki müşteri beklerken sabrı bitmez, sevdiği tat daha çok öder.
+	crew.call(["kart"])
+	var guest: Dictionary = seat_all.call()[1]
+	hat.send(guest, 1.0, true, hat._plain_items(guest), Vector2(262, 264))
+	check(guest.state == "yolda" and not kat._waiting(guest), "tabağı yolda olan müşteriye ikinci tabak gitmez")
+	guest.love = "aci"
+	var loved := [["tatli"], ["aci"], ["aci", "aci", "aci", "aci"]].map(func(tats: Array) -> float: return hat._love({"tats": tats}, guest))
+	check(loved[0] == 1.0 and loved[1] > 1.1 and loved[2] > loved[1] and loved[2] < 1.6, "sevdiği tadı bulan çok öder, üç kereden fazlası sayılmaz")
+	# Bağımlı müşteri bir tabak daha ister, yalnız bir kez.
+	crew.call(["fan", "buzluk"])
+	var fan: Dictionary = seat_all.call()[1]
+	for i in 2:
+		hat.send(fan, 1.0, true, hat._plain_items(fan), Vector2(262, 264))
+		for n in 60:
+			game.tick_kat(STEP)
+		check(fan.state == ("bekler" if i == 0 else "gider") or fan.state == "gider" and i == 1, "bağımlı %d. tabak" % (i + 1))
+	# Yer değiştirme ve ters çevirme: gerçek tıklamayla.
+	crew.call(["kart", "fan"])
+	for i: int in [0, 3]:
+		check(hat.click(hat.slot_at(i)), "alete tıklanır")
+	check(hat.line[0].is_empty() and hat.line[3].kind == "kart" and p.mutfak[3][0] == "kart", "alet boş yere taşınır, kayda yazılır")
+	crew.call(["aci+tatli"])
+	hat.click(hat.slot_at(0))
+	hat.click(hat.slot_at(0))
+	check(Hat.tats_of(hat.line[0]) == ["tatli", "aci"] and hat.lifted < 0, "kaynaşmış alet ters çevrilir")
+	# Kaynaşma: her çift; Sv.1 kaynaşmaz, tat sırası korunur.
+	for a: String in Hat.TOOLS:
+		for b: String in Hat.TOOLS:
+			crew.call([a])
+			if a == b:
+				hat.place(b, 0)
+				check(hat.line[0].kind == a and hat.line[0].lv == 2, a + ": aynısı büyütür")
+				continue
+			check(hat.what_if(b, hat.line[0]) == "sil", a + " Sv.1 kaynaşmaz")
+			hat.line[0].lv = 2
+			hat.place(b, 0)
+			var one: String = Hat.TOOLS[a].tat
+			var two: String = Hat.TOOLS[b].tat
+			if one == two:
+				check(hat.line[0].kind == b, "%s + %s: aynı tat kaynaşmaz" % [a, b])
+			else:
+				check(hat.line[0].kind == Hat.pair(one, two) and Hat.tats_of(hat.line[0]) == [one, two] and p.dex.has("bufe:kay_" + Hat.pair(one, two)), "%s + %s: kaynaşır, sırası %s %s" % [a, b, one, two])
+				hat.place(a, 0)
+				check(hat.line[0].lv == 2, "kaynaşmış alet kendi tadıyla beslenir")
+	# Ustalık ve evrim: çalışarak Sv.3, sonra geliştirme.
+	for kind: String in Hat.TOOLS:
+		p.boards.erase("bufe:" + str(Hat.TOOLS[kind].up))
+		crew.call([kind])
+		hat.line[0].xp = Hat.XP_AT[1] - 1
+		ride.call()
+		check(hat.line[0].lv == 2, kind + ": çalıştıkça ustalaşır")
+		hat.line[0].lv = 3
+		hat.evolve()
+		var early: bool = hat.line[0].evo
+		p.boards["bufe:" + str(Hat.TOOLS[kind].up)] = Hat.NEED
+		hat.evolve()
+		check(not early and hat.line[0].evo and p.dex.has("bufe:evrim_" + kind), kind + ": evrimleşir")
+		ride.call()
+		p.boards.erase("bufe:" + str(Hat.TOOLS[kind].up))
+	# Son alet: her ikili, kart ilk sırada gelir, bir yer boşalır.
+	var mixes: Array = Hat.MIXES.keys()
+	for i in mixes.size():
+		for j in range(i + 1, mixes.size()):
+			crew.call(["kart", mixes[i], "fan", mixes[j]])
+			hat.boxes = 1
+			hat.open()
+			var last := Hat.last_of(mixes[i], mixes[j])
+			check(hat.offer[0] == last and hat.offer.size() == 3, "%s ile %s: %s kartı" % [mixes[i], mixes[j], last])
+			hat.offer_age = 1.0
+			kat.pad.digit = 1
+			game.tick_kat(STEP)
+			check(hat.line[1].kind == last and hat.line[3].is_empty() and hat.boxes == 1 and p.dex.has("bufe:son_" + last), last + ": iki alet tek olur, yeni kargo gelir")
+	for last: String in Hat.LASTS:
+		crew.call([last, "kart"])
+		seat_all.call()
+		var had := p.earned[W3Progress.room_index("bufe")]
+		for n in 7:
+			ride.call()
+		if last == "sef":
+			seat_all.call()
+			var before: int = hat.landed
+			for n in 60 * 5:
+				game.tick_kat(STEP)
+			check(hat.landed > before, "Yapay Şef kendi tabağını yollar")
+		check(p.earned[W3Progress.room_index("bufe")] > had, last + ": çalışır")
+	# Kargo: servisle gelir, [F] açar, acele rakam kart seçmez, yenileme bir kez, sağ tık iade.
+	crew.call(["kart"])
+	seat_all.call()
+	hat.till = 1
+	hat._opened = 3
+	hat.send(kat._line[0], 1.0, true, [], Vector2(262, 264))
+	for i in 60:
+		game.tick_kat(STEP)
+	check(hat.boxes == 1 and hat.offer.is_empty(), "kargo servisle gelir, kendiliğinden araya girmez")
+	kat.pad.fill = true
+	game.tick_kat(STEP)
+	check(hat.offer.size() == 3 and not kat.wild_ready(), "[F] kargoyu açar, mutfak durur")
+	kat.pad.digit = 1
+	game.tick_kat(STEP)
+	check(hat.hold == "", "acele basılan rakam kart seçmez")
+	for i in 2:
+		hat.offer_age = 1.0
+		kat.pad.fill = true
+		game.tick_kat(STEP)
+	check(hat.rolls == 0 and hat.offer.size() == 3, "kargo bir kez yenilenir")
+	hat.offer_age = 1.0
+	kat.pad.digit = 2
+	game.tick_kat(STEP)
+	var held: String = hat.hold
+	hat.offer_age = 1.0
+	kat.pad.alt = true
+	game.tick_kat(STEP)
+	check(held != "" and hat.hold == "" and hat.offer.size() == 3, "sağ tık kartlara döner")
+	hat.offer_age = 1.0
+	kat.pad.alt = true
+	game.tick_kat(STEP)
+	check(hat.offer.is_empty() and kat.wild_ready(), "sağ tık kargoyu iade eder")
+	# Kayıt.
+	crew.call(["blender", "aci+tuzlu", "", "sef"])
+	hat.line[0].lv = 4
+	hat.line[0].evo = true
+	hat.line[1].flip = true
+	game.leave_kat()
+	var again := W3Progress.new()
+	again.on_disk = false
+	again.restore(JSON.parse_string(JSON.stringify(p.state())))
+	p.mutfak = again.mutfak
+	game.enter_kat(game.rooms[W3Progress.room_index("bufe")])
+	var back: Array = game.kat.hat.line
+	check(back[0].kind == "blender" and back[0].lv == 4 and back[0].evo and back[1].flip and back[2].is_empty() and back[3].kind == "sef", "kurduğun hat geri gelir")
+	for bad: Array in [[], [1, 2], [[], [], [], [], []], [["yok", 1, 1, false, false], [], [], [], []], [["kart", "x", null, 2, 3], [], [], [], [], []]]:
+		game.leave_kat()
+		p.mutfak = bad
+		game.enter_kat(game.rooms[W3Progress.room_index("bufe")])
+		check(game.kat.hat.line.size() == 5 and Hat.chain_of(game.kat.hat.line) == ["aci", "tatli"], "bozuk hat kaydı yeni hat kurar")
+	# KATALOG ve F2.
+	var book := W3KatalogUI.new()
+	book.game = game
+	var rows := book._list_tarif().filter(func(row: Dictionary) -> bool: return str(row.sub).contains("BÜFE"))
+	check(rows.size() == Hat.RECIPES.size() and rows.all(func(row: Dictionary) -> bool: return row.got), "bütün büfe tarifleri bulunabilir")
+	book.free()
+	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
+	panel.game = game
+	game.add_child(panel)
+	check(panel.events_of("bufe").size() + panel.demos_of("bufe").size() <= panel.EVENT_SLOTS, "büfe: hazır hatlar panele sığar")
+	for item: Dictionary in panel.demos_of("bufe") + [{"id": "kart", "run": "tarif:kart"}, {"id": "sira", "run": "tarif:sira"}]:
+		panel.run("bufe", item.run)
+		for i in 60 * 4:
+			if panel._due.is_empty():
+				break
+			game.tick_kat(STEP)
+			panel._process(STEP)
+		check(panel._due.is_empty(), "F2 hazır hat: " + str(item.id))
+		check(item.id != "kart" or game.kat.hat.offer.any(func(kind: String) -> bool: return game.kat.hat.line.any(func(tool: Dictionary) -> bool: return game.kat.hat.what_if(kind, tool) == "kaynas")), "F2: kaynaşacak alet elde")
+		for i in 60 * 6:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+	panel.restore()
+
+
+## Poligonun altındaki sistem: numara, şarjör, özel atış, ustalık, evrim, koli bandı, son silah; kılıf kayda yazılır, F2 hazır kılıfları çalışır.
+func _test_kilif() -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	var room := W3Progress.room_index("poligon")
+	var dex: Array = W3Kats.fact("poligon", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in Dolap.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for kind: String in Dolap.GUNS:
+		var row: Dictionary = Dolap.GUNS[kind]
+		var line: Dictionary = Dolap.RECIPES.filter(func(recipe: Dictionary) -> bool: return recipe.id == "evrim_" + kind)[0]
+		check(kind in dex and _plain(line.how).contains(_plain(W3Kats.row("poligon", row.up).name)) and _plain(line.how).contains(_plain(row.name)), kind + ": evrim tarifi doğru silah ve geliştirmeyi yazar")
+		check(_plain(Dolap.RECIPES[Dolap.ORDER.find(row.cins)].how).contains(_plain(row.name)), kind + ": cinsinin satırında yazılı")
+	for cins: String in Dolap.ORDER:
+		check(Dolap.GUNS.values().filter(func(row: Dictionary) -> bool: return row.cins == cins).size() == 2, cins + ": iki silahı var")
+		check(Dolap.TRICKS.values().filter(func(row: Dictionary) -> bool: return row.cins == cins).size() == 3, cins + ": üç numarası var")
+	for id: String in Dolap.TRICKS:
+		check(Dolap.RECIPES.any(func(recipe: Dictionary) -> bool: return recipe.id == "num_" + id and recipe.how == Dolap.TRICKS[id].how), id + ": numara katalogda aynı yazılı")
+	game.enter_kat(game.rooms[room])
+	var kat: Node2D = game.kat
+	var dolap: RefCounted = kat.dolap
+	check(dolap.tool().kind == "zimba" and dolap.belt[1].is_empty(), "başta yalnız zımba var")
+	# Boş salon: olay, dalga ve balon karışmasın.
+	var calm := func() -> void:
+		kat.foes.clear()
+		kat.bullets.clear()
+		kat.shots.clear()
+		kat.event = -1
+		kat.event_wait = 99.0
+		kat.wave_rest = 99.0
+		kat.hearts = 3
+		kat.down = 0.0
+		kat.safe = 99.0
+		kat.roll = 0.0
+		dolap.boxes = 0
+		dolap.offer.clear()
+		dolap.show_left = 0.0
+		dolap.mag.clear()
+		dolap._acts.clear()
+		dolap._booms.clear()
+		dolap._pulls.clear()
+		dolap._rest.clear()
+		dolap._gap = 0.0
+		dolap._heads = 0
+		dolap.last_trick = ""
+		dolap.slow = 0.0
+		for key: String in dolap._since:
+			dolap._since[key] = 99.0
+		kat.pad.fire = false
+	var put := func(kind: String, x: float, z: float) -> Object:
+		var foe: Object = kat._spawn(kind)
+		foe.x = x
+		foe.y = 0.0
+		foe.z = z
+		foe.sunk = 0.0
+		foe.roof = false
+		return foe
+	# Vurulan slop oyuncunun mermisiyle devrilir.
+	var shoot := func(foe: Object, head := false) -> void:
+		dolap.direct = true
+		kat._hurt(foe, foe.hp + 1.0, head)
+		dolap.direct = false
+	# On iki numara, her biri kendi yoluyla.
+	for id: String in Dolap.TRICKS:
+		calm.call()
+		var foe: Object = put.call("cikti", 0.0, 3.0)
+		match id:
+			"kafa":
+				shoot.call(put.call("cikti", 100.0, 3.0), true)
+				dolap._since["cifte"] = 99.0
+				check(dolap.mag.is_empty(), "tek kafa yetmez")
+				shoot.call(foe, true)
+			"uzak":
+				foe.z = 6.0
+				shoot.call(foe)
+			"siper":
+				kat.px = kat.COVERS_AT[1]
+				for i in 40:
+					game.tick_kat(STEP)
+				foe = put.call("cikti", 0.0, 3.0)
+				shoot.call(foe)
+			"iade":
+				var bullet := {"x": 0.0, "y": 60.0, "z": 2.0, "vx": 0.0, "vy": 0.0, "vz": -1.0, "owner": foe, "mine": false, "wool": false}
+				kat.bullets.append(bullet)
+				kat._deflect(bullet)
+				shoot.call(foe)
+			"hava":
+				shoot.call(put.call("yarasa", 0.0, 3.0))
+			"kilpayi":
+				kat.px = 0.0
+				kat.bullets.append({"x": 45.0, "y": 60.0, "z": 1.03, "vx": 0.0, "vy": 0.0, "vz": -2.0, "owner": foe, "mine": false, "wool": false})
+				for i in 3:
+					game.tick_kat(STEP)
+				shoot.call(foe)
+			"cifte":
+				shoot.call(put.call("cikti", 100.0, 3.0))
+				check(dolap.mag.is_empty(), "sıradan vuruş numara değildir")
+				shoot.call(foe)
+			"takla":
+				kat.roll_wait = 0.0
+				kat.pad.dash = true
+				game.tick_kat(STEP)
+				check(kat.roll > 0.0, "takla atılır")
+				game.tick_kat(STEP)
+				shoot.call(foe)
+			"el":
+				dolap.belt[1] = Dolap.make("yazici")
+				kat.pad.fill = true
+				game.tick_kat(STEP)
+				check(dolap.tool().kind == "yazici", "[F] sıradaki silaha geçer")
+				shoot.call(foe)
+				dolap.belt[1] = {}
+				dolap.held = 0
+			"toplu":
+				for i in 3:
+					put.call("cikti", -60.0 + 60.0 * i, 3.0)
+				kat._blast(0.0, 3.0, 300.0, 999.0)
+			"varil":
+				shoot.call(put.call("varil", 60.0, 3.0))
+			"kavga":
+				foe.fight = 2.0
+				shoot.call(foe)
+		check(dolap.last_trick == id and dolap.mag == [Dolap.TRICKS[id].cins] and p.dex.has("poligon:num_" + id), "%s: numara sayılır (%s)" % [id, dolap.last_trick])
+		dolap._gap = 0.0
+		dolap._rest.clear()
+		check(not dolap.trick(id, Vector2(320, 180)), id + ": aynısı üst üste sayılmaz")
+	kat.px = 0.0
+	# On özel atış: şarjörden çıkar, slop devirir, kendi kendini doldurmaz.
+	for a: String in Dolap.ORDER:
+		for b: String in Dolap.ORDER:
+			calm.call()
+			for i in 6:
+				put.call("cikti", -300.0 + i * 120.0, 3.2 + (i % 3) * 0.6)
+			kat.pad.aim = kat._middle(kat.foes[2])
+			dolap.mag.assign([a, b])
+			dolap._ready_in = 0.0
+			var before := p.feat("poligon")
+			var made: int = dolap.specials
+			var done: int = dolap.tricks
+			kat.pad.fire = true
+			kat.fire_wait = 0.0
+			game.tick_kat(STEP)
+			kat.pad.fire = false
+			var id: String = Dolap.SPECIALS[Dolap.pair(a, b)].id
+			check(dolap.specials == made + 1 and dolap.last_special == id and dolap.mag.is_empty() and p.dex.has("poligon:atis_" + id), "%s + %s: %s" % [a, b, id])
+			for i in 60 * 7:
+				kat.wave_rest = 99.0
+				game.tick_kat(STEP)
+			check(dolap._acts.is_empty() and dolap.tricks == done, id + ": biter, numara doğurmaz")
+			check(id == "mola" or p.feat("poligon") > before, id + ": slop devirir")
+	# Mola slop'u yavaşlatır.
+	calm.call()
+	var slowed := []
+	for on: float in [0.0, 9.0]:
+		dolap.slow = on
+		var foe: Object = put.call("cikti", 0.0, 6.0)
+		for i in 30:
+			game.tick_kat(STEP)
+		slowed.append(6.0 - foe.z)
+		kat.foes.clear()
+	check(slowed[1] < slowed[0] * 0.5 and slowed[1] > 0.0, "ÇAY MOLASI slop'u yavaşlatır")
+	# Her silah gerçekten vurur.
+	for row: Array in Dolap.GUNS.keys().map(func(kind: String) -> Array: return [kind, false]) + Dolap.GUNS.keys().map(func(kind: String) -> Array: return [kind, true]) + (Dolap.MIXES.keys() + Dolap.LASTS.keys()).map(func(kind: String) -> Array: return [kind, false]):
+		calm.call()
+		dolap.belt.assign([Dolap.make(row[0], 2, row[1]), {}, {}])
+		dolap.held = 0
+		var before := p.feat("poligon")
+		for i in 60 * 5:
+			kat.wave_rest = 99.0
+			dolap.mag.clear()
+			if kat.foes.size() < 4:
+				put.call("cikti", randf_range(-200, 200), randf_range(3.0, 4.5))
+			kat.pad.aim = kat._middle(kat.foes[0])
+			kat.pad.fire = true
+			game.tick_kat(STEP)
+		check(p.feat("poligon") > before + 1.0, "%s%s: slop devirir (%d)" % [row[0], "!" if row[1] else "", p.feat("poligon") - before])
+		check(int(dolap.tool().xp) > Dolap.XP_AT[1], str(row[0]) + ": vurdukça ustalaşır")
+	# Ustalık ve evrim.
+	for kind: String in Dolap.GUNS:
+		calm.call()
+		p.boards.erase("poligon:" + str(Dolap.GUNS[kind].up))
+		dolap._seen_lv = 99
+		dolap.belt.assign([Dolap.make(kind), {}, {}])
+		dolap.tool().xp = Dolap.XP_AT[1] - 1
+		shoot.call(put.call("cikti", 0.0, 3.0))
+		check(dolap.tool().lv == 2, kind + ": seviye atlar")
+		dolap.tool().lv = 3
+		dolap.evolve()
+		var early: bool = dolap.tool().evo
+		p.boards["poligon:" + str(Dolap.GUNS[kind].up)] = Dolap.NEED
+		dolap.evolve()
+		check(not early and dolap.tool().evo and p.dex.has("poligon:evrim_" + kind), kind + ": evrimleşir")
+		p.boards.erase("poligon:" + str(Dolap.GUNS[kind].up))
+	# Balon: üç silah gelir, basılı tetik seçmez, vurulan silah alınır, bir kez yenilenir, sağ tık geri çevirir.
+	calm.call()
+	dolap.belt.assign([Dolap.make("zimba"), {}, {}])
+	dolap.held = 0
+	dolap._seen_lv = 0
+	p.boards["poligon:silah"] = 1
+	kat.wave_rest = 0.3
+	dolap._box_age = 9.0
+	game.tick_kat(STEP)
+	check(dolap.offer.size() == 3 and not kat.wild_ready(), "SİLAH DOLABI alınca balon iner, salon durur")
+	var frozen: Object = put.call("cikti", 0.0, 4.0)
+	kat.pad.fire = true
+	kat.pad.tap = true
+	kat.pad.aim = dolap.card_area(0).get_center()
+	game.tick_kat(STEP)
+	check(dolap.offer.size() == 3 and frozen.z == 4.0, "balon iner inmez yapılan tık sayılmaz")
+	for i in 60:
+		kat.pad.fire = true
+		game.tick_kat(STEP)
+	check(dolap.offer.size() == 3, "basılı tutulan tetik balon seçmez")
+	for i in 2:
+		kat.pad.fill = true
+		game.tick_kat(STEP)
+		dolap.offer_age = 1.0
+	check(dolap.rolls == 0 and dolap.offer.size() == 3, "balonlar bir kez yenilenir")
+	dolap.offer.assign([{"kind": "tost"}, {"kind": "zimba"}, {"kind": "faks"}])
+	kat.pad.tap = true
+	kat.pad.aim = dolap.card_area(0).get_center()
+	game.tick_kat(STEP)
+	check(dolap.offer.is_empty() and dolap.tool().kind == "tost" and dolap.belt[1].kind == "tost" and kat.wild_ready(), "vurulan balon boş kılıfa girer")
+	dolap.take({"kind": "zimba"})
+	check(dolap.belt[0].lv == 2, "aynı silah büyür")
+	dolap.boxes = 1
+	kat.wave_rest = 0.3
+	dolap._box_age = 9.0
+	game.tick_kat(STEP)
+	dolap.offer_age = 1.0
+	kat.pad.alt = true
+	game.tick_kat(STEP)
+	check(dolap.offer.is_empty() and dolap.belt[2].is_empty(), "sağ tık balonları geri çevirir")
+	# Koli bandı: her silah çifti.
+	for a: String in Dolap.GUNS:
+		for b: String in Dolap.GUNS:
+			if a == b:
+				continue
+			calm.call()
+			dolap.belt.assign([Dolap.make(a, 2), Dolap.make(b, 1), {}])
+			check(dolap.plans().is_empty(), a + ": Sv.1 silah bantlanmaz")
+			dolap.belt[1].lv = 2
+			var same: bool = Dolap.GUNS[a].cins == Dolap.GUNS[b].cins
+			check(dolap.plans().is_empty() == same, "%s + %s: ayrı cins bantlanır" % [a, b])
+			if same:
+				continue
+			dolap.deal()
+			check(dolap.offer[0].kind == "bant" and dolap.offer.size() == 3, "bant balonu ilk sırada")
+			dolap.take(dolap.offer[0])
+			var key := Dolap.pair(Dolap.GUNS[a].cins, Dolap.GUNS[b].cins)
+			check(dolap.belt[0].kind == key and dolap.belt[1].is_empty() and p.dex.has("poligon:kay_" + key), "%s + %s: %s" % [a, b, key])
+			check(dolap.what_if(a).act == "koy", "boş kılıf önce dolar")
+	var mixes: Array = Dolap.MIXES.keys()
+	for i in mixes.size():
+		for j in range(i + 1, mixes.size()):
+			calm.call()
+			dolap.belt.assign([Dolap.make("zimba"), Dolap.make(mixes[i], 2), Dolap.make(mixes[j], 2)])
+			dolap.deal()
+			dolap.take(dolap.offer[0])
+			var last := Dolap.last_of(mixes[i], mixes[j])
+			check(dolap.belt[1].kind == last and dolap.belt[2].is_empty() and p.dex.has("poligon:son_" + last), "%s ile %s: %s" % [mixes[i], mixes[j], last])
+	# Dolu kılıf: besler ya da en zayıfın yerine geçer.
+	calm.call()
+	dolap.belt.assign([Dolap.make("zimba"), Dolap.make("seken+patlak"), Dolap.make("tost", 3)])
+	check(dolap.what_if("koyun") == {"act": "besle", "slot": 1}, "bantlı silah kendi cinsiyle büyür")
+	check(dolap.what_if("yazici") == {"act": "degis", "slot": 0}, "yer yoksa en zayıf silah gider")
+	# Kayıt.
+	dolap.belt.assign([Dolap.make("modem", 4, true), {}, Dolap.make("projektor", 2)])
+	dolap.held = 2
+	game.leave_kat()
+	var again := W3Progress.new()
+	again.on_disk = false
+	again.restore(JSON.parse_string(JSON.stringify(p.state())))
+	p.silahlik = again.silahlik
+	game.enter_kat(game.rooms[room])
+	var back: Array = game.kat.dolap.belt
+	check(back[0].kind == "modem" and back[0].lv == 4 and back[0].evo and back[1].is_empty() and back[2].kind == "projektor" and game.kat.dolap.held == 2, "kılıf geri gelir")
+	for bad: Array in [[], [1, 2], [[], [], [], [0, 0, 0]], [["yok", 1, 1, false], [], [], [0, 0, 0]], [["zimba", 1, 1, false], [], [], "x"], [["zimba", 1], [], [], [0, 0, 0]]]:
+		game.leave_kat()
+		p.silahlik = bad
+		game.enter_kat(game.rooms[room])
+		check(game.kat.dolap.belt.size() == 3 and game.kat.dolap.tool().kind == "zimba", "bozuk kılıf kaydı zımbayla başlar")
+	game.leave_kat()
+	p.silahlik = [["zimba", "x", null, 7], [], [], [2, 0, 99]]
+	game.enter_kat(game.rooms[room])
+	check(game.kat.dolap.held == 0 and game.kat.dolap.tool().lv == 1 and game.kat.dolap.boxes <= Dolap.MOST_BOXES, "yanlış sayılar sınırına çekilir")
+	# KATALOG ve F2.
+	var book := W3KatalogUI.new()
+	book.game = game
+	for kind: String in Dolap.GUNS:
+		p.dex["poligon:" + kind] = 1
+	var rows := book._list_tarif().filter(func(row: Dictionary) -> bool: return str(row.sub).contains("POLİGON"))
+	check(rows.size() == Dolap.RECIPES.size() and rows.all(func(row: Dictionary) -> bool: return row.got), "bütün poligon tarifleri bulunabilir")
+	book.free()
+	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
+	panel.game = game
+	game.add_child(panel)
+	check(panel.events_of("poligon").size() + panel.demos_of("poligon").size() <= panel.EVENT_SLOTS, "poligon: hazır kılıflar panele sığar")
+	for item: Dictionary in panel.demos_of("poligon") + [{"id": "bant", "run": "tarif:bant"}, {"id": "numara", "run": "tarif:numara"}, {"id": "balon", "run": "tarif:balon"}]:
+		panel.run("poligon", item.run)
+		for i in 60 * 4:
+			if panel._due.is_empty():
+				break
+			game.tick_kat(STEP)
+			panel._process(STEP)
+		check(panel._due.is_empty(), "F2 hazır kılıf: " + str(item.id))
+		check(item.id != "bant" or game.kat.dolap.offer[0].kind == "bant", "F2: koli bandı balonda")
+		for i in 60 * 8:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+	panel.restore()
+
+
+func _plain(words: String) -> String:
+	for pair: Array in [["İ", "i"], ["I", "i"], ["ı", "i"], ["Ş", "ş"], ["Ğ", "ğ"], ["Ç", "ç"], ["Ö", "ö"], ["Ü", "ü"]]:
+		words = words.replace(pair[0], pair[1])
+	return words.to_lower()
 
 
 func _test_shop() -> void:

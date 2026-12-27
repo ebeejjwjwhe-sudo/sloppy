@@ -51,6 +51,8 @@ var _air := {}
 var _gull := {}
 var _event := {}
 var _event_left := 0.0
+## Coşkuda ikinci olay da aynı anda sürer.
+var _also := ""
 var _whirl := Vector2.ZERO
 var _line := 13.0
 var _bag := 0.0
@@ -133,7 +135,7 @@ func _belly_most() -> int:
 
 
 func _is(event: String) -> bool:
-	return not _event.is_empty() and _event.id == event
+	return not _event.is_empty() and (_event.id == event or _also == event)
 
 
 ## Seni yutabilir mi? Bir ya da iki boy büyük olan yutar. Geğirince kokuya gelen aynı boydaki de yutar; (1) kopyası ve kızgın olan hep.

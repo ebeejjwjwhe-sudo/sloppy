@@ -2,14 +2,28 @@ extends W3Kat
 ## Kat 3: SLOP POLİGONU. Arkadan görünüşlü nişancı. Derinlik z (1 = şövalyenin önü, 7 = salonun dibi), ekran ölçeği 1/z.
 ## Akış: _spawn() slop yollar -> _shoot() mermileri z boyunca ilerler -> _hurt()/_kill() öder. Kotası dolan dalganın sonunda mini boss gelir.
 ## Bir mermi ekranda hep nişan noktasına gider; o noktanın altında, sırası gelen (z) ilk şeye çarpar.
+## Silahların sistemi (NUMARA, ŞARJÖR, evrim, KOLİ BANDI) w3_poligon_dolap.gd'dedir; tarif ve silah sayıları oradan değişir.
+
+const Dolap := preload("res://scripts/w3/kat/w3_poligon_dolap.gd")
+const RECIPES := Dolap.RECIPES
+## F2'den tek tuşla kurulan hazır kılıflar (demo).
+const DEMOS: Array[Dictionary] = [
+	{"id": "ozel", "name": "ON ÖZEL ATIŞ SIRAYLA"},
+	{"id": "evrim_a", "name": "EVRİM: ZIMBA, FAKS, TOST"},
+	{"id": "evrim_b", "name": "EVRİM: DELGEÇ, MODEM, YAZICI"},
+	{"id": "evrim_c", "name": "EVRİM: KOYUN, DİSKET"},
+	{"id": "kay_a", "name": "BANTLI ÜÇ SİLAH"},
+	{"id": "kay_b", "name": "BANTLI ÖBÜR ÜÇÜ"},
+	{"id": "son", "name": "ÜÇ SON SİLAH"},
+]
 
 const NAME := "SLOP POLİGONU"
 const ICON := ["virus", 0, 0.5, 3]
 const HOW: Array[String] = [
-	"Salonun dibinden slop geliyor. Vur, paran olsun.",
-	"[SOL TIK] ateş   [SAĞ TIK] bomba   [SHIFT] takla",
-	"[A/D] kay. Siperin arkasında ateş etmezsen korunursun.",
-	"Sana gelen mermiyi havada vur: SEKTİ. Masumu vurma.",
+	"Salonun dibinden slop geliyor. Vur, paran olsun. Masumu vurma.",
+	"[SOL TIK] ateş   [SAĞ TIK] bomba   [SHIFT] takla   [F] silah değiştir",
+	"[A/D] kay. Siperde ateş etmezsen korunursun. Mermiyi havada vur: SEKTİ.",
+	"Havalı vuruş NUMARADIR. İki numara şarjörü doldurur: ÖZEL ATIŞ.",
 ]
 const COUNT := "Vurulan slop"
 const JOBS: Array[Dictionary] = [
@@ -21,8 +35,10 @@ const JOBS: Array[Dictionary] = [
 	{"id": "boss", "text": "Dalga patronunu devir", "need": 6},
 	{"id": "kasa", "text": "Uçan kasayı düşür", "need": 6},
 ]
+const WILD := {"name": "MÜZE YIKILIYOR", "text": "Canın gitmez, her mermin patlar. Dök içini."}
+const PEEK := {"sheet": "koyun_pembe", "frame": 0, "frames": 6, "line": "BİZİ REHİN ALDILAR! Burada silah da var. İmdat değil, davet."}
 const BOARD: Array[Dictionary] = [
-	{"id": "silah", "name": "SİLAH DOLABI", "text": "Sıradaki daha saçma silahı verir. Slop da ona göre silahlanır, daha çok öder.", "cost": 9.0, "grow": 1.75, "most": 7, "value": 1.0, "unit": "+", "base": 1.0, "sheet": "disket_el", "frame": 2},
+	{"id": "silah", "name": "SİLAH DOLABI", "text": "Bütün silahların güçlenir, üstüne silah balonu iner. Slop da silahlanır, daha çok öder.", "cost": 9.0, "grow": 1.75, "most": 7, "value": 1.0, "unit": "+", "base": 1.0, "sheet": "disket_el", "frame": 2},
 	{"id": "hasar", "name": "SİVRİ UÇ", "text": "Her mermi daha çok acıtır.", "cost": 6.0, "grow": 1.5, "most": 10, "value": 0.25, "unit": "x", "sheet": "disket_bicak", "frame": 0},
 	{"id": "hiz", "name": "HIZLI TETİK", "text": "Daha sık ateş edersin. Parmak şikâyetçi.", "cost": 8.0, "grow": 1.55, "most": 8, "value": 0.12, "unit": "x", "sheet": "hizlandirici", "frame": 0},
 	{"id": "odul", "name": "ÖDÜL AFİŞİ", "text": "Vurulan slop daha çok yaldız bırakır.", "cost": 10.0, "grow": 1.58, "most": 10, "value": 0.2, "unit": "x", "sheet": "yaldiz", "frame": 0},
@@ -60,6 +76,53 @@ const DEX: Array[Dictionary] = [
 	{"id": "boss1", "name": "KÜBİK İNEK", "text": "Her açıdan aynı süt.", "rare": 3, "sheet": "inek", "frame": 0},
 	{"id": "boss2", "name": "BÜYÜK EL", "text": "El sıkışmak istemişti. Yanlış anlaşıldı.", "rare": 4, "sheet": "kapan_el", "frame": 0},
 	{"id": "boss3", "name": "ŞİŞMAN YARASA", "text": "Bütün arşivi yemiş, uçmak zor.", "rare": 5, "sheet": "yarasa", "frame": 2},
+	{"id": "zimba", "name": "ZIMBA", "text": "Vurduğunu olduğu yere zımbalar, bir an kıpırdayamaz.", "rare": 0, "sheet": "poligon_silah", "frame": 0},
+	{"id": "delgec", "name": "DELGEÇ", "text": "Deler geçer, arkadakine de değer.", "rare": 0, "sheet": "poligon_silah", "frame": 1},
+	{"id": "yazici", "name": "YAZICI", "text": "Hiç susmaz. Kâğıdı da hiç bitmez.", "rare": 0, "sheet": "poligon_silah", "frame": 2},
+	{"id": "disket", "name": "DİSKET FIRTINASI", "text": "İkişer ikişer disket saçar. Yedeğin yedeği.", "rare": 0, "sheet": "poligon_silah", "frame": 3},
+	{"id": "faks", "name": "FAKS", "text": "Boşa giden kâğıt geri döner, birine saplanır.", "rare": 0, "sheet": "poligon_silah", "frame": 4},
+	{"id": "modem", "name": "MODEM", "text": "Cızırtısı yandaki iki slop'a da atlar.", "rare": 0, "sheet": "poligon_silah", "frame": 5},
+	{"id": "tost", "name": "TOST MAKİNESİ", "text": "İki dilim birden atar, dilimler patlar.", "rare": 0, "sheet": "poligon_silah", "frame": 6},
+	{"id": "koyun", "name": "KOYUN TOPU", "text": "Koyun atar. Koyun buna alışmış.", "rare": 0, "sheet": "poligon_silah", "frame": 7},
+	{"id": "num_kafa", "name": "ÇİFTE KAFA", "text": "İkisi de aynı anda baş ağrısından şikâyetçi oldu.", "rare": 0, "sheet": "poligon_atis", "frame": 0},
+	{"id": "num_uzak", "name": "DÜRBÜNSÜZ", "text": "Dürbün çantada kaldı. Çanta da evde.", "rare": 0, "sheet": "poligon_atis", "frame": 0},
+	{"id": "num_siper", "name": "CE-E!", "text": "Saklambaç sanıyordu. Kaybetti.", "rare": 0, "sheet": "poligon_atis", "frame": 0},
+	{"id": "num_iade", "name": "TEŞEKKÜRLER, İADE", "text": "Fişi yanındaydı, işlem çabuk bitti.", "rare": 0, "sheet": "poligon_atis", "frame": 1},
+	{"id": "num_hava", "name": "İNİŞ İZNİ YOK", "text": "Kaptan konuşuyor: inmiyoruz.", "rare": 0, "sheet": "poligon_atis", "frame": 1},
+	{"id": "num_kilpayi", "name": "SAÇIMI YALADI", "text": "Bantı yaktı, saçı kurtardı.", "rare": 0, "sheet": "poligon_atis", "frame": 1},
+	{"id": "num_cifte", "name": "BİR TAŞLA İKİ", "text": "Taş hâlâ aranıyor.", "rare": 0, "sheet": "poligon_atis", "frame": 2},
+	{"id": "num_takla", "name": "TAKLA VE DAN", "text": "Jüri dokuz verdi. Biri uyuyormuş.", "rare": 0, "sheet": "poligon_atis", "frame": 2},
+	{"id": "num_el", "name": "EL ÇABUKLUĞU", "text": "Hangi elinde? İkisinde de.", "rare": 0, "sheet": "poligon_atis", "frame": 2},
+	{"id": "num_toplu", "name": "GRUP FOTOĞRAFI", "text": "Peynir diyemediler.", "rare": 0, "sheet": "poligon_atis", "frame": 3},
+	{"id": "num_varil", "name": "VURMA YAZIYORDU", "text": "Yazıyı okumadı. Zaten okumak istemiyordu.", "rare": 0, "sheet": "poligon_atis", "frame": 3},
+	{"id": "num_kavga", "name": "ARABULUCU", "text": "Taraf tutmadı, ikisini de vurdu.", "rare": 0, "sheet": "poligon_atis", "frame": 3},
+	{"id": "atis_bilardo", "name": "BİLARDO", "text": "Mermi yedi slop'un kafasını sırayla dolaşır.", "rare": 1, "sheet": "poligon_atis", "frame": 4},
+	{"id": "atis_igne", "name": "İĞNE YAĞMURU", "text": "Tavandan iğne iner, salonu baştan başa diker.", "rare": 1, "sheet": "poligon_atis", "frame": 5},
+	{"id": "atis_koridor", "name": "KORİDOR TEMİZLİĞİ", "text": "Baktığın yönde yer önden arkaya sırayla patlar.", "rare": 1, "sheet": "poligon_atis", "frame": 6},
+	{"id": "atis_pinpon", "name": "PİNPON ZİYAFETİ", "text": "On iki pinpon topu salonda seker durur.", "rare": 1, "sheet": "poligon_atis", "frame": 7},
+	{"id": "atis_fisek", "name": "HAVAİ FİŞEK", "text": "Tavana çarpar, oradan slop'ların başına yağar.", "rare": 1, "sheet": "poligon_atis", "frame": 8},
+	{"id": "atis_catapat", "name": "ÇATAPAT", "text": "On iki çatapat saçılır, sırayla patlar.", "rare": 1, "sheet": "poligon_atis", "frame": 9},
+	{"id": "atis_sansur", "name": "SANSÜR", "text": "Baktığın yükseklikte siyah bir bant geçer. Değdiği kafa sayılır.", "rare": 1, "sheet": "poligon_atis", "frame": 10},
+	{"id": "atis_herkese", "name": "HERKESE İADE", "text": "Havadaki bütün mermiler sahibine döner, altı tane de senden.", "rare": 1, "sheet": "poligon_atis", "frame": 11},
+	{"id": "atis_mola", "name": "ÇAY MOLASI", "text": "Slop'lar dört saniye ağır çekime girer. Sen girmezsin.", "rare": 1, "sheet": "poligon_atis", "frame": 12},
+	{"id": "atis_karpuz", "name": "KARPUZ", "text": "Tavandan karpuz düşer. Çekirdekleri de patlar.", "rare": 1, "sheet": "poligon_atis", "frame": 13},
+	{"id": "evrim_zimba", "name": "TEL KRALI", "text": "Tel herkesi deler, sıradakilerin hepsini yere zımbalar.", "rare": 2, "sheet": "poligon_silah", "frame": 8},
+	{"id": "evrim_delgec", "name": "MATBAA DELGECİ", "text": "Durmadan deler. Her delişte daha çok acıtır.", "rare": 2, "sheet": "poligon_silah", "frame": 9},
+	{"id": "evrim_yazici", "name": "KÂĞIT SELİ", "text": "Tetiği bırakmadıkça hızlanır, sonunda iki katına çıkar.", "rare": 2, "sheet": "poligon_silah", "frame": 10},
+	{"id": "evrim_disket", "name": "ALTIN YEDEK", "text": "Sekizde bir disket altındır. Değdiği slop iki kat öder.", "rare": 2, "sheet": "poligon_silah", "frame": 11},
+	{"id": "evrim_faks", "name": "ZİNCİRLEME FAKS", "text": "Vurulan slop'tan iki kâğıt daha çıkar, başkasına gider.", "rare": 2, "sheet": "poligon_silah", "frame": 12},
+	{"id": "evrim_modem", "name": "FİBER", "text": "Altı slop'a atlar, yoldaki mermileri de çarpar.", "rare": 2, "sheet": "poligon_silah", "frame": 13},
+	{"id": "evrim_tost", "name": "YANIK TOST", "text": "Her patlama az sonra aynı yerde bir daha patlar.", "rare": 2, "sheet": "poligon_silah", "frame": 14},
+	{"id": "evrim_koyun", "name": "SÜRÜ TOPU", "text": "Koyun ikiye bölünür, iki slop'a daha toslar.", "rare": 2, "sheet": "poligon_silah", "frame": 15},
+	{"id": "kay_keskin+seken", "name": "LAZERLİ CETVEL", "text": "Işın vurduğundan kırılır, yanındakilere de değer.", "rare": 3, "sheet": "poligon_silah", "frame": 16},
+	{"id": "kay_keskin+sipsak", "name": "DİKİŞ MAKİNESİ", "text": "Slop'ları birbirine diker. Birine vurunca hepsinin canı yanar.", "rare": 3, "sheet": "poligon_silah", "frame": 17},
+	{"id": "kay_keskin+patlak", "name": "EVRAK TORPİLİ", "text": "Sıradaki herkesi deler, her birinde patlar, dipte koca patlar.", "rare": 3, "sheet": "poligon_silah", "frame": 18},
+	{"id": "kay_seken+sipsak", "name": "TENİS MAKİNESİ", "text": "Top slop'tan slop'a seker. Set, maç, slop.", "rare": 3, "sheet": "poligon_silah", "frame": 19},
+	{"id": "kay_seken+patlak", "name": "TUVALET POMPASI", "text": "Yapıştığı yere bütün slop'ları çeker, sonra hepsi birden patlar.", "rare": 3, "sheet": "poligon_silah", "frame": 20},
+	{"id": "kay_sipsak+patlak", "name": "MISIR PATLATICI", "text": "Slop'a mısır saplar. Üçüncü mısırda patlar, komşusuna mısır saçar.", "rare": 3, "sheet": "poligon_silah", "frame": 21},
+	{"id": "son_ofis", "name": "BÜTÜN OFİS", "text": "Dolapta ne varsa hepsini birden atar. Zımba, koyun, tost, faks.", "rare": 5, "sheet": "poligon_silah", "frame": 22},
+	{"id": "son_projektor", "name": "PROJEKSİYON CİHAZI", "text": "Işığı kimin üstündeyse o erir. Kimse sunumun sonunu göremez.", "rare": 5, "sheet": "poligon_silah", "frame": 23},
+	{"id": "son_supurge", "name": "ELEKTRİK SÜPÜRGESİ", "text": "Slop'ları hortumla yutar. Beşincide hepsini geri tükürür.", "rare": 5, "sheet": "poligon_silah", "frame": 24},
 ]
 const RULES: Dictionary = {
 	"kavga": {"name": "SIRA KAVGASI", "text": "Yan yana gelen slop'lar kavga eder. Galip şişer, ikisinin parasını taşır."},
@@ -89,7 +152,7 @@ const BAKI: Dictionary = {
 }
 
 ## Bütün ödemelerin ortak katsayısı (denge buradan).
-const PAY := 0.17
+const PAY := 0.12
 const HORIZON := 118.0
 const EYE := 215.0
 const WALL := 1100.0
@@ -130,16 +193,6 @@ const BOSSES: Array[Dictionary] = [
 	{"name": "KÜBİK İNEK", "sheet": "inek", "first": 0, "count": 6, "dead": 6, "tall": 260.0},
 	{"name": "BÜYÜK EL", "sheet": "kapan_el", "first": 2, "count": 2, "dead": 4, "tall": 340.0},
 	{"name": "ŞİŞMAN YARASA", "sheet": "yarasa", "first": 1, "count": 5, "dead": 6, "tall": 260.0},
-]
-const WEAPONS: Array[Dictionary] = [
-	{"name": "ZIMBA", "rate": 3.2, "dmg": 1.0, "pellets": 1, "spread": 0.0, "blast": 0.0, "chain": 0, "cue": "tirnak"},
-	{"name": "DELGEÇ", "rate": 3.2, "dmg": 0.8, "pellets": 2, "spread": 9.0, "blast": 0.0, "chain": 0, "cue": "tirnak"},
-	{"name": "YAZICI", "rate": 6.5, "dmg": 0.85, "pellets": 1, "spread": 5.0, "blast": 0.0, "chain": 0, "cue": "kay"},
-	{"name": "FAKS", "rate": 4.6, "dmg": 0.85, "pellets": 3, "spread": 17.0, "blast": 0.0, "chain": 0, "cue": "kay"},
-	{"name": "TOST MAKİNESİ", "rate": 3.4, "dmg": 2.0, "pellets": 2, "spread": 13.0, "blast": 110.0, "chain": 0, "cue": "avuc"},
-	{"name": "MODEM", "rate": 5.0, "dmg": 3.2, "pellets": 1, "spread": 0.0, "blast": 0.0, "chain": 3, "cue": "sok"},
-	{"name": "KOYUN TOPU", "rate": 2.7, "dmg": 9.0, "pellets": 1, "spread": 0.0, "blast": 260.0, "chain": 0, "cue": "me"},
-	{"name": "DİSKET FIRTINASI", "rate": 11.0, "dmg": 3.0, "pellets": 2, "spread": 14.0, "blast": 60.0, "chain": 0, "cue": "kay"},
 ]
 const EVENTS: Array[Dictionary] = [
 	{"id": "kagit", "name": "KÂĞIT SIKIŞTI", "text": "Yazıcı durmuyor. Hepsi buraya geliyor."},
@@ -228,9 +281,16 @@ class Foe:
 	var gone := false
 	var plinth := -1
 	var swell := 1.0
+	## Silahların bıraktıkları: zımba teli (sn), dikiş ipi (sn), saplanan mısır, altın disket.
+	var pin := 0.0
+	var thread := 0.0
+	var corn := 0
+	var gold := false
 
+## Silah sistemi: w3_poligon_dolap.gd
+var dolap := Dolap.new()
 var foes: Array[Foe] = []
-## {aim, z, dmg, sheep, second, chain, weapon, from, spin, hops}
+## {aim, z, dmg, sheep, second, from, spin, seen} ve dolap.dress()in ekledikleri: {gun, evo, pierce, fade, hops, gold}
 var shots: Array[Dictionary] = []
 ## Düşman mermisi: {x, y, z, vx, vy, vz, owner, mine, wool}
 var bullets: Array[Dictionary] = []
@@ -307,9 +367,97 @@ var _bot_wait := 0.0
 var _bot_way := 1.0
 
 
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+const WILD_EVENTS: Array[String] = ["kagit", "varil", "tavan", "suru", "ikizler", "kagit"]
+
+
+func wild_ready() -> bool:
+	return down <= 0.0 and not duel_on and not dolap.busy()
+
+
+func wild_start() -> void:
+	hearts = _most_hearts()
+
+
+func wild_step(_delta: float) -> void:
+	if gift < 0:
+		gift = 1
+	gift_left = maxf(gift_left, 0.5)
+
+
+func wild_beat(n: int) -> void:
+	_start_event(range(EVENTS.size()).filter(func(i: int) -> bool: return EVENTS[i].id == WILD_EVENTS[n % WILD_EVENTS.size()])[0])
+	var last := n == WILD_EVENTS.size() - 1
+	for i in 14 if last else 4:
+		if foes.size() < 34:
+			var foe := _spawn(_pick_kind())
+			foe.z = minf(foe.z, randf_range(3.0, 6.0))
+	for i in 4 if last else 1:
+		_spawn("varil")
+
+
+func wild_end() -> void:
+	gift = -1
+	event_wait = EVENT_GAP
+
+
+func wild_skip() -> void:
+	dolap.put_off()
+
+
+## F2'nin hazır kılıfları: "bant" (koli bandı balonda), "balon" (üç silah), "numara" (şarjör boş, ipucu açık), "ozel" (on özel atış sırayla), evrimler, bantlılar, sonlar.
+func demo(what: String) -> void:
+	wild_skip()
+	if duel_on:
+		_end_duel(false)
+	down = 0.0
+	hearts = _most_hearts()
+	event = -1
+	var ready_belt: Dictionary = {
+		"bant": [["zimba", 2], ["tost", 2], []],
+		"balon": [["zimba", 1], [], []],
+		"numara": [["zimba", 2], ["yazici", 2], ["modem", 2]],
+		"ozel": [["zimba", 2], ["yazici", 2], ["modem", 2]],
+		"evrim_a": [["zimba", 3, true], ["faks", 3, true], ["tost", 3, true]],
+		"evrim_b": [["delgec", 3, true], ["modem", 3, true], ["yazici", 3, true]],
+		"evrim_c": [["koyun", 3, true], ["disket", 3, true], []],
+		"kay_a": [["keskin+patlak", 2], ["seken+sipsak", 2], ["seken+patlak", 2]],
+		"kay_b": [["keskin+seken", 2], ["keskin+sipsak", 2], ["sipsak+patlak", 2]],
+		"son": [["projektor", 2], ["supurge", 2], ["ofis", 2]],
+	}
+	for i in Dolap.SLOTS:
+		var row: Array = ready_belt[what][i]
+		dolap.belt[i] = Dolap.make(row[0], row[1], row.size() > 2) if not row.is_empty() else {}
+		if not row.is_empty():
+			note(("evrim_" if row.size() > 2 else "kay_" if Dolap.MIXES.has(row[0]) else "son_" if Dolap.LASTS.has(row[0]) else "") + str(row[0]), _feet())
+	dolap.held = 0
+	dolap.boxes = 0
+	dolap.mag.clear()
+	dolap.tour.clear()
+	dolap._started = true
+	if what == "ozel":
+		dolap.tour.assign(Dolap.SPECIALS.keys())
+	dolap.pack()
+	for i in 8:
+		var foe := _spawn(_pick_kind())
+		foe.z = minf(foe.z, randf_range(3.0, 6.0))
+	if what in ["bant", "balon"]:
+		dolap.boxes = 1
+		dolap.open()
+
+
+## W3_IZ=1 denemesinde: kılıfta ne var?
+func trace() -> String:
+	return "dalga %d  numara %d  özel %d  %s" % [wave, dolap.tricks, dolap.specials, " ".join(PackedStringArray(dolap.belt.map(func(one: Dictionary) -> String: return "-" if one.is_empty() else "%s%s%d" % [one.kind, "!" if one.evo else "", one.lv])))]
+
+
 func begin() -> void:
+	dolap.k = self
+	dolap.unpack()
 	wave = 1 + lv("silah")
 	hearts = _most_hearts()
+	event_wait *= rush()
 	spawn_wait = 0.2
 	for i in 4:
 		_spawn("cikti").z = 4.2 + i * 0.7
@@ -356,7 +504,7 @@ func _most_hearts() -> int:
 
 
 func _gun() -> Dictionary:
-	return WEAPONS[clampi(lv("silah"), 0, WEAPONS.size() - 1)]
+	return Dolap.info(dolap.tool().kind)
 
 
 func _heat() -> float:
@@ -367,8 +515,14 @@ func _chain_mult() -> float:
 	return 1.0 + minf(chain * 0.04, 0.6 + up("seri"))
 
 
+## Tek merminin vuruşu.
 func _damage() -> float:
-	var hit: float = _gun().dmg * (1.0 + up("hasar")) * strength()
+	return _might() * float(_gun().dmg)
+
+
+## Silahın merminden bağımsız gücü: bomba, varil, özel atış ve yan işler bunu kullanır.
+func _might() -> float:
+	var hit := dolap.power() * dolap.skill(dolap.tool()) * (1.0 + up("hasar")) * strength()
 	if combo("kizgin") and heat_up >= 3.0:
 		hit *= 1.6
 	return hit
@@ -408,17 +562,35 @@ func _say(x: float, y: float, z: float, words: String, life := 1.8) -> void:
 
 # ---------------------------------------------------------------- adım
 
+func paused() -> bool:
+	return dolap.busy()
+
+
+func finish() -> void:
+	dolap.pack()
+
+
 func step(delta: float) -> void:
 	if not quiet:
 		position = shift()
 	if clock < 0.2:
 		wave = maxi(wave, 1 + lv("silah"))
+	# Silah balonu ya da bantlama gösterisi: salon durur.
+	if dolap.busy():
+		dolap.step_busy(delta)
+		return
+	dolap.step(delta)
+	if dolap.busy():
+		return
+	var calm := delta * (0.3 if dolap.slow > 0.0 else 1.0)
 	_step_player(delta)
 	_step_event(delta)
 	_step_spawn(delta)
-	_step_foes(delta)
+	_step_foes(calm)
+	dolap.direct = true
 	_step_shots(delta)
-	_step_bullets(delta)
+	dolap.direct = false
+	_step_bullets(calm)
 	_step_extras(delta)
 	_sweep()
 
@@ -526,17 +698,21 @@ func _fire(at: Vector2) -> void:
 			_end_duel(false)
 			_struck(null)
 		return
+	if dolap.loaded() and not duel_on:
+		fire_wait = 0.4
+		dolap.release(at)
+		return
 	var gun := _gun()
-	fire_wait = 1.0 / (float(gun.rate) * (1.0 + up("hiz")) * lerpf(1.0, swift(), 0.5))
+	fire_wait = 1.0 / (float(gun.rate) * (1.0 + up("hiz")) * lerpf(1.0, swift(), 0.5) * dolap.pace())
 	if _gift_id() == "tetik":
 		fire_wait *= 0.5
 	kick = 1.0
 	shot_count += 1
-	play(gun.cue, randf_range(0.92, 1.1), 55)
+	play(gun.cue, randf_range(0.92, 1.1), 55 if not Dolap.LASTS.has(dolap.tool().kind) else 420)
 	var hit := _damage()
 	var wild := quarrel > 0.0
-	for i in int(gun.pellets):
-		var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(gun.spread) * (1.0 if i > 0 else 0.35)
+	for i in (0 if dolap.beam(at, hit) else int(gun.get("pellets", 1))):
+		var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(gun.get("spread", 0.0)) * (1.0 if i > 0 else 0.35)
 		if wild:
 			off = Vector2(randf_range(-110, 110), randf_range(-60, 60))
 		_add_shot(at + off, hit, false)
@@ -548,7 +724,10 @@ func _fire(at: Vector2) -> void:
 		elif other != null and shot_count % 2 == 0:
 			_add_shot(_middle(other), hit * 0.8, true)
 	if has_up("koyun") and shot_count % 6 == 0:
-		shots.append({"aim": at, "z": 1.0, "dmg": hit * 2.0, "sheep": true, "second": false, "weapon": 6, "from": muzzle, "spin": randf() * TAU, "hops": 3, "seen": []})
+		var sheep := {"aim": at, "z": 1.0, "dmg": _might() * 2.4, "sheep": true, "second": false, "from": muzzle, "spin": randf() * TAU, "seen": []}
+		dolap.dress(sheep, "koyun", false)
+		sheep.hops = 3
+		shots.append(sheep)
 		play("me", randf_range(1.0, 1.3))
 	fx.burst(muzzle, RetroUI.ACCENT_AMBER, 2, 70.0)
 
@@ -562,7 +741,9 @@ func _add_shot(at: Vector2, hit: float, second: bool) -> void:
 			var area := _foe_rect(pull)
 			if not area.has_point(at):
 				at = at.lerp(area.position + area.size * Vector2(0.5, 0.28), 0.85)
-	shots.append({"aim": at, "z": 1.0, "dmg": hit, "sheep": false, "second": second, "weapon": clampi(lv("silah"), 0, WEAPONS.size() - 1), "from": muzzle + (Vector2(-9, 0) if second else Vector2.ZERO), "spin": randf() * TAU, "hops": 0, "seen": []})
+	var shot := {"aim": at, "z": 1.0, "dmg": hit, "sheep": false, "second": second, "from": muzzle + (Vector2(-9, 0) if second else Vector2.ZERO), "spin": randf() * TAU, "seen": []}
+	dolap.dress(shot, dolap.pick_kind(), bool(dolap.tool().evo) or dolap.tool().kind == "ofis")
+	shots.append(shot)
 
 
 func _throw_bomb() -> void:
@@ -640,7 +821,7 @@ func _step_event(delta: float) -> void:
 				pay(Vector2(320, 150), _worth(7.0), true)
 				shout("SÜRÜ SAĞ SALİM GEÇTİ", RetroUI.ACCENT_GREEN)
 			event = -1
-			event_wait = EVENT_GAP * randf_range(0.8, 1.2)
+			event_wait = EVENT_GAP * randf_range(0.8, 1.2) * rush()
 	else:
 		event_wait -= delta
 		if event_wait <= 0.0 and down <= 0.0 and backwards <= 0.0:
@@ -660,9 +841,11 @@ func _step_event(delta: float) -> void:
 
 
 func _start_event(wanted := -1) -> void:
-	var pick := wanted if wanted >= 0 else randi() % EVENTS.size()
-	while wanted < 0 and (pick == event_last or (EVENTS[pick].id == "karanlik" and _heat() < 1.0) or (EVENTS[pick].id == "duello" and boss_on)):
-		pick = randi() % EVENTS.size()
+	var pick := wanted
+	if wanted < 0:
+		var ids := EVENTS.map(func(item: Dictionary) -> String: return item.id)
+		var which := fresh(ids.filter(func(what: String) -> bool: return ids.find(what) != event_last and (what != "karanlik" or _heat() >= 1.0) and (what != "duello" or not boss_on)))
+		pick = ids.find(which)
 	event = pick
 	event_last = pick
 	event_left = EVENT_TIME
@@ -886,9 +1069,10 @@ func _step_foes(delta: float) -> void:
 			continue
 		if foe.sick > 0.0:
 			foe.sick -= delta
-			_hurt(foe, _damage() * 0.55 * delta * rule_power(), false, false, true)
+			_hurt(foe, _might() * 0.55 * delta * rule_power(), false, false, true)
 			if foe.gone:
 				continue
+		foe.thread = maxf(0.0, foe.thread - delta)
 		if rule("buyume") and foe.kind != "varil" and foe.swell < 2.2:
 			foe.swell += 0.055 * delta * rule_power()
 		if rule("miknatis") and foe.boss < 0 and foe.mode != "duvar" and foe.mode != "cik":
@@ -898,6 +1082,9 @@ func _step_foes(delta: float) -> void:
 				foe.goal = clampf(foe.x, -420.0, 420.0)
 		if foe.fight > 0.0:
 			_step_fight(foe, delta)
+			continue
+		if foe.pin > 0.0:
+			foe.pin -= delta
 			continue
 		if frozen:
 			continue
@@ -1072,7 +1259,7 @@ func _reach_us(foe: Foe) -> void:
 
 
 func _struck(by: Foe) -> void:
-	if down > 0.0 or safe > 0.0 or roll > 0.0:
+	if down > 0.0 or safe > 0.0 or roll > 0.0 or wild():
 		return
 	hearts -= 1
 	safe = 1.3
@@ -1113,6 +1300,7 @@ func _hurt(foe: Foe, amount: float, head: bool, second := false, silent := false
 		foe.hp = 0.0
 	if not silent:
 		foe.flash = 1.0
+		dolap.share(foe, amount)
 	if foe.hp <= 0.0:
 		_kill(foe, head, second)
 
@@ -1130,6 +1318,8 @@ func _kill(foe: Foe, head: bool, second: bool) -> void:
 	if foe.grudge:
 		worth *= 4.0
 		shout("MESELE KAPANDI", RetroUI.ACCENT_RED)
+	if foe.gold:
+		worth *= 2.0
 	chain += 2.0 if second and combo("ikili") else 1.0
 	chain_left = 3.4
 	pay(at, _worth(worth), foe.boss >= 0 or head or worth >= 5.0)
@@ -1137,6 +1327,7 @@ func _kill(foe: Foe, head: bool, second: bool) -> void:
 	feat()
 	if head:
 		job("kafa")
+	dolap.killed(foe, head, at)
 	job("seri", chain)
 	bite_kills += 1
 	if bite_kills % 5 == 0 and bites < 3 and baki("obur"):
@@ -1156,7 +1347,12 @@ func _kill(foe: Foe, head: bool, second: bool) -> void:
 		shout("ALKIŞ!", W3Forms.tint("kibir"))
 		play("duduk", 1.3)
 	if foe.kind == "varil":
-		_blast(foe.x, foe.z, 330.0, 3.0 * _damage() + 3.0, "patla")
+		var before := game.progress.feat(id)
+		dolap.mute += 1
+		_blast(foe.x, foe.z, 330.0, 3.0 * _might() + 3.0, "patla")
+		dolap.mute -= 1
+		if game.progress.feat(id) > before:
+			dolap.trick("varil", at)
 		jolt(3.0)
 		return
 	if foe.boss >= 0:
@@ -1221,6 +1417,7 @@ func _boss_down(foe: Foe, at: Vector2) -> void:
 	note("boss%d" % foe.boss, at)
 	job("boss")
 	boss_on = false
+	dolap.boss_box()
 	wave = maxi(wave + 1, 1 + lv("silah"))
 	wave_kills = 0
 	wave_rest = 1.4
@@ -1294,6 +1491,7 @@ func _blast(x: float, z: float, wide: float, hit: float, cue := "") -> void:
 			_hurt(foe, hit * (1.0 - 0.5 * gap / wide), false)
 	if game.progress.feat(id) - before >= 3.0:
 		job("patla")
+		dolap.trick("toplu", at)
 	for coin in coins:
 		if coin.left > 0.1 and Vector2(coin.x - x, (coin.z - z) * 240.0).length() < wide:
 			coin.left = 0.05
@@ -1308,6 +1506,8 @@ func _step_shots(delta: float) -> void:
 		shot.z = before + SHOT_SPEED * delta
 		shot.spin += delta * 14.0
 		if _shot_hits(shot, before) or shot.z > FAR + 0.5:
+			if dolap.over(shot):
+				continue
 			if shot.z > FAR + 0.5:
 				if shot.sheep and shot.hops > 0:
 					_sheep_home(shot)
@@ -1382,6 +1582,23 @@ func _shot_hits(shot: Dictionary, before: float) -> bool:
 			play("me", 1.4)
 			return false
 		_sheep_home(shot)
+		return true
+	(shot.seen as Array).append(best)
+	# Seken top: sıradaki slop'a gider.
+	if shot.hops > 0 and shot.gun == "seken+sipsak":
+		var next := _next_for_sheep(shot)
+		if next != null:
+			shot.hops -= 1
+			shot.aim = _middle(next)
+			shot.z = maxf(1.0, minf(before, next.z - 0.4))
+			shot.from = at
+			play("kon", 1.7, 60)
+			return false
+	if shot.pierce > 0:
+		shot.pierce -= 1
+		shot.dmg *= shot.fade
+		shot.z = best.z
+		return false
 	return true
 
 
@@ -1398,7 +1615,9 @@ func _sheep_home(shot: Dictionary) -> void:
 
 
 func _land(shot: Dictionary, foe: Foe, at: Vector2) -> void:
-	var gun := WEAPONS[shot.weapon]
+	var gun := Dolap.info(shot.gun)
+	var wide: float = gun.get("blast", 0.0)
+	var arcs := int(gun.get("chain", 0)) + (4 if shot.gun == "modem" and shot.evo else 0)
 	var area := _foe_rect(foe)
 	var hit: float = shot.dmg
 	var head := false
@@ -1419,14 +1638,15 @@ func _land(shot: Dictionary, foe: Foe, at: Vector2) -> void:
 	if foe.rival != null and not foe.rival.gone:
 		_hurt(foe.rival, hit * 0.7, false)
 	_hurt(foe, hit, head, shot.second)
-	if _gift_id() == "dev" and gun.blast <= 0.0:
+	if _gift_id() == "dev" and wide <= 0.0:
 		_blast(foe.x, foe.z, 190.0, hit * 0.7, "patla")
 	if _gift_id() == "yagmur":
 		pay(at, _worth(0.22))
-	if gun.blast > 0.0 or shot.sheep:
-		_blast(foe.x, foe.z, 110.0 if shot.sheep and gun.blast <= 0.0 else float(gun.blast) * reach(), hit * 0.55, "patla" if gun.blast > 200.0 else "")
-	if gun.chain > 0:
-		_arc_from(foe, int(gun.chain), hit * 0.6)
+	if wide > 0.0:
+		_blast(foe.x, foe.z, wide * reach(), hit * 0.55, "patla" if wide > 200.0 else "")
+	if arcs > 0:
+		_arc_from(foe, arcs, hit * 0.6)
+	dolap.hit(shot, foe, at, hit)
 
 
 func _arc_from(start: Foe, jumps: int, hit: float) -> void:
@@ -1454,6 +1674,7 @@ func _deflect(bullet: Dictionary) -> void:
 	var at := _at(bullet.x, bullet.y, bullet.z)
 	note("seken", at)
 	job("sekti")
+	dolap._since["iade"] = 0.0
 	chain += 1.0
 	chain_left = 3.4
 	pay(at, _worth(0.45 * (1.0 + up("sekti"))))
@@ -1493,7 +1714,7 @@ func _step_bullets(delta: float) -> void:
 			bullet.x = lerpf(bullet.x, owner.x, 1.0 - exp(-9.0 * delta))
 			bullet.y = lerpf(bullet.y, owner.y + owner.tall * 0.5, 1.0 - exp(-9.0 * delta))
 			if absf(bullet.z - owner.z) < 0.1:
-				_hurt(owner, _damage() * float(bullet.power), false)
+				_hurt(owner, _might() * float(bullet.power), false)
 				fx.burst(_middle(owner), C_SPARK, 8)
 				bullets.remove_at(i)
 			continue
@@ -1521,6 +1742,7 @@ func _step_bullets(delta: float) -> void:
 				chain_left = 3.4
 				pay(_feet() + Vector2(0, -50), _worth(0.4))
 				fx.word(_feet() + Vector2(0, -66), "SIYIRDI!", C_SPARK, 10)
+				dolap._since["kilpayi"] = 0.0
 				play("kay", 1.4)
 			if absf(bullet.x - px) < 30.0 and roll <= 0.0 and down <= 0.0:
 				if _arrive(bullet):
@@ -1576,7 +1798,7 @@ func _step_extras(delta: float) -> void:
 		ball.spin += delta * 13.0
 		for foe in foes:
 			if not foe.gone and foe.held.is_empty() and foe.sunk < 0.7 and foe.y < 90.0 and absf(foe.z - ball.z) < 0.2 and absf(foe.x - ball.x) < 110.0:
-				_hurt(foe, (_damage() * 3.5 + 1.0) * delta * 12.0 * rule_power(), false)
+				_hurt(foe, (_might() * 3.5 + 1.0) * delta * 12.0 * rule_power(), false)
 		if ball.left <= 0.0 or ball.z > FAR:
 			balls.remove_at(i)
 	for i in range(corpses.size() - 1, -1, -1):
@@ -1596,7 +1818,7 @@ func _step_extras(delta: float) -> void:
 		if coin.left <= 0.0:
 			coins.remove_at(i)
 			pay(_at(coin.x, 30, coin.z), _worth(1.6), true)
-			_blast(coin.x, coin.z, 300.0, _damage() * 2.2 + 2.0, "patla")
+			_blast(coin.x, coin.z, 300.0, _might() * 2.2 + 2.0, "patla")
 			if coin.z < 2.0 and absf(coin.x - px) < 160.0:
 				_struck(null)
 	for i in range(returning.size() - 1, -1, -1):
@@ -1623,7 +1845,7 @@ func _step_extras(delta: float) -> void:
 			pal.wait = 0.75
 			var foe := _nearest_foe(Vector2(320, 190), 9999.0)
 			if foe != null:
-				_hurt(foe, _damage() * 1.2 + 0.4, false)
+				_hurt(foe, _might() * 1.2 + 0.4, false)
 				fx.spores(_feet() + Vector2(pal.x - px, -26), _middle(foe), C_PAPER)
 		if pal.left <= 0.0:
 			_say(pal.x, 80.0, 1.0, "MESAİM BİTTİ.")
@@ -1654,7 +1876,7 @@ func _bomb_lands(bomb: Dictionary) -> void:
 	var z := _depth_under(bomb.aim)
 	var x: float = (bomb.aim.x - 320.0) * z + cam
 	var wide := (460.0 if not bomb.big else 780.0) * (1.0 + up("bomba")) * reach()
-	_blast(x, z, wide, (_damage() * 5.0 + 4.0) * (2.0 if bomb.big else 1.0), "patla")
+	_blast(x, z, wide, (_might() * 5.0 + 4.0) * (2.0 if bomb.big else 1.0), "patla")
 	jolt(5.0, 0.25)
 	for bullet in bullets:
 		if not bullet.mine and not bullet.has("sheep"):
@@ -1678,6 +1900,8 @@ func _sweep() -> void:
 func bot(delta: float) -> void:
 	pad.move = Vector2.ZERO
 	pad.fire = false
+	if dolap.bot(delta):
+		return
 	if down > 0.0:
 		pad.tap = randf() < delta * 3.0
 		return
@@ -1733,6 +1957,7 @@ func _draw() -> void:
 	_draw_pals()
 	_draw_knight()
 	_draw_shots()
+	dolap.draw_high()
 	_draw_near_bullets()
 	if _event_id() == "karanlik":
 		_draw_dark()
@@ -1743,6 +1968,7 @@ func _draw() -> void:
 		draw_rect(Rect2(-12, 56, 664, 287), Color(1.0, 0.55, 0.15, 0.12))
 	_draw_talks()
 	_draw_hud()
+	dolap.draw_busy()
 
 
 func _draw_hall() -> void:
@@ -1886,6 +2112,7 @@ func _draw_things() -> void:
 		match entry.what:
 			0:
 				_draw_foe(entry.item)
+				dolap.draw_marks(entry.item, _foe_rect(entry.item))
 			1:
 				_draw_plinth(entry.item)
 			2:
@@ -2106,25 +2333,27 @@ func _draw_shots() -> void:
 			stamp("koyun", 0, at, size * 1.4 + 0.3, Color.WHITE, shot.spin)
 			continue
 		var back: Vector2 = (shot.from as Vector2).lerp(shot.aim, clampf(t * 1.16 - 0.14, 0.0, 1.0))
-		match int(shot.weapon):
-			0, 1:
+		if dolap.draw_shot(shot, back, at, size):
+			continue
+		match str(shot.gun):
+			"zimba", "delgec":
 				draw_line(back, at, Color(C_METAL, 0.4), 2.0 * size + 0.5)
 				_chip(at, Vector2(9, 4) * size, C_METAL, shot.spin)
-			2, 3:
+			"yazici", "faks":
 				_chip(at, Vector2(12, 15) * size, C_PAPER, shot.spin)
-			4:
+			"tost":
 				_chip(at, Vector2(15, 14) * size, C_TOAST, shot.spin)
-			5:
+			"modem":
 				var bend := back
 				for i in 5:
 					var next := back.lerp(at, (i + 1) / 5.0) + Vector2(randf_range(-5, 5), randf_range(-5, 5))
 					draw_line(bend, next, C_SPARK, 3.0 * size)
 					draw_line(bend, next, Color.WHITE, 1.0)
 					bend = next
-			6:
+			"koyun":
 				stamp("koyun", 0, at, size * 1.7 + 0.35, Color.WHITE, shot.spin)
 			_:
-				_chip(at, Vector2(13, 13) * size, C_BODY_LIT, shot.spin)
+				_chip(at, Vector2(13, 13) * size, C_BODY_LIT if not shot.gold else RetroUI.ACCENT_AMBER, shot.spin)
 
 
 func _chip(at: Vector2, size: Vector2, tint: Color, turn: float) -> void:
@@ -2270,7 +2499,9 @@ func _draw_gun() -> void:
 			off = way.orthogonal() * (5.0 if n == 0 else -5.0)
 			bend = (sin(clock * 34.0) * 0.6 * (1.0 if n == 0 else -1.0)) if quarrel > 0.0 else (0.12 if n == 0 else -0.12)
 		draw_set_transform(root + back + off, turn + bend, Vector2(1.0, flip))
-		_draw_gun_shape(clampi(lv("silah"), 0, WEAPONS.size() - 1))
+		dolap.draw_held(combo("kizgin") and heat_up >= 3.0)
+		if combo("gece"):
+			stamp_blade()
 		if twins:
 			draw_circle(Vector2(20, -3), 3.0, Color.WHITE)
 			draw_circle(Vector2(21, -3), 1.4, RetroUI.ACCENT_RED if quarrel > 0.0 else RetroUI.INK_BLACK)
@@ -2284,61 +2515,6 @@ func _draw_gun() -> void:
 		draw_circle(muzzle, 3.0 * kick, Color.WHITE)
 	if quarrel > 0.0:
 		text(root + Vector2(8, -28), "@#!%", 9, RetroUI.ACCENT_RED)
-
-
-func _part(area: Rect2, tint: Color) -> void:
-	draw_rect(area.grow(1.3), RetroUI.INK_BLACK)
-	draw_rect(area, tint)
-	draw_rect(Rect2(area.position, Vector2(area.size.x, area.size.y * 0.3)), tint.lightened(0.25))
-
-
-func _draw_gun_shape(at: int) -> void:
-	var red := combo("kizgin") and heat_up >= 3.0
-	match at:
-		0:
-			_part(Rect2(-4, 0, 24, 5), C_METAL.darkened(0.25))
-			_part(Rect2(-6, -6, 27, 5), C_BAND)
-		1:
-			_part(Rect2(-6, 1, 24, 6), Color("3a3f55"))
-			_part(Rect2(2, -8, 7, 8), C_METAL)
-			_part(Rect2(-8, -12, 22, 4), Color("4f86d8"))
-		2:
-			_part(Rect2(-8, -9, 25, 15), Color("dcd6c8"))
-			_part(Rect2(-3, -15, 14, 5), C_PAPER)
-			_part(Rect2(15, -4, 9, 5), Color("565068"))
-			draw_rect(Rect2(-5, 0, 3, 3), RetroUI.ACCENT_GREEN)
-		3:
-			_part(Rect2(-9, -9, 27, 16), Color("8b93a8"))
-			_part(Rect2(-8, -15, 18, 5), Color("3a3f55"))
-			for i in 3:
-				_part(Rect2(17, -8 + i * 5, 8, 3), C_PAPER)
-		4:
-			_part(Rect2(-7, -9, 28, 17), C_METAL)
-			_part(Rect2(-3, -15, 9, 7), C_TOAST)
-			_part(Rect2(9, -14, 9, 6), C_TOAST)
-			draw_rect(Rect2(19, -5, 3, 9), RetroUI.ACCENT_RED)
-		5:
-			_part(Rect2(-9, -7, 26, 13), Color("2b2f45"))
-			for i in 4:
-				draw_rect(Rect2(-6 + i * 5, -3, 3, 3), RetroUI.ACCENT_GREEN if int(clock * 9.0 + i * 1.7) % 3 != 0 else RetroUI.ACCENT_AMBER)
-			draw_line(Vector2(12, -7), Vector2(20, -17), RetroUI.INK_BLACK, 3.0)
-			draw_line(Vector2(12, -7), Vector2(20, -17), C_SPARK, 1.0)
-			_part(Rect2(16, -3, 9, 5), C_SPARK)
-		6:
-			_part(Rect2(-10, -10, 34, 19), Color("f4f0f6"))
-			for i in 4:
-				draw_circle(Vector2(-6 + i * 8, -10), 5.0, RetroUI.INK_BLACK)
-				draw_circle(Vector2(-6 + i * 8, -10), 3.8, Color.WHITE)
-			_part(Rect2(22, -7, 6, 13), Color("4a9be0"))
-		_:
-			for i in 3:
-				_part(Rect2(4, -9 + i * 6 + sin(clock * 30.0 + i * 2.0) * 2.0, 24, 4), C_BODY_LIT)
-			_part(Rect2(-11, -11, 18, 21), C_BODY)
-			draw_circle(Vector2(-2, 0), 5.0, C_METAL)
-	if red:
-		draw_rect(Rect2(12, -7, 14, 12), Color(1.0, 0.25, 0.1, 0.55 + 0.2 * sin(clock * 20.0)))
-	if combo("gece"):
-		stamp_blade()
 
 
 ## Makas süngü; boştayken sönük.
@@ -2424,7 +2600,8 @@ func _draw_hud() -> void:
 	for i in _most_hearts():
 		_heart(Vector2(14 + i * 15, 347), i < hearts)
 	# Silah adı, bomba.
-	text(Vector2(8, 333), str(_gun().name), 9, RetroUI.TEXT_LIGHT, false)
+	text(Vector2(8, 335), "%s  Sv.%d" % [dolap.title_of(dolap.tool()), dolap.tool().lv], 9, RetroUI.TEXT_LIGHT, false)
+	dolap.draw_hud()
 	var ready := bomb_wait <= 0.0
 	box(Rect2(604, 326, 26, 26), RetroUI.HEADER_DARK if not ready else RetroUI.WOOD)
 	stamp("saksi" if ammo.is_empty() else ammo[-1], 0, Vector2(617, 339), 0.62 if ammo.is_empty() else 0.5, Color.WHITE if ready or not ammo.is_empty() else Color(0.4, 0.4, 0.5))
@@ -2435,7 +2612,7 @@ func _draw_hud() -> void:
 		text(Vector2(626, 352), str(ammo.size()), 10, RetroUI.ACCENT_AMBER)
 	text(Vector2(617, 322), "SAĞ TIK", 7, RetroUI.TEXT_LIGHT if ready else RetroUI.TEXT_DIM)
 	if bites > 0:
-		text(Vector2(14, 320), "HAM x%d" % bites, 9, W3Forms.tint("obur"), false)
+		text(Vector2(8, 290), "HAM x%d" % bites, 9, W3Forms.tint("obur"), false)
 	# Seri.
 	if chain >= 2.0:
 		var mult := _chain_mult()

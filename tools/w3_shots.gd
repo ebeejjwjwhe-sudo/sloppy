@@ -55,10 +55,24 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler"]:
+	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "kilitli", "yapis", "huy", "civi", "hat", "kilif", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler", "cosku", "dene"]:
 		if (want.is_empty() and not scene.begins_with("kos_")) or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
+
+
+## F2 panelindeki düğmeye gerçekten tıklar; "AD:3" aynı adın üçüncüsü (sıfırdan).
+func _press_button(caption: String) -> void:
+	var nth := int(caption.get_slice(":", 1)) if ":" in caption else 0
+	var found := _game.get_node("Dene").get_children().filter(func(node: Node) -> bool: return node is Button and node.visible and node.text == caption.get_slice(":", 0))
+	var at: Vector2 = (found[nth] as Button).get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = at * 3.0
+		click.global_position = click.position
+		_view.push_input(click)
 
 
 func _new_game(rooms: int, steps := -1) -> W3Game:
@@ -870,6 +884,224 @@ func _shoot(scene: String) -> void:
 				await _wait(0.6)
 				await _save("harita_%d" % done)
 				_game.leave_kat()
+		"cosku":
+			# Parkurun coşkusu koşuda yaşanır; öbür katlarınki w3_kat_test'in "cosku" sözcüğünde.
+			_new_game(2)
+			for job: Dictionary in W3Progress.job_list("parkur").slice(0, 5):
+				_game.work("parkur", job.id, 999.0)
+			_game.enter_lane(0)
+			var hud: Node = _game.find_children("*", "CanvasLayer", true, false).filter(func(node: Node) -> bool: return node.get_script() != null and (node.get_script() as Script).resource_path.ends_with("w3_hud_ui.gd"))[0]
+			hud.set_process(false)
+			for part in 5:
+				for i in [150, 330, 420, 540, 120][part]:
+					_game.tick(1.0 / 60.0)
+					hud._process(1.0 / 60.0)
+					if i % 20 == 0:
+						await get_tree().process_frame
+				await _save("cosku_%d" % part, 2)
+		"huy":
+			# Kuzu: huy, tepkime, kaynaşma kartı, kaynaşma anı, bütün kaynaşmış silahlar ve KATALOG'un TARİFLER sekmesi.
+			_new_game(2)
+			var dene: Node = _game.get_node("Dene")
+			dene.open()
+			dene._select("kuzu")
+			await _save("huy_f2")
+			dene.close()
+			var only := OS.get_environment("W3_YALNIZ")
+			for hand: String in ["kart", "tepki"] + W3Kats.fact("kuzu", "DEMOS").map(func(item: Dictionary) -> String: return item.id):
+				if only != "" and hand not in only.split(","):
+					continue
+				dene.run("kuzu", "tarif:" + hand)
+				await _wait(0.8)
+				if hand == "kart":
+					await _save("huy_kart", 2)
+					_game.kat.pad.digit = 1
+					await _wait(0.3)
+					await _save("huy_an_1", 2)
+					await _wait(0.75)
+					await _save("huy_an_2", 2)
+				else:
+					for part in 3:
+						await _wait(0.9 + 0.35 * part)
+						if not _game.kat.hand.is_empty():
+							_game.kat.wild_skip()
+							await _wait(0.6)
+						await _save("huy_%s_%d" % [hand.replace("+", "_"), part], 2)
+			if only == "":
+				_game.leave_kat()
+				await _wait(0.2)
+				var book: Node = _game.get_children().filter(func(node: Node) -> bool: return node is W3KatalogUI)[0]
+				book.toggle()
+				book.show_tab(1)
+				await _wait(0.2)
+				await _save("huy_katalog", 2)
+				book._pick(24)
+				book._goal = 600.0
+				await _wait(0.5)
+				await _save("huy_katalog_2", 2)
+			dene.restore()
+		"civi":
+			# Piyango: kâğıt, el, bağ, kaynaşma anı, hazır tahtalar ve TARİFLER. W3_YALNIZ tahta seçer.
+			_new_game(2)
+			var dene: Node = _game.get_node("Dene")
+			var only := OS.get_environment("W3_YALNIZ")
+			for board: String in ["kart", "el", "evrim"] + W3Kats.fact("piyango", "DEMOS").map(func(item: Dictionary) -> String: return item.id):
+				if only != "" and board not in only.split(","):
+					continue
+				dene.run("piyango", "tarif:" + board)
+				await _wait(0.8)
+				if board == "kart":
+					await _save("civi_kart", 2)
+					_game.kat.pad.digit = 1
+					await _wait(0.4)
+					_game.kat.pad.aim = Vector2(330, 176)
+					await _wait(0.1)
+					await _save("civi_yer", 2)
+					_game.kat._nail(_game.kat._hold, Vector2(330, 176), true)
+					_game.kat._hold = ""
+					await _wait(0.3)
+					await _save("civi_an_1", 2)
+					await _wait(0.6)
+					await _save("civi_an_2", 2)
+				else:
+					for part in 3:
+						await _wait(0.8 + 0.5 * part)
+						await _save("civi_%s_%d" % [board.replace("+", "_"), part], 2)
+			if only == "":
+				_game.kat.wild_skip()
+				_game.kat._pins[0].kind = "karo+maca"
+				_game.kat._pins[1].kind = "karo+kupa"
+				_game.kat.demo("karo+maca")
+				_game.kat._closest(Vector2(320, 205)).kind = "karo+kupa"
+				_game.kat._deal_offer()
+				await _wait(0.8)
+				await _save("civi_son_kart", 2)
+				_game.leave_kat()
+				await _wait(0.2)
+				var book: Node = _game.get_children().filter(func(node: Node) -> bool: return node is W3KatalogUI)[0]
+				book.toggle()
+				book.show_tab(1)
+				book._goal = 9000.0
+				await _wait(0.8)
+				await _save("civi_katalog", 2)
+			dene.restore()
+		"hat":
+			# Büfe: kargo, yer seçme, kaynaşma anı, hazır hatlar, TARİFLER. W3_YALNIZ hat seçer.
+			_new_game(2)
+			var dene: Node = _game.get_node("Dene")
+			var only := OS.get_environment("W3_YALNIZ")
+			for board: String in ["kart", "sira"] + W3Kats.fact("bufe", "DEMOS").map(func(item: Dictionary) -> String: return item.id):
+				if only != "" and board not in only.split(","):
+					continue
+				dene.run("bufe", "tarif:" + board)
+				await _wait(0.9)
+				if board == "kart":
+					await _save("hat_kart", 2)
+					_game.kat.hat.hold = "buzluk"
+					for i in 3:
+						_game.kat.pad.aim = _game.kat.hat.slot_at(0)
+						await _wait(0.05)
+					await _save("hat_yer", 2)
+					_game.kat.hat.place("buzluk", 0)
+					_game.kat.hat.offer.clear()
+					_game.kat.hat.hold = ""
+					await _wait(0.8)
+					await _save("hat_an", 2)
+				else:
+					for part in 4:
+						for guest: Dictionary in _game.kat._line.duplicate():
+							if _game.kat._waiting(guest) and part % 2 == 0:
+								_game.kat.hat.send(guest, 1.0, true, _game.kat.hat._plain_items(guest), Vector2(262, 264))
+								break
+						await _wait(0.45)
+						await _save("hat_%s_%d" % [board, part], 2)
+			if only == "" or "katalog" in only:
+				_game.leave_kat()
+				await _wait(0.2)
+				var book: Node = _game.get_children().filter(func(node: Node) -> bool: return node is W3KatalogUI)[0]
+				book.toggle()
+				book.show_tab(1)
+				book._goal = 9000.0
+				await _wait(0.8)
+				await _save("hat_katalog", 2)
+			dene.restore()
+		"kilif":
+			# Poligon: numara, silah balonları, bantlama anı, hazır kılıflar, on özel atış, TARİFLER. W3_YALNIZ kılıf seçer.
+			_new_game(4)
+			var dene: Node = _game.get_node("Dene")
+			var only := OS.get_environment("W3_YALNIZ")
+			for board: String in ["numara", "balon", "bant"] + W3Kats.fact("poligon", "DEMOS").map(func(item: Dictionary) -> String: return item.id):
+				if only != "" and board not in only.split(","):
+					continue
+				dene.run("poligon", "tarif:" + board)
+				await _wait(0.9)
+				var kat: Node2D = _game.kat
+				if board in ["balon", "bant"]:
+					await _save("kilif_" + board, 2)
+					if board == "bant":
+						kat.dolap.take(kat.dolap.offer[0])
+						await _wait(0.35)
+						await _save("kilif_an_0", 2)
+						await _wait(0.5)
+						await _save("kilif_an_1", 2)
+					continue
+				if board == "ozel":
+					for key: String in kat.dolap.SPECIALS:
+						kat.dolap.tour.clear()
+						kat.dolap.mag.clear()
+						kat.dolap._acts.clear()
+						for i in 5:
+							var foe: Object = kat._spawn(["cikti", "parmak", "tebrik"][i % 3])
+							foe.x = -380.0 + i * 190.0
+							foe.y = 0.0
+							foe.z = 3.2 + (i % 3) * 0.8
+						kat.dolap.fire_special(key, Vector2(330, 185), true)
+						for part in 2:
+							await _wait(0.3)
+							await _save("kilif_ozel_%s_%d" % [kat.dolap.last_special, part], 2)
+					continue
+				for i in 3:
+					kat.dolap.draw_gun(i)
+					for n in 45:
+						kat.bot(1.0 / 60.0)
+						kat.dolap.mag.clear()
+						_game.tick_kat(1.0 / 60.0)
+					kat.pad.fire = true
+					for n in 4:
+						_game.tick_kat(1.0 / 60.0)
+					await _save("kilif_%s_%d" % [board, i], 2)
+			if only == "" or "katalog" in only:
+				_game.leave_kat()
+				await _wait(0.2)
+				var book: Node = _game.get_children().filter(func(node: Node) -> bool: return node is W3KatalogUI)[0]
+				book.toggle()
+				book.show_tab(1)
+				for part in 2:
+					book._at = book._items.find_custom(func(item: Dictionary) -> bool: return item.name == ["KESKİN", "KARPUZ"][part])
+					book._goal = book.ROW * maxi(0, book._at - 1)
+					await _wait(0.8)
+					await _save("kilif_katalog_%d" % part, 2)
+			dene.restore()
+		"dene":
+			# F2 paneli gerçek tuş ve tıklamayla: aç, ÇILDIRT'a bas, Boss'a git, KAYDIMA DÖN.
+			_new_game(1)
+			await _wait(0.3)
+			var kept := JSON.stringify(_game.progress.state().wallet)
+			for step: Array in [["", "dene_panel"], ["DEV MADENİ", "dene_maden"], ["ÇILDIRT:3", "dene_cildir"], ["FORM 3", "dene_boss"], ["KAYDIMA DÖN", "dene_son"]]:
+				if step[0] != "":
+					_press_button(step[0])
+					await _wait(4.0 if step[0].begins_with("ÇILDIRT") else 1.2)
+				if step[1] in ["dene_panel", "dene_cildir", "dene_boss", "dene_son"] and step[0] != "":
+					await _save(step[1])
+				if not _game.get_node("Dene").visible and step[1] != "dene_son":
+					var key := InputEventKey.new()
+					key.keycode = KEY_F2
+					key.pressed = true
+					_view.push_input(key)
+					await _wait(0.1)
+				if step[1] in ["dene_panel", "dene_maden"]:
+					await _save(step[1])
+			print("dene: kayıt ", "geri geldi" if JSON.stringify(_game.progress.state().wallet) == kept and not _game.get_node("Dene").trying() else "GELMEDİ")
 		"tezgah":
 			for i in W3Progress.COINS:
 				_new_game(i + 1)

@@ -21,6 +21,9 @@ static func build(game: W3Game) -> void:
 	var home := preload("res://scripts/td/td_home.gd").new()
 	var admin := preload("res://scripts/w3/w3_admin_ui.gd").new()
 	admin.game = game
+	var trial := preload("res://scripts/w3/w3_dene_ui.gd").new()
+	trial.game = game
+	trial.name = "Dene"
 	var cursor := preload("res://scripts/glove_cursor.gd").new()
 	cursor.layer = 120
 	cursor.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -45,5 +48,5 @@ static func build(game: W3Game) -> void:
 			tree.toggle()
 		guide.retell(id)
 	cinema.busy = guide.busy
-	for node: CanvasLayer in [home, admin, cursor, pause, crt, cinema]:
+	for node: CanvasLayer in [home, admin, trial, cursor, pause, crt, cinema]:
 		game.add_child(node)

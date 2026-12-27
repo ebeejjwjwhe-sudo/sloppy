@@ -21,6 +21,8 @@ const JOBS: Array[Dictionary] = [
 	{"id": "rekor", "text": "Kendi rekorunu kır", "need": 1},
 	{"id": "altin", "text": "Gizli altın kısayolu bul", "need": 1},
 ]
+const WILD := {"name": "SALON ÇILDIRDI", "text": "Gökten ne düşerse senin. Koyunların üstüne zıpla.", "wait": "KOŞUYA ÇIK, SALON TİTRİYOR"}
+const PEEK := {"sheet": "disket", "frame": 4, "frames": 8, "zoom": 1.7, "line": "YUKARIDAKİ! Ben senin kopyanım. Seni 26 saniyede geçtim."}
 const BOARD: Array[Dictionary] = [
 	{"id": "odul", "name": "KUPA CİLASI", "text": "Bitirdiğin her tur ve kopyaların turu daha çok öder.", "cost": 12.0, "grow": 1.6, "most": 15, "value": 0.2, "unit": "x", "sheet": "yaldiz", "frame": 0},
 	{"id": "kopya", "name": "BİR KOPYA DAHA", "text": "Bitirdiğin her parkurda bir kopya daha koşar.", "cost": 40.0, "grow": 2.0, "most": 7, "value": 1.0, "unit": "+", "base": 1.0, "sheet": "disket", "frame": 5},
@@ -102,6 +104,13 @@ var walker := Vector2.ZERO
 var _hold := 0.0
 var _go := -1.0
 var _bot_run := 0.0
+
+
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+## Coşku haritada değil koşuda yaşanır (W3Cilgin); robot koşmadığı için saati burada geçer.
+func wild_ready() -> bool:
+	return quiet
 
 
 func begin() -> void:

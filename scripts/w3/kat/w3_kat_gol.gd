@@ -22,6 +22,7 @@ const JOBS: Array[Dictionary] = [
 	{"id": "tur", "text": "16 ayrı dosya tanı", "need": 16, "most": true},
 ]
 
+const WILD := {"name": "GÖL KAYNADI", "text": "Hat bitmez. Olaylar ikişer ikişer gelir.", "wait": "KANCAYI AT, GÖL KAYNIYOR"}
 const BOARD: Array[Dictionary] = [
 	{"id": "fiyat", "name": "PAZARLIKÇI AĞZI", "text": "Havada açılan her balık daha pahalıya gider.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.18, "unit": "x", "sheet": "tohum", "frame": 0},
 	{"id": "olta", "name": "KARBON MİSİNA", "text": "Hat geç kopar: dalış uzar, daha çok yutulursun.", "cost": 6.0, "grow": 1.6, "most": 8, "value": 0.1, "unit": "x", "sheet": "gol_kanca", "frame": 0},
@@ -150,6 +151,41 @@ var _bot_line := 3.0
 var _bot_low := 60.0
 ## Ölçüm: dalış, kat, kopan hat, suya düşen, son anda açılan, yenen, dalış süresi.
 var _tally := {"dives": 0, "layers": 0, "snaps": 0, "wet": 0, "hot": 0, "eaten": 0, "under": 0.0, "air": 0.0}
+
+
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+const WILD_PAIRS: Array = [["yagmur", "klasor"], ["girdap", "goc"], ["gece", "korsan"], ["boyut", "reklam"], ["yagmur", "rakip"], ["boyut", "dev"]]
+
+
+func wild_ready() -> bool:
+	return _mode == DIVE and _lesson >= 9
+
+
+func hands() -> PackedVector2Array:
+	return PackedVector2Array([_to(_me.at), pad.aim])
+
+
+func wild_skip() -> void:
+	if _mode == IDLE:
+		_cast()
+		_cast_age = 1.0
+
+
+func wild_step(_delta: float) -> void:
+	_line = maxf(_line, _line_most() * 0.7)
+
+
+func wild_beat(n: int) -> void:
+	_also = ""
+	for which: String in WILD_PAIRS[n % WILD_PAIRS.size()]:
+		_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
+	_also = WILD_PAIRS[n % WILD_PAIRS.size()][0]
+
+
+func wild_end() -> void:
+	_also = ""
+	_line = _line_most()
 
 
 func begin() -> void:

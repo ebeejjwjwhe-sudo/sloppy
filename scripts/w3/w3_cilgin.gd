@@ -34,6 +34,11 @@ var _echo := 0.0
 var _echo_worth := 0.0
 var _clock := 0.0
 var _best_rank := 0
+## Coşku yağmuru (w3_cosku.gd): {at, vel, what: "bit" | "koyun" | "altin" | "kopya", age}
+var rain: Array[Dictionary] = []
+var _pour := 0.0
+var _mode := 0
+var _took := 0
 
 
 func setup(to_game: W3Game) -> void:
@@ -216,6 +221,83 @@ func flair(amount: float) -> void:
 		game.audio.play("top", 0.9 + 0.12 * int(style))
 
 
+# ---------------------------------------------------------------- coşku: salona gökten para, koyun ve kopya yağar
+
+const WILD_WORDS: Array[String] = ["BİT YAĞMURU", "KOYUN YAĞMURU", "YAĞMUR TERS DÖNDÜ", "KOPYALARIN DÜŞÜYOR", "ALTIN SÜRÜ", "HEPSİ BİRDEN"]
+
+
+func wild_ready() -> bool:
+	return game.lane != null
+
+
+func wild_start() -> void:
+	rain.clear()
+	_took = 0
+
+
+func wild_beat(n: int) -> void:
+	_mode = n % WILD_WORDS.size()
+	game.tell(&"shout", {"text": WILD_WORDS[_mode], "tint": RetroUI.ACCENT_AMBER})
+
+
+func wild_step(delta: float) -> void:
+	_pour -= delta
+	if _pour > 0.0 or rain.size() > 70:
+		return
+	_pour = 0.06 if _mode == 5 else 0.09
+	var me := game.player.position
+	var up_way := _mode == 2 or _mode == 5 and randf() < 0.4
+	var what := "bit"
+	var dice := randf()
+	match _mode:
+		1:
+			what = "koyun" if dice < 0.3 else "bit"
+		3:
+			what = "kopya" if dice < 0.3 else "bit"
+		4:
+			what = "altin" if dice < 0.3 else "bit"
+		5:
+			what = "koyun" if dice < 0.1 else "kopya" if dice < 0.2 else "altin" if dice < 0.3 else "bit"
+	rain.append({"at": me + Vector2(randf_range(-210, 210), 190.0 if up_way else -210.0), "vel": Vector2(randf_range(-24, 24), -randf_range(120, 190) if up_way else randf_range(90, 170)), "what": what, "age": randf()})
+
+
+func wild_end() -> void:
+	for item in rain:
+		game.fx.burst(item.at, RetroUI.ACCENT_AMBER, 4, 90.0)
+	rain.clear()
+
+
+func _tick_rain(delta: float) -> void:
+	var me := game.player
+	for i in range(rain.size() - 1, -1, -1):
+		var item := rain[i]
+		item.age += delta
+		var gap: Vector2 = item.at - me.center()
+		if item.what == "bit":
+			if gap.length() < 60.0:
+				item.at = item.at.move_toward(me.center(), 260.0 * delta)
+			if gap.length() < 16.0:
+				rain.remove_at(i)
+				_took += 1
+				game.fx.burst(item.at, RetroUI.ACCENT_AMBER, 3, 60.0)
+				# Her bit yazı yazmaz: onda biri toplu öder.
+				if _took % 10 == 0:
+					pay(me.center() - Vector2(0, 24), 3.0 * (1.0 + up("bit")))
+				else:
+					game.audio.coin()
+				continue
+		elif absf(gap.x) < 22.0 and item.at.y > me.position.y - 8.0 and item.at.y < me.position.y + 22.0 and me.vel.y > 20.0:
+			rain.remove_at(i)
+			me.bounce(104.0)
+			game.audio.play("me" if item.what != "kopya" else "top", 1.2)
+			game.fx.burst(item.at, Color.WHITE, 16, 160.0)
+			pay(item.at, (6.0 if item.what == "altin" else 2.0) * (1.0 + up("bit")))
+			continue
+		item.at += item.vel * delta
+		if absf(item.at.y - me.position.y) > 240.0:
+			rain.remove_at(i)
+
+
 # ---------------------------------------------------------------- adım
 
 func tick(delta: float) -> void:
@@ -233,6 +315,9 @@ func tick(delta: float) -> void:
 			if track != null and _spread.size() < 40:
 				pay(at, 0.5 * (1.0 + up("bit")), W3Rules.tint("bulasma"))
 				game.fx.burst(at, W3Rules.tint("bulasma"), 3, 60.0)
+	if game.lane == null:
+		rain.clear()
+	_tick_rain(delta)
 	var me := game.player
 	if game.lane == null or track != game.lane or not track.running:
 		if not trail.is_empty() or not sheep.is_empty():
@@ -359,6 +444,16 @@ func _tick_sheep(delta: float) -> void:
 # ---------------------------------------------------------------- çizim
 
 func _draw() -> void:
+	for item in rain:
+		match item.what:
+			"bit":
+				W3Art.stamp(self, "tik", int(item.age * 9.0) % 4, item.at)
+			"kopya":
+				draw_set_transform(item.at - Vector2(0, 18), sin(item.age * 5.0) * 0.3, W3Art.PX * Vector2.ONE)
+				W3Skins.draw_part(self, W3Skins.resolve(game.progress.skin, game.progress.form), "disket", 4 + int(item.age * 12.0) % 8, _clock, Color(0.5, 0.85, 1.0, 0.85))
+				draw_set_transform(Vector2.ZERO)
+			_:
+				W3Art.stamp(self, "koyun_altin" if item.what == "altin" else "koyun", int(item.age * 10.0) % 6, item.at - Vector2(0, 14))
 	if game.lane == null or track != game.lane or not track.running:
 		return
 	var me := game.player

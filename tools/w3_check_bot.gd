@@ -33,7 +33,7 @@ func _ready() -> void:
 	game.progress = p
 	add_child(game)
 	var last := 0.0
-	while not p.cleared(W3Progress.COINS - 1) and _time() < LIMIT:
+	while (not p.cleared(W3Progress.COINS - 1) or p.wild_due(W3Progress.COINS - 1)) and _time() < LIMIT:
 		var at := p.opened - 1
 		if game.kat == null or game.kat.index != at:
 			game.leave_kat()
@@ -46,7 +46,8 @@ func _ready() -> void:
 			_open_at = _time()
 		_cards()
 		_shop(at)
-		if at < W3Progress.COINS - 1 and _dig(at):
+		# İnsan gibi: coşku bitmeden inmez.
+		if at < W3Progress.COINS - 1 and not p.wild_due(at) and _dig(at):
 			print("%5.1f dk  %s açıldı (bu kat %.1f dk sürdü), %d geliştirme, gelir %s/sn" % [_time() / 60.0, "BOSS KAPAĞI" if p.opened == W3Progress.HATCH_ROOMS and p.boss_wins == 0 and p.hatch_open else W3Progress.rooms()[p.opened - 1].title, (_time() - last) / 60.0, _bought(), W3Progress.short(game.rate[at])])
 			_tempo(last)
 			last = _time()

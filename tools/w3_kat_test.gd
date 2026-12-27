@@ -3,6 +3,7 @@ extends Node
 ##   --headless res://tools/w3_kat_test.tscn -- <id> sim [saniye] [tohum]    robot oynar, en ucuzu alır; dakika başına kazancı ve hedefi yazar
 ##   --headless res://tools/w3_kat_test.tscn -- <id> hepsi                    her kural, kombo, form ve ucube geliştirme ile 15 sn; hata var mı, geliri ne
 ##       W3_YALNIZ=form yalnız adında "form" geçenleri, W3_TOHUM=3 başka tohumla dener
+##   --headless res://tools/w3_kat_test.tscn -- kuzu eller [gece]              kaynaşmış silahlar, yapıldıkları iki Sv.3 silaha göre ne kadar güçlü (piyango eller, bufe eller, poligon eller: hazır tahtalar, hatlar, tek tek silahlar)
 ##   --headless res://tools/w3_kat_test.tscn -- <id> hiz                      bir adım kaç ms sürüyor (boş ve dolu)
 ##       W3_GORDU=maden_ders3 oynatarak öğreten dersi atlar; resimde "kip3" o kipe dek bekler, "+0.4" 0,4 sn sonrasını çeker
 ##   res://tools/w3_kat_test.tscn -- <id> resim <klasör> [saniyeler...] [dolu] gerçek çizimle oynar, o saniyelerde ekran görüntüsü alır; "dolu": bütün geliştirmeler alınmış
@@ -24,6 +25,16 @@ func _ready() -> void:
 			get_tree().quit()
 		"hepsi":
 			_all(args[0])
+			get_tree().quit()
+		"eller":
+			if args[0] == "piyango":
+				_boards()
+			elif args[0] == "bufe":
+				_lines()
+			elif args[0] == "poligon":
+				_guns()
+			else:
+				_hands(args[0], int(args[2]) if args.size() > 2 else 3)
 			get_tree().quit()
 		"hiz":
 			_speed(args[0])
@@ -103,6 +114,146 @@ func _sim(id: String, seconds: float) -> void:
 	print("yol %s  alınanlar: %s" % ["%.0f. sn" % done if done >= 0.0 else "TAMAMLANMADI", ", ".join(bought)])
 
 
+## Kuzu: her hazır el 40 saniyede kaç koyun yatıştırır? Kart seçilmez, sürü aynı hızda gelir.
+func _hands(id: String, night: int) -> void:
+	var tries: Array[Dictionary] = [{"bicak": 3, "makas": 3}, {"mayin": 3, "yun": 3}, {"kirkma": 3, "menu": 3}, {"kopek": 3, "pencere": 3}]
+	for item: Dictionary in W3Kats.fact(id, "DEMOS"):
+		for rank in ([1, 3] if not item.id.begins_with("son") else [1]):
+			tries.append({item.id: rank})
+	for arms in tries:
+		if OS.has_environment("W3_YALNIZ") and not str(arms).contains(OS.get_environment("W3_YALNIZ")):
+			continue
+		var sum := 0.0
+		var full := 0.0
+		for n in 3:
+			seed(n + 1)
+			_new_game(id, true)
+			var kat: Node2D = _game.kat
+			kat.night = night
+			kat.time = 34.0
+			kat.arms.assign(arms)
+			kat.huy.refresh()
+			var before := _game.progress.feat(id)
+			for i in 60 * 40:
+				kat.xp = 0.0
+				kat.hp = 60.0
+				kat.time = 34.0
+				kat.bot(1.0 / 60.0)
+				_game.tick_kat(1.0 / 60.0)
+				full += kat.herd.size() / 7200.0
+			sum += (_game.progress.feat(id) - before) / 3.0
+		print("%-34s koyun %4.0f   bekleyen sürü %3.0f" % [arms, sum, full])
+
+
+## Piyango: her hazır tahta 40 saniyede ne kazanır? Çivi seçilmez, tahta sabittir; geliştirmeler yarı dolu.
+func _boards() -> void:
+	for what: String in ["", "el", "evrim"] + W3Kats.fact("piyango", "DEMOS").map(func(item: Dictionary) -> String: return item.id):
+		if OS.has_environment("W3_YALNIZ") and what not in OS.get_environment("W3_YALNIZ").split(","):
+			continue
+		var sum := 0.0
+		var hands := 0.0
+		for n in 4:
+			seed(n + 1)
+			_new_game("piyango", true)
+			var p := _game.progress
+			for item: Dictionary in W3Kats.fact("piyango", "BOARD"):
+				if item.get("kind", "") != "u":
+					p.boards["piyango:" + item.id] = int(item.most) / 2
+			var kat: Node2D = _game.kat
+			# İlk buluş ödülleri ölçüme karışmasın.
+			for item: Dictionary in W3Kats.fact("piyango", "DEX"):
+				p.dex["piyango:" + item.id] = 1
+			if what != "":
+				kat.demo(what)
+			var before := p.earned[W3Progress.room_index("piyango")]
+			for i in 60 * 40:
+				kat._craft = 0
+				kat.bot(1.0 / 60.0)
+				_game.tick_kat(1.0 / 60.0)
+			sum += (p.earned[W3Progress.room_index("piyango")] - before) / 4.0
+			hands += kat.el.hands / 4.0
+		print("%-14s kazanç %6.0f   el %4.0f" % ["(başlangıç)" if what == "" else what, sum, hands])
+
+
+## Büfe: her hazır hat 40 saniyede ne kazanır? Kargo gelmez, aletler büyümez; geliştirmeler yarı dolu.
+func _lines() -> void:
+	for what: String in ["-", "", "sira"] + W3Kats.fact("bufe", "DEMOS").map(func(item: Dictionary) -> String: return item.id):
+		var sum := 0.0
+		var plates := 0.0
+		for n in 4:
+			seed(n + 1)
+			_new_game("bufe", true)
+			var p := _game.progress
+			for item: Dictionary in W3Kats.fact("bufe", "BOARD"):
+				if item.get("kind", "") != "u":
+					p.boards["bufe:" + item.id] = int(item.most) / 2
+			# İlk buluş ödülleri ölçüme karışmasın.
+			for item: Dictionary in W3Kats.fact("bufe", "DEX"):
+				p.dex["bufe:" + item.id] = 1
+			var kat: Node2D = _game.kat
+			if what == "-":
+				for i in 5:
+					kat.hat.line[i] = {}
+			elif what != "":
+				kat.demo(what)
+			var before := p.earned[W3Progress.room_index("bufe")]
+			for i in 60 * 40:
+				kat.hat.till = 99
+				kat.hat.boxes = 0
+				for tool: Dictionary in kat.hat.line:
+					if not tool.is_empty():
+						tool.xp = 0
+				kat.bot(1.0 / 60.0)
+				_game.tick_kat(1.0 / 60.0)
+			sum += (p.earned[W3Progress.room_index("bufe")] - before) / 4.0
+			plates += kat.hat.landed / 4.0
+		print("%-14s kazanç %6.0f   tabak %4.0f" % [{"": "(başlangıç)", "-": "(aletsiz)"}.get(what, what), sum, plates])
+
+
+## Poligon: her silah tek başına 40 saniyede kaç slop devirir? Balon inmez, silah büyümez; geliştirmeler yarı dolu, dalga sabit.
+func _guns() -> void:
+	const Dolap := preload("res://scripts/w3/kat/w3_poligon_dolap.gd")
+	var tries: Array = []
+	for kind: String in Dolap.GUNS:
+		tries.append([kind, 1, false])
+	for kind: String in Dolap.GUNS:
+		tries.append([kind, 3, true])
+	for kind: String in Dolap.MIXES.keys() + Dolap.LASTS.keys():
+		tries.append([kind, 2, false])
+	for row: Array in tries:
+		if OS.has_environment("W3_YALNIZ") and row[0] not in OS.get_environment("W3_YALNIZ").split(","):
+			continue
+		var sum := 0.0
+		var kills := 0.0
+		for n in 4:
+			seed(n + 1)
+			_new_game("poligon", true)
+			var p := _game.progress
+			for item: Dictionary in W3Kats.fact("poligon", "BOARD"):
+				if item.get("kind", "") != "u":
+					p.boards["poligon:" + item.id] = int(item.most) / 2
+			# İlk buluş ödülleri ölçüme karışmasın.
+			for item: Dictionary in W3Kats.fact("poligon", "DEX"):
+				p.dex["poligon:" + item.id] = 1
+			var kat: Node2D = _game.kat
+			kat.dolap._started = true
+			kat.dolap._seen_lv = 99
+			var before := p.earned[W3Progress.room_index("poligon")]
+			var count := p.feat("poligon")
+			for i in 60 * 40:
+				kat.dolap.belt.assign([Dolap.make(row[0], row[1], row[2]), {}, {}])
+				kat.dolap.held = 0
+				kat.dolap.boxes = 0
+				if OS.has_environment("W3_OZELSIZ"):
+					kat.dolap.mag.clear()
+				kat.wave = 9
+				kat.bot(1.0 / 60.0)
+				_game.tick_kat(1.0 / 60.0)
+			sum += (p.earned[W3Progress.room_index("poligon")] - before) / 4.0
+			kills += (p.feat("poligon") - count) / 4.0
+		print("%-16s Sv.%d%s kazanç %6.0f   slop %4.0f" % [row[0], row[1], "!" if row[2] else " ", sum, kills])
+
+
 func _all(id: String) -> void:
 	var at := W3Progress.room_index(id)
 	var tries: Array[Dictionary] = [{"name": "boş"}]
@@ -114,7 +265,7 @@ func _all(id: String) -> void:
 		tries.append({"name": "yalnız " + item.id, "one": item.id})
 	tries.append({"name": "hepsi dolu", "full": true})
 	for trial in tries:
-		if not trial.name.contains(OS.get_environment("W3_YALNIZ")):
+		if OS.has_environment("W3_YALNIZ") and not trial.name.contains(OS.get_environment("W3_YALNIZ")):
 			continue
 		seed(int(OS.get_environment("W3_TOHUM")) if OS.has_environment("W3_TOHUM") else 7)
 		_new_game(id, true)
@@ -133,12 +284,23 @@ func _all(id: String) -> void:
 
 ## Her şey açıkken bir adım kaç ms sürüyor? (60 karede bütçe 16,6 ms, çizim de bunun içinde.)
 func _speed(id: String) -> void:
+	# Oyunda kayıt açılırken bütün katların kodu yüklenir; ölçüme karışmasın.
+	for data in W3Progress.rooms():
+		W3Kats.fact(data.id, "NAME")
 	for full: bool in [false, true]:
 		_new_game(id, true)
 		if full:
 			_fill(id)
+		# "hiz cosku": fiş dolu, coşkunun son iki dalgası hiç bitmez.
+		var mad := "cosku" in OS.get_cmdline_user_args()
+		if mad:
+			for item: Dictionary in W3Progress.job_list(id).slice(0, 5):
+				_game.work(id, item.id, 9999.0)
 		var times: Array[float] = []
 		for i in 3600:
+			if mad and _game.cosku._count >= 6:
+				_game.cosku.left = 9.0
+				_game.cosku._count = 4
 			_game.kat.bot(1.0 / 60.0)
 			var from := Time.get_ticks_usec()
 			_game.tick_kat(1.0 / 60.0)
@@ -157,6 +319,10 @@ func _shots(id: String, folder: String, times: Array) -> void:
 	add_child(_view)
 	_new_game(id, false)
 	_game.set_process(false)
+	# Arayüzün saati de oyunla birlikte ilerlesin: araç oyunu gerçek zamandan hızlı sürer.
+	var hud := _game.find_children("*", "CanvasLayer", true, false).filter(func(node: Node) -> bool: return node.get_script() != null and (node.get_script() as Script).resource_path.ends_with("w3_hud_ui.gd"))
+	for node: Node in hud:
+		node.set_process(false)
 	if "dolu" in times:
 		_fill(id)
 	var spent := 0.0
@@ -168,6 +334,14 @@ func _shots(id: String, folder: String, times: Array) -> void:
 			for item: Dictionary in _game.kat.get("EVENTS"):
 				if item.id == word.trim_prefix("olay:"):
 					_game.kat.call("_start_event", item)
+			continue
+		# "cosku": geçiş fişinin ilk beş işini bitirir, kat hazır olunca coşar; "cosku-son": coşkunun son anına atla.
+		if word == "cosku":
+			for item: Dictionary in W3Progress.job_list(id).slice(0, 5):
+				_game.work(id, item.id, 999.0)
+			continue
+		if word == "cosku-son":
+			_game.cosku.left = minf(_game.cosku.left, 0.6)
 			continue
 		# "kur:_plug=true": katın bir değişkenini değiştir.
 		if word.begins_with("kur:"):
@@ -182,6 +356,8 @@ func _shots(id: String, folder: String, times: Array) -> void:
 		while spent < till and not (word.begins_with("kip") and int(_game.kat.get("_mode")) == int(word.substr(3))):
 			_game.kat.bot(1.0 / 60.0)
 			_game.tick_kat(1.0 / 60.0)
+			for node: Node in hud:
+				node._process(1.0 / 60.0)
 			spent += 1.0 / 60.0
 			if int(spent * 60.0) % 20 == 0:
 				await get_tree().process_frame

@@ -60,7 +60,17 @@ var found: Array[String] = []
 var feats: Dictionary[String, float] = {}
 ## Geçiş fişi: "kat:iş" -> sayaç (işler W3Kat JOBS'tadır).
 var jobs: Dictionary[String, float] = {}
+## Coşkusu görülen katlar (w3_cosku.gd).
+var wild: Array[String] = []
+## Bu oturumda hangi olay kaç kez görüldü ("kat:olay"); kaydedilmez, yalnız çeşit içindir.
+var shown: Dictionary[String, int] = {}
 var dex: Dictionary[String, int] = {}
+## Piyango tahtası: [x, y, çivi, seviye, evrimli] satırları (w3_kat_piyango.gd okur ve denetler).
+var tahta: Array = []
+## Büfenin mutfak hattı: beş yer, [alet, seviye, tabak, evrimli, ters] ya da [] (w3_bufe_hat.gd okur ve denetler).
+var mutfak: Array = []
+## Poligonun kılıfı: üç yer, [silah, seviye, vuruş, evrimli] ya da []; sonda [eldeki, görülen dolap seviyesi, bekleyen balon] (w3_poligon_dolap.gd okur ve denetler).
+var silahlik: Array = []
 var combos: Array[String] = []
 ## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, bulunan gizli altın.
 var laps: Array[int] = []
@@ -212,7 +222,14 @@ func restore(state: Dictionary) -> void:
 			var count := int(_number(book, data.id + ":" + item.id))
 			if count > 0:
 				dex[data.id + ":" + item.id] = count
+	tahta = _list(state, "tahta").duplicate(true)
+	mutfak = _list(state, "mutfak").duplicate(true)
+	silahlik = _list(state, "silahlik").duplicate(true)
 	_restore_jobs(state)
+	wild.clear()
+	for id: Variant in _list(state, "wild"):
+		if room_index(str(id)) >= 0 and str(id) not in wild:
+			wild.append(str(id))
 	for id: Variant in _list(state, "combos"):
 		combos.append(str(id))
 	levels.clear()
@@ -320,7 +337,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 
 func state() -> Dictionary:
-	return {"v": VERSION, "feats": feats, "jobs": jobs, "dex": dex, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
+	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
@@ -445,6 +462,11 @@ static func job_prize(at: int) -> float:
 ## Fişteki işlerin yeterli kısmı bitti mi? Her biten iş altına bir basamak koyar.
 func cleared(at: int) -> bool:
 	return jobs_done(at) >= NEED
+
+
+## Yol açıldı ama kat daha coşmadı.
+func wild_due(at: int) -> bool:
+	return cleared(at) and rooms()[at].id not in wild
 
 
 ## Ucube geliştirmeler o katta yeterince iş görülmeden hiç görünmez.

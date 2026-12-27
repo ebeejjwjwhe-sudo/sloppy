@@ -6,10 +6,11 @@ extends CanvasLayer
 const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
 const TABS: Array[Array] = [
-	["katlar", "KATLAR"], ["ucube", "UCUBELER"], ["kombo", "KOMBOLAR"], ["baki", "BAKİ KOMBO"], ["kural", "KURALLAR"], ["karisim", "KARIŞIMLAR"], ["bulunan", "BULUNANLAR"], ["hareket", "HAREKETLER"],
+	["katlar", "KATLAR"], ["tarif", "TARİFLER"], ["ucube", "UCUBELER"], ["kombo", "KOMBOLAR"], ["baki", "BAKİ KOMBO"], ["kural", "KURALLAR"], ["karisim", "KARIŞIMLAR"], ["bulunan", "BULUNANLAR"], ["hareket", "HAREKETLER"],
 ]
 const HOWTO: Dictionary[String, String] = {
 	"katlar": "Her kat başka bir oyundur. Yedi işlik fişten beşi altındaki yolu açar.",
+	"tarif": "Kuzu ile poligonda silahların, piyangoda çivilerin, büfede aletlerin gidebileceği bütün yollar.",
 	"ucube": "Ucubeler sayı büyütmez, oyunu değiştirir. Her birinin bir de bedeli var.",
 	"kombo": "İki geliştirme birlikte alınınca KOMBO kendiliğinden açılır. Bazıları iki ayrı kattan gelir.",
 	"baki": "Baki'nin bir formunu giyerken [R] doğru geliştirme de alınmışsa o katta özel kombo çalışır.",
@@ -18,6 +19,7 @@ const HOWTO: Dictionary[String, String] = {
 	"bulunan": "Katlarda bulduğun her şey. İlk buluş para öder.",
 	"hareket": "Parkurlar bir hareket öğretir. Hareketler her katta ve Boss'ta senindir.",
 }
+const GROUPS: Dictionary[String, Color] = {"CİNS": Color("7fe3ff"), "NUMARA": Color("ffd23f"), "ÖZEL ATIŞ": Color("ff8a3c"), "TAT": Color("ff8fd0"), "LEZZET": Color("ff8a3c"), "TABAK": Color("9fe6ff"), "TAKIM": Color("ffb52e"), "EL": Color("ff8a3c"), "BAĞ": Color("8ed454"), "HUY": Color("9fe6ff"), "TEPKİME": Color("ff8a3c"), "ÇİFT": Color("8ed454"), "EVRİM": Color("f7c331"), "KAYNAŞMA": Color("c07bff"), "SON KAYNAŞMA": Color("ff6a9a")}
 const LIST := Rect2(14, 78, 366, 256)
 const SIDE := Rect2(390, 78, 236, 256)
 const ROW := 34.0
@@ -53,7 +55,7 @@ func toggle() -> void:
 	AudioManager.play_ui(&"page" if visible else &"close")
 	if visible:
 		_age = 0.0
-		_tabs = TABS.filter(func(tab: Array) -> bool: return tab[0] != "baki" or game.progress.met_baki)
+		_tabs = TABS.filter(func(tab: Array) -> bool: return (tab[0] != "baki" or game.progress.met_baki) and (tab[0] != "tarif" or not _recipe_rooms().is_empty()))
 		show_tab(mini(_tab, _tabs.size() - 1))
 
 
@@ -163,6 +165,33 @@ func _list_katlar() -> Array:
 		result.append(_entry(icon[0], icon[1], _name(data), "iş %d/%d" % [p.jobs_done(W3Progress.room_index(data.id)), W3Progress.job_list(data.id).size()], true, data.coin_tint, lines))
 		# Yazısı çok: resim kısa durur.
 		result[-1].high = 40.0
+	return result
+
+
+## Altında tarif sistemi olan (RECIPES yazan) açık katlar.
+func _recipe_rooms() -> Array[W3RoomData]:
+	return _open_rooms().filter(func(data: W3RoomData) -> bool: return W3Kats.fact(data.id, "RECIPES") != null)
+
+
+## RECIPES satırı {group, id, how, does?}; ad, söz ve resim DEX'ten gelir. "huy_" satırları hep açıktır ve kendi adını taşır.
+func _list_tarif() -> Array:
+	var p := game.progress
+	var result := []
+	for data in _recipe_rooms():
+		var book := {}
+		for item: Dictionary in W3Kats.fact(data.id, "DEX"):
+			book[item.id] = item
+		for recipe: Dictionary in W3Kats.fact(data.id, "RECIPES"):
+			var item: Dictionary = book.get(recipe.id, recipe)
+			var got := recipe.has("name") or int(p.dex.get(data.id + ":" + str(recipe.id), 0)) > 0
+			var tint: Color = GROUPS.get(recipe.group, RetroUI.ACCENT_AMBER)
+			var lines := []
+			if got:
+				lines.append([str(recipe.get("does", item.get("text", ""))), RetroUI.TEXT_LIGHT])
+			lines.append(["NASIL: " + str(recipe.how), RetroUI.ACCENT_GREEN if got else RetroUI.ACCENT_AMBER])
+			if not got:
+				lines.append(["Yapınca ne olduğu buraya yazılır.", RetroUI.TEXT_DIM])
+			result.append(_entry(item.sheet, item.frame, item.name if got else "???", "%s, %s" % [recipe.group, _name(data)], got, tint, lines))
 	return result
 
 
@@ -283,7 +312,11 @@ func _list_bulunan() -> Array:
 	var p := game.progress
 	var result := []
 	for data in _open_rooms():
+		var told: Array = (W3Kats.fact(data.id, "RECIPES") if W3Kats.fact(data.id, "RECIPES") != null else []).map(func(recipe: Dictionary) -> String: return recipe.id)
 		for item: Dictionary in W3Kats.fact(data.id, "DEX"):
+			# Tarifler kendi sekmesinde.
+			if item.id in told:
+				continue
 			var many := int(p.dex.get(data.id + ":" + str(item.id), 0))
 			var tint: Color = game.get_node("Hud").RARE[mini(int(item.rare), 5)]
 			var stars := RARE_NAMES[mini(int(item.rare), 5)]

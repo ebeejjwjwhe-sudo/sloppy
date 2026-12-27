@@ -4,6 +4,8 @@ extends CanvasLayer
 const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
 const STAMP := 3.4
+const PEEK_TIME := 6.0
+const PEEK_HIGH := 124.0
 ## Nadirlik renkleri (0 sıradan, 5 efsane ötesi).
 const RARE: Array[Color] = [Color("d5dfe8"), Color("8ed454"), Color("4a9be0"), Color("c77dff"), Color("f7c331"), Color("ff7fb0")]
 
@@ -15,6 +17,11 @@ var _note := ""
 var _note_left := 0.0
 var _stamp := {}
 var _stamp_age := 99.0
+## Yol açıldı ama damgası coşku bitene kadar bekler (kat adı).
+var _owed := ""
+## Alt kattan uzanan yaratık (W3Kat PEEK).
+var _peek := {}
+var _peek_age := 99.0
 var _clock := 0.0
 var _boss_seen := 1.0
 var _later: Array[Dictionary] = []
@@ -91,13 +98,25 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 		&"full_sheet":
 			_queue_stamp({"name": "FİŞ BİTTİ", "joke": "Bu kata bir yavru geldi. Sen yokken de burada çalışır." if detail.pup else "Yavrulara yer kalmadı, parasını verdiler: +%s" % W3Progress.short(detail.prize), "tint": RetroUI.ACCENT_AMBER, "top": "%s  /  YEDİ İŞ TAMAM" % W3Kats.fact(detail.id, "NAME")})
 		&"cleared":
-			_queue_stamp({"name": "YOL AÇILDI", "joke": "Beş basamağın hazır. Yedi işi de bitirirsen bir yavru bedava.", "tint": RetroUI.ACCENT_GREEN, "top": str(W3Kats.fact(detail.id, "NAME"))})
+			_owed = detail.id
+		&"wild":
+			# Açılışı W3Kaos çizer: üstünde eski damga kalmasın.
+			_stamp_age = 99.0
+			_shout_age = 99.0
+		&"wild_end":
+			_owed = detail.id
+			_pay_owed("+%s %s TOPLADIN" % [W3Progress.short(detail.sum), W3Progress.rooms()[W3Progress.room_index(detail.id)].coin])
+			if not detail.peek.is_empty():
+				_peek = detail.peek
+				_peek_age = 0.0
 		&"found":
 			_push_find({"head": "YENİ: " + str(detail.name), "text": detail.text, "tint": RARE[mini(int(detail.rare), 5)]})
 		&"shout":
 			_shout = detail
 			_shout_age = 0.0
 		&"kat", &"kat_out":
+			_pay_owed()
+			_peek_age = 99.0
 			_wipe = 1.0
 			_return_age = 1.0
 
@@ -109,9 +128,16 @@ func _push_find(card: Dictionary) -> void:
 		_finds.pop_front()
 
 
-## Aynı anda gelen damgalar sıraya girer.
+func _pay_owed(top := "") -> void:
+	if _owed.is_empty():
+		return
+	_queue_stamp({"name": "YOL AÇILDI", "joke": "Beş basamağın hazır. Yedi işi de bitirirsen bir yavru bedava.", "tint": RetroUI.ACCENT_GREEN, "top": top if not top.is_empty() else str(W3Kats.fact(_owed, "NAME"))})
+	_owed = ""
+
+
+## Aynı anda gelen damgalar sıraya girer; coşku sürerken hepsi bekler.
 func _queue_stamp(what: Dictionary) -> void:
-	if _stamp_age < STAMP:
+	if _stamp_age < STAMP or game.cosku.left > 0.0:
 		_later.append(what)
 	else:
 		_stamp = what
@@ -126,12 +152,13 @@ func _process(delta: float) -> void:
 	if not _returning():
 		_stamp_age += delta
 		_shout_age += delta
+	_peek_age += delta
 	_wipe = maxf(0.0, _wipe - delta * 2.6)
 	_card = move_toward(_card, 0.0 if game.prompt.is_empty() else 1.0, delta * 8.0)
-	if _stamp_age >= STAMP and not _later.is_empty():
+	if _stamp_age >= STAMP and not _later.is_empty() and game.cosku.left <= 0.0:
 		_stamp = _later.pop_front()
 		_stamp_age = 0.0
-	for i in range(_finds.size() - 1, -1, -1):
+	for i in range(-1 if _kat_paused() else _finds.size() - 1, -1, -1):
 		_finds[i].left -= delta
 		if _finds[i].left <= 0.0:
 			_finds.remove_at(i)
@@ -231,12 +258,16 @@ func _draw_return() -> void:
 
 
 func _draw_news() -> void:
+	if game.cosku.left > 0.0:
+		_draw_wild()
+	if _peek_age < PEEK_TIME:
+		_draw_peek()
 	if _returning():
 		_draw_return()
 	elif _shout_age < 1.5:
 		var pop := 1.0 + 0.6 * pow(1.0 - clampf(_shout_age / 0.18, 0.0, 1.0), 2.0)
 		_say(Vector2(320, 92), _shout.text, _shout.tint, int(17.0 * pop), clampf((1.5 - _shout_age) * 3.0, 0.0, 1.0))
-	for i in _finds.size():
+	for i in (0 if _kat_paused() else _finds.size()):
 		var item := _finds[i]
 		var slide := 1.0 - clampf(minf(3.2 - item.left, item.left) * 5.0, 0.0, 1.0)
 		var area := Rect2(454 + 190.0 * slide, 30 + i * 36, 178, 32)
@@ -255,6 +286,10 @@ func _draw_news() -> void:
 			_view.draw_rect(Rect2(0, i * 40.0, 640, tall), RetroUI.INK_BLACK)
 
 
+func _kat_paused() -> bool:
+	return game.kat is W3Kat and game.kat.paused()
+
+
 ## Kat oynanırken üstteki ortak şerit: para, hedef, tuşlar.
 func _draw_kat() -> void:
 	var at := game.kat.index
@@ -267,7 +302,10 @@ func _draw_kat() -> void:
 	var purse := W3Progress.short(floorf(_shown[at]))
 	_text(Vector2(26, 15), purse, data.coin_tint.lerp(Color.WHITE, _pop[at]), 13)
 	_text(Vector2(34 + BOLD.get_string_size(purse, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 14), "+%s/sn" % (W3Progress.short(game.rate[at]) if game.rate[at] >= 10.0 else "%.1f" % game.rate[at]), RetroUI.TEXT_DIM, 8, THIN)
-	_draw_jobs(data.id, p.jobs_done(at))
+	if game.cosku.on(at) or p.wild_due(at):
+		_draw_countdown(data.id, Rect2(158, 3, 318, 14))
+	else:
+		_draw_jobs(data.id, p.jobs_done(at))
 	var ready := 0
 	for item: Dictionary in W3Kats.board(data.id):
 		if p.row_shown(data.id, item) and p.row_cost(data.id, item) <= p.wallet[at]:
@@ -275,6 +313,63 @@ func _draw_kat() -> void:
 	var shop := "[%s] TEZGÂH" % W3Lines.key_name("w3_act") + (" (%d)" % ready if ready > 0 else "")
 	_text(Vector2(484, 14), shop, RetroUI.ACCENT_GREEN.lerp(Color.WHITE, 0.3 + 0.3 * sin(_clock * 5.0)) if ready > 0 else RetroUI.TEXT_DIM, 9)
 	_text(Vector2(592, 14), "[%s] ÇIK" % W3Lines.key_name("w3_out"), RetroUI.TEXT_DIM, 9)
+
+
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+func _draw_countdown(kat: String, bar: Rect2) -> void:
+	var fact: Dictionary = W3Kats.fact(kat, "WILD")
+	var hot := RetroUI.ACCENT_RED.lerp(RetroUI.ACCENT_AMBER, 0.5 + 0.5 * sin(_clock * 9.0))
+	_view.draw_rect(bar.grow(1.0), RetroUI.INK_BLACK)
+	if game.cosku.left <= 0.0:
+		_say(bar.get_center() + Vector2(0, 4), fact.get("wait", "BİR ŞEY GELİYOR..."), hot, 9)
+		return
+	_view.draw_rect(Rect2(bar.position, Vector2(bar.size.x * game.cosku.left / game.cosku.TIME, bar.size.y)), hot.darkened(0.35))
+	_say(bar.get_center() + Vector2(0, 4), "%s   x%d PARA   %d" % [fact.name, int(game.cosku.PAY), ceili(game.cosku.left)], RetroUI.TEXT_LIGHT, 9)
+
+
+## Kenarlar yanıp söner: ortası boş kalır, oyun görünür.
+func _draw_wild() -> void:
+	var hot := RetroUI.ACCENT_RED.lerp(RetroUI.ACCENT_AMBER, 0.5 + 0.5 * sin(_clock * 6.0))
+	var top := 22.0 if game.kat != null else 0.0
+	for i in 5:
+		var glow := Color(hot, (0.34 - 0.06 * i) * (0.75 + 0.25 * sin(_clock * 11.0)))
+		_view.draw_rect(Rect2(i * 3.0, top, 3, 360.0 - top), glow)
+		_view.draw_rect(Rect2(637.0 - i * 3.0, top, 3, 360.0 - top), glow)
+		_view.draw_rect(Rect2(15, 357.0 - i * 3.0, 610, 3), glow)
+	if game.kat == null:
+		_draw_countdown(W3Progress.rooms()[game.cosku.at].id, Rect2(161, 26, 318, 14))
+
+
+## Zemin çatlar, alt katın yaratığı kafasını uzatıp laf atar, geri iner.
+func _draw_peek() -> void:
+	var t := _peek_age
+	var rise := clampf((t - 0.25) * 4.0, 0.0, 1.0) * clampf((PEEK_TIME - t) * 4.0, 0.0, 1.0)
+	var open := clampf(t * 6.0, 0.0, 1.0) * clampf((PEEK_TIME - t) * 5.0, 0.0, 1.0)
+	var mid := Vector2(500, 360)
+	var hole := PackedVector2Array()
+	for i in 13:
+		var turn := PI + PI * i / 12.0
+		hole.append(mid + Vector2(cos(turn) * 104.0, sin(turn) * (40.0 + 18.0 * (i % 2))) * open)
+	if open > 0.1:
+		var rim := PackedVector2Array()
+		for spot in hole:
+			rim.append(mid + (spot - mid) * 1.1)
+		_view.draw_colored_polygon(rim, RetroUI.TEXT_LIGHT)
+		_view.draw_colored_polygon(hole, RetroUI.INK_BLACK)
+	var cell := W3Art.cell(_peek.sheet, _peek.frame).size
+	var size := PEEK_HIGH / maxf(cell.x, cell.y) * float(_peek.get("zoom", 1.0))
+	var at := mid + Vector2(sin(_clock * 21.0) * 1.2, PEEK_HIGH * (0.5 - 0.92 * rise))
+	if rise > 0.0:
+		W3Art.stamp(_view, _peek.sheet, int(_peek.frame) + int(_clock * 8.0) % int(_peek.frames), at, size)
+	if t < 0.55 or t > PEEK_TIME - 0.3:
+		return
+	var room := THIN.get_multiline_string_size(_peek.line, HORIZONTAL_ALIGNMENT_LEFT, 190, 12)
+	var paper := Rect2(Vector2(mid.x - 116.0 - room.x, 292.0 - room.y * 0.5), room + Vector2(14, 10))
+	_view.draw_rect(paper.grow(1.5), RetroUI.INK_BLACK)
+	_view.draw_rect(paper, RetroUI.TEXT_LIGHT)
+	_view.draw_colored_polygon(PackedVector2Array([Vector2(paper.end.x, 288), Vector2(paper.end.x + 16, 296), Vector2(paper.end.x, 300)]), RetroUI.TEXT_LIGHT)
+	_view.draw_multiline_string(THIN, paper.position + Vector2(7, 14), _peek.line, HORIZONTAL_ALIGNMENT_LEFT, 190, 12, -1, RetroUI.INK_BLACK)
 
 
 # Geçiş fişinin şeridi: beş yeşil kutu yolu açar, son ikisi yavru içindir. Yanında tek bir iş yazar.

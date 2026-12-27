@@ -12,6 +12,8 @@ extends Node2D
 ##   COMBOS: [{id, a, b, name, text}]    iki geliştirme birlikte; b "kat:geliştirme" olabilir; kod combo("...") ile sorar
 ##   BAKI: {form: {need, name, text}}    form giyiliyken ve geliştirme alınmışken; kod baki("...") ile sorar
 ##
+##   WILD: {name, text, wait?}, PEEK: {sheet, frame, frames, line}    coşku ve üst kata uzanan yaratık (w3_cosku.gd, w3_kaos.gd)
+##
 ## Alt sınıfın işlevleri: begin(), step(delta), bot(delta), _draw(). step() quiet iken de tam çalışır, yalnız gösteri yapmaz.
 
 const SCREEN := Vector2(640, 360)
@@ -65,9 +67,67 @@ func bot(_delta: float) -> void:
 	pass
 
 
+## Ekranda seçim ya da gösteri var, kat durdu: üst köşedeki YENİ bildirimleri bekler (w3_hud_ui.gd).
+func paused() -> bool:
+	return false
+
+
 ## Kattan çıkılırken.
 func finish() -> void:
 	pass
+
+
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+## Kat şu an coşuyor mu?
+func wild() -> bool:
+	return game.cosku.on(index)
+
+
+## Coşku şimdi işleyebilir mi? false iken saati durur.
+func wild_ready() -> bool:
+	return true
+
+
+func wild_start() -> void:
+	pass
+
+
+func wild_step(_delta: float) -> void:
+	pass
+
+
+## Coşku yaratıklarını patlatan yerler (kat ekranında): fare, varsa katın kendi karakteri de.
+func hands() -> PackedVector2Array:
+	return PackedVector2Array([pad.aim])
+
+
+## Kat coşku ya da olay için hazır değilse kısa yoldan hazırlar (F2 paneli).
+func wild_skip() -> void:
+	pass
+
+
+## Dört saniyede bir yeni bela; n 0-5, sonuncusu en büyüğü.
+func wild_beat(_n: int) -> void:
+	pass
+
+
+func wild_end() -> void:
+	pass
+
+
+## Olay seçimi: bu oturumda en az görülenlerden biri. Oyuncu inmeden katın çeşidini görsün.
+func fresh(ids: Array) -> String:
+	var shown := game.progress.shown
+	var least: int = ids.map(func(what: String) -> int: return shown.get(id + ":" + what, 0)).min()
+	var pick: String = ids.filter(func(what: String) -> bool: return shown.get(id + ":" + what, 0) == least).pick_random()
+	shown[id + ":" + pick] = least + 1
+	return pick
+
+
+## Olay arası çarpanı: yol açılana kadar olaylar daha sık gelir.
+func rush() -> float:
+	return 1.0 if game.progress.cleared(index) else 0.6
 
 
 ## W3Game çağırır.
@@ -144,6 +204,9 @@ func note(entry: String, at := Vector2(320, 180)) -> bool:
 
 ## Oyuncu darbe yedi: cepten para düşer (Yedek Al kartı yoksa).
 func ouch(at: Vector2, share := 0.03) -> void:
+	if wild():
+		play("vur")
+		return
 	_sore = SORE_TIME
 	var p := game.progress
 	var lost := p.wallet[index] * share

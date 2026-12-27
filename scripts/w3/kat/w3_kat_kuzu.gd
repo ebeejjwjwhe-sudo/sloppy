@@ -1,26 +1,30 @@
 extends W3Kat
 ## Kat 5: KUZULARIN İNTİKAMI. Üstten görünen gece çayırı; silahlar kendiliğinden vurur, kırıntı toplanır, üç karttan biri seçilir.
 ## Akış: gece (_step_night) -> seviye atlanınca _deal() kart açar, oyun durur -> DEV KOÇ devrilince ya da ölünce mola (_end_night) -> yeni gece.
+## Silahların altındaki sistem (HUY, TEPKİME, ÇİFT, KAYNAŞMA) w3_kuzu_huy.gd'dedir; tarif oradan değişir.
 ## Dünya sınırsızdır, kamera şövalyeyi izler; süs ve çimen karo numarasından türetilir. Yeni silah = ARMS satırı + _step_arms içinde bir dal.
 
+const Huy := preload("res://scripts/w3/kat/w3_kuzu_huy.gd")
 const NAME := "KUZULARIN İNTİKAMI"
 const ICON := ["koyun", 0, 0.6, 6]
 const HOW: Array[String] = [
 	"Kestiğin bütün koyunlar geri geldi. Sabaha kadar dayan.",
 	"[WASD] yürü. Silahlar kendi vurur, fare yön verir.",
-	"Kırıntı topla, seviye atla, üç karttan birini seç [1-2-3].",
+	"Kırıntı topla, kart seç [1-2-3]. Silahların huyu uyanır, evrimleşir, kaynaşır.",
 	"[SHIFT] atılma. Gecenin sonunda DEV KOÇ gelir.",
 ]
 const COUNT := "Yatıştırılan koyun"
 const JOBS: Array[Dictionary] = [
 	{"id": "sabah", "text": "Sabahı gör", "need": 3},
-	{"id": "evrim", "text": "Silah evrimleştir", "need": 2},
+	{"id": "evrim", "text": "Evrimleştir ya da kaynaştır", "need": 2},
 	{"id": "sandik", "text": "Otlak sandığı aç", "need": 8},
 	{"id": "seri", "text": "400 koyunluk seri yap", "need": 400, "most": true},
 	{"id": "altin", "text": "Altın koyun yakala", "need": 5},
 	{"id": "seviye", "text": "Bir gecede 15. seviyeye çık", "need": 15, "most": true},
 	{"id": "tus", "text": "Yerdeki DEL tuşuna bas", "need": 1},
 ]
+const WILD := {"name": "SÜRÜ KUDURDU", "text": "Canın gitmez, silahların iki kat hızlı."}
+const PEEK := {"sheet": "koyun", "frame": 0, "frames": 6, "line": "BENİ HATIRLADIN MI? Biz altı yüz kişiyiz. Bekliyoruz."}
 const BOARD: Array[Dictionary] = [
 	{"id": "guc", "name": "BİLENMİŞ ÖFKE", "text": "Bütün silahların her gece daha çok acıtır.", "cost": 3.5, "grow": 1.5, "most": 10, "value": 0.18, "unit": "x", "sheet": "disket_bicak", "frame": 0},
 	{"id": "yama", "name": "YAMA DİKİŞİ", "text": "Yatıştırdığın koyun daha çok yama bırakır.", "cost": 6.0, "grow": 1.55, "most": 10, "value": 0.2, "unit": "x", "sheet": "yama", "frame": 0},
@@ -60,6 +64,25 @@ const DEX: Array[Dictionary] = [
 	{"id": "evrim_menu", "name": "TÜMÜNÜ SEÇ, SİL", "text": "Emin misin diye sormadı.", "rare": 5, "sheet": "dosya", "frame": 4},
 	{"id": "evrim_pencere", "name": "OTUZ YEDİ PENCERE", "text": "Hepsi birden tebrik ediyor.", "rare": 3, "sheet": "tebrik", "frame": 2},
 	{"id": "evrim_mayin", "name": "ZİNCİRLEME HATA", "text": "Hata, hata verirken hata verdi.", "rare": 4, "sheet": "hata", "frame": 0},
+	{"id": "tepki_ates+buz", "name": "SAUNA", "text": "Ateş buza değdi. Yakındaki koyunlar havaya uçar.", "rare": 1, "sheet": "leke", "frame": 0},
+	{"id": "tepki_ates+cereyan", "name": "KISA DEVRE", "text": "Ateş cereyana değdi. Koyun olduğu yerde patlar.", "rare": 1, "sheet": "hata", "frame": 0},
+	{"id": "tepki_ates+virus", "name": "YANGIN ALARMI", "text": "Ateş virüse değdi. Çevredeki herkes tutuşur.", "rare": 1, "sheet": "boya_damla", "frame": 0},
+	{"id": "tepki_buz+cereyan", "name": "ÇATLAK CAM", "text": "Cereyan buza değdi. Koyun kırılır, sekiz yana buz saçar.", "rare": 2, "sheet": "maden_dis", "frame": 2},
+	{"id": "tepki_buz+virus", "name": "DONMUŞ EKRAN", "text": "Virüs buza değdi. Çevredeki sürü donar kalır.", "rare": 2, "sheet": "tebrik", "frame": 3},
+	{"id": "tepki_cereyan+virus", "name": "TARAF DEĞİŞTİRDİ", "text": "Virüs cereyana değdi. Koyun artık seninle, sekiz saniyeliğine.", "rare": 2, "sheet": "koyun_pembe", "frame": 0},
+	{"id": "cift_ates", "name": "KİBRİT KUTUSU", "text": "İki ATEŞ silahı: yanan koyun ölünce altı koyunu birden tutuşturur.", "rare": 2, "sheet": "yaldiz", "frame": 0},
+	{"id": "cift_buz", "name": "BUZDOLABI", "text": "İki BUZ silahı: buzlu koyun ölünce çevresini dondurur.", "rare": 2, "sheet": "maden_esya", "frame": 3},
+	{"id": "cift_cereyan", "name": "ÜÇLÜ PRİZ", "text": "İki CEREYAN silahı: kıvılcım bir yerine dört koyuna atlar.", "rare": 2, "sheet": "maden_esya", "frame": 2},
+	{"id": "cift_virus", "name": "KIRINTI KORSANI", "text": "İki VİRÜS silahı: virüslü koyun fazladan kırıntı döker.", "rare": 2, "sheet": "gol_sey", "frame": 0},
+	{"id": "kay_ates+buz", "name": "YANGIN TÜPÜ", "text": "Kalabalığın altından buhar fışkırır. Koyunlar uçar, yere çakılır.", "rare": 3, "sheet": "maden_esya", "frame": 8},
+	{"id": "kay_ates+cereyan", "name": "KAÇAK ELEKTRİK", "text": "Şimşek koyundan koyuna atlar, sonuncusu patlar.", "rare": 3, "sheet": "gol_dekor", "frame": 5},
+	{"id": "kay_ates+virus", "name": "KIZGIN YUMAK", "text": "Alevli yumak ekranda seker. Koyun yuttukça büyür.", "rare": 3, "sheet": "maden_esya", "frame": 24},
+	{"id": "kay_buz+cereyan", "name": "BUZ AVİZESİ", "text": "Çevrende buz sivrilir. Dolunca dört yana fırlar.", "rare": 3, "sheet": "maden_dis", "frame": 6},
+	{"id": "kay_buz+virus", "name": "MAVİ EKRAN", "text": "Mavi ekran çayırı baştan başa süpürür. Değdiği donar.", "rare": 3, "sheet": "gol_dekor", "frame": 1},
+	{"id": "kay_cereyan+virus", "name": "UZAKTAN KUMANDA", "text": "Baktığın yerdeki koyunlar tarafına geçer, süresi dolunca patlar.", "rare": 3, "sheet": "gol_sey", "frame": 2},
+	{"id": "son_dort", "name": "KIYAMET YUMAĞI", "text": "İpin ucunda ev kadar yumak. Dört huyu birden taşır, önüne geleni ezer.", "rare": 5, "sheet": "maden_esya", "frame": 15},
+	{"id": "son_isik", "name": "GÜNEŞ KOYUNU", "text": "Tepende altın bir koyun parlar. Işınları çayırı tarar.", "rare": 5, "sheet": "koyun_altin", "frame": 0},
+	{"id": "son_zaman", "name": "ZAMAN AŞIMI", "text": "Beş saniyede bir herkes donar, sonra hepsi birden kırılır.", "rare": 5, "sheet": "gol_dekor", "frame": 0},
 ]
 const RULES: Dictionary = {
 	"yuvarla": {"name": "YUMAK YUMAĞI", "text": "Yatışan koyun yumak olur, yuvarlanır, önüne geleni ezer."},
@@ -88,6 +111,15 @@ const BAKI: Dictionary = {
 	"obur": {"need": "can", "name": "KUZU ÇEVİRME", "text": "Her 12 koyun bir lokma: canın dolar, irileşirsin, silahların genişler."},
 }
 
+## KATALOG'un TARİFLER sekmesi.
+const RECIPES := Huy.RECIPES
+## F2'den tek tuşla kurulan hazır eller (demo).
+const DEMOS: Array[Dictionary] = [
+	{"id": "ates+buz", "name": "YANGIN TÜPÜ"}, {"id": "ates+cereyan", "name": "KAÇAK ELEKTRİK"}, {"id": "ates+virus", "name": "KIZGIN YUMAK"},
+	{"id": "buz+cereyan", "name": "BUZ AVİZESİ"}, {"id": "buz+virus", "name": "MAVİ EKRAN"}, {"id": "cereyan+virus", "name": "UZAKTAN KUMANDA"},
+	{"id": "son_dort", "name": "KIYAMET YUMAĞI"}, {"id": "son_isik", "name": "GÜNEŞ KOYUNU"}, {"id": "son_zaman", "name": "ZAMAN AŞIMI"},
+]
+
 ## Bütün ödemelerin ortak katsayısı (denge buradan).
 const PAY := 0.16
 const MIDDLE := Vector2(320, 192)
@@ -98,6 +130,9 @@ const MOST_CRUMBS := 110
 const TILE := 56.0
 const CELL := 34.0
 const ARM_MOST := 4
+## Gecede kaç kez kartlar yenilenebilir.
+const ROLLS := 2
+const ROLL_AREA := Rect2(520, 287, 104, 24)
 const SLOTS := 5
 const EVENT_TIME := 11.0
 const COSTUME := 4.0
@@ -196,6 +231,13 @@ class Sheep:
 	var ghost := false
 	var gone := false
 	var grown := 1.0
+	## Taşıdığı huy (w3_kuzu_huy.gd). born: sürüye huylu geldi, kendisi yanmaz.
+	var mark := ""
+	var mark_left := 0.0
+	var born := false
+	var react_rest := 0.0
+	var zap := 0.0
+	var frozen := 0.0
 	var wait := 0.0
 	var state := 0
 	var way := Vector2.ZERO
@@ -253,6 +295,8 @@ var perks: Dictionary[String, int] = {}
 var timers: Dictionary[String, float] = {}
 var deals: Array[String] = []
 var picks := 0
+var rolls := ROLLS
+var huy := Huy.new()
 var hand: Array[Dictionary] = []
 var hand_age := 0.0
 
@@ -282,7 +326,39 @@ var _bot_wait := 0.0
 var _bot_turn := 1.0
 
 
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+const WILD_SETS: Array = [["altin"], ["tren", "tren"], ["cember", "yagmur"], ["miting", "altin"], ["tren", "cember"], ["tren", "tren", "miting", "altin"]]
+
+
+func wild_ready() -> bool:
+	return rest <= 0.0 and hand.is_empty()
+
+
+func hands() -> PackedVector2Array:
+	return PackedVector2Array([_on(me), pad.aim])
+
+
+## Gece başındaki kart seçimini ilk kartla geçer.
+func wild_skip() -> void:
+	for i in 9:
+		if not hand.is_empty():
+			_take(hand[0])
+	rest = 0.0
+
+
+func wild_start() -> void:
+	hp = _most_hp()
+
+
+func wild_beat(n: int) -> void:
+	for which: String in WILD_SETS[n % WILD_SETS.size()]:
+		event_last = -1
+		_start_event(range(EVENTS.size()).filter(func(i: int) -> bool: return EVENTS[i].id == which)[0])
+
+
 func begin() -> void:
+	huy.k = self
 	var bought := 0
 	for item in BOARD:
 		bought += lv(item.id)
@@ -301,6 +377,8 @@ func _start_night() -> void:
 	evolved.clear()
 	timers.clear()
 	deals.clear()
+	huy.clear()
+	rolls = ROLLS
 	hand.clear()
 	time = 0.0
 	rest = 0.0
@@ -311,7 +389,7 @@ func _start_night() -> void:
 	boss = null
 	boss_came = false
 	event = -1
-	event_wait = randf_range(16.0, 22.0)
+	event_wait = randf_range(16.0, 22.0) * rush()
 	streak = 0
 	spot = 0
 	belly = 0.0
@@ -391,7 +469,7 @@ func _force() -> float:
 ## Silah bekleme çarpanı.
 func _haste() -> float:
 	var haste := (1.0 - up("hiz")) * (1.0 - 0.09 * _perk("tetik")) / lerpf(1.0, swift(), 0.5)
-	return haste * (0.7 if "sel" in deals else 1.0)
+	return haste * (0.7 if "sel" in deals else 1.0) * (0.5 if wild() else 1.0)
 
 
 func _wide() -> float:
@@ -466,6 +544,9 @@ func step(delta: float) -> void:
 		if rest <= 0.0:
 			_start_night()
 		return
+	if huy.show_left > 0.0:
+		huy.show_left -= delta
+		return
 	if not hand.is_empty():
 		_step_hand(delta)
 		return
@@ -477,6 +558,7 @@ func step(delta: float) -> void:
 	_step_herd(delta)
 	if costume <= 0.0:
 		_step_arms(delta)
+	huy.step(delta)
 	_step_darts(delta)
 	_step_world(delta)
 	_step_friends(delta)
@@ -592,7 +674,7 @@ func _costume_off() -> void:
 
 
 func _struck(amount: float, from: Vector2) -> void:
-	if safe > 0.0 or costume > 0.0 or rest > 0.0:
+	if safe > 0.0 or costume > 0.0 or rest > 0.0 or wild():
 		return
 	safe = 0.45
 	if layers > 0 and baki("istif"):
@@ -686,6 +768,11 @@ func _spawn(kind: String, at: Vector2) -> Sheep:
 	sheep.bite = data.bite
 	sheep.age = randf() * 6.0
 	sheep.wait = randf_range(1.0, 3.0)
+	# Sürünün kimisi huylu gelir: tek silahla da tepkime görülür.
+	if kind in ["koyun", "kopya", "kara", "inek"] and time + night * 12.0 > 30.0 and randf() < 0.1:
+		sheep.mark = Huy.ORDER.pick_random()
+		sheep.mark_left = 999.0
+		sheep.born = true
 	if herd.size() >= MOST_SHEEP and kind != "koc":
 		# Yer yoksa en uzaktaki gider.
 		var far: Sheep = null
@@ -704,7 +791,8 @@ func _step_event(delta: float) -> void:
 	if event < 0:
 		event_wait -= delta
 		if event_wait <= 0.0:
-			_start_event(randi() % EVENTS.size())
+			var ids := EVENTS.map(func(item: Dictionary) -> String: return item.id)
+			_start_event(ids.find(fresh(ids.filter(func(what: String) -> bool: return ids.find(what) != event_last))))
 		return
 	event_left -= delta
 	event_tick -= delta
@@ -724,7 +812,7 @@ func _step_event(delta: float) -> void:
 				event_tick = 1.0
 	if event_left <= 0.0:
 		event = -1
-		event_wait = EVENT_GAP * randf_range(0.8, 1.2)
+		event_wait = EVENT_GAP * randf_range(0.8, 1.2) * rush()
 
 
 func _start_event(pick: int) -> void:
@@ -777,6 +865,16 @@ func _step_herd(delta: float) -> void:
 		sheep.cut -= delta
 		sheep.bite_wait -= delta
 		sheep.slow = maxf(0.0, sheep.slow - delta)
+		sheep.zap -= delta
+		sheep.react_rest -= delta
+		if sheep.mark != "":
+			sheep.mark_left -= delta
+			if sheep.mark_left <= 0.0:
+				sheep.mark = ""
+			elif sheep.mark == "ates" and not sheep.born:
+				_hurt(sheep, 1.1 * _force() * delta, true)
+				if sheep.gone:
+					continue
 		if swell and sheep.grown < 2.3:
 			var more := delta * 0.05 * power
 			sheep.grown += more
@@ -799,13 +897,16 @@ func _step_herd(delta: float) -> void:
 				fx.dust(_on(sheep.at), 0.0, 3)
 				_hurt(sheep, 1.6 * _force() * power, true)
 			continue
+		if sheep.frozen > 0.0:
+			sheep.frozen -= delta
+			continue
 		if sheep.fight > 0.0:
 			_step_fight(sheep, delta)
 			continue
 		var to := me - sheep.at
 		var gap := to.length()
 		var way := to / maxf(gap, 0.01)
-		var speed := sheep.speed * (0.5 if sheep.slow > 0.0 else 1.0)
+		var speed := sheep.speed * (0.5 if sheep.slow > 0.0 or (sheep.mark == "buz" and not sheep.born) else 1.0)
 		sheep.sleep = sleepy and gap < 120.0 and sheep != boss
 		if sheep.sleep:
 			speed *= 0.25
@@ -941,9 +1042,21 @@ func _step_fight(sheep: Sheep, delta: float) -> void:
 	play("nakavt", 1.2, 200, -7.0)
 
 
-func _hurt(sheep: Sheep, amount: float, silent := false) -> void:
+func _hurt(sheep: Sheep, amount: float, silent := false, by := "") -> void:
 	if sheep.gone:
 		return
+	if by != "":
+		huy.touch(sheep, by)
+		if sheep.gone:
+			return
+	if sheep.mark == "virus" and not sheep.born:
+		amount *= 1.35
+	if sheep.frozen > 0.0:
+		amount *= 1.25
+	if not silent and sheep.mark == "cereyan" and not sheep.born and sheep.zap <= 0.0:
+		huy.arc(sheep)
+		if sheep.gone:
+			return
 	if sheep.sleep:
 		amount *= 2.0
 	sheep.hp -= amount
@@ -1036,6 +1149,7 @@ func _aftermath(sheep: Sheep, at: Vector2) -> void:
 		"bekci":
 			gifts.append({"at": sheep.at, "kind": "sandik", "age": 0.0})
 			fx.ring(at, RetroUI.ACCENT_AMBER, 50.0, 0.4)
+	huy.spread(sheep)
 	if sheep == boss:
 		return
 	if gifts.size() < 6 and randf() < 0.011 * luck():
@@ -1077,9 +1191,9 @@ func _ready_arm(id_of: String, wait: float, delta: float) -> bool:
 	return true
 
 
-func _dart(at: Vector2, way: Vector2, hit: float, pierce: int, kind := "bicak", speed := 300.0, life := 1.1) -> void:
+func _dart(at: Vector2, way: Vector2, hit: float, pierce: int, kind := "bicak", speed := 300.0, life := 1.1, by := "") -> void:
 	if darts.size() < 90:
-		darts.append({"at": at, "vel": way * speed, "dmg": hit * _force(), "pierce": pierce, "kind": kind, "life": life, "spin": way.angle(), "hit": []})
+		darts.append({"at": at, "vel": way * speed, "dmg": hit * _force(), "pierce": pierce, "kind": kind, "life": life, "spin": way.angle(), "hit": [], "by": by})
 
 
 func _step_arms(delta: float) -> void:
@@ -1094,7 +1208,7 @@ func _step_arms(delta: float) -> void:
 			way = (mark.at - me).normalized()
 		for i in many:
 			var turn := i * TAU / many if super_arm else (i - (many - 1) * 0.5) * 0.2
-			_dart(me, way.rotated(turn), 1.5 + 0.35 * rank, 1 + rank / 2)
+			_dart(me, way.rotated(turn), 1.5 + 0.35 * rank, 1 + rank / 2, "bicak", 300.0, 1.1, huy.wake("bicak"))
 		play("kes_%d" % (randi() % 3), 1.2, 60, -4.0)
 	rank = _arm("makas")
 	if rank > 0:
@@ -1104,13 +1218,13 @@ func _step_arms(delta: float) -> void:
 				if sheep.cut <= 0.0:
 					sheep.cut = 0.26 if not super_arm else 0.16
 					sheep.push += (sheep.at - me).normalized() * 60.0
-					_hurt(sheep, (1.0 + 0.3 * rank) * _force())
+					_hurt(sheep, (1.0 + 0.3 * rank) * _force(), false, huy.wake("makas"))
 					play("tirnak", 1.4, 90, -6.0)
 	rank = _arm("kirkma")
 	if rank > 0 and _ready_arm("kirkma", 2.5, delta):
 		var super_arm := "kirkma" in evolved
 		for i in (1 if rank < 4 else 2):
-			_dart(me, _look().rotated(i * PI), 1.5 + 0.5 * rank, 9999, "bicer" if super_arm else "kirkma", 250.0, 1.7)
+			_dart(me, _look().rotated(i * PI), 1.5 + 0.5 * rank, 9999, "bicer" if super_arm else "kirkma", 250.0, 1.7, huy.wake("kirkma"))
 		play("cetvel", 0.8)
 	rank = _arm("yun")
 	if rank > 0 and _ready_arm("yun", 0.4, delta):
@@ -1119,7 +1233,7 @@ func _step_arms(delta: float) -> void:
 			sheep.slow = 0.6
 			if super_arm and sheep != boss:
 				sheep.push += (me + (sheep.at - me).normalized() * 40.0 - sheep.at) * 1.6
-			_hurt(sheep, (0.42 + 0.2 * rank) * _force() * (1.8 if super_arm else 1.0), true)
+			_hurt(sheep, (0.42 + 0.2 * rank) * _force() * (1.8 if super_arm else 1.0), true, huy.wake("yun"))
 	rank = _arm("menu")
 	if rank > 0 and _ready_arm("menu", 3.3, delta):
 		var super_arm := "menu" in evolved
@@ -1194,7 +1308,7 @@ func _step_darts(delta: float) -> void:
 			else:
 				(dart.hit as Array).append(sheep)
 			sheep.push += (dart.vel as Vector2).normalized() * 70.0
-			_hurt(sheep, dart.dmg)
+			_hurt(sheep, dart.dmg, false, dart.by)
 			dart.pierce -= 1
 			if dart.pierce <= 0:
 				dart.life = 0.0
@@ -1237,7 +1351,7 @@ func _step_world(delta: float) -> void:
 		if mine.age > 0.25 and (not _near(mine.at, 5.0).is_empty() or mine.age > 14.0):
 			mines.remove_at(i)
 			var super_arm := "mayin" in evolved
-			_boom(mine.at, (34.0 if not mine.small else 24.0) * _wide(), mine.dmg, RetroUI.ACCENT_RED)
+			_boom(mine.at, (34.0 if not mine.small else 24.0) * _wide(), mine.dmg, RetroUI.ACCENT_RED, huy.wake("mayin"))
 			if super_arm and not mine.small:
 				for k in 4:
 					if mines.size() < 60:
@@ -1247,7 +1361,7 @@ func _step_world(delta: float) -> void:
 		drop.t += delta / float(drop.time)
 		if drop.t >= 1.0:
 			drops.remove_at(i)
-			_boom(drop.at, drop.r, drop.dmg, C_YARN if drop.kind == "yun" else RetroUI.ACCENT_AMBER)
+			_boom(drop.at, drop.r, drop.dmg, C_YARN if drop.kind == "yun" else RetroUI.ACCENT_AMBER, "" if drop.kind == "yun" else huy.wake("pencere"))
 			if drop.kind == "yun" and me.distance_to(drop.at) < drop.r:
 				_struck(9.0, drop.at)
 	for i in range(menus.size() - 1, -1, -1):
@@ -1258,7 +1372,7 @@ func _step_world(delta: float) -> void:
 			var area := Rect2(menu.at, menu.size)
 			for sheep in herd:
 				if not sheep.gone and area.has_point(sheep.at):
-					_hurt(sheep, menu.dmg)
+					_hurt(sheep, menu.dmg, false, huy.wake("menu"))
 			fx.burst(_on(area.get_center()), C_SICK, 14, 160.0)
 			play("carpi", 1.0, 120, -4.0)
 		if menu.t > 0.8:
@@ -1284,13 +1398,13 @@ func _step_world(delta: float) -> void:
 			sheep.value = item.value
 
 
-func _boom(at: Vector2, wide: float, hit: float, tint: Color) -> void:
+func _boom(at: Vector2, wide: float, hit: float, tint: Color, by := "") -> void:
 	fx.ring(_on(at), tint, wide, 0.28)
 	fx.burst(_on(at), tint, 7, 110.0)
 	play("patla", randf_range(1.1, 1.4), 90, -7.0)
 	for sheep in _near(at, wide):
 		sheep.push += (sheep.at - at).normalized() * 90.0
-		_hurt(sheep, hit)
+		_hurt(sheep, hit, false, by)
 
 
 ## Köpekler, hayaletler, sadık sürü.
@@ -1318,9 +1432,9 @@ func _step_friends(delta: float) -> void:
 			dog.wait = 0.34 * _haste()
 			if super_dog:
 				for sheep in _near(dog.at, 34.0):
-					_hurt(sheep, (3.0 + 0.6 * rank) * _force())
+					_hurt(sheep, (3.0 + 0.6 * rank) * _force(), false, huy.wake("kopek"))
 			else:
-				_hurt(mark, (1.5 + 0.45 * rank) * _force())
+				_hurt(mark, (1.5 + 0.45 * rank) * _force(), false, huy.wake("kopek"))
 			dog.mark = null if randf() < 0.3 else mark
 		if dog.bark <= 0.0:
 			dog.bark = 4.0 * _haste()
@@ -1342,6 +1456,14 @@ func _step_friends(delta: float) -> void:
 		if soul.left <= 0.0:
 			fx.burst(_on(soul.at), C_GHOST, 6)
 			souls.remove_at(i)
+	# Kumandayla ya da tepkimeyle gelen süreli koyun, vakti dolunca patlar.
+	for i in range(loyal.size() - 1, -1, -1):
+		if loyal[i].has("left"):
+			loyal[i].left -= delta
+			if loyal[i].left <= 0.0:
+				var gone_at: Vector2 = loyal[i].at
+				loyal.remove_at(i)
+				_boom(gone_at, 40.0 * _wide(), 3.5 * _force(), Huy.HUYS.virus.tint)
 	for i in loyal.size():
 		var friend := loyal[i]
 		friend.wait -= delta
@@ -1351,7 +1473,7 @@ func _step_friends(delta: float) -> void:
 			for sheep in _near(friend.at, 11.0):
 				friend.wait = 0.45
 				sheep.push += (sheep.at - friend.at).normalized() * 130.0
-				_hurt(sheep, 2.0 * _force() * hum)
+				_hurt(sheep, float(friend.get("hit", 2.0)) * _force() * hum)
 				break
 
 
@@ -1444,7 +1566,7 @@ func _gather(amount: int) -> void:
 		_deal()
 
 
-## Üç kart açar; evrim hazırsa ilk sıradadır.
+## Üç kart açar; hazır kaynaşma ve evrim ilk sıradadır, en az bir düz kart kalır.
 func _deal() -> void:
 	picks -= 1
 	hand_age = 0.0
@@ -1464,7 +1586,13 @@ func _deal() -> void:
 		if rank < ARM_MOST and (rank > 0 or perks.size() < SLOTS):
 			var data: Dictionary = PERKS[key]
 			pool.append({"what": "perk", "id": key, "name": data.name, "text": data.text, "tag": "SEVİYE %d" % (rank + 1) if rank > 0 else "YENİ GÜÇ", "odds": 0.9})
-	while hand.size() > 3:
+	for key: String in arms:
+		if not ARMS.has(key) and arms[key] < ARM_MOST:
+			var data := _gun(key)
+			pool.append({"what": "arm", "id": key, "name": data.name, "text": data.text, "tag": "SEVİYE %d" % (arms[key] + 1), "odds": 1.6})
+	var ready := huy.offers()
+	hand = ready.filter(func(card: Dictionary) -> bool: return card.tag == "SON KAYNAŞMA") + hand + ready.filter(func(card: Dictionary) -> bool: return card.tag != "SON KAYNAŞMA")
+	while hand.size() > (3 if pool.is_empty() else 2):
 		hand.pop_back()
 	while hand.size() < 3 and not pool.is_empty():
 		var sum := 0.0
@@ -1493,6 +1621,12 @@ func _deal() -> void:
 func _step_hand(delta: float) -> void:
 	hand_age += delta
 	var choice := pad.digit - 1
+	if rolls > 0 and hand_age > 0.25 and (pad.fill or pad.tap and ROLL_AREA.has_point(pad.aim)):
+		rolls -= 1
+		picks += 1
+		play("ret", 1.2)
+		_deal()
+		return
 	if pad.tap and hand_age > 0.25:
 		for i in hand.size():
 			if _card_rect(i).has_point(pad.aim):
@@ -1509,6 +1643,9 @@ func _take(card: Dictionary) -> void:
 	match card.what:
 		"arm":
 			arms[card.id] = _arm(card.id) + 1
+			if arms[card.id] == Huy.WAKE and ARMS.has(card.id) and picks == 0:
+				var woke: Dictionary = Huy.HUYS[Huy.OF_ARM[card.id]]
+				shout("%s: %s UYANDI" % [card.name, woke.name], woke.tint)
 		"evo":
 			evolved.append(card.id)
 			note("evrim_" + str(card.id), _on(me))
@@ -1516,6 +1653,8 @@ func _take(card: Dictionary) -> void:
 			shout(card.name, RetroUI.ACCENT_AMBER)
 			play("buyuk_surum")
 			jolt(4.0)
+		"mix":
+			huy.fuse(card.a, card.b, card.id)
 		"perk":
 			perks[card.id] = _perk(card.id) + 1
 			if card.id == "kalp":
@@ -1525,6 +1664,7 @@ func _take(card: Dictionary) -> void:
 			night_pay += pay(_on(me), _worth(5.0), true)
 		"deal":
 			_take_deal(card)
+	huy.refresh()
 	if picks > 0:
 		_deal()
 
@@ -1552,16 +1692,48 @@ func _take_deal(card: Dictionary) -> void:
 	_say(me + Vector2(0, -40), "HAYIRLI OLSUN.", 1.4)
 
 
+## Silahın satırı: kartla gelen ya da kaynaşmış.
+func _gun(key: String) -> Dictionary:
+	return ARMS[key] if ARMS.has(key) else (Huy.MIXES[key] if Huy.MIXES.has(key) else Huy.LASTS[key])
+
+
+## F2'nin hazır elleri: kaynaşmış silah, "kart" (kaynaşma kartı hazır) ya da "tepki" (dört huy uyanık).
+func demo(what: String) -> void:
+	hand.clear()
+	picks = 0
+	time = maxf(time, 34.0)
+	safe = 3.0
+	match what:
+		"kart":
+			arms = {"bicak": 3, "makas": 3, "yun": 3, "menu": 2}
+			picks = 1
+		"tepki":
+			arms = {"bicak": 2, "makas": 2, "yun": 2, "menu": 2}
+		_:
+			arms = {what: 3}
+			note(what if Huy.LASTS.has(what) else "kay_" + what)
+	evolved.clear()
+	huy.refresh()
+	for i in 34:
+		_spawn(["koyun", "koyun", "pembe", "kopya", "inek"][i % 5], me + Vector2.from_angle(i * 2.4) * randf_range(130, 300))
+	if picks > 0:
+		_deal()
+
+
 func _card_rect(i: int) -> Rect2:
 	var many := hand.size()
 	var wide := 146.0 if many <= 3 else 136.0
 	var gap := 10.0
 	var left := 320.0 - (many * wide + (many - 1) * gap) * 0.5
 	var rise := clampf(1.0 - hand_age * 5.0 + i * 0.25, 0.0, 1.0)
-	return Rect2(left + i * (wide + gap), 112.0 + rise * rise * 160.0, wide, 158.0)
+	return Rect2(left + i * (wide + gap), 108.0 + rise * rise * 160.0, wide, 158.0)
 
 
 # ---------------------------------------------------------------- robot
+
+## w3_kat_test sim W3_IZ=1: gecenin özeti.
+func trace() -> String:
+	return "gece %d  %.0f sn  sv %d  can %.0f  silah %s  evrim %s  sürü %d" % [night, time, level, hp, arms, evolved, herd.size()]
 
 func bot(delta: float) -> void:
 	pad.move = Vector2.ZERO
@@ -1576,11 +1748,15 @@ func bot(delta: float) -> void:
 				match hand[i].what:
 					"evo":
 						want = 9.0
+					"mix":
+						want = 8.0
 					"arm":
 						want += 1.0 + 0.5 * _arm(hand[i].id)
+						if _arm(hand[i].id) in [1, 2]:
+							want += 0.6
 					"perk":
 						for key in arms:
-							if ARMS[key].mate == hand[i].id and _perk(hand[i].id) == 0:
+							if ARMS.has(key) and ARMS[key].mate == hand[i].id and _perk(hand[i].id) == 0:
 								want += 1.2 + 0.4 * arms[key]
 				if want > top:
 					top = want
@@ -1636,15 +1812,19 @@ func _draw() -> void:
 	_draw_marks()
 	if _arm("yun") > 0 and costume <= 0.0:
 		_draw_wool()
+	huy.draw_low()
 	_draw_bodies()
 	_draw_arms()
+	huy.draw_high()
 	_draw_sky()
 	_draw_talks()
 	if rest > 0.0:
 		_draw_rest()
 	else:
 		_draw_hud()
-		if not hand.is_empty():
+		if huy.show_left > 0.0:
+			huy.draw_show()
+		elif not hand.is_empty():
 			_draw_hand()
 
 
@@ -1860,7 +2040,9 @@ func _draw_bodies() -> void:
 				var at := _on(friend.at)
 				_shade(at + Vector2(0, 9), 13.0)
 				stamp(friend.sheet, int(clock * 9.0) % 6, at + Vector2(0, -absf(sin(clock * 7.0 + at.x * 0.1)) * 4.0), 0.55, Color.WHITE, 0.0, friend.at.x > me.x)
-				draw_rect(Rect2(at + Vector2(-7, -15), Vector2(14, 3)), Color("d8343c"))
+				draw_rect(Rect2(at + Vector2(-7, -15), Vector2(14, 3)), Color("d8343c") if not friend.has("left") else Huy.HUYS.cereyan.tint)
+				if friend.has("left") and friend.left < 1.5 and int(clock * 12.0) % 2 == 0:
+					draw_circle(at, 12.0, Color(1, 0.4, 0.3, 0.4))
 				if combo("koro") and int(clock * 3.0 + at.x) % 3 == 0:
 					text(at + Vector2(6, -20), "LA", 8, C_CRUMB[0])
 			5:
@@ -1900,11 +2082,14 @@ func _draw_sheep(sheep: Sheep) -> void:
 		tint = Color(0.8, 0.9, 1.0)
 	if sheep.ghost:
 		tint = C_GHOST
+	if sheep.mark != "":
+		tint *= huy.tint_of(sheep)
 	if sheep.sick > 0.0:
 		tint = C_SICK.lerp(Color.WHITE, 0.25)
 	if sheep.flash > 0.0:
 		tint = tint.lerp(Color(2.4, 2.2, 2.2, tint.a), sheep.flash * 0.75)
-	var frozen := _event_id() == "sayim" and sheep != boss
+	var counted := _event_id() == "sayim" and sheep != boss
+	var frozen := counted or sheep.frozen > 0.0
 	var frame := 0 if frozen else int(sheep.age * sheep.speed * 0.2) % 6
 	var hop := 0.0 if frozen or sheep.sleep else absf(sin(sheep.age * 6.0)) * 2.0
 	var spot_at := at + Vector2(0, -hop - sheep.lift)
@@ -1914,6 +2099,8 @@ func _draw_sheep(sheep: Sheep) -> void:
 		_draw_bald(spot_at, size, flip, frame)
 		return
 	stamp(sheep.sheet, frame, spot_at, size, tint, turn, flip)
+	if sheep.mark != "" or sheep.frozen > 0.0:
+		huy.draw_mark(sheep, spot_at, size)
 	var side := -1.0 if flip else 1.0
 	# Kızgın kaş: intikam yeminli.
 	if sheep.kind in ["koyun", "pembe", "kara"] and size > 0.5 and not frozen and not sheep.sleep:
@@ -1937,7 +2124,7 @@ func _draw_sheep(sheep: Sheep) -> void:
 		box(Rect2(spot_at + Vector2(-6, -26), Vector2(8, 11)), RetroUI.HEADER_DARK)
 		for i in 3:
 			draw_circle(spot_at + Vector2(-2, -30) - sheep.way * i * 9.0 + Vector2(0, -i * 4), 3.0 + i * 1.6, Color(0.9, 0.88, 0.95, 0.6 - i * 0.15))
-	if frozen:
+	if counted:
 		text(spot_at + Vector2(0, -14), str(int(sheep.age * 7.0) % 99), 8, C_CRUMB[0])
 	elif sheep.sleep:
 		text(spot_at + Vector2(8, -14 - fmod(clock * 6.0, 6.0)), "z", 9, W3Forms.tint("uyku"))
@@ -2059,10 +2246,17 @@ func _draw_arms() -> void:
 		match dart.kind:
 			"kirkma", "bicer":
 				_draw_clipper(at, (dart.vel as Vector2).angle(), 1.0 if dart.kind == "kirkma" else 2.3)
+			"buz":
+				var way := (dart.vel as Vector2).normalized()
+				draw_colored_polygon(PackedVector2Array([at + way * 11.0, at + way.orthogonal() * 4.5, at - way * 8.0, at - way.orthogonal() * 4.5]), RetroUI.INK_BLACK)
+				draw_colored_polygon(PackedVector2Array([at + way * 9.0, at + way.orthogonal() * 3.0, at - way * 6.0, at - way.orthogonal() * 3.0]), Huy.HUYS.buz.tint)
 			"zimba":
 				draw_line(at, at - (dart.vel as Vector2).normalized() * 22.0, Color(C_STEEL, 0.5), 2.0)
 				draw_rect(Rect2(at - Vector2(3, 2), Vector2(6, 4)), C_STEEL)
 			_:
+				if dart.by == "ates":
+					draw_line(at, at - (dart.vel as Vector2).normalized() * 20.0, Color(1.0, 0.5, 0.15, 0.6), 6.0)
+					draw_line(at, at - (dart.vel as Vector2).normalized() * 12.0, Color(1.0, 0.85, 0.35, 0.8), 3.0)
 				stamp("disket_bicak", 0, at, 0.52, Color.WHITE, dart.spin)
 	for ball in wool_shots:
 		_draw_yarn(_on(ball.at), 6.0, clock * 8.0, C_BLACK_SHEEP.lightened(0.2), "")
@@ -2077,8 +2271,8 @@ func _draw_arms() -> void:
 		_draw_menu(menu)
 
 
-func _draw_scissors(at: Vector2, turn: float) -> void:
-	draw_set_transform(at, turn)
+func _draw_scissors(at: Vector2, turn: float, size := 1.0) -> void:
+	draw_set_transform(at, turn, Vector2.ONE * size)
 	var gape := 0.28 + 0.22 * sin(clock * 18.0)
 	for side: float in [-1.0, 1.0]:
 		var way := Vector2.from_angle(side * gape)
@@ -2092,9 +2286,10 @@ func _draw_scissors(at: Vector2, turn: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-func _draw_clipper(at: Vector2, turn: float, size: float) -> void:
-	_shade(at + Vector2(0, 12 * size), 14 * size)
-	draw_set_transform(at + Vector2(randf_range(-1, 1), randf_range(-1, 1)), turn, Vector2.ONE * size)
+func _draw_clipper(at: Vector2, turn: float, size: float, shaded := true) -> void:
+	if shaded:
+		_shade(at + Vector2(0, 12 * size), 14 * size)
+	draw_set_transform(at + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) if shaded else Vector2.ZERO), turn, Vector2.ONE * size)
 	draw_rect(Rect2(-14, -7, 22, 14).grow(1.4), RetroUI.INK_BLACK)
 	draw_rect(Rect2(-14, -7, 22, 14), Color("e0a23c"))
 	draw_rect(Rect2(-14, -7, 22, 4), Color("f7d27a"))
@@ -2202,7 +2397,12 @@ func _draw_hud() -> void:
 	# Silahlar ve güçler.
 	var x := 8.0
 	for key: String in arms:
-		_slot(Vector2(x, 334), ARMS[key], arms[key], key in evolved)
+		_slot(Vector2(x, 334), _gun(key), arms[key], key in evolved or not ARMS.has(key), key)
+		var huys := Huy.huys_of(key)
+		for i in huys.size():
+			var wide := 20.0 / huys.size()
+			draw_rect(Rect2(x + i * wide, 330, wide, 3), RetroUI.INK_BLACK)
+			draw_rect(Rect2(x + i * wide, 330, wide - 0.5, 2.5), Huy.HUYS[huys[i]].tint if huy.awake(key) else RetroUI.CHIP)
 		x += 23.0
 	x += 5.0
 	for key: String in perks:
@@ -2221,18 +2421,21 @@ func _draw_hud() -> void:
 		text(Vector2(572, 327), "SAĞ TIK", 7)
 
 
-func _slot(at: Vector2, data: Dictionary, rank: int, gold: bool) -> void:
+func _slot(at: Vector2, data: Dictionary, rank: int, gold: bool, arm := "") -> void:
 	box(Rect2(at, Vector2(20, 20)), RetroUI.HEADER_DARK if not gold else RetroUI.ACCENT_AMBER.darkened(0.35))
-	var cell := W3Art.cell(data.sheet, data.frame).size
-	stamp(data.sheet, data.frame, at + Vector2(10, 9), 17.0 / (maxf(cell.x, cell.y) * W3Art.PX))
+	if arm != "":
+		huy.icon(arm, at + Vector2(10, 9), 17.0)
+	else:
+		var cell := W3Art.cell(data.sheet, data.frame).size
+		stamp(data.sheet, data.frame, at + Vector2(10, 9), 17.0 / (maxf(cell.x, cell.y) * W3Art.PX))
 	for i in mini(rank, 5):
 		draw_rect(Rect2(at + Vector2(1 + i * 4, 17), Vector2(3, 2)), RetroUI.ACCENT_AMBER if gold else RetroUI.ACCENT_GREEN)
 
 
 func _draw_hand() -> void:
 	draw_rect(Rect2(-12, 22, 664, 350), Color(0.04, 0.02, 0.1, 0.62 * clampf(hand_age * 5.0, 0, 1)))
-	text(Vector2(320, 84), "SEVİYE %d" % level, 20, RetroUI.ACCENT_AMBER)
-	text(Vector2(320, 100), "Bir kart seç: [1] [2] [3]" + (" [4]" if hand.size() > 3 else ""), 10)
+	text(Vector2(320, 82), "SEVİYE %d" % level, 18, RetroUI.ACCENT_AMBER)
+	text(Vector2(320, 97), "Bir kart seç: [1] [2] [3]" + (" [4]" if hand.size() > 3 else ""), 10)
 	for i in hand.size():
 		var card := hand[i]
 		var area := _card_rect(i)
@@ -2245,6 +2448,9 @@ func _draw_hand() -> void:
 			"evo":
 				tint = Color("fbe3a0")
 				head = Color("c07a1a")
+			"mix":
+				tint = Color("e8d4ff")
+				head = Color("7a3fc0")
 			"perk":
 				head = Color("4d8a3a")
 			"deal":
@@ -2253,7 +2459,7 @@ func _draw_hand() -> void:
 			"food":
 				head = RetroUI.WOOD
 		draw_rect(Rect2(area.position + Vector2(3, 4), area.size), Color(0, 0, 0, 0.45))
-		if over or card.what == "evo":
+		if over or card.what in ["evo", "mix"]:
 			draw_rect(area.grow(4.0), RetroUI.ACCENT_AMBER if card.what != "deal" else RetroUI.ACCENT_RED)
 		box(area, tint, 2.0)
 		draw_rect(Rect2(area.position, Vector2(area.size.x, 15)), head)
@@ -2269,17 +2475,72 @@ func _draw_hand() -> void:
 		draw_multiline_string(THIN, area.position + Vector2(8, 101), str(card.text), HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 16, 9, 3, RetroUI.TEXT_DARK)
 		if card.what == "deal":
 			draw_multiline_string(THIN, area.position + Vector2(8, 134), str(card.bad) if str(card.bad) != "" else "Bu seferlik bedelsiz.", HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 16, 9, 2, RetroUI.PEN_RED)
-		elif card.what == "arm" and _arm(card.id) + 1 >= ARM_MOST:
-			var mate: String = PERKS[ARMS[card.id].mate].name
-			draw_multiline_string(THIN, area.position + Vector2(8, 140), "Evrim için: " + mate, HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 16, 8, 2, RetroUI.PEN_GOLD)
+		else:
+			var hint := _hint(card)
+			if not hint.is_empty():
+				draw_string(BOLD, area.position + Vector2(4, 143), hint[0], HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 8, _fit_size(hint[0], area.size.x - 8), hint[1])
+			if card.what in ["arm", "evo"]:
+				var huys := Huy.huys_of(card.id)
+				for n in huys.size():
+					huy.sign_at(huys[n], art.position + Vector2(9 + n * 13, 9), 1.0)
 		if card.what in ["arm", "perk"]:
 			var rank := _arm(card.id) if card.what == "arm" else _perk(card.id)
 			for k in ARM_MOST:
 				draw_rect(Rect2(area.position + Vector2(area.size.x * 0.5 - 19 + k * 10, 149), Vector2(8, 4)), RetroUI.INK_BLACK if k > rank else (head if k < rank else RetroUI.ACCENT_AMBER))
+	huy.draw_plans(Rect2(18, 282, 450, 34))
+	var on := rolls > 0
+	box(ROLL_AREA, RetroUI.ACCENT_AMBER if on and ROLL_AREA.has_point(pad.aim) else (RetroUI.CARDBOARD if on else RetroUI.HEADER_DARK), 1.5)
+	text(ROLL_AREA.get_center() + Vector2(0, 4), "[F] YENİLE (%d)" % rolls, 9, RetroUI.TEXT_DARK if on else RetroUI.TEXT_DIM, true, 0)
+
+
+func _fit_size(words: String, room_wide: float) -> int:
+	var size := 9
+	while size > 7 and BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room_wide:
+		size -= 1
+	return size
+
+
+## Kartın altındaki tek satır: bu kart neyin parçası? Önce hemen olacak şey, sonra sıradaki hedef.
+func _hint(card: Dictionary) -> Array:
+	if card.what == "perk":
+		for key: String in ARMS:
+			if ARMS[key].mate == card.id and arms.has(key) and key not in evolved:
+				return ["%s EVRİMİ İÇİN" % ARMS[key].name, RetroUI.PEN_GOLD]
+		return []
+	if card.what == "mix":
+		return ["%s + %s" % [_gun(card.a).name, _gun(card.b).name], RetroUI.PEN_BLUE]
+	if card.what != "arm" or not ARMS.has(card.id):
+		return []
+	var mine: String = Huy.OF_ARM[card.id]
+	var rank := _arm(card.id) + 1
+	if rank == Huy.WAKE:
+		return ["%s UYANIR" % Huy.HUYS[mine].name, RetroUI.PEN_RED]
+	if rank >= Huy.FUSE:
+		for key: String in arms:
+			if key != card.id and ARMS.has(key) and Huy.OF_ARM[key] != mine and arms[key] >= Huy.FUSE and rank == Huy.FUSE and not arms.has(Huy.pair(mine, Huy.OF_ARM[key])):
+				return ["%s İLE KAYNAŞIR" % ARMS[key].name, RetroUI.PEN_BLUE]
+	if rank >= ARM_MOST:
+		return ["EVRİM: %s%s" % [PERKS[ARMS[card.id].mate].name, " VAR" if _perk(ARMS[card.id].mate) > 0 else " LAZIM"], RetroUI.PEN_GOLD]
+	for key: String in arms:
+		if key != card.id and Huy.OF_ARM.get(key, "") == mine:
+			return ["%s ile ÇİFT olur" % ARMS[key].name, RetroUI.PEN_GREEN]
+	for key: String in arms:
+		if key != card.id and ARMS.has(key):
+			return ["%s ile kaynaşabilir" % ARMS[key].name, RetroUI.PEN_BLUE]
+	return []
 
 
 func _card_art(card: Dictionary, at: Vector2) -> void:
 	match card.what:
+		"mix":
+			var beat := absf(sin(hand_age * 3.0))
+			for n in 2:
+				var key: String = card.a if n == 0 else card.b
+				var spot_at := at + Vector2((-1.0 if n == 0 else 1.0) * (34.0 - 14.0 * beat), 0)
+				for one: String in Huy.huys_of(key):
+					draw_circle(spot_at, 20.0, Color(Huy.HUYS[one].tint, 0.22))
+				huy.icon(key, spot_at, 32.0)
+			text(at + Vector2(0, 5), "+", 16, Color.WHITE)
 		"deal":
 			stamp("koyun", 0, at + Vector2(0, 2), 0.95, Color(0.5, 0.3, 0.4))
 			var fake := Sheep.new()
@@ -2291,7 +2552,7 @@ func _card_art(card: Dictionary, at: Vector2) -> void:
 			for k in 2:
 				draw_arc(at + Vector2(-4 + k * 8, -16), 4.0, 1.6, 4.7, 8, Color(1, 1, 1, 0.6), 1.5)
 		_:
-			var data: Dictionary = ARMS[card.id] if card.what != "perk" else PERKS[card.id]
+			var data: Dictionary = _gun(card.id) if card.what != "perk" else PERKS[card.id]
 			if card.id == "makas":
 				_draw_scissors(at, -0.6 + sin(hand_age * 3.0) * 0.3)
 			elif card.id == "kirkma":

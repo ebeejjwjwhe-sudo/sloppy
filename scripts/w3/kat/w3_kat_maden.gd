@@ -21,6 +21,8 @@ const JOBS: Array[Dictionary] = [
 	{"id": "canli", "text": "Halkayla canlı yakala", "need": 16},
 	{"id": "derin", "text": "3. kata in", "need": 3, "most": true},
 ]
+const WILD := {"name": "DEVİN KARNI COŞTU", "text": "Uyanmaz, turbo bitmez. Kes kes çıkar.", "wait": "DAL, DEVİN KARNI GURULDUYOR"}
+const PEEK := {"sheet": "maden_yaratik", "frame": 0, "frames": 1, "line": "Şşşt! Altımızda bir dev uyuyor. Dişini çalıyoruz, gelsene."}
 const BOARD: Array[Dictionary] = [
 	{"id": "matkap", "name": "MATKAP GÜCÜ", "text": "Daha hızlı döner, sert katmanı da yarar. Alt katlar bunsuz çok ağır gider.", "cost": 4.0, "grow": 1.75, "most": 10, "value": 0.5, "unit": "x", "sheet": "maden_matkap", "frame": 0},
 	{"id": "bagaj", "name": "UZUN İZ", "text": "İzin daha geç kapanır: daha BÜYÜK parça kesersin.", "cost": 5.0, "grow": 1.6, "most": 12, "value": 75.0, "unit": "+", "base": 380.0, "sheet": "maden_esya", "frame": 22},
@@ -150,6 +152,34 @@ var _bot := {}
 var _bot_left := 0.0
 
 
+# ---------------------------------------------------------------- coşku (w3_cosku.gd)
+
+const WILD_SETS: Array = [["altin", "hickirik", "yutkunma"], ["gaz", "altin"], ["hickirik", "yutkunma"], ["baskin", "gaz", "gidik"], ["kral", "altin", "yutkunma"], ["gaz", "altin", "hickirik", "baskin", "gidik"]]
+
+
+func wild_ready() -> bool:
+	return _mode == DIVE and _lesson >= 9
+
+
+func hands() -> PackedVector2Array:
+	return PackedVector2Array([_to(_pos), pad.aim])
+
+
+func wild_skip() -> void:
+	if _mode == REST:
+		_dive()
+
+
+func wild_step(_delta: float) -> void:
+	_sleep = maxf(_sleep, _sleep_max() * 0.6)
+	_next_event = 6.0
+
+
+func wild_beat(n: int) -> void:
+	for which: String in WILD_SETS[n % WILD_SETS.size()]:
+		_start_event(which)
+
+
 func begin() -> void:
 	_giant = 1 + int(game.progress.dex.get("maden:dip", 0))
 	_lesson = 9 if "maden_ders3" in game.progress.seen else 0
@@ -226,7 +256,7 @@ func _mult() -> float:
 
 
 func _event_now(which: String) -> bool:
-	return _event.get("id", "") == which and _event.age < _event.time
+	return _event.get("id", "") == which and _event.age < _event.time or which == "kriz" and wild()
 
 
 # ---------------------------------------------------------------- adım
