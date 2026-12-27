@@ -1,285 +1,182 @@
-extends W3Kat
-## KAT 1, İNDİRME GÖLÜ: balık tutma. Oltayı at, kancayı fareyle gölgeye götür, vurunca tıkla, çekme çubuğunda dosyayı yeşilin içinde tut.
-## Tutulan dosya kovaya düşer; kova dolunca (ya da boşlukla) toptan satılır. Sudaki her şey _base dönüşümüyle çizilir ki "SUYU TERS ÇEVİR" gölü tavana asabilsin.
+extends "res://scripts/w3/kat/w3_gol_cizim.gd"
+## KAT 1, İNDİRME GÖLÜ: büyük balık küçük balığı yutar. Kancanı yutan balık SEN olursun, sonra bilerek daha büyüğüne yutulursun.
+## Bir dalış: IDLE (iskele) -> CAST -> DIVE (yüz, ye, yutul) -> REEL (sol tık: iç içe balıklar yukarı) -> SKY (havada tıkla, matruşka gibi açılsın).
+## Balığın alanları: kind (DEX sırası), tier (boy, 1-8), huy (nasıl yutar), way (sen o balıkken nasıl yüzersin). Görünüş ve durum w3_gol_cizim.gd'dedir.
 
 const NAME := "İNDİRME GÖLÜ"
-const ICON := ["mp3", 0, 0.6, 6]
+const ICON := ["gol_b3", 3, 0.42, 1]
 const HOW: Array[String] = [
-	"Gölden dosya tut, kovaya at, kovayı sat.",
-	"Sol tık basılı tut, bırak: olta uçar. Kanca fareni izler: gölgeye götür.",
-	"[!] çıkınca tıkla. Sonra basılı tutunca yeşil yükselir, bırakınca iner.",
-	"Dolu kova kendini satar, hem de pahalıya. BOŞLUK: hemen sat.",
+	"Kancayı balığın ağzına götür: seni yutar, artık o balık SENSİN.",
+	"Küçükleri ye, büyüğün ağzına gir. Her yutuluş fiyatı katlar.",
+	"Sol tık: iç içe bütün balıklar göğe fırlar. Hat bitmeden çek!",
+	"Havada tıkla, içindeki çıksın. Suya yakın tıklarsan x2.",
 ]
-const GOAL := 90.0
-const GOAL_TEXT := "Tutulan dosya"
+const GOAL := 125.0
+const GOAL_TEXT := "Yutulan dosya"
 
 const BOARD: Array[Dictionary] = [
-	{"id": "fiyat", "name": "PAZARLIKÇI AĞZI", "text": "Kova daha pahalıya satılır.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.18, "unit": "x", "sheet": "tohum", "frame": 0},
-	{"id": "olta", "name": "KARBON OLTA", "text": "Dosya daha çabuk iner: çubuk hızlı dolar.", "cost": 6.0, "grow": 1.6, "most": 8, "value": 0.14, "unit": "x", "sheet": "disket_bicak", "frame": 0},
-	{"id": "yesil", "name": "GENİŞ KEPÇE", "text": "Çubuktaki yeşil bölge uzar.", "cost": 9.0, "grow": 1.62, "most": 6, "value": 0.13, "unit": "%", "sheet": "dosya", "frame": 1},
-	{"id": "yem", "name": "KOKMUŞ YEM", "text": "Gölgeler kancayı uzaktan duyar, çabuk ısırır.", "cost": 11.0, "grow": 1.6, "most": 6, "value": 0.2, "unit": "x", "sheet": "cerez", "frame": 0},
-	{"id": "misina", "name": "UZUN MİSİNA", "text": "Bir kat daha derine iner. Dipte pahalı dosyalar yatar.", "cost": 40.0, "grow": 3.6, "most": 3, "value": 1.0, "unit": "+", "sheet": "dis", "frame": 2},
-	{"id": "kova", "name": "DERİN KOVA", "text": "Kovaya bir dosya daha sığar. Her dosya toptan primini büyütür.", "cost": 18.0, "grow": 1.7, "most": 6, "value": 1.0, "unit": "+", "base": 3.0, "sheet": "saksi", "frame": 1},
+	{"id": "fiyat", "name": "PAZARLIKÇI AĞZI", "text": "Havada açılan her balık daha pahalıya gider.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.18, "unit": "x", "sheet": "tohum", "frame": 0},
+	{"id": "olta", "name": "KARBON MİSİNA", "text": "Hat geç kopar: dalış uzar, daha çok yutulursun.", "cost": 6.0, "grow": 1.6, "most": 8, "value": 0.1, "unit": "x", "sheet": "gol_kanca", "frame": 0},
+	{"id": "yesil", "name": "BALLI KANCA", "text": "Büyüklerin ağzı seni daha kolay kapar.", "cost": 9.0, "grow": 1.62, "most": 6, "value": 0.12, "unit": "%", "sheet": "gol_kanca", "frame": 1},
+	{"id": "yem", "name": "KOKMUŞ YEM", "text": "Büyükler kokunu uzaktan alır, ağzını açıp gelir.", "cost": 11.0, "grow": 1.6, "most": 6, "value": 0.2, "unit": "x", "sheet": "cerez", "frame": 0},
+	{"id": "misina", "name": "UZUN MİSİNA", "text": "Bir kat daha derine in. Orada daha büyük balıklar var.", "cost": 40.0, "grow": 3.6, "most": 3, "value": 1.0, "unit": "+", "sheet": "gol_kanca", "frame": 2},
+	{"id": "kova", "name": "GENİŞ MİDE", "text": "Yediğin her lokma daha pahalı.", "cost": 18.0, "grow": 1.7, "most": 6, "value": 0.35, "unit": "x", "sheet": "gol_kanca", "frame": 3},
 	{"id": "buyutec", "name": "BÜYÜTEÇ", "text": "Nadir dosya ve GB boyu ihtimali artar.", "cost": 28.0, "grow": 1.7, "most": 6, "value": 0.18, "unit": "%", "sheet": "cubuk", "frame": 0},
-	{"id": "seri", "name": "TERTEMİZ ÇEKİŞ", "text": "Kusursuz çekiş primi, arka arkaya geldikçe katlanır.", "cost": 24.0, "grow": 1.7, "most": 6, "value": 0.03, "unit": "%", "sheet": "yaldiz", "frame": 0},
-	{"id": "oltaci", "kind": "u", "name": "OLTANIN UCUNDA OLTACI", "text": "Kancaya minik bir oltacı asılır. Her tutuşta o da kendi oltasıyla bir dosya tutar.", "bad": "Ağırlık yapar: yeşil bölge biraz ağır kalkar.", "cost": 70.0, "grow": 1.0, "most": 1, "need": 14.0, "value": 1.0, "unit": "+", "sheet": "disket", "frame": 0},
-	{"id": "canliyem", "kind": "u", "name": "YEM OLARAK BALIK", "text": "Kovadaki en ucuz dosya kancaya takılır. Onu yemeye gelen bir boy nadir ve yarı kat pahalıdır.", "bad": "Her atış kovadan bir dosya yer.", "cost": 150.0, "grow": 1.0, "most": 1, "need": 30.0, "value": 1.0, "unit": "+", "sheet": "mp3", "frame": 6},
-	{"id": "ters", "kind": "u", "name": "SUYU TERS ÇEVİR", "text": "Göl arada bir tavana yapışır. O sırada tutulan her şey iki kat eder.", "bad": "Tersken yeşil bölge de ters çalışır.", "cost": 260.0, "grow": 1.0, "most": 1, "need": 48.0, "value": 1.0, "unit": "+", "sheet": "boya_damla", "frame": 0},
-	{"id": "binici", "kind": "u", "name": "BALIK SENİ ÇEKSİN", "text": "Kaçan dosya seni suya çeker. Sırtında gezer, fareyle sürer, çarptığın her dosyayı kovaya atarsın.", "bad": "Islak dönersin: kovanın en ucuzu suya düşer.", "cost": 450.0, "grow": 1.0, "most": 1, "need": 68.0, "value": 1.0, "unit": "+", "sheet": "film", "frame": 0},
-	{"id": "dinamit", "kind": "u", "name": "CTRL+A", "text": "Sağ tık: imlecin çevresindeki bütün dosyaları seçer ve patlatarak yüzeye çıkarır. 14 saniyede bir.", "bad": "Patlayan dosya yarı fiyata gider.", "cost": 750.0, "grow": 1.0, "most": 1, "need": 95.0, "value": 1.0, "unit": "+", "sheet": "virus", "frame": 2},
-	{"id": "ring", "kind": "u", "name": "KOVA RİNGİ", "text": "Kovadakiler kavga eder. Kazanan kaybedeni yutar, onun bir buçuk katı kadar değerlenir. Altı kez kazanan kendini sattırır.", "bad": "Kova geç dolar, gürültü hiç bitmez.", "cost": 1100.0, "grow": 1.0, "most": 1, "need": 125.0, "value": 1.0, "unit": "+", "sheet": "dosya", "frame": 5},
+	{"id": "seri", "name": "SON ANDA", "text": "Suya değmeden hemen önce tıklanan balığın primi büyür.", "cost": 24.0, "grow": 1.7, "most": 6, "value": 0.15, "unit": "x", "sheet": "yaldiz", "frame": 0},
+	{"id": "oltaci", "kind": "u", "name": "OLTANIN UCUNDA OLTACI", "text": "Kancaya minik bir oltacı asılır. Seni her yutan balığa o da kendi tuttuğunu atar.", "bad": "Ağırlık yapar: biraz yavaş yüzersin.", "cost": 70.0, "grow": 1.0, "most": 1, "need": 16.0, "value": 1.0, "unit": "+", "sheet": "disket", "frame": 0},
+	{"id": "canliyem", "kind": "u", "name": "YEM OLARAK BALIK", "text": "Kancaya canlı balık takılır: dalışa doğrudan balık olarak başlarsın.", "bad": "Yem ürker: hat biraz kısa başlar.", "cost": 150.0, "grow": 1.0, "most": 1, "need": 34.0, "value": 1.0, "unit": "+", "sheet": "gol_b1", "frame": 0},
+	{"id": "ters", "kind": "u", "name": "SUYU TERS ÇEVİR", "text": "Göl arada bir ters döner. O sırada seni yutan her balık iki kat eder.", "bad": "Tersken yukarısı aşağıdır.", "cost": 260.0, "grow": 1.0, "most": 1, "need": 55.0, "value": 1.0, "unit": "+", "sheet": "boya_damla", "frame": 0},
+	{"id": "binici", "kind": "u", "name": "BALIK SENİ ÇEKSİN", "text": "Hat kopunca Disket suya atlar, balığa elle tutunur. 5 saniye daha: hat yok, sınır yok, gördüğünü ye.", "bad": "Islanırsın: en dıştaki balık yarı fiyat.", "cost": 450.0, "grow": 1.0, "most": 1, "need": 78.0, "value": 1.0, "unit": "+", "sheet": "film", "frame": 0},
+	{"id": "dinamit", "kind": "u", "name": "CTRL+A", "text": "Sağ tık: çevrendeki bütün küçükleri seçer, midene atar. 12 saniyede bir.", "bad": "Seçilen lokma yarı fiyat.", "cost": 750.0, "grow": 1.0, "most": 1, "need": 105.0, "value": 1.0, "unit": "+", "sheet": "virus", "frame": 2},
+	{"id": "ring", "kind": "u", "name": "MİDE RİNGİ", "text": "Midendekiler dövüşür. Her üç lokmada bir şampiyon çıkar, o lokma üç kat eder.", "bad": "Karnın ağrır: arada bir hıçkırıp zıplarsın.", "cost": 1100.0, "grow": 1.0, "most": 1, "need": 140.0, "value": 1.0, "unit": "+", "sheet": "dosya", "frame": 5},
 ]
 
-## Ek alanlar: layer 0-3 (sığ, orta, dip, çukur), worth değer, way çekilirken huyu, pace hızı, look çizimi.
+## Ek alanlar: tier boy, layer en sığ katı (0-3), worth değer, way sürüş huyu, huy yutma huyu, pace hızı, tint sıçrayan renk.
 const DEX: Array[Dictionary] = [
-	{"id": "mp3", "name": "ŞARKI.MP3", "text": "Nakaratı üç gün kafandan çıkmaz.", "rare": 0, "sheet": "mp3", "frame": 0, "layer": 0, "worth": 3.0, "way": "sakin", "pace": 0.75, "look": "sayfa", "size": 0.62},
-	{"id": "tmp", "name": "~GEÇİCİ.TMP", "text": "Geçiciydi. 2009'dan beri burada.", "rare": 0, "sheet": "dis", "frame": 0, "layer": 0, "worth": 2.6, "way": "titrek", "pace": 0.7, "look": "deniz", "size": 0.8},
-	{"id": "kedi", "name": "KEDİ (214).JPG", "text": "İlk 213'ü de aynı kedi.", "rare": 0, "sheet": "altin_kedi", "frame": 0, "layer": 0, "worth": 3.4, "way": "ziplar", "pace": 0.8, "look": "sayfa", "size": 0.5},
-	{"id": "txt", "name": "YENİ METİN BELGESİ.TXT", "text": "İçi boş. Yine de kaydetmişsin.", "rare": 1, "sheet": "cikti", "frame": 0, "layer": 0, "worth": 4.6, "way": "durur", "pace": 0.9, "look": "sayfa", "size": 0.75},
-	{"id": "gif", "name": "HAREKETLİ.GIF", "text": "Üç karesi var. Üçü de çok hareketli.", "rare": 1, "sheet": "yalniz", "frame": 0, "layer": 0, "worth": 5.0, "way": "isinlanir", "pace": 1.0, "look": "govde", "size": 0.75, "tint": "ff8fd0", "mark": ">"},
-	{"id": "lnk", "name": "KISAYOL.LNK", "text": "Koyun değil. Koyuna giden yol.", "rare": 2, "sheet": "koyun", "frame": 0, "layer": 0, "worth": 7.5, "way": "ziplar", "pace": 1.0, "look": "sayfa", "size": 0.6},
-	{"id": "avi", "name": "FİLM.AVİ", "text": "Altyazısı başka filmin.", "rare": 0, "sheet": "film", "frame": 0, "layer": 1, "worth": 4.4, "way": "dalar", "pace": 0.85, "look": "sayfa", "size": 0.8},
-	{"id": "ttf", "name": "KOMİK YAZI.TTF", "text": "Cenaze ilanında kullanılmış.", "rare": 0, "sheet": "dosya", "frame": 0, "layer": 1, "worth": 4.0, "way": "ziplar", "pace": 0.95, "look": "govde", "size": 0.8, "tint": "ffc93a", "mark": "A"},
-	{"id": "zip", "name": "ARŞİV.ZİP", "text": "İçinde bir zip var. Onun içinde de.", "rare": 1, "sheet": "yarasa", "frame": 0, "layer": 1, "worth": 5.0, "way": "agir", "pace": 0.8, "look": "sayfa", "size": 0.8},
-	{"id": "demo", "name": "DENEME SÜRÜMÜ", "text": "30 günün var. 29'u kurulumda geçti.", "rare": 1, "sheet": "beta_paket", "frame": 0, "layer": 1, "worth": 5.5, "way": "durur", "pace": 1.05, "look": "sayfa", "size": 0.65},
-	{"id": "doc", "name": "SON_SON_V2.DOC", "text": "Hemen arkasından v3 geliyor.", "rare": 2, "sheet": "cikti", "frame": 1, "layer": 1, "worth": 7.0, "way": "isinlanir", "pace": 1.1, "look": "sayfa", "size": 0.95, "tint": "8fc4ff"},
-	{"id": "torrent", "name": "TORRENT YILANI", "text": "Yüz parçadan doksan dokuzu tamam.", "rare": 2, "sheet": "firca_izi", "frame": 0, "layer": 1, "worth": 7.5, "way": "dalga", "pace": 1.0, "look": "yilan", "size": 0.9, "tint": "62d67a"},
-	{"id": "crack", "name": "CRACK_%100_TEMİZ.EXE", "text": "Temiz olduğunu kendisi yazmış.", "rare": 3, "sheet": "korsan", "frame": 0, "layer": 1, "worth": 11.0, "way": "dalar", "pace": 1.3, "look": "sayfa", "size": 0.85},
-	{"id": "iso", "name": "KURULUM.İSO", "text": "Sürücüsü olmayan bir çağa ait.", "rare": 0, "sheet": "yaldiz", "frame": 0, "layer": 2, "worth": 6.2, "way": "sakin", "pace": 1.1, "look": "tekerlek", "size": 0.9},
-	{"id": "cerez", "name": "TAKİP ÇEREZİ", "text": "Dünden beri arkandaydı.", "rare": 1, "sheet": "cerez", "frame": 0, "layer": 2, "worth": 7.2, "way": "titrek", "pace": 1.1, "look": "govde", "size": 0.7, "tint": "c98a4b", "mark": "o"},
-	{"id": "readme", "name": "BENİOKU (3 GB).TXT", "text": "Okuyan olmadı. Şişti.", "rare": 2, "sheet": "dosya", "frame": 1, "layer": 2, "worth": 9.5, "way": "agir", "pace": 0.95, "look": "balon", "size": 1.1, "tint": "f4e7cb"},
-	{"id": "dll", "name": "KAYIP.DLL", "text": "Yıllardır aranıyordu. Burada saklanmış.", "rare": 2, "sheet": "carpi", "frame": 0, "layer": 2, "worth": 9.5, "way": "durur", "pace": 1.25, "look": "yengec", "size": 0.9, "tint": "e2683d"},
-	{"id": "yazici", "name": "YAZICI SÜRÜCÜSÜ", "text": "Tutuldu ama bilgisayar görmüyor.", "rare": 3, "sheet": "antivirus", "frame": 0, "layer": 2, "worth": 14.0, "way": "durur", "pace": 1.4, "look": "govde", "size": 1.0, "tint": "9fb0c6", "mark": "?"},
-	{"id": "fatura", "name": "FATURANIZ.PDF.EXE", "text": "Borcun yok. Artık var.", "rare": 3, "sheet": "virus", "frame": 0, "layer": 2, "worth": 16.0, "way": "isinlanir", "pace": 1.25, "look": "sayfa", "size": 0.6},
-	{"id": "foto", "name": "SİLİNMİŞ FOTOĞRAF", "text": "Silmiştin. O seni silmedi.", "rare": 2, "sheet": "portre", "frame": 0, "layer": 3, "worth": 12.0, "way": "dalga", "pace": 1.25, "look": "hayalet", "size": 0.9, "tint": "bfe6ff"},
-	{"id": "404", "name": "BALIK BULUNAMADI (404)", "text": "Tuttun mu, tutmadın mı, belli değil.", "rare": 3, "sheet": "hata", "frame": 0, "layer": 3, "worth": 17.0, "way": "kayip", "pace": 1.2, "look": "kesik", "size": 1.0, "tint": "ff6a5a"},
-	{"id": "flac", "name": "KAYIPSIZ ŞARKI", "text": "Farkı duyan yok. Söyleyen çok.", "rare": 4, "sheet": "mp3", "frame": 0, "layer": 3, "worth": 26.0, "way": "ziplar", "pace": 1.45, "look": "sayfa", "size": 0.8, "tint": "ffe04a"},
-	{"id": "rar", "name": "ŞİFRESİ UNUTULMUŞ.RAR", "text": "İpucu: köpeğinin adı. Köpeğin olmadı.", "rare": 4, "sheet": "cop", "frame": 0, "layer": 3, "worth": 29.0, "way": "agir", "pace": 1.35, "look": "sandik", "size": 1.0, "tint": "a86f3a"},
-	{"id": "internet", "name": "İNTERNETİN TAMAMI", "text": "Yedek almak istemişler. Yüzmeye başlamış.", "rare": 5, "sheet": "tebrik", "frame": 2, "layer": 1, "worth": 60.0, "way": "dalar", "pace": 1.25, "look": "dev", "size": 1.0, "tint": "5b6fd6"},
+	{"id": "mp3", "name": "ŞARKI.MP3", "text": "Nakaratı üç gün kafandan çıkmaz.", "rare": 0, "sheet": "gol_b1", "frame": 0, "tier": 1, "layer": 0, "worth": 3.0, "way": "sakin", "huy": "ac", "pace": 0.8, "tint": "ffb13b"},
+	{"id": "tmp", "name": "~GEÇİCİ.TMP", "text": "Geçiciydi. 2009'dan beri burada.", "rare": 0, "sheet": "gol_b1", "frame": 4, "tier": 1, "layer": 0, "worth": 2.6, "way": "titrek", "huy": "ac", "pace": 0.7, "tint": "8fe6ff"},
+	{"id": "kedi", "name": "KEDİ (214).JPG", "text": "İlk 213'ü de aynı kedi.", "rare": 0, "sheet": "gol_b1", "frame": 8, "tier": 1, "layer": 0, "worth": 3.4, "way": "ziplar", "huy": "korkak", "pace": 0.9, "tint": "ff9a4a"},
+	{"id": "txt", "name": "YENİ METİN BELGESİ.TXT", "text": "İçi boş. Yine de kaydetmişsin.", "rare": 1, "sheet": "gol_b1", "frame": 12, "tier": 1, "layer": 0, "worth": 4.2, "way": "durur", "huy": "uykulu", "pace": 0.6, "tint": "f4efdd"},
+	{"id": "gif", "name": "HAREKETLİ.GIF", "text": "Üç karesi var. Üçü de çok hareketli.", "rare": 1, "sheet": "gol_b2", "frame": 0, "tier": 2, "layer": 0, "worth": 5.4, "way": "isinlanir", "huy": "isin", "pace": 1.0, "tint": "ff8fd0"},
+	{"id": "lnk", "name": "KISAYOL.LNK", "text": "Koyun değil. Koyuna giden yol.", "rare": 2, "sheet": "gol_b2", "frame": 4, "tier": 2, "layer": 0, "worth": 6.4, "way": "ziplar", "huy": "korkak", "pace": 1.0, "tint": "f0f3ff"},
+	{"id": "ttf", "name": "KOMİK YAZI.TTF", "text": "Cenaze ilanında kullanılmış.", "rare": 0, "sheet": "gol_b2", "frame": 8, "tier": 2, "layer": 0, "worth": 4.6, "way": "dalga", "huy": "ac", "pace": 0.9, "tint": "ffd23f"},
+	{"id": "demo", "name": "DENEME SÜRÜMÜ", "text": "30 günün var. 29'u kurulumda geçti.", "rare": 1, "sheet": "gol_b2", "frame": 12, "tier": 2, "layer": 0, "worth": 5.2, "way": "durur", "huy": "kapan", "pace": 0.7, "tint": "7fd0a0"},
+	{"id": "avi", "name": "FİLM.AVİ", "text": "Altyazısı başka filmin.", "rare": 0, "sheet": "gol_b3", "frame": 0, "tier": 3, "layer": 0, "worth": 6.6, "way": "dalar", "huy": "ac", "pace": 0.9, "tint": "8a94c8"},
+	{"id": "zip", "name": "ARŞİV.ZİP", "text": "İçinde bir zip var. Onun içinde de.", "rare": 1, "sheet": "gol_b3", "frame": 4, "tier": 3, "layer": 0, "worth": 7.6, "way": "agir", "huy": "kapan", "pace": 0.7, "tint": "e8b84a"},
+	{"id": "doc", "name": "SON_SON_V2.DOC", "text": "Hemen arkasından v3 geliyor.", "rare": 2, "sheet": "gol_b3", "frame": 8, "tier": 3, "layer": 0, "worth": 8.8, "way": "isinlanir", "huy": "isin", "pace": 1.0, "tint": "6fa8ff"},
+	{"id": "torrent", "name": "TORRENT YILANI", "text": "Yüz parçadan doksan dokuzu tamam.", "rare": 2, "sheet": "gol_b3", "frame": 12, "tier": 3, "layer": 1, "worth": 9.2, "way": "dalga", "huy": "ac", "pace": 1.1, "tint": "62d67a"},
+	{"id": "crack", "name": "CRACK_%100_TEMİZ.EXE", "text": "Temiz olduğunu kendisi yazmış.", "rare": 3, "sheet": "gol_b4", "frame": 0, "tier": 4, "layer": 1, "worth": 14.0, "way": "ziplar", "huy": "korkak", "pace": 1.2, "tint": "b77dff"},
+	{"id": "iso", "name": "KURULUM.İSO", "text": "Sürücüsü olmayan bir çağa ait.", "rare": 0, "sheet": "gol_b4", "frame": 4, "tier": 4, "layer": 1, "worth": 10.0, "way": "dalar", "huy": "ac", "pace": 1.0, "tint": "cfd9ea"},
+	{"id": "cerez", "name": "TAKİP ÇEREZİ", "text": "Dünden beri arkandaydı.", "rare": 1, "sheet": "gol_b4", "frame": 8, "tier": 4, "layer": 1, "worth": 11.5, "way": "titrek", "huy": "ac", "pace": 1.1, "tint": "c98a4b"},
+	{"id": "readme", "name": "BENİOKU (3 GB).TXT", "text": "Okuyan olmadı. Şişti.", "rare": 2, "sheet": "gol_b5", "frame": 0, "tier": 5, "layer": 1, "worth": 15.0, "way": "agir", "huy": "ac", "pace": 0.7, "tint": "f4e7cb"},
+	{"id": "dll", "name": "KAYIP.DLL", "text": "Yıllardır aranıyordu. Burada saklanmış.", "rare": 2, "sheet": "gol_b5", "frame": 4, "tier": 5, "layer": 1, "worth": 16.5, "way": "durur", "huy": "kapan", "pace": 0.8, "tint": "e2683d"},
+	{"id": "yazici", "name": "YAZICI SÜRÜCÜSÜ", "text": "Tutuldu ama bilgisayar görmüyor.", "rare": 3, "sheet": "gol_b5", "frame": 8, "tier": 5, "layer": 2, "worth": 20.0, "way": "durur", "huy": "uykulu", "pace": 0.7, "tint": "9fb0c6"},
+	{"id": "fatura", "name": "FATURANIZ.PDF.EXE", "text": "Borcun yok. Artık var.", "rare": 3, "sheet": "gol_b6", "frame": 0, "tier": 6, "layer": 2, "worth": 27.0, "way": "ziplar", "huy": "ac", "pace": 0.9, "tint": "d8434a"},
+	{"id": "foto", "name": "SİLİNMİŞ FOTOĞRAF", "text": "Silmiştin. O seni silmedi.", "rare": 2, "sheet": "gol_b6", "frame": 4, "tier": 6, "layer": 2, "worth": 23.0, "way": "dalga", "huy": "kayip", "pace": 1.0, "tint": "bfe6ff"},
+	{"id": "404", "name": "BALIK BULUNAMADI (404)", "text": "Tuttun mu, tutmadın mı, belli değil.", "rare": 3, "sheet": "gol_b6", "frame": 8, "tier": 6, "layer": 2, "worth": 28.0, "way": "isinlanir", "huy": "isin", "pace": 1.0, "tint": "ff6a5a"},
+	{"id": "flac", "name": "KAYIPSIZ ŞARKI", "text": "Farkı duyan yok. Söyleyen çok.", "rare": 4, "sheet": "gol_b7", "frame": 0, "tier": 7, "layer": 2, "worth": 38.0, "way": "dalga", "huy": "ac", "pace": 0.9, "tint": "ffe04a"},
+	{"id": "rar", "name": "ŞİFRESİ UNUTULMUŞ.RAR", "text": "İpucu: köpeğinin adı. Köpeğin olmadı.", "rare": 4, "sheet": "gol_b7", "frame": 4, "tier": 7, "layer": 2, "worth": 41.0, "way": "agir", "huy": "kapan", "pace": 0.7, "tint": "a86f3a"},
+	{"id": "internet", "name": "İNTERNETİN TAMAMI", "text": "Yedek almak istemişler. Yüzmeye başlamış.", "rare": 5, "sheet": "gol_b8", "frame": 0, "tier": 8, "layer": 3, "worth": 62.0, "way": "agir", "huy": "ac", "pace": 0.8, "tint": "5b8fe6"},
+	{"id": "tipa", "name": "GÖLÜN TIPASI", "text": "Çektin. Göl gitti. Alttan başka göl çıktı.", "rare": 5, "sheet": "gol_sey", "frame": 6, "tier": 9, "layer": 9, "worth": 0.0, "way": "sakin", "huy": "ac", "pace": 0.0, "tint": "d8434a"},
 ]
 
 const RULES: Dictionary = {
-	"yuvarla": {"name": "YUVARLANAN DOSYA", "text": "Tuttuğun dosya top olup suyun dibinde yuvarlanır, ezdiği iki dosyayı kovaya getirir."},
-	"buyume": {"name": "HORMONLU GÖL", "text": "Bekleyen dosyalar şişer, iki buçuk kat eder. Şişman dosya geç çekilir."},
-	"tekrar": {"name": "DOSYA (1)", "text": "Tuttuğun dosyanın kopyası az sonra döner, kancayı kendisi ısırır."},
-	"bulasma": {"name": "MAVİ SULAR", "text": "Tuttuğun dosyanın komşuları mavi ekran verir, karnı havada kovaya çıkar."},
-	"kavga": {"name": "GÖL KAVGASI", "text": "Yan yana yüzenler dövüşür. Kazanan şişer, yarı kat daha eder."},
-	"miknatis": {"name": "DEMİRLİ YEM", "text": "Bütün gölgeler kancana akar. Çubuktaki sandık da yeşile yapışır."},
-	"yercekimsiz": {"name": "HAVADA GÖL", "text": "Dosyalar sudan çıkıp havada yüzer: tıkla, kap. Yeşil bölge tüy gibi süzülür."},
+	"yuvarla": {"name": "TOPARLAK YUTULUŞ", "text": "Yutulunca top olursun: iki saniye hızlı yuvarlanır, küçükleri ezer geçersin."},
+	"buyume": {"name": "HORMONLU GÖL", "text": "Sudaki balıklar bekledikçe şişer. Şişman balık daha pahalı, ağzı da daha kocaman."},
+	"tekrar": {"name": "DOSYA (1)", "text": "Seni yutan balığın (1) kopyası çıkar. O da seni yutabilir: matruşka bir kat daha uzar."},
+	"bulasma": {"name": "MAVİ SULAR", "text": "Yutulunca çevrendeki küçükler mavi ekran verir, kendiliğinden midene akar."},
+	"kavga": {"name": "GÖL KAVGASI", "text": "Büyükler birbirine girer. Kazanan bir buçuk kat eder, ağzı hep açık gezer."},
+	"miknatis": {"name": "DEMİRLİ YEM", "text": "Küçük balıklar ve kırıntılar sana doğru akar."},
+	"yercekimsiz": {"name": "HAVADA GÖL", "text": "Göğe fırlayan balıklar tüy gibi iner. Kaçırsan da su onları bir kez geri zıplatır."},
 }
 
 const COMBOS: Array[Dictionary] = [
-	{"id": "matruska", "a": "oltaci", "b": "canliyem", "name": "MATRUŞKA OLTA", "text": "Minik oltacı yemi kendi tutar. Kovadan dosya gitmez."},
-	{"id": "toptan", "a": "kova", "b": "fiyat", "name": "TOPTANCI", "text": "Dolu kova primi iki katına çıkar."},
-	{"id": "dayak", "a": "dinamit", "b": "ring", "name": "MEYDAN DAYAĞI", "text": "Patlayan dosyalar kızgın gelir: yarı fiyat değil, tam fiyat."},
-	{"id": "sorf", "a": "ters", "b": "binici", "name": "TAVANDA SÖRF", "text": "Göl tersken sırtına bindiğin dosya iki kat uzun gezdirir."},
-	{"id": "derin", "a": "dinamit", "b": "misina", "name": "DERİNLİK BOMBASI", "text": "CTRL+A çok daha geniş patlar. Göldeki devi de bir kez yorar."},
-	{"id": "suru", "a": "yem", "b": "buyutec", "name": "BEDAVA İNDİRME", "text": "Arada bir ısırık sürü getirir: yanındaki de kancaya takılır."},
-	{"id": "tava", "a": "fiyat", "b": "bufe:ocak", "name": "BALIK TAVA", "text": "Kovayı büfe alır. Kovadaki her ayrı tür fiyatı biraz daha artırır."},
+	{"id": "matruska", "a": "oltaci", "b": "canliyem", "name": "MATRUŞKA OLTA", "text": "Minik oltacının attığı da kat sayılır: her yutuluş primi bir buçuk kat büyütür."},
+	{"id": "toptan", "a": "kova", "b": "fiyat", "name": "TOPTANCI", "text": "Bütün katları düşürmeden açınca gelen prim iki katına çıkar."},
+	{"id": "dayak", "a": "dinamit", "b": "ring", "name": "MEYDAN DAYAĞI", "text": "CTRL+A ile gelenler kızgın gelir: yarı fiyat değil, tam fiyat."},
+	{"id": "sorf", "a": "ters", "b": "binici", "name": "TAVANDA SÖRF", "text": "Hat kopunca elle tutunma süresi iki katına çıkar."},
+	{"id": "derin", "a": "dinamit", "b": "misina", "name": "DERİNLİK BOMBASI", "text": "CTRL+A çok daha geniş seçer, büyüklerin de ağzını açık bırakır."},
+	{"id": "suru", "a": "yem", "b": "buyutec", "name": "BEDAVA İNDİRME", "text": "Arada bir, seni yutanı hemen bir başkası yutar: iki kat birden."},
+	{"id": "tava", "a": "fiyat", "b": "bufe:ocak", "name": "BALIK TAVA", "text": "Balıkları büfe alır. Matruşkadaki her ayrı tür fiyatı biraz daha artırır."},
 ]
 
 const BAKI: Dictionary = {
-	"istif": {"need": "kova", "name": "KOVANIN KOVASI", "text": "Kova dolunca satılmaz, iki katına kadar üst üste yığılır. Her dosya primi büyütür."},
-	"hinc": {"need": "olta", "name": "KAÇANI UNUTMA", "text": "Kaçan dosya kırmızı işaretlenip geri gelir. Tutarsan üç kat eder."},
-	"uyku": {"need": "yem", "name": "KESTİREN OLTACI", "text": "Isırık kendiliğinden takılır. Elini çekince yeşil bölge dosyayı ağır ağır kendi izler."},
-	"kibir": {"need": "seri", "name": "ALKIŞLI ÇEKİŞ", "text": "Kusursuz çekişte iskele alkışlar, dosya iki kat eder. Kusurluda biri öksürür."},
-	"obur": {"need": "canliyem", "name": "KOVADAN ATIŞTIRMA", "text": "Satışta en ucuz dosyayı yer. Yedikçe yeşil bölge uzar, dosya kaçınca acıkır."},
+	"istif": {"need": "kova", "name": "MİDENİN MİDESİ", "text": "Miden on lokma alır. Geç dolar ama geğirince hattın tamamı dolar."},
+	"hinc": {"need": "olta", "name": "KAÇANI UNUTMA", "text": "Suya düşen ya da hat kopunca kaçan balık kızarıp geri gelir. O seni yutarsa üç kat eder."},
+	"uyku": {"need": "yem", "name": "KESTİREN OLTACI", "text": "Fareyi bırakınca balık kendi kendine en yakın ağza yüzer."},
+	"kibir": {"need": "seri", "name": "ALKIŞLI AÇILIŞ", "text": "Son anda açtığın balığı iskele alkışlar, iki kat eder. Erken açarsan biri öksürür."},
+	"obur": {"need": "canliyem", "name": "DOYMAYAN", "text": "Her lokma hattı biraz daha uzatır."},
 }
 
 const EVENTS: Array[Dictionary] = [
-	{"id": "yagmur", "name": "MODEM YAĞMURU", "text": "Dosyalar cızırtıya bayılır: hemen ısırır, yarı kat fazla eder", "time": 14.0, "tint": "6fd6ff"},
-	{"id": "korsan", "name": "KORSAN AKINI", "text": "Kovayı soyuyorlar! Üstlerine tıkla", "time": 13.0, "tint": "c77dff"},
-	{"id": "kesildi", "name": "İNTERNET KESİLDİ", "text": "Göl boşaldı. TIKLA TIKLA pompala", "time": 12.0, "tint": "ff6a5a"},
-	{"id": "gece", "name": "GECE YARISI TORRENTİ", "text": "Nadirler uyandı. Karanlıkta parlayana git", "time": 16.0, "tint": "9a8cff"},
-	{"id": "takildi", "name": "İNDİRME %99'DA TAKILDI", "text": "Son %1'i tıklayarak it: tutulan iki kat eder", "time": 18.0, "tint": "ffc93a"},
-	{"id": "klasor", "name": "KLASÖR DEVRİLDİ", "text": "Gökten dosya yağıyor. Havada tıkla, kap", "time": 11.0, "tint": "ff9a3c"},
-	{"id": "reklam", "name": "REKLAM DALGASI", "text": "Pencereler gölü kapladı. Çarpıya bas, parasını al", "time": 13.0, "tint": "ff8fd0"},
+	{"id": "yagmur", "name": "MODEM YAĞMURU", "text": "Cızırtıyı duyan ağzını açıp geliyor", "time": 9.0, "tint": "6fd6ff"},
+	{"id": "korsan", "name": "KORSAN AKINI", "text": "Lokmanı çalarlar. Büyüksen ye onları", "time": 10.0, "tint": "c77dff"},
+	{"id": "kesildi", "name": "İNTERNET KESİLDİ", "text": "Hepsi ağzı açık donakaldı. Seç birini, gir", "time": 6.0, "tint": "ff6a5a"},
+	{"id": "gece", "name": "GECE YARISI TORRENTİ", "text": "Karanlıkta parlayanlar iki kat eder", "time": 10.0, "tint": "9a8cff"},
+	{"id": "takildi", "name": "İNDİRME %99'DA TAKILDI", "text": "Yutulunca boğazda kalırsın: tıkla, ittir, x2", "time": 13.0, "tint": "ffc93a"},
+	{"id": "klasor", "name": "KLASÖR DEVRİLDİ", "text": "Yukarıdan yemek yağıyor", "time": 8.0, "tint": "ff9a3c"},
+	{"id": "reklam", "name": "REKLAM DALGASI", "text": "Çarpıya kafa at, parasını al", "time": 11.0, "tint": "ff8fd0"},
+	{"id": "girdap", "name": "GERİ DÖNÜŞÜM GİRDABI", "text": "Herkes dönüyor, ağızlar açık", "time": 8.0, "tint": "62d67a"},
+	{"id": "goc", "name": "BÜYÜK GÖÇ", "text": "Sürüyü yut: 14 lokmaya ikramiye", "time": 9.0, "tint": "ffe04a"},
+	{"id": "dev", "name": "İNTERNETİN TAMAMI GEÇİYOR", "text": "Ağzına gir. Evet, ciddiyim", "time": 12.0, "tint": "8fb4ff"},
+	{"id": "boyut", "name": "BOYUTLAR KARIŞTI", "text": "Küçükler dev, devler küçük oldu", "time": 10.0, "tint": "ff7ab0"},
+	{"id": "rakip", "name": "RAKİP OLTALAR", "text": "Kancalarına takılma. Büyüksen oltacıyı suya çek", "time": 10.0, "tint": "ffb13b"},
 ]
 
-enum { IDLE, CHARGE, FLY, WAIT, BITE, PULL, RIDE }
-
-const SURFACE := 134.0
-const BANDS: Array[Vector2] = [Vector2(148, 184), Vector2(194, 232), Vector2(242, 284), Vector2(294, 336)]
-const BAND_NAME: Array[String] = ["SIĞ", "ORTA", "DİP", "ÇUKUR"]
-const ODDS: Array[float] = [10.0, 5.5, 2.6, 1.1, 0.45]
-const SIZE_NAME: Array[String] = ["KB", "MB", "GB", "TB"]
+const ODDS: Array[float] = [10.0, 5.5, 2.6, 1.4, 0.9, 0.5]
 const SIZE_WORTH: Array[float] = [1.0, 1.5, 2.3, 4.0]
 ## Bütün dosyaların para ayarı.
-const PRICE := 0.27
-const SIZE_TINT: Array[Color] = [Color("dfe8ee"), Color("8ed454"), Color("f7c331"), Color("ff8fd0")]
-const FEET := Vector2(108, 118)
-const TIP := Vector2(152, 74)
-const PAIL := Vector2(58, 109)
-const CHUTE := Vector2(19, 104)
-const NEAR := 172.0
-const FAR := 616.0
-const BAR := Rect2(574, 162, 20, 176)
-const MOST_FISH := 15
-const GIANT := 23
-const GIANT_WAIT := 62.0
-const GIANT_STAY := 17.0
-const BOOM_WAIT := 14.0
+const PRICE := 0.21
+const CRUMB_WORTH := 0.5
+## Her kattaki en büyük boy.
+const TOPS: Array[int] = [3, 5, 7, 8]
+const NEXT_EVENT := Vector2(7.0, 11.0)
+const GRAVITY := 560.0
 
-const SKY_TINT := Color(0.86, 0.92, 1.0)
-const WATER_TOP := Color("3d8fbf")
-const WATER_LOW := Color("15305f")
-const FLOOR_NEAR := Color("274273")
-const FLOOR_FAR := Color("2b2b4a")
-const SHADOW := Color(0.1, 0.17, 0.34, 0.88)
-const KNOWN := Color(0.55, 0.7, 0.9, 0.92)
-const FOAM := Color("bfeaf5")
-const NIGHT := Color(0.03, 0.02, 0.14, 0.5)
-
-## Dosya türü başına en büyük boy; oyun açık kaldıkça durur.
-static var _records: Dictionary[String, float] = {}
-
-var _state := IDLE
-var _power := 0.0
-var _power_way := 1.0
-var _fly := 0.0
-var _land := 300.0
-var _hook := Vector2(300, 160)
-var _hook_from := Vector2.ZERO
-var _waited := 0.0
-var _bite := 0.0
-var _early := false
-## Kancadaki dosya.
-var _prey := {}
-## {kind, at, vx, base, phase, grow, ghost, mark, sick, puff}
-var _fish: Array[Dictionary] = []
-var _born := 0.0
-
-# Çekme çubuğu (0 dip, 1 tepe).
-var _zone := 0.0
-var _zone_v := 0.0
-var _mark := 0.3
-var _mark_goal := 0.3
-var _mark_v := 0.0
-var _mark_wait := 0.0
-var _share := 0.35
-var _off := 0.0
-var _pulled := 0.0
-var _chest := -1.0
-var _chest_got := 0.0
-var _stuck := 0
-var _chain := 0
-var _clean := 0
-var _fed := 0
-
-## {kind, worth, q, size, left}
-var _pail: Array[Dictionary] = []
-var _selling: Array[Dictionary] = []
-var _sell_wait := 0.0
-var _sell_rate := 1.0
-var _sell_step := 0
-var _ring_wait := 2.5
-var _last_brawl := 0.0
-
-## Havadakiler: {what: dosya | korsan | reklam, kind, at, vx, vy, spin, turn, life, worth, load}
-var _air: Array[Dictionary] = []
-var _event := {}
-var _event_left := 0.0
-var _event_next := 30.0
+var _event_next := 6.0
 var _event_tick := 0.0
 var _event_last := ""
-var _pump := 0.0
-var _hot := 0
-var _level := 1.0
-var _surface := SURFACE
-var _night := 0.0
-var _giant_wait := 25.0
-var _giant_wins := 0
-var _boom_wait := 0.0
-var _boom := {}
-var _flip_wait := 18.0
-var _flip := 0.0
-var _turned := false
-var _ride_left := 0.0
-var _ride_at := Vector2.ZERO
-var _ride_way := Vector2.RIGHT
-var _balls: Array[Dictionary] = []
-var _brawl := 0.0
-var _float_wait := 4.0
-var _card := {}
-var _caught := 0
-var _cheer := 0.0
-var _base := Transform2D.IDENTITY
-var _lag := 0.0
-var _bot_fire := false
+var _crumb_wait := 0.0
+var _fill_wait := 0.0
+var _flip_wait := 9.0
+var _snack_age := 0.0
+var _snack_run := 0
+var _herd := 0
+var _brawl := 1.0
+var _hiccup := 5.0
+var _drone_wait := 6.0
+var _still := 0.0
+var _last_aim := Vector2.ZERO
+var _surfed := false
+var _wet := false
+var _reel_age := 0.0
+var _reel_gulps := 0
+var _tapped := false
+var _saved := false
+var _opened := 0
+var _paid := 0.0
+var _gull_wait := 0.0
+var _pause := 0.0
 var _bot_wait := 0.0
-## Bu karenin sarsıntısı.
-var _sway := Vector2.ZERO
-## ARANIYOR ilanı: bu dosyayı getiren üç katını alır.
-var _wanted := 0
-var _wanted_left := 45.0
-var _wanted_done := 0.0
+var _bot_line := 3.0
+var _bot_low := 60.0
+## Ölçüm: dalış, kat, kopan hat, suya düşen, son anda açılan, yenen, dalış süresi.
+var _tally := {"dives": 0, "layers": 0, "snaps": 0, "wet": 0, "hot": 0, "eaten": 0, "under": 0.0, "air": 0.0}
 
 
 func begin() -> void:
-	_fish.clear()
+	_data = DEX
+	_lake = 1 + int(game.progress.dex.get("gol:tipa", 0))
+	_lesson = 9 if "gol_ders" in game.progress.seen else 0
+	_new_wanted()
 	for i in 9:
-		var fish := _spawn()
-		fish.at = Vector2(215.0 + i * 44.0, float(fish.base))
+		_spawn(_pick(randi_range(1, 2), 0), Vector2(randf_range(190.0, 860.0), randf_range(30.0, 190.0)))
+	if _lesson == 0:
+		_fish.clear()
 
 
-# ---------------------------------------------------------------- yardımcılar
+# ---------------------------------------------------------------- sorular
 
-func _depth() -> int:
-	return clampi(lv("misina"), 0, 3)
-
-
-static func floor_y(x: float) -> float:
-	return 172.0 + 170.0 * smoothstep(170.0, 470.0, x) + 3.0 * sin(x * 0.05) + 2.0 * sin(x * 0.13)
-
-
-func _deepest(x: float) -> float:
-	return minf(floor_y(x) - 6.0, BANDS[_depth()].y)
-
-
-func _cap() -> int:
-	return 3 + lv("kova")
-
-
-func _tier() -> float:
-	return 0.34 * (1.0 + up("fiyat")) * (1.0 + 0.6 * _depth())
-
-
-func _is(event: String) -> bool:
-	return not _event.is_empty() and _event.id == event
-
-
-## Göl koordinatı <-> ekran (göl ters dönmüş olabilir).
-func _see(at: Vector2) -> Vector2:
-	return Vector2(at.x, 382.0 - at.y) if _turned else at
-
-
-func _pick(layer: int, boost := 0.0) -> int:
-	var sum := 0.0
+func _pick(tier: int, zone: int, boost := 0.0) -> int:
 	var lift := 1.0 + up("buyutec") + (luck() - 1.0) + boost + (1.6 if _is("gece") else 0.0)
-	for i in GIANT:
-		if int(DEX[i].layer) == layer:
-			sum += ODDS[int(DEX[i].rare)] * pow(lift, float(DEX[i].rare) * 0.8)
-	var roll := randf() * sum
-	for i in GIANT:
-		if int(DEX[i].layer) == layer:
-			roll -= ODDS[int(DEX[i].rare)] * pow(lift, float(DEX[i].rare) * 0.8)
-			if roll <= 0.0:
-				return i
-	return 0
+	var sum := 0.0
+	for pass_no in 2:
+		var roll := randf() * sum
+		for i in GIANT + 1:
+			if int(DEX[i].tier) != tier or int(DEX[i].layer) > zone:
+				continue
+			var part := ODDS[int(DEX[i].rare)] * pow(lift, float(DEX[i].rare) * 0.7)
+			if pass_no == 0:
+				sum += part
+			else:
+				roll -= part
+				if roll <= 0.0:
+					return i
+	return tier - 1
 
 
-func _spawn(kind := -1, at := Vector2.INF) -> Dictionary:
-	var layer := randi_range(0, _depth())
-	if randf() < 0.45:
-		layer = _depth()
-	if kind < 0:
-		kind = _pick(layer)
-	layer = int(DEX[kind].layer)
-	var band := BANDS[mini(layer, 3)]
-	if at == Vector2.INF:
-		var side := randf() < 0.5
-		at = Vector2(650.0 if side else randf_range(260.0, 600.0), randf_range(band.x, band.y))
-	var fish := {"kind": kind, "at": at, "vx": (-1.0 if at.x > 400.0 else 1.0) * randf_range(12.0, 30.0) * float(DEX[kind].pace), "base": at.y, "phase": randf() * TAU, "grow": 1.0, "ghost": 0.0, "mark": false, "sick": 0.0, "puff": 0.0}
+func _spawn(kind: int, at: Vector2, tier := -1) -> Dictionary:
+	var fish := {"kind": kind, "tier": int(DEX[kind].tier) if tier < 0 else tier, "at": at, "vel": Vector2.ZERO, "face": -1.0 if at.x > _cam.x else 1.0, "phase": randf() * TAU, "open": 0.0, "awake": 0.0, "cool": randf(), "stun": 0.0, "grow": 1.0, "ghost": false, "mark": false, "fade": 0.0, "home": at.y, "sick": 0.0, "wild": false}
 	_fish.append(fish)
 	return fish
 
@@ -287,405 +184,647 @@ func _spawn(kind := -1, at := Vector2.INF) -> Dictionary:
 # ---------------------------------------------------------------- adım
 
 func step(delta: float) -> void:
-	_boom_wait -= delta
+	_boom_wait = maxf(0.0, _boom_wait - delta)
 	_cheer = maxf(0.0, _cheer - delta)
+	_bite_wait = maxf(0.0, _bite_wait - delta)
+	_snack_age += delta
+	_flash = maxf(0.0, _flash - delta * 2.5)
 	if not _card.is_empty():
 		_card.left -= delta
-		if _card.left <= 0.0:
+		if float(_card.left) <= 0.0:
 			_card = {}
 	_wanted_left -= delta
-	_wanted_done = maxf(0.0, _wanted_done - delta)
 	if _wanted_left <= 0.0:
 		_new_wanted()
-	_step_event(delta)
-	_step_flip(delta)
-	_surface = lerpf(214.0, SURFACE, _level)
-	_step_fish(delta)
-	_step_air(delta)
-	_step_sale(delta)
-	_step_pail(delta)
-	_step_balls(delta)
-	if pad.tap and _tap_air():
-		pad.tap = false
-	if pad.alt and has_up("dinamit"):
-		_explode()
-	if pad.hop and _state != PULL and not _pail.is_empty():
-		_sell()
-	match _state:
+	if _mode != DIVE and _mode != IDLE and _mode != REEL:
+		_turned = false
+	_step_shells(delta)
+	if _mode == SKY:
+		_tally.air += delta
+	elif _mode != IDLE:
+		_tally.under += delta
+	match _mode:
 		IDLE:
-			if pad.tap and not _is("kesildi"):
-				_state = CHARGE
-				_power = 0.0
-				_power_way = 1.0
-		CHARGE:
-			_power += _power_way * delta * 1.05 * sqrt(swift())
-			if _power >= 1.0 or _power <= 0.0:
-				_power_way = -signf(_power - 0.5)
-				_power = clampf(_power, 0.0, 1.0)
-			if not pad.fire:
+			_step_sea(delta)
+			if pad.tap and _pause <= 0.0:
 				_cast()
-		FLY:
-			_fly += delta * 2.6 * swift()
-			if _fly >= 1.0:
-				_state = WAIT
-				_hook = Vector2(_land, _surface + 4.0)
-				_waited = 0.0
-				_prey = {}
-				fx.ring(_see(Vector2(_land, _surface)), FOAM, 18.0)
-				fx.burst(_see(Vector2(_land, _surface)), FOAM, 9, 70.0, Vector2(0, -60))
-				play("balik", 1.5, 45, -6.0)
-		WAIT:
-			_step_wait(delta)
-		BITE:
-			_step_bite(delta)
-		PULL:
-			_step_pull(delta)
-		RIDE:
-			_step_ride(delta)
+			_pause = maxf(0.0, _pause - delta)
+		CAST:
+			_step_sea(delta)
+			_cast_age += delta * 2.8 * sqrt(swift())
+			if _cast_age >= 1.0:
+				_enter_water()
+		DIVE:
+			_step_dive(delta)
+		GULP:
+			_step_gulp(delta)
+		STUCK:
+			_step_stuck(delta)
+		REEL:
+			_step_reel(delta)
+		SKY:
+			_step_sky(delta)
+		BELLY:
+			_step_belly(delta)
+		DRAIN:
+			_step_drain(delta)
+	_step_lesson(delta)
+	_step_camera(delta)
+
+
+func _step_camera(delta: float) -> void:
+	var goal := Vector2(320, 46)
+	var wide := 1.0
+	match _mode:
+		DIVE, GULP, STUCK, REEL:
+			wide = ZOOMS[clampi(_k(), 0, 8)]
+			goal = _me.at + Vector2(0, -60.0 / wide if _mode == REEL else 0.0)
+		SKY:
+			goal = Vector2(320, -132)
+		DRAIN:
+			goal = Vector2(320, -30)
+	var half := Vector2(320, 180) / wide
+	var room_x := (SIDE.y - SIDE.x) * 0.5 + 60.0
+	if half.x >= room_x:
+		goal.x = (SIDE.x + SIDE.y) * 0.5
+	elif _mode != SKY:
+		goal.x = clampf(goal.x, SIDE.x - 60.0 + half.x, SIDE.y + 60.0 - half.x)
+	if _mode in [DIVE, GULP, STUCK]:
+		goal.y = clampf(goal.y, minf(46.0, half.y - 134.0), ZONES[3] + 90.0 - half.y)
+	var was := _cam
+	_zoom = lerpf(_zoom, wide, 1.0 - exp(-3.2 * delta))
+	_cam = _cam.lerp(goal, 1.0 - exp((-9.0 if _mode == REEL else -6.0) * delta))
+	_carry_fx((was - _cam) * _zoom * (Vector2.ONE if not _turned else Vector2(1, -1)))
+
+
+## İskeledeyken: altta yüzenler kendi halinde.
+func _step_sea(delta: float) -> void:
+	_fill(delta)
+	for fish in _fish:
+		_cruise(fish, delta)
 
 
 func _new_wanted() -> void:
-	_wanted_left = 45.0
+	_wanted_left = 70.0
 	var before := _wanted
-	for i in 6:
-		_wanted = _pick(randi_range(0, _depth()), 0.5)
+	for i in 8:
+		var zone := randi_range(0, _depth())
+		_wanted = _pick(randi_range(1, TOPS[zone]), zone, 0.5)
 		if _wanted != before:
 			break
-	# Aranan dosya gölde yoksa bir tane yüzmeye başlar.
-	for fish in _fish:
-		if int(fish.kind) == _wanted:
-			return
-	_spawn(_wanted)
 
+
+# ---------------------------------------------------------------- atış
 
 func _cast() -> void:
-	_land = lerpf(NEAR, FAR, _power)
-	_state = FLY
-	_fly = 0.0
-	_early = false
+	_mode = CAST
+	_cast_age = 0.0
+	var spot := _from(pad.aim)
+	_land = clampf(spot.x, 190.0, 620.0)
+	_stack.clear()
+	_bag = 0.0
+	_bites = 0
+	_belly = 0
+	_surf = 0.0
+	_surfed = false
+	_wet = false
+	_plug = false
+	_lured = 0.0
+	_event = {}
+	_event_next = randf_range(4.5, 7.0)
+	_foes.clear()
+	_ads.clear()
+	_hooks.clear()
+	_crumbs.clear()
+	_line = _line_most()
 	play("atil", 1.2, 45, -4.0)
-	if has_up("canliyem"):
-		_early = true
-		if not combo("matruska"):
-			if _pail.is_empty():
-				_early = false
-			else:
-				_pail.erase(_cheapest())
 
 
-func _cheapest() -> Dictionary:
-	var low := _pail[0]
-	for item in _pail:
-		if float(item.worth) < float(low.worth):
-			low = item
-	return low
+func _enter_water() -> void:
+	_mode = DIVE
+	_me = {"at": Vector2(_land, 14.0), "vel": Vector2(0, 170.0), "face": 1.0, "phase": 0.0, "roll": 0.0, "hidden": false}
+	fx.ring(_to(Vector2(_land, 0)), FOAM, 26.0)
+	fx.burst(_to(Vector2(_land, 0)), FOAM, 14, 100.0, Vector2(0, -80))
+	play("gol_dalis")
+	if has_up("canliyem") and _lesson >= 9:
+		_line *= 0.85
+		var kind := _pick(1, 0)
+		_stack.append(_layer({"kind": kind, "tier": 1, "ghost": false, "mark": false, "grow": 1.0}))
+		_name_card(kind)
+	if _lesson == 0:
+		_lesson = 1
+		_lesson_age = 0.0
+		_fish.clear()
+		var first := _spawn(0, Vector2(clampf(_land + 90.0, 240.0, 560.0), 110.0))
+		first.face = -1.0 if first.at.x > _land else 1.0
+		first.awake = 99.0
 
 
-func _step_wait(delta: float) -> void:
-	if _is("kesildi"):
-		_state = IDLE
+# ---------------------------------------------------------------- dalış
+
+func _step_dive(delta: float) -> void:
+	_step_event(delta)
+	_step_flip(delta)
+	_lured = maxf(0.0, _lured - delta)
+	_drive(delta)
+	_fill(delta)
+	_step_fish(delta)
+	_step_crumbs(delta)
+	_step_foes(delta)
+	if _mode != DIVE:
 		return
-	_waited += delta
-	# Kanca fareye doğru süzülür: gölgeyi kovalamak oyuncunun işi.
-	var goal := _unsee(pad.aim)
-	goal.x = clampf(goal.x, _land - 95.0 * reach(), _land + 95.0 * reach())
-	goal.x = clampf(goal.x, NEAR - 8.0, FAR + 8.0)
-	goal.y = clampf(goal.y, _surface + 10.0, _deepest(goal.x))
-	_hook = _hook.move_toward(goal, delta * 92.0 * swift())
-	_hook.y = minf(_hook.y, _deepest(_hook.x))
-	if _prey.is_empty():
-		var near := INF
-		var eye := 46.0 * (1.0 + up("yem")) * reach()
-		if _is("yagmur") or _hot > 0:
-			eye = 900.0
-		# Kimse gelmiyorsa en yakındaki acır, gelir.
-		if _waited > 1.5 / (1.0 + up("yem")):
-			eye = 900.0
-		for fish in _fish:
-			var gap := _hook.distance_to(fish.at)
-			if bool(fish.mark) or float(fish.ghost) > 0.0 or int(fish.kind) == GIANT:
-				gap *= 0.4
-			if gap < eye and gap < near and float(fish.sick) <= 0.0:
+	if _surf > 0.0:
+		_surf -= delta
+		if _surf <= 0.0:
+			_wet = true
+			_pull()
+		return
+	if _lesson >= 9 and not _is("kesildi"):
+		_line -= delta * (1.0 + 0.11 * _stack.size())
+		if _line < 4.0 and not quiet:
+			play("gol_hat", 1.0 + (4.0 - _line) * 0.12, int(170.0 + _line * 110.0), -3.0)
+	if _line <= 0.0:
+		_snap()
+		return
+	if pad.alt and has_up("dinamit"):
+		_select_all()
+	if pad.tap or pad.hop:
+		if _stack.is_empty():
+			fx.word(_to(_me.at) - Vector2(0, 14), "önce bir balığa yutul", RetroUI.TEXT_DIM, 9)
+		elif _lesson >= 5:
+			_pull()
+
+
+## Fare nereyse oraya; her balığın sürüşü ayrıdır.
+func _drive(delta: float) -> void:
+	var k := _k()
+	var at: Vector2 = _me.at
+	var goal := _from(pad.aim)
+	if pad.move != Vector2.ZERO:
+		goal = at + Vector2(pad.move.x, -pad.move.y if _turned else pad.move.y) * 200.0
+	_still = 0.0 if pad.aim.distance_to(_last_aim) > 1.5 or pad.move != Vector2.ZERO else _still + delta
+	_last_aim = pad.aim
+	if baki("uyku") and _still > 0.7:
+		var best := _nearest_mouth()
+		if not best.is_empty():
+			goal = _mouth(best)
+	var gap := goal - at
+	var way := gap.normalized() if gap.length() > 5.0 else Vector2.ZERO
+	var speed := (158.0 + 21.0 * k) * swift() * (0.88 if has_up("oltaci") else 1.0) * (1.35 if _surf > 0.0 else 1.0)
+	speed *= clampf(gap.length() / (26.0 + 5.0 * k), 0.25, 1.0)
+	var how: String = "sakin" if _stack.is_empty() else str(DEX[int(_stack[-1].kind)].way)
+	var vel: Vector2 = _me.vel
+	_me.phase += delta
+	_me.hidden = false
+	var beat: float = _me.phase
+	if float(_me.roll) > 0.0:
+		_me.roll -= delta
+		vel = vel.lerp((way if way != Vector2.ZERO else Vector2(_me.face, 0)) * speed * 1.7, 1.0 - exp(-4.0 * delta))
+	else:
+		match how:
+			"titrek":
+				vel = vel.lerp(way * speed + way.orthogonal() * sin(beat * 27.0) * 130.0, 1.0 - exp(-9.0 * delta))
+			"ziplar":
+				vel *= exp(-3.4 * delta)
+				if fmod(beat, 0.46) < delta and way != Vector2.ZERO:
+					vel = way * speed * 2.1
+					play("gol_yuz", randf_range(1.1, 1.3), 90, -8.0)
+			"durur":
+				vel = vel.lerp(way * speed * 1.45 if fmod(beat, 1.35) < 0.98 else Vector2.ZERO, 1.0 - exp(-12.0 * delta))
+			"isinlanir":
+				vel = vel.lerp(way * speed * 0.6, 1.0 - exp(-7.0 * delta))
+				if fmod(beat, 0.8) < delta and gap.length() > 24.0:
+					fx.ring(_to(at), Color("ff8fd0"), 16.0)
+					at += way * minf(gap.length(), 62.0 + 11.0 * k)
+					play("gol_isin", randf_range(0.95, 1.1), 90, -5.0)
+			"dalga":
+				vel = vel.lerp(way * speed * 1.05 + way.orthogonal() * sin(beat * 6.5) * speed * 0.62, 1.0 - exp(-8.0 * delta))
+			"dalar":
+				vel = vel.lerp(way * speed * (1.4 if way.y > 0.15 else 0.95 if way.y > -0.3 else 0.75), 1.0 - exp(-6.0 * delta))
+			"agir":
+				vel = vel.lerp(way * speed * 1.12, 1.0 - exp(-2.6 * delta))
+			"kayip":
+				vel = vel.lerp(way * speed, 1.0 - exp(-7.0 * delta))
+			_:
+				vel = vel.lerp(way * speed, 1.0 - exp(-8.0 * delta))
+	if has_up("ring") and k > 0:
+		_hiccup -= delta
+		if _hiccup <= 0.0:
+			_hiccup = randf_range(4.0, 6.0)
+			vel += Vector2.from_angle(randf() * TAU) * 190.0
+			fx.word(_to(at) - Vector2(0, 14), "hıck", Color("ffd23f"), 9)
+	at += (vel + _flow(at)) * delta
+	var half := _half_me()
+	at.x = clampf(at.x, SIDE.x + half, SIDE.y - half)
+	at.y = clampf(at.y, 8.0 + half * 0.5, _limit() - half * 0.4)
+	if absf(vel.x) > 14.0:
+		_me.face = signf(vel.x)
+	_me.at = at
+	_me.vel = vel
+	if _depth() == 3 and k >= 7 and not _plug and at.distance_to(PLUG) < half + 26.0:
+		_plug = true
+		jolt(6.0, 0.4)
+		play("kilit")
+		shout("TIPAYI ISIRDIN. SOL TIK: ÇEK!", RetroUI.ACCENT_RED)
+
+
+## Akıntılar: inen sütun derine, çıkan sütun yukarı taşır.
+func _flow(at: Vector2) -> Vector2:
+	if _is("girdap"):
+		var gap := _whirl - at
+		var pull := clampf(1.0 - gap.length() / 330.0, 0.0, 1.0)
+		return (gap.normalized() * 70.0 + gap.normalized().orthogonal() * 150.0) * pull
+	for stream in _streams():
+		var area: Rect2 = stream.area
+		if area.has_point(at):
+			return Vector2(0, 120.0 * float(stream.way))
+	return Vector2.ZERO
+
+
+func _nearest_mouth() -> Dictionary:
+	var best := {}
+	var near := INF
+	for fish in _fish:
+		if _can_swallow(fish):
+			var gap := _mouth(fish).distance_squared_to(_me.at)
+			if gap < near:
 				near = gap
-				_prey = fish
-		if not _prey.is_empty():
-			_prey.puff = 0.5
-	else:
-		var at: Vector2 = _prey.at
-		var pace := (120.0 + 60.0 * up("yem") + _waited * 40.0) * swift()
-		if _is("yagmur") or _hot > 0:
-			pace *= 2.0
-		_prey.vx = signf(_hook.x - at.x) * absf(float(_prey.vx))
-		_prey.at = at.move_toward(_hook, pace * delta)
-		_prey.base = _prey.at.y
-		if at.distance_to(_hook) < 9.0:
-			_state = BITE
-			_bite = 0.0
-			_hot = maxi(0, _hot - 1)
-			play("mo", 1.7, 45, -4.0)
-			fx.ring(_see(_hook), RetroUI.ACCENT_AMBER, 24.0)
-	if pad.tap and _waited > 0.25 and _prey.is_empty():
-		_state = IDLE
+				best = fish
+	return best
 
 
-func _step_bite(delta: float) -> void:
-	_bite += delta
-	if pad.tap or (baki("uyku") and _bite > 0.35):
-		_begin_pull(_bite < 0.28)
-	elif _bite > 1.3:
-		_prey.vx = -float(_prey.vx) * 1.6
-		_prey = {}
-		_chain = 0
-		_state = IDLE
-		fx.word(_see(_hook), "yemi yedi, gitti", RetroUI.TEXT_DIM, 9)
-		play("ret")
+# ---------------------------------------------------------------- balıklar
 
-
-func _begin_pull(sharp: bool) -> void:
-	_state = PULL
-	_hook_from = _hook
-	if _early and int(_prey.kind) != GIANT:
-		_prey.kind = _rarer(int(_prey.kind))
-	_zone = 0.12
-	_zone_v = 0.0
-	_mark = 0.24
-	_mark_goal = 0.35
-	_mark_v = 0.0
-	_mark_wait = 0.5
-	_share = 0.5 if sharp else 0.36
-	_off = 0.0
-	_pulled = 0.0
-	_stuck = 0
-	_chest = randf_range(0.3, 0.9) if randf() < 0.3 else -1.0
-	_chest_got = 0.0
-	if sharp:
-		fx.word(_see(_hook) - Vector2(0, 12), "TAM VAKTİNDE!", RetroUI.ACCENT_GREEN, 11)
-	play("al", 1.2)
-
-
-## Canlı yemle gelen: aynı katın bir üst nadirliği.
-func _rarer(kind: int) -> int:
-	var want := int(DEX[kind].rare) + 1
-	var found := kind
-	for i in GIANT:
-		if int(DEX[i].layer) == int(DEX[kind].layer) and int(DEX[i].rare) == want:
-			found = i
-	return found
-
-
-func _zone_size() -> float:
-	var size := 0.27 * (1.0 + up("yesil")) * sqrt(reach())
-	if baki("obur"):
-		size *= 1.0 + 0.05 * _fed
-	return minf(size, 0.66)
-
-
-func _step_pull(delta: float) -> void:
-	_pulled += delta
-	var size := _zone_size()
-	var push := pad.fire
-	if _turned:
-		push = not push
-	var lift := 2.7 if not has_up("oltaci") else 2.35
-	var drop := 2.3
-	if rule("yercekimsiz"):
-		lift *= 0.55
-		drop *= 0.4
-	if baki("uyku") and not pad.fire:
-		var want := clampf(_mark - size * 0.5, 0.0, 1.0 - size)
-		_zone_v = clampf((want - _zone) * 6.0, -0.42, 0.42)
-	else:
-		_zone_v += (lift if push else -drop) * delta
-	_zone += _zone_v * delta
-	if _zone < 0.0:
-		_zone = 0.0
-		_zone_v = absf(_zone_v) * 0.35 if absf(_zone_v) > 0.25 else 0.0
-	elif _zone > 1.0 - size:
-		_zone = 1.0 - size
-		_zone_v = minf(0.0, _zone_v) * 0.3
-	_step_mark(delta)
-	var inside := _mark >= _zone - 0.03 and _mark <= _zone + size + 0.03
-	var data := DEX[int(_prey.kind)]
-	var hard := 1.0 + 0.13 * float(data.rare) + 0.35 * (float(_prey.grow) - 1.0)
-	if _stuck > 0:
-		_share = 0.99
-		if pad.tap:
-			_stuck -= 1
-			play("yuzde", 1.5 - 0.1 * _stuck, 20, -6.0)
-			jolt(1.5, 0.08)
-			if _stuck == 0:
-				_land_prey()
+## Göl oyuncunun çevresinde yaşar: uzakta kalan silinir, yenisi görüşün hemen dışında doğar.
+func _fill(delta: float) -> void:
+	_fill_wait -= delta
+	if _fill_wait > 0.0:
 		return
-	if inside:
-		_share += delta * 0.36 * (1.0 + up("olta")) * sqrt(strength()) * sqrt(swift()) / hard
-		if int(clock * 8.0) != int((clock - delta) * 8.0):
-			play("tirnak", 0.9 + _share, 60, -12.0)
+	_fill_wait = 0.16
+	var view := _view()
+	var far := view.grow(330.0)
+	for i in range(_fish.size() - 1, -1, -1):
+		if not far.has_point(_fish[i].at) and not bool(_fish[i].wild):
+			_fish.remove_at(i)
+	if _lesson < 9:
+		return
+	var k := _k() if _mode != IDLE and _mode != CAST else 1
+	var zone := _zone_at(view.get_center().y)
+	var top := TOPS[mini(zone, _depth())]
+	var bigger := 0
+	var giants := 0
+	for fish in _fish:
+		giants += int(int(fish.tier) == 8)
+		if int(fish.tier) > k and int(fish.tier) <= k + 2:
+			bigger += 1
+	if _fish.size() >= (17 if _is("yagmur") else 14) and (bigger >= 2 or k >= top):
+		return
+	var roll := randf()
+	var tier := k + 1 if roll < 0.28 or bigger < 2 and k < top else k + 2 if roll < 0.38 else k + 3 if roll < 0.43 else k if roll < 0.55 else randi_range(1, maxi(1, k - 1))
+	tier = clampi(tier, 1, top)
+	if tier == 8 and giants >= 2:
+		tier = randi_range(3, 7)
+	var half := HALF[tier]
+	var spot := Vector2(randf_range(view.position.x, view.end.x), randf_range(view.position.y, view.end.y))
+	if randf() < 0.75:
+		spot.x = view.position.x - half - 12.0 if randf() < 0.5 else view.end.x + half + 12.0
 	else:
-		_share -= delta * 0.21 * (0.6 if _caught < 3 else 1.0)
-		if _pulled > 0.5:
-			_off += delta
-	if _chest >= 0.0:
-		if rule("miknatis"):
-			_chest = lerpf(_chest, _zone + size * 0.5, 1.0 - exp(-3.0 * delta))
-		if _chest >= _zone - 0.02 and _chest <= _zone + size + 0.02:
-			_chest_got += delta * 1.3
-			if _chest_got >= 1.0:
-				_chest = -1.0
-				play("kopya", 1.3)
-				pay(Vector2(BAR.position.x - 20, 200), (3.0 + 5.0 * randf()) * _tier(), true)
-				fx.word(Vector2(BAR.position.x - 30, 180), "EK DOSYA!", RetroUI.ACCENT_AMBER, 12)
-	_prey.at = _hook_from.lerp(Vector2(NEAR - 6.0, _surface + 12.0), clampf((_share - 0.36) * 1.4, 0.0, 1.0)) + Vector2(sin(clock * 9.0) * 5.0, cos(clock * 7.0) * 3.0) * (0.4 if inside else 1.4)
-	_hook = _prey.at
-	if _share >= 1.0:
-		if _is("takildi") and int(_prey.kind) != GIANT:
-			_stuck = 6
-			play("cakis_uyari")
+		spot.y = view.end.y + half + 12.0 if randf() < 0.7 else view.position.y - half - 12.0
+	spot.x = clampf(spot.x, SIDE.x + half, SIDE.y - half)
+	spot.y = clampf(spot.y, 26.0 + half * 0.6, _limit() - half * 0.6)
+	if _mode != IDLE and _mode != CAST and spot.distance_to(_me.at) < half + 70.0:
+		return
+	if (_mode == IDLE or _mode == CAST) and spot.x < 180.0:
+		spot.x = 880.0
+	var kind := GIANT if tier == 8 else _pick(tier, zone)
+	var fish := _spawn(kind, spot)
+	fish.face = 1.0 if spot.x < view.get_center().x else -1.0
+	if _is("boyut"):
+		_shuffle_size(fish)
+
+
+func _cruise(fish: Dictionary, delta: float) -> void:
+	fish.phase += delta
+	fish.fade = minf(1.0, float(fish.fade) + delta * 2.5)
+	fish.cool = maxf(0.0, float(fish.cool) - delta)
+	var at: Vector2 = fish.at
+	var pace := float(DEX[int(fish.kind)].pace) * (26.0 + 8.0 * int(fish.tier)) if not bool(fish.wild) else 150.0
+	if at.x < SIDE.x + 30.0 or (_mode in [IDLE, CAST] and at.x < 185.0):
+		fish.face = 1.0
+	elif at.x > SIDE.y - 30.0:
+		fish.face = -1.0
+	var goal := Vector2(float(fish.face) * pace, 9.0 * sin(float(fish.phase) * 1.6))
+	fish.vel = (fish.vel as Vector2).lerp(goal, 1.0 - exp(-3.0 * delta))
+	fish.open = move_toward(float(fish.open), 0.0, delta * 4.0)
+	fish.at = at + (fish.vel as Vector2) * delta
+	fish.at.y = clampf(fish.at.y, 16.0 + HALF[int(fish.tier)] * 0.5, ZONES[3] - 20.0)
+
+
+func _step_fish(delta: float) -> void:
+	var me: Vector2 = _me.at
+	var k := _k()
+	var mine := _half_me()
+	var fast := (_me.vel as Vector2).length() > 105.0
+	var smell := (1.0 + up("yem")) * reach() * (2.2 if _is("yagmur") else 1.0)
+	var power := rule_power()
+	for i in range(_fish.size() - 1, -1, -1):
+		if i >= _fish.size():
+			continue
+		var fish := _fish[i]
+		var half := _half(fish)
+		var gap: Vector2 = me - fish.at
+		var far := gap.length()
+		if rule("buyume") and int(fish.tier) < 8:
+			fish.grow = minf(1.6, float(fish.grow) + 0.03 * power * delta)
+		if float(fish.sick) > 0.0:
+			fish.sick += delta
+			fish.fade = 1.0
+			fish.at = (fish.at as Vector2).move_toward(me, 330.0 * delta)
+			if far < mine + 12.0:
+				_eat(fish)
+			continue
+		if float(fish.stun) > 0.0:
+			fish.stun -= delta
+			fish.at += (fish.vel as Vector2) * delta
+			fish.vel *= exp(-3.0 * delta)
+			fish.open = move_toward(float(fish.open), 0.0, delta * 5.0)
+			continue
+		if _is("kesildi"):
+			fish.open = 1.0
+			fish.fade = 1.0
+		elif _is("girdap") and _whirl.distance_to(fish.at) < 330.0 and int(fish.tier) < 8:
+			fish.phase += delta
+			fish.fade = 1.0
+			fish.open = 1.0 if int(fish.tier) > k else 0.0
+			fish.vel = _flow(fish.at)
+			fish.at += (fish.vel as Vector2) * delta
+			if absf(fish.vel.x) > 20.0:
+				fish.face = signf(fish.vel.x)
+		elif bool(fish.wild) and int(fish.kind) == GIANT:
+			_step_giant(fish, delta)
+		elif _can_swallow(fish):
+			_hunt(fish, gap, far, half, fast, smell, delta)
+		elif int(fish.tier) < k:
+			_cruise(fish, delta)
+			if rule("miknatis") and far < 260.0:
+				fish.at += gap.normalized() * 95.0 * power * delta
+			elif far < mine + 46.0 and not bool(fish.wild):
+				fish.at -= gap.normalized() * (46.0 + 9.0 * int(fish.tier)) * delta
+				fish.face = -signf(gap.x) if absf(gap.x) > 4.0 else fish.face
 		else:
-			_land_prey()
-	elif _share <= 0.0:
-		_lose_prey()
+			_cruise(fish, delta)
+		if _touch(fish, half, mine):
+			return
+	if rule("kavga"):
+		_brawl -= delta
+		if _brawl <= 0.0:
+			_brawl = 1.4
+			_fight()
 
 
-## Dosyanın çubuktaki huyu.
-func _step_mark(delta: float) -> void:
-	var data := DEX[int(_prey.kind)]
-	var pace := float(data.pace) * (0.75 if _caught < 4 else 1.0) * (1.15 if float(_prey.ghost) <= 0.0 else 0.6)
-	_mark_wait -= delta
-	var way: String = data.way
-	match way:
-		"titrek":
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(0.12, 0.3)
-				_mark_goal = clampf(_mark + randf_range(-0.2, 0.2) + (0.5 - _mark) * 0.15, 0.02, 0.98)
-		"ziplar":
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(0.7, 1.2) / pace
-				_mark_goal = randf_range(0.5, 0.98) if _mark < 0.4 else randf_range(0.02, 0.25)
-		"dalar":
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(0.9, 1.5) / pace
-				_mark_goal = 0.03 if randf() < 0.55 else randf_range(0.4, 0.8)
-		"durur":
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(1.0, 1.9) / pace
-				_mark_goal = fposmod(_mark + randf_range(0.35, 0.65), 1.0)
-		"isinlanir":
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(0.9, 1.4) / pace
-				_mark = clampf(_mark + (0.3 if randf() < 0.5 else -0.3) * randf_range(0.6, 1.0), 0.04, 0.96)
-				_mark_goal = _mark
-		"dalga":
-			_mark_goal = 0.5 + 0.44 * sin(_pulled * 1.5 * pace)
-		"agir":
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(1.6, 2.4)
-				_mark_goal = randf_range(0.05, 0.95)
-		_:
-			if _mark_wait <= 0.0:
-				_mark_wait = randf_range(0.8, 1.6) / pace
-				_mark_goal = clampf(_mark + randf_range(-0.4, 0.4), 0.03, 0.97)
-	var speed: float = {"ziplar": 1.0, "dalar": 0.8, "durur": 1.3, "agir": 0.36, "titrek": 0.9, "dalga": 1.4}.get(way, 0.55)
-	_mark = move_toward(_mark, _mark_goal, speed * pace * delta * clampf(absf(_mark_goal - _mark) * 5.0 + 0.25, 0.25, 1.0))
-
-
-func _lose_prey() -> void:
-	var kind := int(_prey.kind)
-	_fish.erase(_prey)
-	_chain = 0
-	_clean = 0
-	_fed = 0
-	play("ret")
-	fx.burst(_see(_hook), FOAM, 10, 90.0)
-	if baki("hinc"):
-		var back := _spawn(kind, _hook)
-		back.mark = true
-	if has_up("binici") and not _is("kesildi"):
-		_state = RIDE
-		_ride_left = 3.6 * (2.0 if combo("sorf") and _turned else 1.0)
-		_ride_at = _hook
-		_ride_way = Vector2.RIGHT
-		shout("BALIK SENİ TUTTU", Color("7fe8ff"))
-		play("ray_yuz")
+## Yutabilecek boydaki balığın huyu.
+func _hunt(fish: Dictionary, gap: Vector2, far: float, half: float, fast: bool, smell: float, delta: float) -> void:
+	var tier := int(fish.tier)
+	var sight := (84.0 + 1.5 * half) * smell + half
+	var huy: String = DEX[int(fish.kind)].huy
+	var pace := 58.0 + 11.0 * tier
+	fish.awake = maxf(0.0, float(fish.awake) - delta)
+	if _lured > 0.0 and far < 420.0 / _zoom:
+		huy = "ac"
+		sight = INF
+		pace *= 1.9
+	elif bool(fish.ghost) or bool(fish.mark) or _is("yagmur") or float(fish.awake) > 0.0:
+		huy = "ac"
+		sight = maxf(sight, 320.0)
+		pace *= 1.35
+	if far > sight:
+		_cruise(fish, delta)
+		if huy == "kapan":
+			fish.open = 1.0 if fmod(float(fish.phase), 2.1) < 1.2 else 0.0
 		return
-	fx.word(_see(_hook), "KAÇTI. Zaten küçüktü.", RetroUI.ACCENT_RED, 10)
-	_state = IDLE
-	_prey = {}
+	fish.phase += delta
+	fish.fade = minf(1.0, float(fish.fade) + delta * 2.5)
+	fish.cool = maxf(0.0, float(fish.cool) - delta)
+	var chase := true
+	match huy:
+		"korkak":
+			chase = not fast
+		"uykulu":
+			fish.open = 0.0
+			fish.vel = (fish.vel as Vector2).lerp(Vector2(0, 5.0 * sin(float(fish.phase))), 1.0 - exp(-4.0 * delta))
+			fish.at += (fish.vel as Vector2) * delta
+			return
+		"kapan":
+			fish.open = move_toward(float(fish.open), 1.0 if fmod(float(fish.phase), 2.1) < 1.2 else 0.0, delta * 9.0)
+			if absf(gap.x) > half * 0.4:
+				fish.face = signf(gap.x)
+			fish.vel = (fish.vel as Vector2).lerp(Vector2(float(fish.face) * 14.0, clampf(gap.y, -26.0, 26.0)), 1.0 - exp(-3.0 * delta))
+			fish.at += (fish.vel as Vector2) * delta
+			return
+		"isin":
+			if far < half + 64.0 and float(fish.cool) <= 0.0:
+				fish.cool = 2.4
+				fx.ring(_to(fish.at), Color("ff8fd0"), 22.0)
+				fish.at = (_me.at as Vector2) + Vector2(signf(gap.x) * (half + 44.0), randf_range(-24.0, 24.0))
+				fish.at.x = clampf(fish.at.x, SIDE.x + half, SIDE.y - half)
+				fish.face = signf((_me.at as Vector2).x - fish.at.x)
+				play("gol_isin", 0.8, 90, -4.0)
+				return
+	# Ağız öndedir: arkandaysan döner, önündeysen üstüne gelir.
+	if absf(gap.x) > half * 0.35:
+		fish.face = signf(gap.x) if chase else -signf(gap.x)
+	var to_me := (_me.at as Vector2) - _mouth(fish)
+	var way := to_me.normalized() if chase else -gap.normalized() * 1.5
+	fish.vel = (fish.vel as Vector2).lerp(way * pace, 1.0 - exp(-3.4 * delta))
+	fish.at += (fish.vel as Vector2) * delta
+	fish.at.y = clampf(fish.at.y, 14.0 + half * 0.5, _limit() - half * 0.4)
+	fish.open = move_toward(float(fish.open), 1.0 if chase else 0.0, delta * 5.0)
 
 
-func _land_prey() -> void:
-	var kind := int(_prey.kind)
-	var clean := _off < 0.12
-	_state = IDLE
-	_caught += 1
-	if kind == GIANT:
-		_fight_giant()
+## Değme: ağza girersen yutulursun, gövdeye çarparsan sersemlersin, küçükse yersin. Yutulunca true.
+func _touch(fish: Dictionary, half: float, mine: float) -> bool:
+	var me: Vector2 = _me.at
+	var tier := int(fish.tier)
+	var k := _k()
+	if tier < k:
+		if me.distance_to(fish.at) < mine * 0.72 + half * 0.6 + 3.0:
+			_eat(fish)
+		return false
+	if not _can_swallow(fish):
+		return false
+	if float(fish.open) > 0.45 and me.distance_to(_mouth(fish)) < _bite_size(fish):
+		_gulp(fish)
+		return true
+	var gap: Vector2 = me - fish.at
+	if float(fish.stun) <= 0.0 and Vector2(gap.x, gap.y * 1.7).length() < half * 0.7 + mine * 0.4 and _lured <= 0.0 and not _is("kesildi") and not _is("girdap"):
+		var push := gap.normalized() if gap != Vector2.ZERO else Vector2.UP
+		_me.vel = push * 210.0
+		if DEX[int(fish.kind)].huy == "uykulu" and float(fish.awake) <= 0.0:
+			fish.awake = 5.0
+			fish.open = 1.0
+			fish.face = signf(gap.x) if absf(gap.x) > 3.0 else fish.face
+			fx.word(_to(fish.at) - Vector2(0, half * _zoom + 8.0), "UYANDI!", RetroUI.ACCENT_AMBER, 11)
+			play("gol_hop", 0.8)
+			_bite_wait = 0.12
+		elif float(fish.cool) <= 0.0:
+			fish.cool = 0.8
+			fish.stun = 0.18
+			fish.vel = -push * 60.0
+			if _lesson >= 9:
+				_line -= 0.6
+			fx.word(_to(me) - Vector2(0, 12), "ağzından gir!", RetroUI.TEXT_LIGHT, 9)
+			play("gol_hop", 1.3, 120, -5.0)
+	return false
+
+
+func _fight() -> void:
+	for i in _fish.size():
+		for j in range(i + 1, _fish.size()):
+			var a := _fish[i]
+			var b := _fish[j]
+			if int(a.tier) <= _k() or int(b.tier) <= _k() or bool(a.wild) or bool(b.wild):
+				continue
+			if (a.at as Vector2).distance_to(b.at) < _half(a) + _half(b) + 30.0:
+				var win := a if int(a.tier) > int(b.tier) or int(a.tier) == int(b.tier) and randf() < 0.5 else b
+				var lose := b if is_same(win, a) else a
+				win.grow = minf(1.7, float(win.grow) + 0.25 * rule_power())
+				win.mark = true
+				fx.burst(_to(lose.at), RetroUI.ACCENT_RED, 14, 110.0)
+				fx.word(_to(lose.at), "KÜT", RetroUI.ACCENT_RED, 13)
+				play("tokat", 0.9, 120, -4.0)
+				_fish.erase(lose)
+				return
+
+
+# ---------------------------------------------------------------- yemek ve geğirmek
+
+func _step_crumbs(delta: float) -> void:
+	_crumb_wait -= delta
+	var view := _view()
+	if _crumb_wait <= 0.0 and _crumbs.size() < 20:
+		_crumb_wait = 0.12
+		var spot := Vector2(randf_range(view.position.x, view.end.x), randf_range(maxf(16.0, view.position.y), minf(view.end.y, _limit() - 8.0)))
+		_crumbs.append({"at": spot, "phase": randf() * TAU, "fall": 7.0, "age": 0.0})
+	var me: Vector2 = _me.at
+	var grab := _half_me() * 0.75 + 7.0
+	var pull := rule("miknatis")
+	for i in range(_crumbs.size() - 1, -1, -1):
+		var bit := _crumbs[i]
+		bit.age += delta
+		var at: Vector2 = bit.at
+		at.y += float(bit.fall) * delta
+		at.x += 5.0 * sin(clock * 1.5 + float(bit.phase)) * delta
+		var gap := me - at
+		if not _stack.is_empty() and (pull and gap.length() < 170.0 or gap.length() < grab + 14.0):
+			at += gap.normalized() * 150.0 * delta
+		bit.at = at
+		if not _stack.is_empty() and gap.length() < grab:
+			_crumbs.remove_at(i)
+			_bag += CRUMB_WORTH * PRICE * (1.0 + up("kova"))
+			_swallow_bit(at, Color("8ed454"), 0.5)
+		elif not view.grow(90.0).has_point(at) or at.y > _limit() - 4.0:
+			_crumbs.remove_at(i)
+
+
+func _eat(fish: Dictionary, share := 1.0) -> void:
+	_fish.erase(fish)
+	var data := DEX[int(fish.kind)]
+	var worth := float(data.worth) * PRICE * 0.4 * float(fish.grow) * (1.0 + up("kova")) * share
+	_bites += 1
+	_tally.eaten += 1
+	if has_up("ring") and _bites % 3 == 0:
+		worth *= 3.0
+		fx.word(_to(fish.at) - Vector2(0, 14), "ŞAMPİYON", RetroUI.ACCENT_AMBER, 11)
+		play("tokat", 1.2, 90, -4.0)
+	_bag += worth
+	if bool(fish.wild):
+		_herd += 1
+		if _herd == 14:
+			shout("SÜRÜYÜ YEDİN", RetroUI.ACCENT_AMBER)
+			play("gol_buyuk")
+			pay(_to(_me.at), _prize(6.0), true)
+			_line = _line_most()
+	note(data.id, _to(fish.at))
+	feat()
+	score()
+	_swallow_bit(fish.at, Color(str(data.tint)), 1.0)
+	fx.burst(_to(fish.at), Color(str(data.tint)), 9, 90.0, Vector2.ZERO, 60.0)
+
+
+## Ağıza giren her lokma: ses, seri, hat ve mide.
+func _swallow_bit(at: Vector2, tint: Color, part: float) -> void:
+	_snack_run = _snack_run + 1 if _snack_age < 1.3 else 0
+	_snack_age = 0.0
+	_chew = 1.0
+	play("gol_ham", 0.9 + 0.05 * mini(_snack_run, 14), 28, -3.0)
+	if _snack_run > 1 and _snack_run % 4 == 0:
+		fx.word(_to(at), "HAM x%d" % (_snack_run + 1), tint, 10)
+	if _lesson >= 9:
+		_line = minf(_line_most(), _line + (0.2 if not baki("obur") else 0.6) * part)
+	if _lured > 0.0:
 		return
-	_fish.erase(_prey)
-	_chain = mini(_chain + 1, 12)
-	var mult := (1.0 + 0.05 * (_chain - 1)) * (1.0 + 0.85 * (float(_prey.grow) - 1.0))
-	if clean:
-		_clean += 1
-		mult *= 1.25 + up("seri") * mini(_clean, 8)
-		if baki("kibir"):
-			mult *= 2.0
-			_cheer = 1.6
-			play("tokat", 1.4)
-	else:
-		_clean = 0
-		if baki("kibir"):
-			fx.word(_see(FEET) + Vector2(60, -30), "öhö.", RetroUI.TEXT_DIM, 9)
-	if _is("takildi"):
-		mult *= 2.0
-	if _early:
-		mult *= 1.5
-	if float(_prey.ghost) > 0.0:
-		mult *= 0.65
-	if bool(_prey.mark):
-		mult *= 3.0
-	var at: Vector2 = _prey.at
-	var item := _take(kind, at, mult, clean)
-	_card = {"kind": kind, "left": 1.7, "clean": clean, "q": item.q, "size": item.size, "record": item.record, "worth": item.worth, "ghost": float(_prey.ghost) > 0.0, "chain": _chain}
-	fx.burst(_see(Vector2(NEAR - 6.0, _surface)), FOAM, 14, 120.0, Vector2(0, -80))
-	jolt(1.5 + float(DEX[kind].rare), 0.12)
-	_after_catch(kind, at)
-	_prey = {}
+	_belly += 1
+	if _belly >= _belly_most():
+		_burp()
 
 
-## Tutuştan sonra kurallar ve ucubeler.
-func _after_catch(kind: int, at: Vector2) -> void:
-	var was_ghost := float(_prey.ghost) > 0.0
-	if has_up("oltaci"):
-		_take(_pick(randi_range(0, _depth())), Vector2(NEAR + 10.0, _surface), 0.6)
-		fx.word(_see(Vector2(NEAR + 24.0, _surface - 12.0)), "ben de!", Color("7fe8ff"), 9)
-	if combo("suru") and randf() < 0.3:
-		_take(_pick(int(DEX[kind].layer)), at + Vector2(12, 0), 0.8)
-	if DEX[kind].id == "zip":
-		for i in 2:
-			_take(_pick(0), at, 0.7)
-		fx.word(_see(at), "zip açıldı", RetroUI.TEXT_LIGHT, 9)
-	elif DEX[kind].id == "doc" and not was_ghost and randf() < 0.7:
-		_spawn(kind, _hook_from).ghost = 1.0
-	if rule("tekrar") and not was_ghost and randf() < 0.45 * rule_power():
-		var copy := _spawn(kind, _hook_from + Vector2(randf_range(-30, 30), 0))
-		copy.ghost = 1.0
-		copy.grow = _prey.grow
-		play("hayalet", 1.0, 200, -4.0)
-	if rule("bulasma"):
-		var spread := 0
-		for fish in _fish:
-			if spread < 2 + int(rule_power()) and int(fish.kind) != GIANT and float(fish.sick) <= 0.0 and _hook_from.distance_to(fish.at) < 105.0:
-				spread += 1
-				fish.sick = 0.01
-				fx.spores(_see(_hook_from), _see(fish.at), Color("4a7bff"))
-		if spread > 0:
-			play("bulas")
-	if rule("yuvarla"):
-		_balls.append({"kind": kind, "x": NEAR, "vx": 210.0, "turn": 0.0, "hits": 0})
-		play("top")
+## Mide doldu: GURK. Büyükler kokuya ağzı açık koşar.
+func _burp() -> void:
+	_belly = 0
+	_lured = 4.0
+	if _lesson >= 9:
+		_line = _line_most() if baki("istif") else minf(_line_most(), _line + 1.2)
+	play("gol_gurk", maxf(0.6, 1.25 - 0.08 * _k()), 200)
+	jolt(4.0, 0.25)
+	var at := _to(_me.at)
+	fx.ring(at, Color("a6f04a"), 150.0, 0.6)
+	fx.ring(at, Color("a6f04a"), 90.0, 0.4)
+	fx.word(at - Vector2(0, 18), "GURK!", Color("a6f04a"), 18, 1.0)
+	# Kokuya gelen olmazsa bir tane yoldan geçer.
+	var zone := _zone_at(_me.at.y)
+	var top := TOPS[mini(zone, _depth())]
+	for fish in _fish:
+		if _can_swallow(fish) and (fish.at as Vector2).distance_to(_me.at) < 330.0 / _zoom:
+			return
+	if _lesson >= 9 or _lesson == 2:
+		var tier := mini(_k() + 1, maxi(top, 2))
+		var side := -1.0 if randf() < 0.5 else 1.0
+		var spot: Vector2 = _me.at + Vector2(side * (300.0 / _zoom), randf_range(-40.0, 40.0))
+		spot.x = clampf(spot.x, SIDE.x + 20.0, SIDE.y - 20.0)
+		_spawn(GIANT if tier == 8 else _pick(tier, zone), spot)
 
 
-## Kovaya bir dosya girer. Bütün yollar buradan geçer.
-func _take(kind: int, at: Vector2, mult := 1.0, clean := false) -> Dictionary:
+## CTRL+A
+func _select_all() -> void:
+	if _boom_wait > 0.0 or _stack.is_empty():
+		return
+	var wide := Vector2(150, 95) * reach() * (1.6 if combo("derin") else 1.0) / _zoom
+	var area := Rect2((_me.at as Vector2) - wide, wide * 2.0)
+	# Seçecek küçük yoksa hak yanmaz.
+	if not _fish.any(func(item: Dictionary) -> bool: return int(item.tier) < _k() and area.has_point(item.at)):
+		_boom_wait = 0.4
+		fx.word(_to(_me.at) - Vector2(0, 14), "yakında küçük yok", RetroUI.TEXT_DIM, 9)
+		return
+	_boom_wait = BOOM_WAIT / swift()
+	_boom = {"area": area, "left": 0.5}
+	play("patla", 1.2)
+	jolt(5.0, 0.3)
+	for i in range(_fish.size() - 1, -1, -1):
+		var fish := _fish[i]
+		if not area.has_point(fish.at):
+			continue
+		if int(fish.tier) < _k():
+			fish.sick = 0.01
+			fish.grow = float(fish.grow) * (1.0 if combo("dayak") else 0.5)
+		elif combo("derin"):
+			fish.awake = 4.0
+			fish.open = 1.0
+
+
+# ---------------------------------------------------------------- yutulmak
+
+func _layer(fish: Dictionary) -> Dictionary:
+	var data := DEX[int(fish.kind)]
 	var lift := up("buyutec") + (luck() - 1.0)
 	var roll := randf()
 	var q := 0
@@ -695,359 +834,571 @@ func _take(kind: int, at: Vector2, mult := 1.0, clean := false) -> Dictionary:
 		q = 2
 	elif roll < 0.42 * (1.0 + 0.5 * lift):
 		q = 1
-	if clean and q < 3 and randf() < 0.35:
-		q += 1
-	var data := DEX[kind]
-	var size := snappedf(randf_range(1.0, 9.9) * (10.0 if randf() < 0.3 else 1.0), 0.1)
-	var weight := size * pow(1024.0, q)
-	var record: bool = weight > _records.get(data.id, 0.0) and _records.has(data.id)
-	_records[data.id] = maxf(weight, _records.get(data.id, 0.0))
-	var worth := float(data.worth) * PRICE * SIZE_WORTH[q] * mult
+	var mult := float(fish.grow)
 	if _is("yagmur"):
-		worth *= 1.5
+		mult *= 1.5
+	if _is("gece") and int(data.rare) >= 2:
+		mult *= 2.0
 	if _turned:
-		worth *= 2.0
-	if record:
-		worth *= 1.3
-	if kind == _wanted and _wanted_done <= 0.0 and kind != GIANT:
-		worth *= 3.0
-		_wanted_done = 1.6
-		_wanted_left = 1.6
-		fx.word(Vector2(250, 60), "ARANAN BULUNDU x3", RetroUI.ACCENT_AMBER, 13)
-		play("basamak", 1.3, 100, -4.0)
-	var item := {"kind": kind, "worth": worth, "q": q, "size": size, "record": record, "left": 30.0, "from": _see(at), "fall": 0.0}
-	_pail.append(item)
-	note(data.id, _see(at))
+		mult *= 2.0
+	if bool(fish.mark):
+		mult *= 3.0 if baki("hinc") else 1.5
+	if bool(fish.ghost):
+		mult *= 0.7
+	if int(fish.kind) == _wanted:
+		mult *= 3.0
+		_wanted_left = minf(_wanted_left, 2.0)
+		shout("ARANAN BULUNDU  x3", RetroUI.ACCENT_AMBER)
+	return {"kind": int(fish.kind), "tier": int(fish.tier), "q": q, "size": snappedf(randf_range(1.0, 99.0), 0.1), "worth": float(data.worth) * PRICE * SIZE_WORTH[q] * mult * (1.0 + 0.35 * (_lake - 1)), "ghost": bool(fish.ghost), "gold": mult >= 2.0}
+
+
+func _gulp(fish: Dictionary) -> void:
+	_prey = fish
+	_mode = GULP if _mode != REEL else REEL
+	_gulp_age = 0.0
+	_gulp_from = _me.at
+	play("gol_yut", maxf(0.55, 1.35 - 0.1 * int(fish.tier)))
+	if _mode == REEL:
+		_become()
+
+
+func _step_gulp(delta: float) -> void:
+	_gulp_age += delta * 3.4
+	_me.at = _gulp_from.lerp(_mouth(_prey), minf(1.0, _gulp_age * 1.4))
+	_prey.open = 1.0 if _gulp_age < 0.55 else 0.0
+	if _gulp_age >= 1.0:
+		if _is("takildi"):
+			_mode = STUCK
+			_stuck = 6
+			play("gol_takildi")
+		else:
+			_mode = DIVE
+			_become()
+
+
+## Boğazda kaldın: tıkla, ittir.
+func _step_stuck(delta: float) -> void:
+	_me.at = _mouth(_prey) - Vector2(float(_prey.face) * _half(_prey) * 0.3, 0)
+	_me.phase += delta
+	if pad.tap:
+		_stuck -= 1
+		play("yuzde", 1.6 - 0.12 * _stuck, 20, -5.0)
+		jolt(2.5, 0.1)
+		fx.burst(_to(_me.at), RetroUI.ACCENT_AMBER, 5, 90.0)
+		if _stuck <= 0:
+			_mode = DIVE
+			_become(2.0)
+			_event = {}
+			shout("%100  x2", RetroUI.ACCENT_GREEN)
+
+
+## Yutuldun: artık o balıksın.
+func _become(bonus := 1.0) -> void:
+	var fish := _prey
+	var layer := _layer(fish)
+	layer.worth = float(layer.worth) * bonus
+	_stack.append(layer)
+	_fish.erase(fish)
+	_prey = {}
+	var at: Vector2 = fish.at
+	_me.at = at
+	_me.face = fish.face
+	_me.phase = 0.0
+	_me.vel = Vector2(float(fish.face) * 60.0, 0)
+	_bite_wait = 0.35
+	_flash = 1.0
+	_belly = 0
+	if _lesson >= 9:
+		_line = minf(_line_most(), _line + maxf(0.9, 3.7 - 0.35 * _stack.size()))
+	var tint := Color(str(DEX[int(fish.kind)].tint))
+	fx.ring(_to(at), tint, 30.0 + 12.0 * int(fish.tier), 0.4)
+	fx.burst(_to(at), FOAM, 10 + 3 * int(fish.tier), 120.0, Vector2.ZERO, -60.0)
+	fx.word(_to(at) - Vector2(0, 20.0 + _half_me() * _zoom), "%d KAT  x%.1f" % [_stack.size(), _chain(_stack.size())], RetroUI.ACCENT_AMBER, 11 + mini(8, _stack.size()), 1.1)
+	jolt(1.5 + 0.7 * int(fish.tier), 0.18)
+	play("gol_buyu", 0.8 + 0.09 * mini(_stack.size(), 10), 60)
+	_name_card(int(fish.kind))
+	note(DEX[int(fish.kind)].id, _to(at))
 	feat()
 	score()
-	play("balik", randf_range(0.9, 1.2), 60)
-	var most := _cap() * (2 if baki("istif") else 1)
-	if _pail.size() >= most:
-		_sell()
-	return item
+	_after_gulp(fish)
 
 
-# ---------------------------------------------------------------- dev
-
-func _fight_giant() -> void:
-	_giant_wins += 1
-	if int(_prey.get("kind", GIANT)) == GIANT:
-		_prey = {}
-		_state = IDLE
-	jolt(7.0, 0.4)
-	fx.burst(_see(_hook), Color("8fa0ff"), 40, 220.0)
-	if _giant_wins < 3:
-		shout("DEV YORULDU  %d/3" % _giant_wins, Color("8fa0ff"))
-		play("ofke")
-		pay(_see(_hook), 14.0 * _giant_wins * _tier(), true)
+## Yutuluştan sonra kurallar ve ucubeler.
+func _after_gulp(fish: Dictionary) -> void:
+	var at: Vector2 = _me.at
+	if _mode == REEL:
+		return
+	if has_up("oltaci"):
+		var kind := _pick(maxi(1, _k() - 1), _depth())
+		_bag += float(DEX[kind].worth) * PRICE * 0.6 * (1.0 + up("kova"))
+		fx.word(_to(at) + Vector2(26, -6), "ben de!", Color("7fe8ff"), 9)
 		feat()
-		_drop_giant()
-		_giant_wait = 16.0
+	if rule("tekrar") and not bool(fish.ghost) and _lesson >= 9 and randf() < 0.45 * rule_power():
+		var copy := _spawn(int(fish.kind), at + Vector2(-float(fish.face) * (150.0 + _half_me()), randf_range(-50, 50)), int(fish.tier))
+		copy.ghost = true
+		copy.at.x = clampf(copy.at.x, SIDE.x + 30.0, SIDE.y - 30.0)
+		play("hayalet", 1.0, 200, -4.0)
+	if rule("yuvarla"):
+		_me.roll = 2.0 * rule_power()
+		play("top")
+	if rule("bulasma"):
+		var spread := 0
+		for other in _fish:
+			if int(other.tier) < _k() and spread < 3 + int(2.0 * rule_power()) and at.distance_to(other.at) < 240.0:
+				spread += 1
+				other.sick = 0.01
+				fx.spores(_to(at), _to(other.at), Color("4a7bff"))
+		if spread > 0:
+			play("bulas")
+	if combo("suru") and randf() < 0.28 and _k() + 1 <= TOPS[mini(_zone_at(at.y), _depth())]:
+		var next := _spawn(_pick(_k() + 1, _zone_at(at.y)) if _k() < 7 else GIANT, at + Vector2(float(_me.face) * (HALF[_k() + 1] + 60.0), 0))
+		next.face = -float(_me.face)
+		next.awake = 3.0
+		next.open = 1.0
+
+
+func _name_card(kind: int) -> void:
+	var ways := {"sakin": "uslu yüzer", "titrek": "titrer", "ziplar": "zıplaya zıplaya", "durur": "arada donar", "isinlanir": "ışınlanır", "dalga": "kıvrılır", "dalar": "aşağı hızlı", "agir": "ağır ama geçilmez"}
+	_card = {"kind": kind, "left": 2.0, "how": ways.get(str(DEX[kind].way), "")}
+
+
+# ---------------------------------------------------------------- dev, mide
+
+## Dev, önüne geleni içine çeker.
+func _step_giant(fish: Dictionary, delta: float) -> void:
+	fish.phase += delta
+	fish.fade = 1.0
+	fish.at += Vector2(float(fish.face) * 74.0, 6.0 * sin(clock)) * delta
+	fish.open = 1.0
+	var gap := _mouth(fish) - (_me.at as Vector2)
+	if gap.length() < 260.0 and signf(-gap.x) == float(fish.face):
+		_me.at += gap.normalized() * 95.0 * delta
+	if gap.length() < 60.0 and _bite_wait <= 0.0:
+		if _k() >= 6:
+			fish.wild = false
+			_gulp(fish)
+		else:
+			_enter_belly(fish)
+	elif absf((fish.at as Vector2).x - _me.at.x) > 900.0:
+		fish.wild = false
+
+
+func _enter_belly(fish: Dictionary) -> void:
+	_mode = BELLY
+	_giant = fish
+	_belly_left = 7.5
+	_in_at = Vector2(60, 180)
+	_loot.clear()
+	for i in 30:
+		_loot.append({"kind": _pick(randi_range(1, TOPS[_depth()] - 1), _depth()) if i % 3 == 0 else -1, "at": Vector2(randf_range(120, 610), randf_range(60, 330)), "phase": randf() * TAU})
+	shout("DEVİN MİDESİ: NE VARSA TOPLA", RetroUI.ACCENT_AMBER)
+	play("gol_yut", 0.45)
+	jolt(7.0, 0.5)
+
+
+func _step_belly(delta: float) -> void:
+	_belly_left -= delta
+	var goal := pad.aim if pad.move == Vector2.ZERO else _in_at + pad.move * 120.0
+	_in_at = _in_at.move_toward(goal, 330.0 * delta)
+	_in_at = _in_at.clamp(Vector2(24, 40), Vector2(616, 340))
+	_me.phase += delta
+	for i in range(_loot.size() - 1, -1, -1):
+		var item := _loot[i]
+		item.at += Vector2(14.0 * sin(clock * 2.0 + float(item.phase)), 11.0 * cos(clock * 1.7 + float(item.phase))) * delta
+		if _in_at.distance_to(item.at) < 27.0:
+			_loot.remove_at(i)
+			var kind := int(item.kind)
+			if kind >= 0:
+				_bag += float(DEX[kind].worth) * PRICE * 0.6 * (1.0 + up("kova"))
+				note(DEX[kind].id, item.at)
+				feat()
+			else:
+				_bag += _prize(0.35)
+			fx.burst(item.at, Color("ffe04a"), 7, 90.0)
+			play("gol_ham", 1.0 + 0.03 * (30 - _loot.size()), 25, -3.0)
+	if _belly_left <= 0.0 or _loot.is_empty():
+		if _loot.is_empty():
+			pay(_in_at, _prize(5.0), true)
+			shout("MİDE BOŞALDI. DEV ÇOK KIZDI", RetroUI.ACCENT_AMBER)
+		_mode = DIVE
+		_me.at = (_giant.at as Vector2) + Vector2(float(_giant.face) * 210.0, -20.0)
+		_me.at.x = clampf(_me.at.x, SIDE.x + 30.0, SIDE.y - 30.0)
+		_me.vel = Vector2(float(_giant.face) * 420.0, -60.0)
+		_giant.wild = false
+		_giant.stun = 2.0
+		_giant = {}
+		_bite_wait = 0.6
+		_line = _line_most()
+		_event = {}
+		_event_next = randf_range(NEXT_EVENT.x, NEXT_EVENT.y)
+		play("hapsu")
+		jolt(8.0, 0.4)
+		fx.word(_to(_me.at), "HAPŞU!", RetroUI.ACCENT_AMBER, 18)
+
+
+## Olay ikramiyeleri oyuncunun gücüyle büyür.
+func _prize(much: float) -> float:
+	return much * PRICE * 3.0 * (1.0 + up("fiyat")) * (1.0 + 0.7 * _depth())
+
+
+# ---------------------------------------------------------------- hat, çekiş
+
+func _snap() -> void:
+	_line = 0.0
+	_tally.snaps += 1
+	play("gol_koptu")
+	jolt(6.0, 0.4)
+	if has_up("binici") and not _surfed and not _stack.is_empty():
+		_surfed = true
+		_surf = 5.0 * (2.0 if combo("sorf") else 1.0)
+		shout("HAT KOPTU. ELLE TUTUN!", Color("7fe8ff"))
 		return
-	_giant_wins = 0
-	_drop_giant()
-	_giant_wait = GIANT_WAIT * 1.5
-	shout("İNTERNETİN TAMAMI TUTULDU", RetroUI.ACCENT_AMBER)
-	play("basamak")
-	_take(GIANT, _hook, 1.0, true)
-	_card = {"kind": GIANT, "left": 2.8, "clean": true, "q": 3, "size": 9.9, "record": true, "worth": 150.0 * _tier(), "ghost": false, "chain": 0}
-	pay(_see(_hook), 60.0 * _tier(), true)
+	if _stack.is_empty():
+		_mode = IDLE
+		_pause = 0.3
+		fx.word(_to(_me.at), "yem gitti", RetroUI.TEXT_DIM, 10)
+		return
+	# Dıştaki yarısı kaçar, içtekiler Disket'e kalır.
+	var lost := _stack.size() / 2
+	for i in lost:
+		var gone: Dictionary = _stack.pop_back()
+		_escape(gone)
+	shout("HAT KOPTU" if lost == 0 else "HAT KOPTU: %d BALIK KAÇTI" % lost, RetroUI.ACCENT_RED)
+	_pull()
 
 
-func _drop_giant() -> void:
+func _escape(layer: Dictionary) -> void:
+	if baki("hinc"):
+		var back := _spawn(int(layer.kind), (_me.at as Vector2) + Vector2(randf_range(-160, 160), randf_range(-40, 90)), int(layer.tier))
+		back.mark = true
+		back.wild = true
+
+
+func _pull() -> void:
+	_mode = REEL
+	_reel_age = 0.0
+	_reel_gulps = 0
+	_surf = 0.0
+	_event = {}
+	_turned = false
+	play("gol_cek")
+	jolt(3.0, 0.2)
+	if _lesson == 5:
+		_lesson = 6
+
+
+func _step_reel(delta: float) -> void:
+	_reel_age += delta
+	var at: Vector2 = _me.at
+	var goal := _from(pad.aim).x if pad.move.x == 0.0 else at.x + pad.move.x * 200.0
+	at.x = move_toward(at.x, clampf(goal, SIDE.x + 40.0, SIDE.y - 40.0), 330.0 * delta / sqrt(_zoom))
+	at.y -= (330.0 + 620.0 * minf(1.0, _reel_age * 1.6)) * delta / sqrt(_zoom)
+	_me.at = at
+	_me.phase += delta
+	_fill(delta)
+	_step_crumbs(delta)
+	var mine := _half_me()
 	for i in range(_fish.size() - 1, -1, -1):
-		if int(_fish[i].kind) == GIANT:
-			_fish.remove_at(i)
-
-
-# ---------------------------------------------------------------- balıklar
-
-func _step_fish(delta: float) -> void:
-	_born -= delta
-	var most := MOST_FISH if not _is("gece") else MOST_FISH + 3
-	if _born <= 0.0 and _fish.size() < most and not _is("kesildi"):
-		_born = 0.55
-		_spawn()
-	_giant_wait -= delta
-	if _giant_wait <= 0.0 and _depth() >= 1 and _state != PULL:
-		_giant_wait = GIANT_WAIT
-		var fish := _spawn(GIANT, Vector2(700, BANDS[_depth()].x + 14.0))
-		fish.vx = -34.0
-		if _giant_wins == 0:
-			shout("SUYUN ALTINDA BİR ŞEY VAR", Color("8fa0ff"))
-		play("kapi")
-	for i in range(_fish.size() - 1, -1, -1):
+		if i >= _fish.size():
+			continue
 		var fish := _fish[i]
-		if _state == PULL and is_same(fish, _prey):
-			continue
-		var at: Vector2 = fish.at
-		fish.phase += delta
-		fish.puff = maxf(0.0, float(fish.puff) - delta)
-		var speed := float(fish.vx) * (0.8 + 0.4 * sin(float(fish.phase) * 1.7))
-		if rule("miknatis") and _state == WAIT and int(fish.kind) != GIANT:
-			var pull := (_hook - at).normalized() * 46.0 * rule_power()
-			at.x += pull.x * delta
-			fish.base = move_toward(float(fish.base), _hook.y, 40.0 * delta)
-		at.x += speed * delta
-		at.y = lerpf(at.y, float(fish.base) + 4.0 * sin(float(fish.phase) * 2.2), 1.0 - exp(-4.0 * delta))
-		var low := floor_y(at.x) - 7.0
-		if at.y > low:
-			at.y = low
-		at.y = maxf(at.y, _surface + 9.0)
-		if at.x < 178.0 + maxf(0.0, float(fish.base) - 172.0) * 1.45 and speed < 0.0 and int(fish.kind) != GIANT:
-			fish.vx = absf(float(fish.vx))
-		elif at.x > 612.0 and speed > 0.0:
-			fish.vx = -absf(float(fish.vx))
-		if rule("buyume") and int(fish.kind) != GIANT:
-			fish.grow = minf(2.5, float(fish.grow) + 0.045 * rule_power() * delta)
-		if float(fish.sick) > 0.0:
-			fish.sick += delta
-			at.y -= 60.0 * delta
-			fish.base = at.y
-			if at.y <= _surface + 10.0 or float(fish.sick) > 2.5:
-				fish.at = at
-				_fish.remove_at(i)
-				_take(int(fish.kind), at, 0.5 * float(fish.grow))
-				fx.burst(_see(at), Color("4a7bff"), 8, 70.0)
-				continue
-		if int(fish.kind) == GIANT and at.x < 150.0:
-			_fish.remove_at(i)
-			if is_same(fish, _prey):
-				_prey = {}
-				_state = IDLE
-			continue
-		fish.at = at
-	if rule("kavga"):
-		_brawl -= delta
-		if _brawl <= 0.0:
-			_brawl = 0.5
-			_fish_brawl()
+		_cruise(fish, delta)
+		if int(fish.tier) < _k() and at.distance_to(fish.at) < mine + _half(fish) * 0.7 + 10.0:
+			_eat(fish)
+		elif _can_swallow(fish) and _reel_gulps < 2 and at.distance_to(fish.at) < _half(fish) * 0.7 + mine * 0.4:
+			_reel_gulps += 1
+			_gulp(fish)
+			fx.word(_to(at) + Vector2(0, 20), "YOLDA YUTULDU", RetroUI.ACCENT_GREEN, 12, 1.0)
+	if _me.at.y <= 0.0:
+		_burst()
 
 
-func _fish_brawl() -> void:
-	for i in _fish.size():
-		for j in range(i + 1, _fish.size()):
-			var a := _fish[i]
-			var b := _fish[j]
-			if int(a.kind) == GIANT or int(b.kind) == GIANT or is_same(a, _prey) or is_same(b, _prey):
-				continue
-			if (a.at as Vector2).distance_to(b.at) < 26.0:
-				var win := a if randf() * float(DEX[int(a.kind)].worth) > randf() * float(DEX[int(b.kind)].worth) else b
-				var lose := b if is_same(win, a) else a
-				win.grow = minf(3.0, float(win.grow) + 0.5 * rule_power())
-				win.puff = 0.6
-				fx.burst(_see(lose.at), RetroUI.ACCENT_RED, 12, 90.0)
-				fx.word(_see(lose.at), "KÜT", RetroUI.ACCENT_RED, 11)
-				play("tokat", 1.0, 120, -4.0)
-				_fish.erase(lose)
-				return
+# ---------------------------------------------------------------- gökyüzü
 
-
-## YUVARLA: tutulan dosya dipte yuvarlanıp önüne çıkanı toplar.
-func _step_balls(delta: float) -> void:
-	for i in range(_balls.size() - 1, -1, -1):
-		var ball := _balls[i]
-		ball.x += float(ball.vx) * delta
-		ball.turn += float(ball.vx) * delta * 0.09
-		var at := Vector2(ball.x, floor_y(ball.x) - 9.0)
-		for j in range(_fish.size() - 1, -1, -1):
-			var fish := _fish[j]
-			var to: Vector2 = fish.at
-			if int(fish.kind) != GIANT and not is_same(fish, _prey) and absf(to.x - at.x) < 16.0 and absf(to.y - at.y) < 75.0 and int(ball.hits) < 2:
-				ball.hits += 1
-				_fish.remove_at(j)
-				_take(int(fish.kind), to, 0.6 * float(fish.grow) * rule_power())
-				fx.burst(_see(to), RetroUI.ACCENT_AMBER, 10, 100.0)
-		if ball.x > 660.0 or int(ball.hits) >= 2:
-			_balls.remove_at(i)
-
-
-func _step_ride(delta: float) -> void:
-	_ride_left -= delta
-	var goal := _unsee(pad.aim)
-	var way := goal - _ride_at
-	if way.length() > 8.0:
-		_ride_way = _ride_way.lerp(way.normalized(), 1.0 - exp(-6.0 * delta)).normalized()
-	_ride_at += _ride_way * 210.0 * delta
-	_ride_at.x = clampf(_ride_at.x, 165.0, 630.0)
-	_ride_at.y = clampf(_ride_at.y, _surface + 8.0, floor_y(_ride_at.x) - 6.0)
-	for i in range(_fish.size() - 1, -1, -1):
-		var fish := _fish[i]
-		if int(fish.kind) != GIANT and _ride_at.distance_to(fish.at) < 24.0:
-			_fish.remove_at(i)
-			_take(int(fish.kind), fish.at, 0.8 * float(fish.grow))
-			fx.burst(_see(fish.at), FOAM, 10, 110.0)
-			jolt(2.0, 0.08)
-	if _ride_left <= 0.0:
-		_state = IDLE
-		_prey = {}
-		if not _pail.is_empty():
-			_pail.erase(_cheapest())
-			fx.word(PAIL - Vector2(0, 20), "biri düştü", RetroUI.TEXT_DIM, 9)
-		play("kon")
-
-
-func _explode() -> void:
-	if _boom_wait > 0.0:
+func _burst() -> void:
+	fx.burst(_to(Vector2(_me.at.x, 0)), FOAM, 46, 260.0, Vector2(0, -190))
+	play("gol_firla")
+	jolt(7.0, 0.35)
+	_opened = 0
+	_paid = 0.0
+	_saved = false
+	_gull = {}
+	_gull_wait = randf_range(1.2, 3.0) if _stack.size() >= 4 and randf() < 0.45 else INF
+	_top = _stack.size() - 1
+	_haul = _stack.size()
+	_tally.dives += 1
+	_tally.layers += _haul
+	_mode = SKY
+	_pause = 0.25
+	if _wet:
+		_stack[-1].worth = float(_stack[-1].worth) * 0.5
+	if _plug:
+		_mode = DRAIN
+		_drain = 0.0
+		note("tipa", Vector2(320, 200))
+		shout("GÖLÜN TIPASI ÇIKTI", RetroUI.ACCENT_RED)
+		play("gol_tipa")
 		return
-	_boom_wait = BOOM_WAIT / swift()
-	var at := _unsee(pad.aim)
-	var wide := Vector2(74, 44) * reach() * (1.6 if combo("derin") else 1.0)
-	var area := Rect2(at - wide, wide * 2.0)
-	_boom = {"area": area, "left": 0.45}
-	play("patla")
-	jolt(6.0, 0.3)
-	fx.burst(_see(at), RetroUI.ACCENT_AMBER, 40, 260.0)
-	fx.burst(_see(at), FOAM, 30, 200.0, Vector2(0, -120))
-	var many := 0
-	for i in range(_fish.size() - 1, -1, -1):
-		var fish := _fish[i]
-		if not area.has_point(fish.at) or is_same(fish, _prey):
-			continue
-		if int(fish.kind) == GIANT:
-			if combo("derin"):
-				_hook = fish.at
-				_fight_giant()
-				return
-			continue
-		_fish.remove_at(i)
-		many += 1
-		_take(int(fish.kind), fish.at, float(fish.grow) * (1.0 if combo("dayak") else 0.5))
-	if many >= 4:
-		shout("%d DOSYA SEÇİLDİ" % many, RetroUI.SHIELD_BLUE)
+	_launch(Vector2(clampf(_me.at.x, 150.0, 560.0), -10.0), 235.0)
 
 
-# ---------------------------------------------------------------- kova
-
-func _step_pail(delta: float) -> void:
-	for i in range(_pail.size() - 1, -1, -1):
-		var item := _pail[i]
-		item.fall = minf(1.0, float(item.fall) + delta * 2.4)
-		# Deneme sürümünün süresi dolar.
-		if DEX[int(item.kind)].id == "demo":
-			item.left -= delta
-			if float(item.left) <= 0.0:
-				item.left = 1e9
-				item.worth = float(item.worth) * 0.5
-				fx.word(PAIL - Vector2(0, 24), "deneme süresi doldu", RetroUI.TEXT_DIM, 9)
-	_last_brawl = maxf(0.0, _last_brawl - delta)
-	if has_up("ring") and _pail.size() >= 2:
-		_ring_wait -= delta
-		if _ring_wait <= 0.0:
-			_ring_wait = 2.2
-			_last_brawl = 0.5
-			var low := _cheapest()
-			_pail.erase(low)
-			var top := _pail[0]
-			for item in _pail:
-				if float(item.worth) > float(top.worth):
-					top = item
-			top.worth = float(top.worth) + float(low.worth) * 1.5
-			top.wins = int(top.get("wins", 0)) + 1
-			if int(top.wins) >= 6:
-				fx.word(PAIL - Vector2(-10, 44), "ŞAMPİYON SATILDI", RetroUI.ACCENT_AMBER, 11)
-				_sell()
-			fx.word(PAIL - Vector2(0, 26), "KÜT!", RetroUI.ACCENT_RED, 12)
-			fx.burst(PAIL - Vector2(0, 14), RetroUI.ACCENT_AMBER, 9, 90.0)
-			play("tokat", 0.9, 100, -3.0)
+func _launch(at: Vector2, high: float) -> void:
+	_air = {"at": at, "vel": Vector2(randf_range(-46.0, 46.0) * (1.0 + 0.12 * _opened), -sqrt(2.0 * _fall_rate() * high)), "turn": 0.0, "spin": randf_range(-1.6, 1.6), "wait": 0.14}
 
 
-func _bonus() -> float:
-	var many := _pail.size()
-	var bonus := 1.0 + (0.08 if not baki("istif") else 0.14) * (many - 1)
-	if many >= _cap():
-		bonus += 0.25 * (2.0 if combo("toptan") else 1.0)
-	if combo("tava"):
-		var kinds := {}
-		for item in _pail:
-			kinds[item.kind] = true
-		bonus += 0.06 * kinds.size()
-	return bonus
+func _fall_rate() -> float:
+	return GRAVITY * (0.45 if rule("yercekimsiz") else 1.0) * (0.6 if _lesson < 9 else 1.0) * (1.0 + 0.05 * mini(_opened, 10))
 
 
-func _sell() -> void:
-	if _pail.is_empty():
+func _step_sky(delta: float) -> void:
+	_pause = maxf(0.0, _pause - delta)
+	if _top < 0:
+		if _pause <= 0.0:
+			_mode = IDLE
+			_pause = 0.15
+			_fish.clear()
 		return
-	_sell_rate = _bonus() * (1.0 + up("fiyat"))
-	if _pail.size() >= _cap():
-		fx.word(PAIL - Vector2(-20, 34), "TOPTAN x%.2f" % _bonus(), RetroUI.ACCENT_GREEN, 12)
-	if baki("obur") and _pail.size() > 1:
-		_pail.erase(_cheapest())
-		_fed = mini(_fed + 1, 8)
-		fx.word(_see(FEET) - Vector2(0, 50), "HAM", Color("a6f04a"), 12)
-	for item in _pail:
-		item.rate = _sell_rate
-		_selling.append(item)
-	_pail.clear()
-	_sell_step = 0
-
-
-func _step_sale(delta: float) -> void:
-	_sell_wait -= delta
-	if _selling.is_empty() or _sell_wait > 0.0:
+	var at: Vector2 = _air.at
+	_air.wait = maxf(0.0, float(_air.wait) - delta)
+	_air.vel.y += _fall_rate() * delta
+	at += (_air.vel as Vector2) * delta
+	# Balığın huyu havada da sürer.
+	match str(DEX[int(_stack[_top].kind)].way):
+		"isinlanir":
+			if not bool(_air.get("jumped", false)) and float(_air.vel.y) > 0.0:
+				_air.jumped = true
+				fx.ring(_to(at), Color("ff8fd0"), 26.0)
+				at.x = clampf(at.x + (150.0 if at.x < 320.0 else -150.0), 60.0, 580.0)
+				play("gol_isin", 1.2, 60, -5.0)
+		"titrek":
+			at.x += 4.0 * sin(clock * 41.0)
+		"dalga":
+			at.x += 110.0 * sin(clock * 6.0) * delta
+		"agir", "dalar":
+			_air.vel.y += 160.0 * delta
+	_air.turn += float(_air.spin) * delta
+	if at.x < 40.0 or at.x > 600.0:
+		_air.vel.x = -_air.vel.x
+		at.x = clampf(at.x, 40.0, 600.0)
+	_air.at = at
+	_step_gull(delta)
+	if _top < 0 or _mode != SKY:
 		return
-	_sell_wait = 0.1 if _selling.size() < 12 else 0.05
-	var item: Dictionary = _selling.pop_front()
-	_sell_step += 1
-	pay(CHUTE + Vector2(10 + randf() * 20.0, -16), float(item.worth) * float(item.rate), int(item.q) >= 2)
-	play("para", 0.9 + 0.06 * mini(_sell_step, 14), 30, 4.0)
+	if pad.tap:
+		var aim := _from(pad.aim)
+		if not _gull.is_empty() and aim.distance_to(_gull.at) < 34.0:
+			_shoo()
+		elif float(_air.wait) <= 0.0 and aim.distance_to(at) < _sky_half() + 14.0 * reach():
+			_open_layer()
+			return
+	if at.y > -4.0 and _air.vel.y > 0.0:
+		_splash()
+
+
+## Suya ne kadar yakın: 2 son anda, 1 alçakta, 0 yüksekte.
+func _brave(at: Vector2) -> int:
+	var low := -at.y - _sky_half() * 0.35
+	return 2 if low < 40.0 else 1 if low < 92.0 else 0
+
+
+func _open_layer() -> void:
+	var layer := _stack[_top]
+	var at: Vector2 = _air.at
+	var nerve := _brave(at)
+	var mult: float = [1.0, 1.4, 2.0 + up("seri")][nerve]
+	if baki("kibir"):
+		if nerve == 2:
+			mult *= 2.0
+			_cheer = 1.4
+			play("tokat", 1.4)
+		else:
+			fx.word(_to(Vector2(120, -60)), "öhö.", RetroUI.TEXT_DIM, 9)
+	_opened += 1
+	var share := _bag / maxf(1.0, _haul)
+	var worth := (float(layer.worth) * mult * _chain(_haul) + share) * (1.0 + up("fiyat"))
+	_paid += pay(_to(at), worth, nerve == 2 or bool(layer.gold))
+	if nerve > 0:
+		fx.word(_to(at) + Vector2(0, 18), "SON ANDA! x%.1f" % mult if nerve == 2 else "x1.4", RetroUI.ACCENT_GREEN if nerve == 2 else RetroUI.TEXT_LIGHT, 14 if nerve == 2 else 9, 0.9)
+	var tint := Color(str(DEX[int(layer.kind)].tint))
+	fx.burst(_to(at), tint, 12 + 4 * int(layer.tier), 190.0, Vector2(0, -60))
+	fx.ring(_to(at), tint, 34.0 + 8.0 * int(layer.tier), 0.35)
+	jolt(1.5 + 0.8 * int(layer.tier) + 1.5 * nerve, 0.16)
+	play("gol_ac", 0.85 + 0.1 * _opened, 30)
+	if nerve == 2:
+		_tally.hot += 1
+		play("gol_son", 1.0 + 0.05 * _opened, 30, -2.0)
+	for side: float in [-1.0, 1.0]:
+		_shells.append({"kind": int(layer.kind), "side": side, "at": at, "half": _sky_half(), "vel": Vector2(randf_range(-70, 70), side * 90.0 - 110.0), "turn": float(_air.turn), "spin": side * randf_range(3.0, 7.0), "left": 0.9, "face": 1.0})
+	_top -= 1
+	if _top < 0:
+		_finish_haul(at)
+		return
+	_launch(at, clampf(randf_range(120.0, 200.0) + at.y * 0.35, 60.0, 200.0))
+	_air.vel.x = randf_range(50.0, 105.0 + 12.0 * _opened) * (-1.0 if at.x > 320.0 else 1.0) * (1.0 if randf() < 0.75 else -1.0)
+
+
+## Hepsi açıldı, en içten kanca çıktı.
+func _finish_haul(at: Vector2) -> void:
+	_pause = 0.75
+	if _opened >= 2:
+		var prize := 0.2 * (2.0 if combo("toptan") else 1.0)
+		var extra := _paid * prize / maxf(0.01, game.progress.unit(index) * game.progress.global_gain())
+		_paid += pay(_to(at) - Vector2(0, 16), extra, true)
+		fx.word(_to(at) - Vector2(0, 34), "TERTEMİZ  +%%%d" % roundi(prize * 100.0), RetroUI.ACCENT_GREEN, 16, 1.2)
+		play("gol_buyuk", 0.9 + 0.04 * mini(_opened, 8))
+	_best_haul = maxi(_best_haul, _haul)
+	_sum = {"layers": _haul, "paid": _paid, "left": 2.6, "clean": true}
+
+
+## Suya düştü: açılmayan katlar yarı fiyata gider.
+func _splash() -> void:
+	var at: Vector2 = _air.at
+	fx.burst(_to(Vector2(at.x, 0)), FOAM, 30, 190.0, Vector2(0, -130))
+	if rule("yercekimsiz") and not _saved:
+		_saved = true
+		_launch(Vector2(at.x, -10.0), 170.0)
+		fx.word(_to(at) - Vector2(0, 20), "BOİNG", Color("7fe8ff"), 14)
+		play("gol_hop", 0.7)
+		return
+	_tally.wet += 1
+	play("gol_dalis", 0.8)
+	var rest := 0.0
+	for i in _top + 1:
+		rest += float(_stack[i].worth) * _chain(_haul) * 0.5 + _bag / maxf(1.0, _haul) * 0.5
+	if _top >= 0 and baki("hinc"):
+		_escape(_stack[_top])
+	_paid += pay(_to(Vector2(at.x, -14)), rest * (1.0 + up("fiyat")))
+	fx.word(_to(Vector2(at.x, -30)), "ŞLOP. Islak: yarı fiyat", RetroUI.ACCENT_RED, 11, 1.0)
+	_sum = {"layers": _haul, "paid": _paid, "left": 2.6, "clean": false}
+	_top = -1
+	_pause = 0.6
+
+
+## Martı havadaki balığı kapıp gider; martıya tıkla, bıraksın.
+func _step_gull(delta: float) -> void:
+	if _gull.is_empty():
+		_gull_wait -= delta
+		if _gull_wait <= 0.0:
+			_gull_wait = INF
+			var side := -1.0 if randf() < 0.5 else 1.0
+			_gull = {"at": Vector2(320.0 + side * 380.0, -200.0), "has": false}
+			play("gol_marti")
+		return
+	var at: Vector2 = _gull.at
+	if bool(_gull.has):
+		at += Vector2(90.0 if at.x > 320.0 else -90.0, -120.0) * delta
+		_air.at = at + Vector2(0, 16.0 + _sky_half() * 0.5)
+		_air.vel = Vector2.ZERO
+		if at.y < -340.0:
+			_gull = {}
+			fx.word(Vector2(320, 90), "MARTI KAPTI", RetroUI.ACCENT_RED, 14, 1.0)
+			_top -= 1
+			if _top >= 0:
+				_launch(Vector2(320, -280), 10.0)
+			else:
+				_pause = 0.5
+	else:
+		at = at.move_toward(_air.at, 195.0 * delta)
+		if at.distance_to(_air.at) < 16.0:
+			_gull.has = true
+			play("gol_marti", 1.3)
+	if not _gull.is_empty():
+		_gull.at = at
+
+
+func _shoo() -> void:
+	fx.burst(_to(_gull.at), Color.WHITE, 22, 170.0)
+	fx.word(_to(_gull.at), "GAK!", RetroUI.TEXT_LIGHT, 14)
+	play("gol_marti", 0.7)
+	pay(_to(_gull.at), _prize(2.5), true)
+	if bool(_gull.has):
+		_launch(_air.at, 60.0)
+	_gull = {}
+
+
+func _step_shells(delta: float) -> void:
+	for i in range(_shells.size() - 1, -1, -1):
+		var shell := _shells[i]
+		shell.left -= delta
+		shell.vel.y += 420.0 * delta
+		shell.at += (shell.vel as Vector2) * delta
+		shell.turn += float(shell.spin) * delta
+		if float(shell.left) <= 0.0:
+			_shells.remove_at(i)
+	if not _sum.is_empty():
+		_sum.left -= delta
+		if float(_sum.left) <= 0.0:
+			_sum = {}
+	if not _boom.is_empty():
+		_boom.left -= delta
+		if float(_boom.left) <= 0.0:
+			_boom = {}
+
+
+## Tıpa çıktı: göl boşalır, içinde ne varsa göğe fırlar, alttan yeni göl çıkar.
+func _step_drain(delta: float) -> void:
+	var before := int(_drain * 7.0)
+	_drain += delta
+	if int(_drain * 7.0) > before and _drain < 3.6:
+		var kind := _pick(randi_range(3, 7), 3)
+		var at := Vector2(randf_range(120, 590), randf_range(-240, -30))
+		pay(_to(at), _prize(3.0), true)
+		fx.burst(_to(at), Color(str(DEX[kind].tint)), 16, 190.0)
+		_shells.append({"kind": kind, "side": 0.0, "at": Vector2(at.x, 0), "half": 34.0, "vel": Vector2(randf_range(-60, 60), -330.0), "turn": 0.0, "spin": randf_range(-6, 6), "left": 1.3, "face": 1.0})
+		jolt(3.0, 0.1)
+		play("gol_ac", 0.8 + _drain * 0.2, 40)
+	if _drain >= 4.2:
+		_lake = 1 + int(game.progress.dex.get("gol:tipa", 0))
+		shout("%d. GÖL: BALIKLAR DAHA PAHALI" % _lake, RetroUI.ACCENT_GREEN)
+		play("gol_buyuk")
+		_plug = false
+		_mode = SKY
+		_launch(Vector2(320, -10), 235.0)
 
 
 # ---------------------------------------------------------------- olaylar
 
 func _step_event(delta: float) -> void:
-	_night = move_toward(_night, 1.0 if _is("gece") else 0.0, delta * 1.5)
+	if _lesson < 9:
+		return
 	if _event.is_empty():
-		_level = move_toward(_level, 1.0, delta * 0.8)
 		_event_next -= delta
-		if _event_next <= 0.0 and _state != PULL and _caught >= 3:
+		if _event_next <= 0.0 and not _stack.is_empty() and _surf <= 0.0:
 			var pool: Array[Dictionary] = []
 			for item in EVENTS:
-				if item.id != _event_last:
+				if item.id != _event_last and (item.id != "rakip" or _me.at.y < 700.0):
 					pool.append(item)
 			_start_event(pool.pick_random())
-	else:
-		_event_left -= delta
-		_event_tick -= delta
-		match str(_event.id):
-			"kesildi":
-				_level = move_toward(_level, 0.18 + 0.82 * _pump, delta * 1.6)
-				if pad.tap:
-					_pump += 0.09
-					play("firca_yukari", 0.8 + _pump, 20)
-					pay(_see(Vector2(PAIL.x + 100.0, 100)), 0.25 * _tier())
-					fx.burst(_see(Vector2(170, _surface)), FOAM, 6, 80.0, Vector2(0, -60))
-					if _pump >= 1.0:
-						shout("BAĞLANDI", RetroUI.ACCENT_GREEN)
-						play("ileri")
-						pay(_see(Vector2(320, 150)), 5.0 * _tier(), true)
-						_hot = 3
-						_event_left = 0.0
-			"klasor":
-				if _event_tick <= 0.0:
-					_event_tick = 0.65
-					var kind := _pick(randi_range(0, _depth()))
-					_air.append({"what": "dosya", "kind": kind, "at": Vector2(randf_range(170, 540), 24), "vx": randf_range(-20, 20), "vy": randf_range(48, 80), "spin": randf_range(-3, 3), "turn": 0.0, "life": 9.0, "worth": 0.6})
-			"korsan":
-				if _event_tick <= 0.0:
-					_event_tick = 1.35
-					_air.append({"what": "korsan", "kind": 12, "at": Vector2(660, randf_range(40, 100)), "vx": -randf_range(125, 165), "vy": 0.0, "spin": 0.0, "turn": 0.0, "life": 12.0, "worth": 1.0, "load": {}})
-			"reklam":
-				if _event_tick <= 0.0 and _event_left > 4.0:
-					_event_tick = 1.0
-					_air.append({"what": "reklam", "kind": randi_range(0, 2), "at": Vector2(randf_range(210, 520), randf_range(170, 300)), "vx": randf_range(-14, 14), "vy": randf_range(-6, 6), "spin": 0.0, "turn": randf_range(-0.1, 0.1), "life": _event_left, "worth": 1.0})
-		if _event_left <= 0.0:
-			_event = {}
-			_event_next = randf_range(30.0, 42.0)
-	if rule("yercekimsiz"):
-		_float_wait -= delta
-		if _float_wait <= 0.0 and _air.size() < 12:
-			_float_wait = 3.4 / rule_power()
-			for fish in _fish:
-				if int(fish.kind) != GIANT and not is_same(fish, _prey):
-					_fish.erase(fish)
-					_air.append({"what": "dosya", "kind": fish.kind, "at": Vector2((fish.at as Vector2).x, _see(Vector2(0, _surface)).y), "vx": float(fish.vx) * 0.5, "vy": 13.0 if _turned else -13.0, "spin": randf_range(-0.8, 0.8), "turn": 0.0, "life": 9.0, "worth": 0.8 * float(fish.grow), "drift": true})
-					break
+		return
+	_event_left -= delta
+	_event_tick -= delta
+	var view := _view()
+	match str(_event.id):
+		"klasor":
+			if _event_tick <= 0.0:
+				_event_tick = 0.2
+				var at := Vector2(randf_range(view.position.x, view.end.x), maxf(14.0, view.position.y - 10.0))
+				if _k() >= 2 and randf() < 0.45:
+					var fish := _spawn(_pick(randi_range(1, _k() - 1), _depth()), at)
+					fish.vel = Vector2(0, 90.0)
+				else:
+					_crumbs.append({"at": at, "phase": randf() * TAU, "fall": randf_range(60.0, 110.0), "age": 0.0})
+		"korsan":
+			if _event_tick <= 0.0 and _foes.size() < 5:
+				_event_tick = 1.6
+				var side := -1.0 if randf() < 0.5 else 1.0
+				_foes.append({"what": "korsan", "at": Vector2(view.get_center().x + side * (view.size.x * 0.5 + 30.0), _me.at.y + randf_range(-90, 90)), "vel": Vector2.ZERO, "phase": randf() * TAU, "has": false, "left": 9.0})
+		"rakip":
+			if _event_tick <= 0.0 and _hooks.size() < 5:
+				_event_tick = 1.1
+				_hooks.append({"x": _me.at.x + randf_range(-210, 210) / _zoom, "y": -20.0, "way": 1.0, "deep": _me.at.y + randf_range(20, 110)})
+				play("atil", 0.8, 100, -7.0)
+		"girdap":
+			if _event_tick <= 0.0:
+				_event_tick = 0.5
+				play("gol_yuz", 0.6, 200, -6.0)
+	if _event_left <= 0.0:
+		_end_event()
 
 
 func _start_event(what: Dictionary) -> void:
@@ -1055,896 +1406,342 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
-	_pump = 0.0
-	shout(what.name, Color(str(what.tint)))
-	play("cakis_uyari")
-	if what.id == "gece":
+	play("gol_olay")
+	var view := _view()
+	match str(what.id):
+		"reklam":
+			_ads.clear()
+			for i in 6:
+				var spot := Vector2(view.position.x + view.size.x * (0.12 + 0.15 * i), view.position.y + view.size.y * randf_range(0.2, 0.85))
+				_ads.append({"at": spot, "vel": Vector2(randf_range(-16, 16), randf_range(-12, 12)), "kind": i % 3, "age": -0.12 * i})
+		"girdap":
+			_whirl = (_me.at as Vector2) + Vector2(randf_range(-90, 90), randf_range(-40, 60))
+			_whirl.y = clampf(_whirl.y, 90.0, _limit() - 90.0)
+		"goc":
+			_herd = 0
+			var tier := maxi(1, mini(_k() - 1, 3))
+			var kind := _pick(tier, 3)
+			var side := -1.0 if randf() < 0.5 else 1.0
+			if _k() >= 2:
+				var row := clampf(_me.at.y, 70.0, _limit() - 60.0)
+				for i in 34:
+					var fish := _spawn(kind, Vector2(view.get_center().x + side * (view.size.x * 0.5 + 20.0 + i * 15.0), row + 34.0 * sin(i * 0.45)))
+					fish.face = -side
+					fish.wild = true
+					fish.vel = Vector2(-side * 60.0, 0)
+			else:
+				for i in 40:
+					_crumbs.append({"at": Vector2(view.position.x + view.size.x * i / 40.0, _me.at.y + 40.0 * sin(i * 0.4)), "phase": 0.0, "fall": 0.0, "age": 0.0})
+		"dev":
+			var side := -1.0 if _me.at.x > 320.0 else 1.0
+			var giant := _spawn(GIANT, Vector2(_me.at.x + side * (view.size.x * 0.5 + 190.0), clampf(_me.at.y, 120.0, _limit() - 40.0)))
+			giant.face = -side
+			giant.wild = true
+			play("gol_dev")
+			jolt(4.0, 0.8)
+		"boyut":
+			for fish in _fish:
+				_shuffle_size(fish)
+			fx.ring(_to(_me.at), Color("ff7ab0"), 260.0, 0.6)
+
+
+## Boyutlar karıştı: küçük tür yutacak kadar büyür, büyük tür lokma kadar kalır.
+func _shuffle_size(fish: Dictionary) -> void:
+	if bool(fish.wild):
+		return
+	var k := _k()
+	var own := int(DEX[int(fish.kind)].tier)
+	fish.tier = mini(8, k + 1 + own % 2) if own <= maxi(1, k) else maxi(1, k - 1 - own % 2)
+	fish.fade = 0.3
+
+
+func _end_event() -> void:
+	if _is("boyut"):
 		for fish in _fish:
-			if int(fish.kind) != GIANT and not is_same(fish, _prey):
-				fish.kind = _pick(randi_range(0, _depth()), 1.0) if randf() < 0.5 else fish.kind
-	elif what.id == "kesildi":
-		_state = IDLE
-		_prey = {}
+			if not bool(fish.wild):
+				fish.tier = int(DEX[int(fish.kind)].tier)
+	for foe in _foes:
+		foe.left = minf(float(foe.left), 2.0)
+	for fish in _fish:
+		if int(fish.kind) != GIANT:
+			fish.wild = false
+	_ads.clear()
+	for hook in _hooks:
+		hook.way = -1.0
+	_event = {}
+	_event_next = randf_range(NEXT_EVENT.x, NEXT_EVENT.y)
 
 
-func _step_air(delta: float) -> void:
-	for i in range(_air.size() - 1, -1, -1):
-		var item := _air[i]
-		var at: Vector2 = item.at
-		item.life -= delta
-		item.turn += float(item.spin) * delta
-		at += Vector2(item.vx, item.vy) * delta
-		var gone := float(item.life) <= 0.0
-		match str(item.what):
-			"korsan":
-				at.y += sin(clock * 6.0 + i) * 22.0 * delta
-				if (item.load as Dictionary).is_empty():
-					var goal := PAIL - Vector2(0, 22)
-					at.y = move_toward(at.y, goal.y, 26.0 * delta)
-					if at.x < goal.x + 14.0:
-						item.vx = 95.0
-						if _pail.is_empty():
-							fx.word(goal, "kova boş mu?", Color("c77dff"), 9)
-							item.load = {"none": true}
-						else:
-							item.load = _pail.pick_random()
-							_pail.erase(item.load)
-							ouch(goal)
-							fx.word(goal, "ÇALINDI!", RetroUI.ACCENT_RED, 11)
-				elif at.x > 655.0:
-					gone = true
-			"dosya":
-				if item.get("drift", false):
-					if at.y < 40.0:
-						item.vy = absf(float(item.vy)) * 0.4
-				elif at.y > _see(Vector2(0, _surface)).y and not _turned:
-					# Yakalanmayan dosya göle düşer: göl doluyor, kayıp yok.
-					gone = true
-					if _fish.size() < MOST_FISH + 6:
-						_spawn(int(item.kind), Vector2(maxf(at.x, 240.0), _surface + 12.0))
-						fx.burst(Vector2(at.x, _surface), FOAM, 6, 60.0, Vector2(0, -50))
-			"reklam":
-				if at.x < 200.0 or at.x > 540.0:
-					item.vx = -float(item.vx)
-				if at.y < 170.0 or at.y > 310.0:
-					item.vy = -float(item.vy)
-		item.at = at
-		if gone:
-			_air.remove_at(i)
-
-
-## Havadaki bir şeye tıklandı mı?
-func _tap_air() -> bool:
-	for i in range(_air.size() - 1, -1, -1):
-		var item := _air[i]
-		var at: Vector2 = item.at
-		match str(item.what):
-			"reklam":
-				if Rect2(at + Vector2(16, -30), Vector2(26, 24)).has_point(pad.aim):
-					_air.remove_at(i)
-					pay(at, 1.6 * _tier(), true)
-					fx.burst(at, Color("ff8fd0"), 16, 130.0)
-					play("carpi")
-					return true
-				if Rect2(at - Vector2(36, 30), Vector2(72, 60)).has_point(pad.aim) and _state != PULL:
-					fx.word(pad.aim, "çarpıya bas", RetroUI.TEXT_DIM, 9)
-					return true
-			_:
-				if at.distance_to(pad.aim) < 26.0 * reach():
-					_air.remove_at(i)
-					fx.burst(at, FOAM, 12, 120.0)
-					if item.what == "korsan":
-						play("et_1")
-						pay(at, 2.2 * _tier(), true)
-						if (item.load as Dictionary).has("kind"):
-							_pail.append(item.load)
-							fx.word(at, "GERİ ALDIN", RetroUI.ACCENT_GREEN, 11)
-					else:
-						fx.word(at, "HAVADA KAPTIN", RetroUI.ACCENT_GREEN, 10)
-						_take(int(item.kind), _unsee(at), float(item.worth))
-					return true
-	return false
-
-
-func _unsee(at: Vector2) -> Vector2:
-	return _see(at)
-
-
-## SUYU TERS ÇEVİR.
+## Göl ters döner: yukarısı aşağı.
 func _step_flip(delta: float) -> void:
-	if not _boom.is_empty():
-		_boom.left -= delta
-		if float(_boom.left) <= 0.0:
-			_boom = {}
-	_flip = maxf(0.0, _flip - delta * 2.0)
-	if not has_up("ters"):
+	if not has_up("ters") or _lesson < 9:
 		_turned = false
 		return
 	_flip_wait -= delta
-	if _flip_wait <= 0.0 and _state != PULL and _state != RIDE and _state != FLY:
+	if _flip_wait <= 0.0:
 		_turned = not _turned
-		_flip = 1.0
-		_flip_wait = 16.0 if _turned else 22.0
-		jolt(4.0, 0.3)
-		play("cirt")
+		_flip_wait = 7.0 if _turned else randf_range(14.0, 20.0)
+		jolt(5.0, 0.35)
+		play("gol_isin", 0.5)
 		if _turned:
 			shout("GÖL TERS DÖNDÜ  x2", Color("7fe8ff"))
 
 
+## Korsanlar, reklam pencereleri, rakip kancalar, karantina robotu ve mayınlar.
+func _step_foes(delta: float) -> void:
+	var me: Vector2 = _me.at
+	var mine := _half_me()
+	var k := _k()
+	var zone := _zone_at(me.y)
+	_drone_wait -= delta
+	if _drone_wait <= 0.0 and _lesson >= 9:
+		_drone_wait = randf_range(5.0, 8.0)
+		var view := _view()
+		var side := -1.0 if randf() < 0.5 else 1.0
+		var edge := Vector2(view.get_center().x + side * (view.size.x * 0.5 + 26.0), me.y + randf_range(-110, 110))
+		if zone >= 2 and randf() < 0.5:
+			_foes.append({"what": "karantina", "at": edge, "vel": Vector2.ZERO, "phase": 0.0, "has": false, "left": 8.0})
+			play("cakis_uyari", 1.2, 200, -4.0)
+		elif zone >= 1:
+			_foes.append({"what": "mayin", "at": edge, "vel": Vector2(-side * randf_range(26, 48), randf_range(-8, 8)), "phase": randf() * TAU, "has": false, "left": 20.0})
+	for i in range(_foes.size() - 1, -1, -1):
+		var foe := _foes[i]
+		foe.left -= delta
+		foe.phase += delta
+		var at: Vector2 = foe.at
+		var gap := me - at
+		var what: String = foe.what
+		if what == "korsan":
+			var goal := -gap if bool(foe.has) or float(foe.left) < 2.0 else gap
+			foe.vel = (foe.vel as Vector2).lerp(goal.normalized() * (150.0 + 9.0 * k), 1.0 - exp(-3.0 * delta))
+		elif what == "karantina":
+			foe.vel = (foe.vel as Vector2).lerp(gap.normalized() * (124.0 + 10.0 * k), 1.0 - exp(-1.6 * delta))
+		foe.at = at + (foe.vel as Vector2) * delta
+		var reach_in := mine * 0.7 + 14.0
+		if gap.length() < reach_in and not bool(foe.has):
+			if k >= {"korsan": 4, "mayin": 5, "karantina": 7}[what] or float(_me.roll) > 0.0:
+				_foes.remove_at(i)
+				pay(_to(at), _prize(1.6), true)
+				fx.burst(_to(at), Color("c77dff"), 18, 150.0)
+				fx.word(_to(at), "ÇITIR", RetroUI.ACCENT_GREEN, 12)
+				play("gol_ham", 0.7)
+				continue
+			_hurt_by(foe, what, gap)
+			if what != "korsan":
+				_foes.remove_at(i)
+				continue
+		if float(foe.left) <= 0.0:
+			_foes.remove_at(i)
+	for ad in _ads:
+		ad.age += delta
+		ad.at += (ad.vel as Vector2) * delta
+	for i in range(_ads.size() - 1, -1, -1):
+		var ad := _ads[i]
+		var area := _ad_area(ad)
+		if float(ad.age) < 0.2:
+			continue
+		if me.distance_to(Vector2(area.end.x - 9.0, area.position.y + 9.0)) < mine * 0.6 + 17.0:
+			_ads.remove_at(i)
+			pay(_to(ad.at), _prize(1.2), true)
+			fx.burst(_to(ad.at), Color("ff8fd0"), 18, 140.0)
+			play("carpi")
+		elif area.grow(mine * 0.3).has_point(me):
+			_me.vel *= exp(-7.0 * delta)
+	_step_hooks(delta, me, mine, k)
+
+
+func _hurt_by(foe: Dictionary, what: String, gap: Vector2) -> void:
+	jolt(5.0, 0.25)
+	_me.vel = gap.normalized() * 260.0
+	match what:
+		"korsan":
+			foe.has = true
+			_line -= 1.5
+			_bag *= 0.75
+			ouch(_to(foe.at), 0.0)
+			fx.word(_to(foe.at), "ÇALINDI!", RetroUI.ACCENT_RED, 12)
+		"mayin":
+			_line -= 2.5
+			ouch(_to(foe.at), 0.0)
+			fx.burst(_to(foe.at), RetroUI.ACCENT_RED, 26, 190.0)
+			fx.word(_to(foe.at), "VİRÜS!", RetroUI.ACCENT_RED, 12)
+			play("patla", 1.3, 80, -4.0)
+		"karantina":
+			ouch(_to(foe.at), 0.0)
+			play("gol_koptu", 1.3)
+			if _stack.size() > 1:
+				var gone: Dictionary = _stack.pop_back()
+				_escape(gone)
+				_bite_wait = 0.5
+				fx.word(_to(foe.at), "KARANTİNA: BİR KAT GİTTİ", RetroUI.ACCENT_RED, 12, 1.0)
+			else:
+				_line -= 3.0
+
+
+func _step_hooks(delta: float, me: Vector2, mine: float, k: int) -> void:
+	for i in range(_hooks.size() - 1, -1, -1):
+		var hook := _hooks[i]
+		hook.y += float(hook.way) * (190.0 if float(hook.way) > 0.0 else 250.0) * delta
+		if float(hook.way) > 0.0 and float(hook.y) > float(hook.deep):
+			hook.way = -1.0
+		var at := Vector2(hook.x, hook.y)
+		if at.distance_to(me) < mine * 0.7 + 9.0:
+			_hooks.remove_at(i)
+			if k >= 4:
+				pay(_to(me), _prize(2.2), true)
+				fx.word(_to(me) - Vector2(0, 16), "OLTACI SUYA DÜŞTÜ", RetroUI.ACCENT_GREEN, 12, 1.0)
+				play("gol_dalis", 1.2)
+				_eat_bonus(at)
+			else:
+				_line -= 1.2
+				_me.vel = Vector2(0, -330.0)
+				fx.word(_to(me), "TAKILDIN", RetroUI.ACCENT_RED, 11)
+				play("gol_hop")
+		elif float(hook.y) < -24.0:
+			_hooks.remove_at(i)
+
+
+func _eat_bonus(at: Vector2) -> void:
+	for i in 6:
+		_crumbs.append({"at": at + Vector2.from_angle(i * TAU / 6.0) * 26.0, "phase": randf() * TAU, "fall": 10.0, "age": 0.0})
+
+
+# ---------------------------------------------------------------- oynatarak öğretme
+
+func _step_lesson(delta: float) -> void:
+	if _lesson >= 9:
+		_words = ""
+		return
+	_lesson_age += delta
+	match _lesson:
+		0:
+			_words = "SOL TIK: KANCAYI SUYA AT"
+		1:
+			_words = "FAREYLE KANCAYI BALIĞIN AĞZINA GÖTÜR"
+			if _stack.size() >= 1:
+				_next_lesson()
+		2:
+			_words = "BU BALIK ARTIK SENSİN! KIRINTILARI YE, MİDEN DOLSUN"
+			if _lured > 0.0:
+				_next_lesson()
+		3:
+			_words = "GEĞİRDİN, KOKUYA DAHA BÜYÜĞÜ GELDİ. ONUN DA AĞZINA GİR"
+			_lesson_fish(2)
+			if _stack.size() >= 2:
+				_next_lesson()
+		4:
+			_words = "HER BALIK AYRI YÜZER. BİR KERE DAHA YUTUL"
+			_lesson_fish(3)
+			if _stack.size() >= 3:
+				_next_lesson()
+		5:
+			_words = "SOL TIK: İÇ İÇE HEPSİNİ YUKARI ÇEK"
+		6:
+			if _mode == SKY:
+				_words = "BALIĞA TIKLA, İÇİNDEKİ ÇIKSIN. SUYA YAKIN TIKLARSAN x2"
+			elif _mode == IDLE:
+				_lesson = 9
+				_words = ""
+				game.progress.seen.append("gol_ders")
+				shout("ŞİMDİ DAHA ÇOK KAT YAP", RetroUI.ACCENT_GREEN)
+			else:
+				_words = ""
+
+
+func _next_lesson() -> void:
+	_lesson += 1
+	_lesson_age = 0.0
+	play("gol_son")
+
+
+## Derste sıradaki boy hep yakında bekler.
+func _lesson_fish(tier: int) -> void:
+	for fish in _fish:
+		if int(fish.tier) == tier:
+			fish.awake = 9.0
+			return
+	var side := 1.0 if _me.at.x < 320.0 else -1.0
+	var fish := _spawn({2: 6, 3: 8}[tier], Vector2(_me.at.x + side * 260.0, clampf(_me.at.y, 90.0, 260.0)))
+	fish.face = -side
+	fish.awake = 99.0
+
+
 # ---------------------------------------------------------------- robot
 
+## Orta karar oyuncu: en yakın ağza yüzer, aralarda yer, hat azalınca çeker, havada biraz geç tıklar.
 func bot(delta: float) -> void:
 	pad.move = Vector2.ZERO
 	_bot_wait -= delta
-	pad.fire = false
-	# Havadakileri de görür ama geç davranır.
-	if not _air.is_empty() and _bot_wait <= 0.0 and _state != PULL:
-		var item: Dictionary = _air[0]
-		var at: Vector2 = item.at
-		if at.x < 600.0 and at.y > 30.0:
-			pad.aim = at + (Vector2(29, -18) if item.what == "reklam" else Vector2.ZERO)
-			pad.tap = true
-			_bot_wait = 0.7
-			return
-	if _is("kesildi"):
-		if _bot_wait <= 0.0:
-			_bot_wait = 0.2
-			pad.tap = true
-		return
-	if has_up("dinamit") and _boom_wait <= 0.0 and _fish.size() > 6:
-		pad.aim = _see(_fish[3].at)
-		pad.alt = true
-	match _state:
+	match _mode:
 		IDLE:
+			pad.aim = Vector2(330, 260)
 			if _bot_wait <= 0.0:
 				pad.tap = true
-				pad.fire = true
-				_bot_wait = 0.25
-				_lag = randf_range(0.15, 0.9)
-		CHARGE:
-			pad.fire = absf(_power - _lag) > 0.03
-		WAIT:
-			var best := _hook + Vector2(0, 40)
-			var gap := INF
-			for fish in _fish:
-				var far := _hook.distance_to(fish.at)
-				if far < gap:
-					gap = far
-					best = fish.at
-			pad.aim = _see(best)
-			_bot_wait = 0.4
-		BITE:
-			pad.tap = _bite > 0.34
-		PULL:
-			if _stuck > 0:
-				if _bot_wait <= 0.0:
-					_bot_wait = 0.17
+				_bot_wait = 0.35
+				_bot_line = randf_range(0.6, 4.2)
+				_bot_low = randf_range(34.0, 130.0)
+		DIVE:
+			_bot_dive()
+		STUCK:
+			if _bot_wait <= 0.0:
+				_bot_wait = 0.17
+				pad.tap = true
+		SKY:
+			if _top >= 0 and _bot_wait <= 0.0 and not _air.is_empty():
+				var at: Vector2 = _air.at
+				if not _gull.is_empty() and bool(_gull.has):
+					pad.aim = _to(_gull.at)
 					pad.tap = true
-				return
-			_lag -= delta
-			if _lag <= 0.0:
-				_lag = 0.07
-				var want := _mark - _zone_size() * 0.5
-				_bot_fire = _zone + _zone_v * 0.3 < want + randf_range(-0.05, 0.05)
-				if _turned:
-					_bot_fire = not _bot_fire
-			pad.fire = _bot_fire
-		RIDE:
-			if not _fish.is_empty():
-				pad.aim = _see(_fish[0].at)
+					_bot_wait = 0.3
+				elif _air.vel.y > 0.0 and -at.y < _bot_low:
+					pad.aim = _to(at)
+					pad.tap = true
+					_bot_wait = 0.1
+					# Arada bir geç kalır.
+					_bot_low = randf_range(30.0, 130.0) if randf() < 0.95 else -20.0
+		BELLY:
+			if not _loot.is_empty():
+				var best := _loot[0]
+				for item in _loot:
+					if _in_at.distance_to(item.at) < _in_at.distance_to(best.at):
+						best = item
+				pad.aim = best.at
 
 
-# ---------------------------------------------------------------- çizim
-
-func _world() -> void:
-	draw_set_transform_matrix(_base)
-
-
-func _local(at: Vector2, turn := 0.0, size := Vector2.ONE) -> void:
-	draw_set_transform_matrix(_base * Transform2D(turn, size, 0.0, at))
-
-
-func _put(sheet: String, frame: int, at: Vector2, size := 1.0, tint := Color.WHITE, turn := 0.0, flip := false) -> void:
-	if sheet in ["disket", "disket_el"]:
-		_local(at, turn, Vector2(-1.0 if flip else 1.0, 1.0) * W3Art.PX * size)
-		draw_hunter(sheet, frame, tint)
-		_world()
+func _bot_dive() -> void:
+	var me: Vector2 = _me.at
+	var target := _nearest_mouth()
+	if _line < _bot_line and not _stack.is_empty() or _stack.size() >= MOST_LAYERS:
+		pad.tap = _lesson >= 5
 		return
-	var page := W3Art.texture(sheet)
-	if page == null:
+	if _lesson == 5 and _lesson_age > 0.8:
+		pad.tap = true
 		return
-	var from := W3Art.cell(sheet, frame)
-	_local(at, turn, Vector2(-1.0 if flip else 1.0, 1.0) * W3Art.PX * size)
-	draw_texture_rect_region(page, Rect2(-from.size * 0.5, from.size), from, tint)
-	_world()
+	if has_up("dinamit") and _boom_wait <= 0.0:
+		pad.alt = true
+	var goal := me + Vector2(0, 90)
+	if _k() >= TOPS[mini(_zone_at(me.y), _depth())] and target.is_empty():
+		goal = Vector2(me.x, minf(_limit() - 40.0, me.y + 200.0))
+		if _depth() == 3 and _k() >= 7:
+			goal = PLUG
+	elif not target.is_empty() and (_mouth(target).distance_to(me) < 230.0 / _zoom or _stack.is_empty()):
+		goal = _mouth(target) + Vector2(float(target.face) * 6.0, 0)
+	elif not _stack.is_empty():
+		var near := INF
+		for bit in _crumbs:
+			var gap := me.distance_to(bit.at)
+			if gap < near:
+				near = gap
+				goal = bit.at
+		for fish in _fish:
+			var gap := me.distance_to(fish.at) * 0.7
+			if int(fish.tier) < _k() and gap < near:
+				near = gap
+				goal = fish.at
+	# Elin titremesi.
+	pad.aim = _to(goal) + Vector2(9.0 * sin(clock * 3.1), 9.0 * cos(clock * 2.3))
 
 
-## Göldeki bir yere düz (ters dönmeyen) yazı.
-func _say(at: Vector2, words: String, size := 9, tint := RetroUI.TEXT_LIGHT) -> void:
-	draw_set_transform(_sway)
-	text(_see(at), words, size, tint)
-	_world()
-
-
-func _draw() -> void:
-	_sway = shift()
-	var shake := _sway
-	_base = Transform2D(0.0, shake)
-	if _turned:
-		_base = Transform2D(Vector2(1, 0), Vector2(0, -1), Vector2(shake.x, 382.0 + shake.y))
-	if _flip > 0.0:
-		# Dönerken göl bir an ezilir.
-		var squash := absf(cos((1.0 - _flip) * PI))
-		_base = Transform2D(Vector2(1, 0), Vector2(0, maxf(0.05, squash) * (-1.0 if _turned else 1.0)), Vector2(shake.x, 191.0 + (191.0 if _turned else -191.0) * maxf(0.05, squash)))
-	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(0, 0, 640, 360), Color("14305c"))
-	_world()
-	_draw_sky()
-	_draw_water()
-	_draw_fish_all()
-	_draw_line()
-	_draw_dock()
-	if _night > 0.0:
-		_draw_night()
-	draw_set_transform(shake)
-	_draw_air()
-	_draw_front()
-	draw_set_transform(Vector2.ZERO)
-
-
-func _draw_sky() -> void:
-	var back := W3Art.texture("oda_selale_arka")
-	draw_texture_rect_region(back, Rect2(0, 20, 640, 122), Rect2(60, 40, 640, 122), SKY_TINT)
-	# Akan indirme şelaleleri.
-	for i in 7:
-		var x := 196.0 + i * 66.0 + 14.0 * sin(i * 2.3)
-		var wide := 7.0 + 5.0 * absf(sin(i * 4.1))
-		draw_rect(Rect2(x, 20, wide, _surface - 18), Color(0.62, 0.88, 0.98, 0.13))
-		for j in 5:
-			var y := 20.0 + fposmod(clock * (70.0 + 13.0 * (i % 3)) + j * 26.0 + i * 11.0, 112.0)
-			draw_rect(Rect2(x + fposmod(j * 5.3, wide - 2.0), y, 2, 9), Color(0.85, 0.97, 1.0, 0.45))
-	var mid := W3Art.texture("oda_selale_orta")
-	draw_texture_rect_region(mid, Rect2(150, 34, 560, 104), Rect2(150, 268, 560, 104), Color(0.8, 0.88, 1.0))
-	# Boşalan gölde açığa çıkan yatak.
-	_draw_poster()
-	if _surface > SURFACE + 1.0:
-		draw_rect(Rect2(0, SURFACE, 640, _surface - SURFACE + 2.0), Color("2a2740"))
-		for i in 14:
-			draw_rect(Rect2(150 + i * 36, SURFACE + 8.0 + fposmod(i * 17.0, 40.0), 16, 2), Color("3b3757"))
-
-
-## Kayaya çakılı ARANIYOR ilanı.
-func _draw_poster() -> void:
-	var at := Vector2(214, 97)
-	_local(at, 0.04 * sin(clock * 1.3))
-	draw_rect(Rect2(-24, -31, 51, 64), Color(0, 0, 0, 0.3))
-	draw_rect(Rect2(-26, -33, 51, 64), RetroUI.INK_BLACK)
-	draw_rect(Rect2(-24.5, -31.5, 48, 61), Color("ecd9ae"))
-	draw_rect(Rect2(-20, -19, 39, 29), Color("d2b983"))
-	draw_circle(Vector2(0, -30), 2.5, RetroUI.ACCENT_RED)
-	_creature(_wanted, at + Vector2(0, -4), 0.72, false, Color.WHITE if _wanted_done <= 0.0 else Color(1, 1, 1, 0.4), 0.0, clock)
-	_say(at + Vector2(0, -21 if not _turned else -15), "ARANIYOR", 8, Color("ffd24a"))
-	_say(at + Vector2(0, 21 if not _turned else 13), "x3", 12, RetroUI.ACCENT_AMBER if _wanted_done <= 0.0 else RetroUI.ACCENT_GREEN)
-	draw_rect(Rect2(at + Vector2(-20, 25), Vector2(39.0 * clampf(_wanted_left / 45.0, 0.0, 1.0), 2)), RetroUI.ACCENT_RED)
-
-
-func _draw_water() -> void:
-	var top := _surface
-	draw_polygon(PackedVector2Array([Vector2(-9, top), Vector2(649, top), Vector2(649, 250), Vector2(-9, 250)]), PackedColorArray([WATER_TOP, WATER_TOP, Color("23588c"), Color("23588c")]))
-	draw_polygon(PackedVector2Array([Vector2(-9, 250), Vector2(649, 250), Vector2(649, 382), Vector2(-9, 382)]), PackedColorArray([Color("23588c"), Color("23588c"), WATER_LOW, WATER_LOW]))
-	# Suya giren ışık.
-	for i in 6:
-		var x := 190.0 + i * 82.0 + 12.0 * sin(clock * 0.4 + i)
-		var pale := Color(0.7, 0.95, 1.0, 0.07 + 0.03 * sin(clock * 0.9 + i * 1.7))
-		draw_polygon(PackedVector2Array([Vector2(x, top), Vector2(x + 26, top), Vector2(x - 24, 320), Vector2(x - 74, 320)]), PackedColorArray([pale, pale, Color(pale, 0.0), Color(pale, 0.0)]))
-	# Uzak dip: batık pencereler.
-	for i in 5:
-		var at := Vector2(250 + i * 88, 214 + 26 * (i % 3) + i * 14)
-		draw_rect(Rect2(at, Vector2(38, 28)), Color(0.08, 0.16, 0.33, 0.55))
-		draw_rect(Rect2(at + Vector2(3, 7), Vector2(32, 18)), Color(0.14, 0.27, 0.48, 0.5))
-		draw_rect(Rect2(at + Vector2(3, 2), Vector2(20, 3)), Color(0.3, 0.5, 0.72, 0.4))
-	# Taban, iki sıra.
-	var far := PackedVector2Array([Vector2(-16, 400)])
-	var close := PackedVector2Array([Vector2(-16, 400)])
-	for i in 33:
-		var x := i * 21.0 - 16.0
-		far.append(Vector2(x, floor_y(x + 40.0) - 9.0 + 4.0 * sin(x * 0.09)))
-		close.append(Vector2(x, floor_y(x)))
-	far.append(Vector2(656, 400))
-	close.append(Vector2(656, 400))
-	draw_colored_polygon(far, FLOOR_NEAR)
-	draw_colored_polygon(close, FLOOR_FAR)
-	_draw_ground(close)
-	for i in 16:
-		var x := 176.0 + i * 29.0
-		var y := floor_y(x)
-		# Kablo yosunları.
-		var tall := 12.0 + 9.0 * absf(sin(i * 3.7))
-		var weed := PackedVector2Array()
-		for j in 5:
-			weed.append(Vector2(x + 3.0 * sin(clock * 1.4 + i + j * 0.9) * j * 0.4, y + 2.0 - tall * j * 0.25))
-		draw_polyline(weed, Color("0e1832"), 4.0)
-		draw_polyline(weed, Color("2f7f73") if i % 3 else Color("b0573f"), 2.0)
-		draw_rect(Rect2(weed[4] - Vector2(2, 3), Vector2(4, 4)), Color("d7c76a") if i % 3 else Color("e08a5a"))
-	_put("cop", 1, Vector2(560, floor_y(560) - 12), 0.42, Color(0.36, 0.48, 0.7), 1.2)
-	_put("saksi", 0, Vector2(236, floor_y(236) - 9), 0.6, Color(0.5, 0.6, 0.8), -0.3)
-	# Misinanın yetmediği derinlik karanlıktır.
-	var limit := BANDS[_depth()].y + 5.0
-	if _depth() < 3:
-		draw_polygon(PackedVector2Array([Vector2(0, limit), Vector2(640, limit), Vector2(640, limit + 30), Vector2(0, limit + 30)]), PackedColorArray([Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.0), Color(0.02, 0.03, 0.1, 0.5), Color(0.02, 0.03, 0.1, 0.5)]))
-		draw_rect(Rect2(0, limit + 30, 640, 352 - limit), Color(0.02, 0.03, 0.1, 0.5))
-		for i in 15:
-			draw_rect(Rect2(196 + i * 30, limit, 14, 1), Color(0.75, 0.93, 1.0, 0.35))
-		# Aşağıda bekleyen gözler.
-		for i in 3:
-			var at := Vector2(420 + i * 66 + 16 * sin(clock * 0.5 + i * 2.0), limit + 30 + 9 * i)
-			if fmod(clock + i * 1.3, 4.0) > 0.25:
-				draw_rect(Rect2(at, Vector2(3, 3)), Color(1, 0.86, 0.4, 0.8))
-				draw_rect(Rect2(at + Vector2(8, 0), Vector2(3, 3)), Color(1, 0.86, 0.4, 0.8))
-		_say(Vector2(520, limit + (24 if not _turned else 16)), "MİSİNA YETMİYOR", 8, Color(0.75, 0.9, 1.0, 0.75))
-	for i in 12:
-		var y := fposmod(-clock * (14.0 + i % 4 * 5.0) + i * 41.0, 190.0)
-		draw_arc(Vector2(200 + i * 36 + 4.0 * sin(clock * 2.0 + i), top + 4.0 + y), 1.5 + i % 3, 0, TAU, 8, Color(0.8, 0.97, 1.0, 0.4), 1.0)
-	# Su yüzü.
-	var wave := PackedVector2Array()
-	for i in 65:
-		wave.append(Vector2(i * 10.0, top + 1.6 * sin(clock * 2.0 + i * 0.7) + 1.0 * sin(clock * 3.1 + i * 0.31)))
-	draw_polyline(wave, Color("1f5f92"), 5.0)
-	draw_polyline(wave, FOAM, 2.0)
-	for i in 9:
-		var x := fposmod(i * 79.0 + clock * 9.0, 660.0) - 10.0
-		draw_rect(Rect2(x, top + 6.0 + (i % 3) * 4.0, 18 + i % 4 * 6, 1), Color(0.8, 0.97, 1.0, 0.4))
-
-
-## Kesit: diskin tabanı katman katmandır, içine eski şeyler gömülüdür.
-func _draw_ground(edge: PackedVector2Array) -> void:
-	for depth: float in [16.0, 44.0, 78.0, 116.0]:
-		var seam := PackedVector2Array()
-		for i in 33:
-			seam.append(edge[i + 1] + Vector2(0, depth + 4.0 * sin(i * 0.8 + depth)))
-		draw_polyline(seam, Color("373659") if depth != 44.0 else Color("4a3b5c"), 2.0)
-	for i in 46:
-		var x := 6.0 + fposmod(i * 73.0, 628.0)
-		var y := floor_y(x) + 10.0 + fposmod(i * 37.0, 150.0)
-		draw_rect(Rect2(x, y, 3 + i % 3 * 2, 2), Color("3f3d66") if i % 2 else Color("201f3a"))
-	# Gömülü disketler, bir kemik, bir pencere.
-	for i in 3:
-		var at := Vector2(46 + i * 88, 226 + i * 38 - (i % 2) * 22)
-		_local(at, 0.4 - i * 0.5)
-		draw_rect(Rect2(-11, -11, 22, 22), RetroUI.INK_BLACK)
-		draw_rect(Rect2(-9.5, -9.5, 19, 19), Color(["4d5d8f", "7a4d6a", "4f7a70"][i]))
-		draw_rect(Rect2(-5, -9.5, 10, 7), Color("8a93b8"))
-		draw_rect(Rect2(-6, 1, 12, 8), Color("a79f94"))
-	_local(Vector2(30, 302), -0.25)
-	draw_rect(Rect2(0, 0, 74, 46), RetroUI.INK_BLACK)
-	draw_rect(Rect2(1.5, 1.5, 71, 43), Color("5c5670"))
-	draw_rect(Rect2(1.5, 1.5, 71, 9), Color("4b5f94"))
-	draw_rect(Rect2(62, 3, 7, 6), Color("9c4248"))
-	for i in 3:
-		draw_rect(Rect2(8, 17 + i * 8, 48 - i * 12, 3), Color("7d7690"))
-	_local(Vector2(168, 330), 0.5)
-	draw_line(Vector2(-14, 0), Vector2(14, 0), RetroUI.INK_BLACK, 8.0)
-	for side: float in [-14.0, 14.0]:
-		for y: float in [-3.5, 3.5]:
-			draw_circle(Vector2(side, y), 5.5, RetroUI.INK_BLACK)
-			draw_circle(Vector2(side, y), 4.0, Color("b9b2a6"))
-	draw_line(Vector2(-14, 0), Vector2(14, 0), Color("b9b2a6"), 5.0)
-	_world()
-	var rim := edge.slice(1, 34)
-	draw_polyline(rim, RetroUI.INK_BLACK, 7.0)
-	draw_polyline(rim, Color("5f7f9c"), 3.5)
-	for i in 32:
-		if i % 3 != 1:
-			draw_line(rim[i] - Vector2(0, 1.5), rim[i].lerp(rim[i + 1], 0.6) - Vector2(0, 1.5), Color("93bfcd"), 1.5)
-
-
-func _draw_fish_all() -> void:
-	for fish in _fish:
-		var kind := int(fish.kind)
-		var at: Vector2 = fish.at
-		var held := is_same(fish, _prey) and _state == PULL
-		var known := game.progress.dex.has("gol:" + str(DEX[kind].id))
-		var tint := KNOWN if known else SHADOW
-		if held:
-			tint = Color.WHITE
-		if float(fish.ghost) > 0.0:
-			tint = Color(0.55, 0.9, 1.0, 0.6 + 0.2 * sin(clock * 6.0))
-		elif bool(fish.mark):
-			tint = Color(1.0, 0.35, 0.3)
-		elif float(fish.sick) > 0.0:
-			tint = Color(0.35, 0.5, 1.0)
-		var size := (0.62 + 0.38 * float(fish.grow)) * (1.0 + 0.3 * float(fish.puff))
-		var turn := 0.08 * sin(float(fish.phase) * 3.0)
-		if held:
-			turn = -0.6 + 0.4 * sin(clock * 14.0)
-		elif float(fish.sick) > 0.0:
-			turn = PI
-		if int(DEX[kind].rare) >= 3 and not held:
-			var glow := 0.16 + 0.08 * sin(clock * 4.0 + float(fish.phase))
-			draw_circle(at, 22.0 * size, Color(1.0, 0.85, 0.35, glow * 0.6))
-			draw_arc(at, 25.0 * size + 2.0 * sin(clock * 3.0), clock, clock + 4.0, 24, Color(1.0, 0.9, 0.5, glow * 2.0), 1.5)
-		_creature(kind, at, size, float(fish.vx) < 0.0, tint, turn, float(fish.phase))
-		if float(fish.ghost) > 0.0:
-			_say(at + Vector2(0, -16), "(1)", 8, Color("a8ecff"))
-		if is_same(fish, _prey) and _state == WAIT:
-			_say(at + Vector2(0, -18), "?", 12, RetroUI.ACCENT_AMBER)
-	for ball in _balls:
-		var at := Vector2(ball.x, floor_y(ball.x) - 9.0)
-		draw_circle(at, 13.0, RetroUI.INK_BLACK)
-		draw_circle(at, 11.5, Color("ff9a3c"))
-		_creature(int(ball.kind), at, 0.7, false, Color.WHITE, ball.turn, clock)
-	if _state == RIDE:
-		_creature(int(_prey.get("kind", 6)) if not _prey.is_empty() else 6, _ride_at, 1.5, _ride_way.x < 0.0, Color.WHITE, _ride_way.angle() if _ride_way.x >= 0.0 else _ride_way.angle() - PI, clock)
-		_put("disket", 12, _ride_at + Vector2(-4, -24), 0.6, Color.WHITE, 0.2 * sin(clock * 12.0), _ride_way.x < 0.0)
-	if not _boom.is_empty():
-		var area: Rect2 = _boom.area
-		draw_rect(area, Color(RetroUI.SHIELD_BLUE, 0.4))
-		draw_rect(area, Color("bfe0ff"), false, 2.0)
-		_say(area.get_center(), "CTRL+A", 16, Color.WHITE)
-
-
-## Bir dosya balığı; sayfası olan sayfayla, olmayan elle çizilir. size 1 ≈ 50 piksel.
-func _creature(kind: int, at: Vector2, size: float, flip: bool, tint: Color, turn := 0.0, time := 0.0) -> void:
-	var data := DEX[kind]
-	var full := size * float(data.size)
-	var look: String = data.look
-	var paint := Color(str(data.get("tint", "ffffff"))) * tint
-	if look == "sayfa":
-		var sheet: String = data.sheet
-		var frames := {"cikti": 4, "virus": 1, "yarasa": 1, "altin_kedi": 6}
-		var frame := int(time * 8.0) % int(frames.get(sheet, 6))
-		_put(sheet, frame, at, full, paint, turn, flip)
-		if sheet == "koyun" or sheet == "altin_kedi":
-			# Şnorkel: karada yaşayan her şey nefes alır.
-			_local(at, turn, Vector2(-full if flip else full, full))
-			draw_polyline(PackedVector2Array([Vector2(16, 0), Vector2(26, 2), Vector2(27, -24)]), RetroUI.INK_BLACK * tint, 5.0)
-			draw_polyline(PackedVector2Array([Vector2(16, 0), Vector2(26, 2), Vector2(27, -23)]), Color("ff7a4a") * tint, 2.5)
-		_world()
-		return
-	_local(at, turn, Vector2(-full if flip else full, full))
-	var ink := Color(RetroUI.INK_BLACK, tint.a)
-	var wag := 4.0 * sin(time * 9.0)
-	match look:
-		"govde", "kesik":
-			if look == "kesik" and fmod(time, 1.1) > 0.75:
-				_world()
-				return
-			_shape(PackedVector2Array([Vector2(-13, 0), Vector2(-29, -11 + wag), Vector2(-24, wag), Vector2(-29, 11 + wag)]), paint.darkened(0.2), ink)
-			_shape(PackedVector2Array([Vector2(-4, -11), Vector2(4, -20), Vector2(9, -10)]), paint.darkened(0.15), ink)
-			_shape(_oval(19, 12.5), paint, ink)
-			if look == "kesik":
-				for i in 4:
-					draw_rect(Rect2(-14 + i * 8, -12, 3, 24), Color("1d4a7c", tint.a))
-			else:
-				draw_rect(Rect2(-13, 4, 24, 4), Color(paint.darkened(0.25), tint.a))
-				draw_string(BOLD, Vector2(-9, 5), data.mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
-			_eye(Vector2(11, -3), tint, ink)
-		"deniz":
-			var pale := Color(0.72, 0.95, 1.0, 0.85) * tint
-			for i in 4:
-				var leg := PackedVector2Array()
-				for j in 5:
-					leg.append(Vector2(-9 + i * 6 + 2.5 * sin(time * 5.0 + j + i), j * 5))
-				draw_polyline(leg, ink, 3.5)
-				draw_polyline(leg, pale.darkened(0.2), 1.8)
-			_shape(PackedVector2Array([Vector2(-14, 2), Vector2(-13, -8), Vector2(-7, -15), Vector2(7, -15), Vector2(13, -8), Vector2(14, 2)]), pale, ink)
-			_eye(Vector2(5, -5), tint, ink)
-			_eye(Vector2(-4, -5), tint, ink)
-		"yilan":
-			var body := PackedVector2Array()
-			for i in 14:
-				body.append(Vector2(26 - i * 5, 6.0 * sin(time * 7.0 - i * 0.7) * (0.3 + i * 0.06)))
-			draw_polyline(body, ink, 13.0)
-			draw_polyline(body, paint, 9.0)
-			for i in range(1, 14, 2):
-				draw_circle(body[i], 2.6, paint.darkened(0.35) if i % 4 == 1 else Color("f7c331") * tint)
-			draw_circle(body[0], 8.0, ink)
-			draw_circle(body[0], 6.4, paint)
-			_eye(body[0] + Vector2(2, -2), tint, ink)
-		"tekerlek":
-			_shape(PackedVector2Array([Vector2(-14, 0), Vector2(-29, -10 + wag), Vector2(-29, 10 + wag)]), Color("8a96ad") * tint, ink)
-			draw_circle(Vector2.ZERO, 17.5, ink)
-			draw_circle(Vector2.ZERO, 16.0, Color("cfd9ea") * tint)
-			for i in 3:
-				var a := time * 3.0 + i * TAU / 3.0
-				draw_arc(Vector2.ZERO, 11.5, a, a + 0.9, 8, Color(["ff8fd0", "8ed454", "6fd6ff"][i]) * tint, 6.0)
-			draw_circle(Vector2.ZERO, 5.0, ink)
-			draw_circle(Vector2.ZERO, 3.0, Color("1d4a7c") * tint)
-			_eye(Vector2(11, -8), tint, ink)
-		"balon":
-			for i in 12:
-				var a := i * TAU / 12.0
-				var puff := 17.0 + 2.0 * sin(time * 3.0)
-				draw_line(Vector2.from_angle(a) * puff, Vector2.from_angle(a) * (puff + 6.0), ink, 3.0)
-			_shape(PackedVector2Array([Vector2(-15, 0), Vector2(-28, -7 + wag), Vector2(-28, 7 + wag)]), paint.darkened(0.2), ink)
-			_shape(_oval(19 + sin(time * 3.0), 18 + sin(time * 3.0)), paint, ink)
-			for i in 4:
-				draw_rect(Rect2(-12, -7 + i * 5, 18 - i * 3, 2), Color(paint.darkened(0.45), tint.a))
-			_eye(Vector2(11, -6), tint, ink)
-		"yengec":
-			for side: float in [-1.0, 1.0]:
-				for i in 3:
-					draw_line(Vector2(side * 8, 4), Vector2(side * (17 + i * 2), 9 + i * 3 + 2 * sin(time * 8.0 + i)), ink, 3.0)
-				_shape(PackedVector2Array([Vector2(side * 13, -4), Vector2(side * 22, -15 + wag * 0.5), Vector2(side * 27, -7 + wag * 0.5), Vector2(side * 20, 0)]), paint.lightened(0.15), ink)
-			_shape(PackedVector2Array([Vector2(-15, -7), Vector2(15, -7), Vector2(17, 5), Vector2(10, 11), Vector2(-10, 11), Vector2(-17, 5)]), paint, ink)
-			draw_string(BOLD, Vector2(-9, 8), "dll", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, ink)
-			_eye(Vector2(-6, -10), tint, ink)
-			_eye(Vector2(6, -10), tint, ink)
-		"hayalet":
-			var cloth := PackedVector2Array([Vector2(16, 12), Vector2(17, -8), Vector2(10, -16), Vector2(-10, -16), Vector2(-17, -8)])
-			for i in 5:
-				cloth.append(Vector2(-18 + i * 7, 16 + (5 if i % 2 else -2) + 2 * sin(time * 6.0 + i)))
-			_shape(cloth, Color(paint, 0.7 * tint.a), ink)
-			draw_rect(Rect2(-11, -10, 22, 17), ink)
-			draw_rect(Rect2(-9, -8, 18, 13), Color("f4c9a0") * tint)
-			draw_circle(Vector2(0, 0), 4.0, Color("6a4b8a") * tint)
-			_eye(Vector2(-3, -2), tint, ink)
-			_eye(Vector2(4, -2), tint, ink)
-		"sandik":
-			_shape(PackedVector2Array([Vector2(-14, 2), Vector2(-28, -8 + wag), Vector2(-28, 10 + wag)]), paint.darkened(0.3), ink)
-			_shape(PackedVector2Array([Vector2(-17, 13), Vector2(-17, -6), Vector2(-11, -13), Vector2(11, -13), Vector2(17, -6), Vector2(17, 13)]), paint, ink)
-			draw_rect(Rect2(-17, -4, 34, 4), Color("f7c331") * tint)
-			draw_rect(Rect2(-4, -5, 9, 10), ink)
-			draw_rect(Rect2(-2, -3, 5, 6), Color("f7c331") * tint)
-			_eye(Vector2(11, -9), tint, ink)
-		"dev":
-			_shape(PackedVector2Array([Vector2(-60, 0), Vector2(-92, -26 + wag * 2), Vector2(-80, wag * 2), Vector2(-92, 26 + wag * 2)]), paint.darkened(0.25), ink)
-			_shape(PackedVector2Array([Vector2(-20, -28), Vector2(4, -48), Vector2(20, -27)]), paint.darkened(0.2), ink)
-			_shape(_oval(66, 31), paint, ink)
-			# Karnı pencerelerle dolu.
-			for i in 6:
-				var spot := Vector2(-46 + i * 13, -10 + 11 * (i % 3))
-				draw_rect(Rect2(spot, Vector2(11, 9)), ink)
-				draw_rect(Rect2(spot + Vector2(1, 3), Vector2(9, 5)), Color(["6fd6ff", "ff8fd0", "f7c331", "8ed454", "ff9a3c", "ffffff"][i]) * tint)
-			for i in 6:
-				draw_colored_polygon(PackedVector2Array([Vector2(36 + i * 5, 7), Vector2(41 + i * 5, 7), Vector2(38.5 + i * 5, 15)]), Color.WHITE * tint)
-			draw_line(Vector2(34, 7), Vector2(66, 6), ink, 2.5)
-			draw_circle(Vector2(42, -8), 9.0, ink)
-			draw_circle(Vector2(42, -8), 7.2, Color.WHITE * tint)
-			draw_circle(Vector2(44, -7), 3.4, Color("e2483d") * tint)
-	_world()
-
-
-func _shape(points: PackedVector2Array, tint: Color, ink: Color) -> void:
-	draw_colored_polygon(points, tint)
-	points.append(points[0])
-	draw_polyline(points, ink, 2.2)
-
-
-static func _oval(wide: float, tall: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 14:
-		points.append(Vector2(cos(i * TAU / 14.0) * wide, sin(i * TAU / 14.0) * tall))
-	return points
-
-
-func _eye(at: Vector2, tint: Color, ink: Color) -> void:
-	draw_circle(at, 4.4, ink)
-	draw_circle(at, 3.2, Color.WHITE * tint)
-	draw_circle(at + Vector2(1, 0.4), 1.6, ink)
-
-
-func _draw_line() -> void:
-	var tip := _tip()
-	if _state == CHARGE:
-		var x := lerpf(NEAR, FAR, _power)
-		var hop := 5.0 * absf(sin(clock * 8.0))
-		for i in 9:
-			var t := (i + 1) / 10.0
-			draw_circle(tip.lerp(Vector2(x, _surface), t) - Vector2(0, sin(t * PI) * 44.0), 1.8, Color(1, 1, 1, 0.75))
-		_shape(PackedVector2Array([Vector2(x - 8, _surface - 18 - hop), Vector2(x + 8, _surface - 18 - hop), Vector2(x, _surface - 6 - hop)]), RetroUI.ACCENT_AMBER, RetroUI.INK_BLACK)
-		draw_line(Vector2(x, _surface), Vector2(x, _deepest(x)), Color(1, 0.9, 0.5, 0.35), 2.0)
-		draw_rect(Rect2(x - 8, _deepest(x), 16, 2), Color(1, 0.9, 0.5, 0.6))
-		return
-	if _state == IDLE or _state == RIDE:
-		draw_line(tip, tip + Vector2(2.0 * sin(clock * 2.0), 24), Color("e8f4ff"), 1.0)
-		_hook_shape(tip + Vector2(2.0 * sin(clock * 2.0), 24))
-		return
-	var end := _hook
-	if _state == FLY:
-		end = tip.lerp(Vector2(_land, _surface), _fly) - Vector2(0, sin(_fly * PI) * 44.0)
-	var slack := 14.0 if _state != PULL else 0.0
-	var line := PackedVector2Array()
-	for i in 13:
-		var t := i / 12.0
-		line.append(tip.lerp(end, t) + Vector2(0, sin(t * PI) * slack))
-	draw_polyline(line, Color(0.06, 0.1, 0.2, 0.5), 3.0)
-	draw_polyline(line, Color("ff8a7a") if _state == PULL and _share < 0.25 else Color("e8f4ff"), 1.0)
-	if _state == WAIT or _state == BITE:
-		var bob := line[5]
-		if _state == WAIT:
-			var gleam := 0.3 + 0.2 * sin(clock * 5.0)
-			draw_arc(end, 46.0 * (1.0 + up("yem")) * reach(), 0, TAU, 40, Color(1, 0.95, 0.6, gleam * 0.5), 1.0)
-		draw_circle(bob, 4.0, RetroUI.INK_BLACK)
-		draw_circle(bob, 2.8, RetroUI.ACCENT_RED)
-	if _state != PULL:
-		_hook_shape(end)
-		if has_up("canliyem") and _early:
-			_creature(0, end + Vector2(0, 7), 0.6, false, Color.WHITE, 1.4, clock)
-	if has_up("oltaci"):
-		# Kancaya asılı minik oltacı ve onun oltası.
-		var sway := 0.3 * sin(clock * 4.0)
-		_put("disket", 1, end + Vector2(-8, 12), 0.32, Color.WHITE, sway)
-		draw_line(end + Vector2(-2, 8), end + Vector2(12, 2), RetroUI.WOOD, 2.0)
-		draw_line(end + Vector2(12, 2), end + Vector2(13, 20 + 3 * sin(clock * 3.0)), Color("e8f4ff"), 1.0)
-
-
-func _hook_shape(at: Vector2) -> void:
-	draw_arc(at + Vector2(-3, 1), 4.0, -0.2, PI, 8, RetroUI.INK_BLACK, 4.0)
-	draw_arc(at + Vector2(-3, 1), 4.0, -0.2, PI, 8, Color("e8eef4"), 1.8)
-
-
-func _tip() -> Vector2:
-	match _state:
-		CHARGE:
-			return TIP + Vector2(-70.0 - 12.0 * _power, -6.0 - 10.0 * _power)
-		PULL:
-			return TIP + Vector2(4.0 + 2.0 * sin(clock * 22.0), 14.0 + 3.0 * sin(clock * 17.0))
-		BITE:
-			return TIP + Vector2(2, 9.0 * absf(sin(clock * 14.0)))
-	return TIP
-
-
-func _draw_dock() -> void:
-	# Direkler, tahtalar.
-	for x: float in [14.0, 78.0, 142.0]:
-		draw_rect(Rect2(x - 1.5, 116, 11, 90), RetroUI.INK_BLACK)
-		draw_rect(Rect2(x, 116, 8, 88), Color("6b4a35"))
-		draw_rect(Rect2(x, 116, 3, 88), Color("8b6245"))
-		draw_rect(Rect2(x, _surface, 8, 72), Color(0.12, 0.3, 0.52, 0.55))
-		draw_rect(Rect2(x - 3, _surface - 1.0, 14, 2), FOAM)
-	draw_rect(Rect2(-4, 116, 164, 11), RetroUI.INK_BLACK)
-	for i in 11:
-		draw_rect(Rect2(-2 + i * 14.6, 117.5, 13.2, 7.5), Color("a9764a") if i % 2 else Color("9a6b3f"))
-		draw_rect(Rect2(-2 + i * 14.6, 117.5, 13.2, 2), Color("c99866"))
-		draw_rect(Rect2(3 + i * 14.6, 121, 2, 2), Color("5d3f28"))
-	# Satış klasörü.
-	var gulp := 1.0 if not _selling.is_empty() else 0.0
-	box(Rect2(4, 84, 34, 32), Color("e8b84a"))
-	draw_rect(Rect2(4, 79, 16, 6), RetroUI.INK_BLACK)
-	draw_rect(Rect2(5.5, 80.5, 13, 5), Color("e8b84a"))
-	draw_rect(Rect2(8, 92 - 3 * gulp, 26, 5 + 6 * gulp), RetroUI.INK_BLACK)
-	draw_rect(Rect2(4, 110, 34, 6), Color("b9862c"))
-	_say(Vector2(21, 109), "SAT", 9, RetroUI.TEXT_LIGHT)
-	_draw_pail()
-	# Oltacı.
-	var frame := int(clock * 5.0) % 4
-	var lean := 0.0
-	var arm := FEET + Vector2(12, -26)
-	match _state:
-		CHARGE:
-			lean = -0.12 - 0.12 * _power
-			frame = 25
-		FLY:
-			lean = 0.16
-			frame = 21
-		PULL:
-			lean = -0.16 + 0.04 * sin(clock * 20.0)
-			frame = 24
-		BITE:
-			frame = 21
-	if _state != RIDE:
-		draw_colored_polygon(_moved(_oval(17, 3), FEET + Vector2(-2, 1)), Color(0.06, 0.04, 0.1, 0.4))
-		_put("disket", frame, FEET + Vector2(-4, -26), 0.82, Color.WHITE, lean)
-		var tip := _tip()
-		var bend := (arm + tip) * 0.5 + Vector2(-4, -8 if _state != PULL else -20)
-		var rod := PackedVector2Array()
-		for i in 9:
-			var t := i / 8.0
-			rod.append(arm.lerp(bend, t).lerp(bend.lerp(tip, t), t))
-		draw_polyline(rod, RetroUI.INK_BLACK, 4.5)
-		draw_polyline(rod, Color("c98a4b") if lv("olta") < 3 else Color("5b6478"), 2.2)
-		_put("disket_el", 0, arm + Vector2(1, 1), 0.8, Color.WHITE, 0.0)
-		draw_circle(arm + Vector2(6, 3), 4.0, RetroUI.INK_BLACK)
-		draw_circle(arm + Vector2(6, 3), 2.5, Color("d7dde6"))
-	if _cheer > 0.0:
-		for i in 5:
-			_put("cikti", i % 4, Vector2(18 + i * 30, 112 - 9 * absf(sin(clock * 9.0 + i))), 0.6)
-		_say(Vector2(82, 62), "BRAVO", 12, Color("ff8fd0"))
-	if _state == BITE:
-		var pop := 22.0 + 7.0 * sin(clock * 24.0)
-		_say(FEET + Vector2(0, -66 if not _turned else -50), "!", int(pop), RetroUI.ACCENT_AMBER)
-		_say(_hook + Vector2(0, -14), "TIKLA!", 13, RetroUI.ACCENT_AMBER)
-
-
-func _draw_pail() -> void:
-	var at := PAIL
-	var angry := _last_brawl > 0.0
-	if angry:
-		at += Vector2(2.0 * sin(clock * 60.0), 0)
-	var cap := _cap()
-	# Kovadakiler başlarını çıkarır.
-	for i in mini(_pail.size(), 14):
-		var item := _pail[i]
-		var spot := at + Vector2(-9 + (i % 3) * 9, -12 - floorf(i / 3.0) * 7.0)
-		var from := _see(item.from) if _turned else (item.from as Vector2)
-		var t: float = item.fall
-		var place := from.lerp(spot, t) - Vector2(0, sin(t * PI) * 40.0)
-		_creature(int(item.kind), place, 0.62, false, Color.WHITE, -1.2 + 0.25 * sin(clock * 5.0 + i * 2.0) + (1.0 - t) * 6.0, clock + i)
-	_shape(PackedVector2Array([at + Vector2(-16, -12), at + Vector2(16, -12), at + Vector2(12, 8), at + Vector2(-12, 8)]), Color("7f93ad"), RetroUI.INK_BLACK)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-13, -10), at + Vector2(-6, -10), at + Vector2(-5, 6), at + Vector2(-10, 6)]), Color("b4c4d8"))
-	draw_rect(Rect2(at + Vector2(-17, -14), Vector2(34, 4)), RetroUI.INK_BLACK)
-	draw_rect(Rect2(at + Vector2(-16, -13), Vector2(32, 2)), Color("d5e0ec"))
-	_say(at + Vector2(1, 4 if not _turned else -4), "%d/%d" % [_pail.size(), cap], 9, RetroUI.ACCENT_GREEN if _pail.size() >= cap - 1 else RetroUI.TEXT_LIGHT)
-
-
-static func _moved(points: PackedVector2Array, by: Vector2) -> PackedVector2Array:
-	for i in points.size():
-		points[i] += by
-	return points
-
-
-func _draw_night() -> void:
-	draw_rect(Rect2(0, 0, 640, 400), Color(NIGHT, NIGHT.a * _night))
-	for fish in _fish:
-		var rare := int(DEX[int(fish.kind)].rare)
-		if rare >= 1:
-			var at: Vector2 = fish.at
-			var glow := Color([Color("8ed454"), Color("8ed454"), Color("6fd6ff"), Color("c77dff"), Color("f7c331"), Color("ff8fd0")][rare], 0.3 * _night)
-			draw_circle(at, 20.0 + 3.0 * sin(clock * 5.0 + float(fish.phase)), glow)
-			_creature(int(fish.kind), at, 0.62 + 0.38 * float(fish.grow), float(fish.vx) < 0.0, Color(1, 1, 1, _night), 0.0, float(fish.phase))
-	draw_circle(_see(Vector2(470, 52)) if not _turned else Vector2(470, 52), 13.0, Color(0.95, 0.95, 0.8, 0.9 * _night))
-
-
-func _draw_air() -> void:
-	if _is("yagmur"):
-		for i in 60:
-			var x := fposmod(i * 47.0 - clock * 60.0, 660.0)
-			var y := 24.0 + fposmod(i * 71.0 + clock * 330.0, 110.0)
-			draw_line(Vector2(x, y), Vector2(x - 3, y + 10), Color(0.75, 0.95, 1.0, 0.6), 1.0)
-		for i in 5:
-			var ripple := fposmod(clock * 1.6 + i * 0.37, 1.0)
-			draw_arc(_see(Vector2(210 + fposmod(i * 97.0 + floorf(clock * 1.6 + i * 0.37) * 53.0, 400.0), _surface + 3.0)), 3.0 + ripple * 12.0, 0, TAU, 12, Color(FOAM, 1.0 - ripple), 1.0)
-	_base = Transform2D(0.0, _sway)
-	for item in _air:
-		var at: Vector2 = item.at
-		match str(item.what):
-			"korsan":
-				_put("korsan", int(clock * 10.0) % 6, at, 1.0, Color.WHITE, 0.15 * sin(clock * 8.0), float(item.vx) < 0.0)
-				if (item.load as Dictionary).has("kind"):
-					_creature(int(item.load.kind), at + Vector2(0, 16), 0.6, false, Color.WHITE, 1.4, clock)
-				draw_arc(at, 27.0, clock * 3.0, clock * 3.0 + 4.4, 20, RetroUI.ACCENT_RED, 1.5)
-			"reklam":
-				var pop := minf(1.0, (13.0 - float(item.life)) * 5.0) if float(item.life) > 1.0 else 1.0
-				_put(["tebrik", "yalniz", "virus"][int(item.kind)], int(clock * 3.0) % 2, at, maxf(0.2, pop), Color.WHITE, item.turn)
-				_put("carpi", int(clock * 5.0) % 2, at + Vector2(29, -18), 1.0)
-			_:
-				draw_circle(at, 19.0, Color(1, 1, 1, 0.14))
-				_creature(int(item.kind), at, 0.9, false, Color.WHITE, item.turn, clock)
-				draw_arc(at, 20.0, 0, TAU, 20, Color(1, 1, 1, 0.5), 1.0)
-
-
-# ---------------------------------------------------------------- ön yüz
-
-func _draw_front() -> void:
-	if _state == PULL:
-		_draw_bar()
-	if not _event.is_empty():
-		var tint := Color(str(_event.tint))
-		var area := Rect2(184, 26, 262, 27)
-		draw_rect(area.grow(1.5), RetroUI.INK_BLACK)
-		draw_rect(area, Color(RetroUI.HEADER_DARK, 0.95))
-		draw_rect(Rect2(area.position + Vector2(0, 25), Vector2(area.size.x * clampf(_event_left / float(_event.time), 0.0, 1.0), 2)), tint)
-		text(area.position + Vector2(131, 11), _event.name, 10, tint)
-		_small(area.position + Vector2(131, 21), _event.text, RetroUI.TEXT_LIGHT)
-	if _is("kesildi"):
-		var place := Rect2(270, 118, 100, 12)
-		gauge(place, _pump, RetroUI.ACCENT_GREEN)
-		text(Vector2(320, 113), "TIKLA, POMPALA!", 13 + int(2.0 * absf(sin(clock * 9.0))), RetroUI.ACCENT_AMBER)
-	if _turned:
-		text(Vector2(320, 352), "GÖL TERS: her şey x2, yeşil bölge de ters", 9, Color("7fe8ff"))
-	if _state == RIDE:
-		text(Vector2(320, 84), "FAREYLE SÜR, DOSYALARA ÇARP", 12, RetroUI.ACCENT_AMBER)
-	if not _card.is_empty():
-		_draw_card()
-	elif _event.is_empty() and _caught < 3:
-		_draw_hint()
-	if has_up("dinamit"):
-		var full := 1.0 - clampf(_boom_wait / BOOM_WAIT, 0.0, 1.0)
-		gauge(Rect2(8, 344, 74, 9), full, RetroUI.SHIELD_BLUE)
-		text(Vector2(45, 352), "SAĞ TIK: CTRL+A", 8, RetroUI.TEXT_LIGHT if full >= 1.0 else RetroUI.TEXT_DIM)
-	if _chain > 1:
-		text(Vector2(8, 336 if has_up("dinamit") else 350), "SERİ %d  +%%%d%s" % [_chain, (_chain - 1) * 5, "   KUSURSUZ x%d" % _clean if _clean > 1 else ""], 10, RetroUI.ACCENT_GREEN, false)
-	if _giant_wins > 0:
-		text(Vector2(8, 322 if has_up("dinamit") else 336), "DEV %d/3" % _giant_wins, 9, Color("a9b6ff"), false)
-
-
-func _small(at: Vector2, words: String, tint: Color, size := 8) -> void:
-	at.x -= THIN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5
-	draw_string(THIN, at.round(), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tint)
-
-
-## İlk üç dosyada ne yapılacağı büyük yazar.
-func _draw_hint() -> void:
-	var words := ""
-	match _state:
-		IDLE: words = "SOL TIKA BASILI TUT"
-		CHARGE: words = "OK BİR GÖLGENİN ÜSTÜNDEYKEN BIRAK"
-		WAIT: words = "FARENLE KANCAYI GÖLGEYE GÖTÜR"
-		PULL: words = "BASILI TUT: YEŞİL ÇIKAR,  BIRAK: İNER"
-	if words.is_empty():
-		return
-	var wide := BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 20.0
-	var area := Rect2(roundf(310.0 - wide * 0.5), 30, wide, 18)
-	draw_rect(area.grow(1.5), RetroUI.INK_BLACK)
-	draw_rect(area, RetroUI.ACCENT_AMBER)
-	text(Vector2(310, 43), words, 11, RetroUI.INK_BLACK, true, 0)
-
-
-func _draw_card() -> void:
-	var kind := int(_card.kind)
-	var rise := 1.0 - pow(1.0 - clampf((1.7 - float(_card.left)) * 6.0, 0.0, 1.0), 3.0)
-	var fade := clampf(float(_card.left) * 4.0, 0.0, 1.0)
-	var area := Rect2(8.0 - 250.0 * (1.0 - rise), 268.0 if not _turned else 60.0, 238, 50)
-	var q := int(_card.q)
-	draw_rect(Rect2(area.position + Vector2(3, 3), area.size), Color(0, 0, 0, 0.35 * fade))
-	draw_rect(area.grow(2.0), Color(RetroUI.INK_BLACK, fade))
-	draw_rect(area, Color(RetroUI.PANEL_BEIGE, fade))
-	draw_rect(Rect2(area.position, Vector2(56, 50)), Color(Color("2c5f8f"), fade))
-	draw_rect(Rect2(area.position + Vector2(56, 0), Vector2(2, 50)), Color(RetroUI.INK_BLACK, fade))
-	_creature(kind, area.position + Vector2(28, 26), 0.95 if kind != GIANT else 0.32, false, Color(1, 1, 1, fade), 0.12 * sin(clock * 8.0), clock)
-	var title := str(DEX[kind].name) + ("(1)" if bool(_card.ghost) else "")
-	text(area.position + Vector2(64, 14), title, 11 if title.length() < 20 else 9, Color(RetroUI.TEXT_DARK, fade), false, 0)
-	text(area.position + Vector2(64, 29), "%s %s" % [str(_card.size), SIZE_NAME[q]], 13, Color(SIZE_TINT[q].darkened(0.45), fade), false, 0)
-	text(area.position + Vector2(232 - BOLD.get_string_size("+%.0f" % (float(_card.worth) * (1.0 + up("fiyat"))), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 29), "+%.0f" % (float(_card.worth) * (1.0 + up("fiyat"))), 13, Color(RetroUI.PEN_GREEN, fade), false, 0)
-	var line := ""
-	if bool(_card.clean):
-		line = "KUSURSUZ ÇEKİŞ"
-	if bool(_card.record):
-		line += ("  " if not line.is_empty() else "") + "REKOR BOY!"
-	if line.is_empty():
-		line = "seri %d" % int(_card.chain)
-	text(area.position + Vector2(64, 43), line, 9, Color(RetroUI.PEN_RED if bool(_card.clean) else RetroUI.TEXT_DARK, fade), false, 0)
-
-
-func _draw_bar() -> void:
-	var size := _zone_size()
-	var kind := int(_prey.kind)
-	var known := game.progress.dex.has("gol:" + str(DEX[kind].id))
-	var inside := _mark >= _zone - 0.03 and _mark <= _zone + size + 0.03
-	var shell := Rect2(BAR.position - Vector2(9, 20), BAR.size + Vector2(34, 34))
-	draw_rect(Rect2(shell.position + Vector2(3, 3), shell.size), Color(0, 0, 0, 0.35))
-	draw_rect(shell.grow(2.0), RetroUI.INK_BLACK)
-	draw_rect(shell, RetroUI.PANEL_BEIGE)
-	draw_rect(Rect2(shell.position, Vector2(shell.size.x, 13)), Color("2c6fb0"))
-	draw_rect(Rect2(shell.position, Vector2(shell.size.x, 3)), Color("6aa8dc"))
-	_small(shell.position + Vector2(27, 10), str(DEX[kind].name).left(12) if known else "bilinmeyen", Color.WHITE)
-	box(BAR, Color("16325c"))
-	for i in 9:
-		draw_rect(Rect2(BAR.position + Vector2(0, 10 + i * 20), Vector2(20, 1)), Color(0.5, 0.75, 1.0, 0.18))
-	var foot := BAR.end.y
-	var tall := BAR.size.y
-	# Yeşil bölge.
-	var green := Rect2(BAR.position.x + 1, foot - (_zone + size) * tall, 18, size * tall)
-	var tone := RetroUI.ACCENT_GREEN if inside else RetroUI.ACCENT_GREEN.darkened(0.3)
-	draw_rect(green.grow(1.0), RetroUI.INK_BLACK)
-	draw_rect(green, tone)
-	draw_rect(Rect2(green.position, Vector2(18, 3)), tone.lightened(0.5))
-	draw_rect(Rect2(green.position + Vector2(0, green.size.y - 3), Vector2(18, 3)), tone.darkened(0.3))
-	draw_rect(Rect2(green.position + Vector2(2, 4), Vector2(3, maxf(1.0, green.size.y - 9))), tone.lightened(0.3))
-	if _chest >= 0.0:
-		var spot := Vector2(BAR.position.x + 10, foot - _chest * tall)
-		draw_rect(Rect2(spot - Vector2(8, 6), Vector2(16, 12)), RetroUI.INK_BLACK)
-		draw_rect(Rect2(spot - Vector2(6.5, 4.5), Vector2(13, 9)), Color("e8b84a"))
-		draw_rect(Rect2(spot - Vector2(6.5, 1), Vector2(13, 2)), Color("8a5a20"))
-		if _chest_got > 0.0:
-			draw_arc(spot, 11.0, -PI * 0.5, -PI * 0.5 + TAU * _chest_got, 16, Color.WHITE, 2.0)
-	var fish := Vector2(BAR.position.x + 10, foot - _mark * tall)
-	var wobble := 0.0 if inside else 2.0 * sin(clock * 40.0)
-	var seen := str(DEX[kind].way) != "kayip" or fmod(_pulled, 1.6) < 0.9
-	if seen:
-		draw_circle(fish + Vector2(wobble, 0), 11.0, Color(1, 1, 1, 0.25))
-		_creature(kind, fish + Vector2(wobble, 0), 0.62 if kind != GIANT else 0.24, false, Color.WHITE, 0.0, clock)
-	else:
-		text(fish + Vector2(0, 4), "?", 11)
-	# İndirme yüzdesi.
-	var fill := Rect2(BAR.end.x + 7, BAR.position.y, 8, tall)
-	box(fill, RetroUI.HEADER_DARK)
-	var high := tall * clampf(_share, 0.0, 1.0)
-	draw_rect(Rect2(fill.position.x, foot - high, 8, high), RetroUI.ACCENT_RED.lerp(RetroUI.ACCENT_AMBER, clampf(_share * 2.0, 0.0, 1.0)).lerp(RetroUI.ACCENT_GREEN, clampf(_share * 2.0 - 1.0, 0.0, 1.0)))
-	text(shell.position + Vector2(27, 208), "%%%d" % int(clampf(_share, 0.0, 0.99) * 100.0), 10, RetroUI.TEXT_DARK, true, 0)
-	if _stuck > 0:
-		text(Vector2(shell.position.x - 70, 240), "%99'DA TAKILDI", 13, RetroUI.ACCENT_AMBER)
-		text(Vector2(shell.position.x - 70, 256), "TIKLA x%d" % _stuck, 15 + int(2.0 * absf(sin(clock * 12.0))), RetroUI.ACCENT_RED)
-	elif _off <= 0.12 and _pulled > 0.6:
-		text(Vector2(shell.position.x - 6, 346), "kusursuz", 8, RetroUI.ACCENT_GREEN)
+func trace() -> String:
+	var many := maxf(1.0, _tally.dives)
+	return "dalış %d  ort.kat %.1f  kopan %d  ıslak %d  sonanda %d  yenen/dalış %.1f  su %.1f sn  hava %.1f sn  | kip %d kat %d derin %.0f hat %.1f olay %s" % [_tally.dives, _tally.layers / many, _tally.snaps, _tally.wet, _tally.hot, _tally.eaten / many, _tally.under / many, _tally.air / many, _mode, _stack.size(), float(_me.at.y), _line, _event.get("id", "-")]

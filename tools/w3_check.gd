@@ -142,8 +142,11 @@ func _test_moves() -> void:
 	run(1.5)
 	check(not track.running and track.along(p.position.x) < 0.0, "kapalı kapıdan geçilmez")
 	game.progress.laps[0] = 1
+	run(0.4)
+	check(not track.running, "sırada aradaki parkur varken de kapalı")
+	game.progress.laps[8] = 1
 	run(0.8)
-	check(track.running, "hareket gelince kapı açılır")
+	check(track.running, "sıradaki önceki bitince kapı açılır")
 	# Duvar: blok a=170, üstü v=110
 	p.position = track.spot(160.0, 40.0)
 	p.vel = Vector2.ZERO
@@ -164,6 +167,149 @@ func _test_moves() -> void:
 	p.dash_pressed = true
 	run(0.05)
 	check(p.is_dashing(), "atılma kazanılır")
+
+
+func _enter(at: int, a: float, v: float) -> W3TrackEk:
+	var track := game.lanes[at] as W3TrackEk
+	game.player.position = track.spot(-20.0, 0.0)
+	game._find_room()
+	track.begin()
+	track._was = 50.0
+	game.player.arrive(track.spot(a, v))
+	game.player.move = 0.0
+	return track
+
+
+# Kovalayan, dönen ekran, dev olma, tuğla, cep kartı ve pasif ödüller.
+func _test_ek() -> void:
+	fresh(3)
+	var p := game.player as W3PlayerEk
+	var g := game.progress
+	var track := _enter(9, 90.0, 0.0)
+	var chase: Dictionary = track.chases[0]
+	run(0.2)
+	check(chase.on, "eşiği geçince kovalayan uyanır")
+	var from: float = chase.at
+	run(0.5)
+	check(chase.at > from + 40.0, "kovalayan yürür")
+	track.world_freeze = 1.0
+	from = chase.at
+	run(0.3)
+	check(absf(chase.at - from) < 1.0, "zaman donunca kovalayan da durur")
+	run(3.0)
+	check(track.falls == 1 and track.along(p.position.x) < 60.0, "duranı yakalar, son noktaya atar")
+	check(not chase.on and chase.at == chase.from, "yakalayınca yerine döner")
+	track.begin()
+	p.arrive(track.spot(600.0, 90.0))
+	chase.on = true
+	run(0.1)
+	from = chase.at
+	run(0.1)
+	check(chase.at - from > 14.0, "çok geride kalan hızlanır")
+	chase.at = chase.to - 1.0
+	run(0.1)
+	check(chase.done and not chase.on, "yolun sonunda biter")
+	# Bekçinin ikinci kovalaması dönüş yolundadır: kayıt alınmadan eşiği geçmek onu uyandırmaz.
+	track = _enter(12, 900.0, 250.0)
+	chase = track.chases[1]
+	run(0.05)
+	check(not chase.on, "ikinci kovalayan kayıttan önce uyanmaz")
+	track.stop = int(chase.stop)
+	p.arrive(track.spot(900.0, 250.0))
+	run(0.05)
+	check(chase.on, "kaydı alınca uyanır")
+	chase.at = 700.0
+	p.arrive(track.spot(900.0, 250.0))
+	from = track.falls
+	run(0.05)
+	check(track.falls == int(from) + 1, "arkasında kalan da yakalanır")
+
+	track = _enter(11, 300.0, 40.0)
+	run(0.8)
+	check(p.flipped and p.grounded and absf(track.over(p.position.y) - 138.0) < 4.0, "dönen yerde tavana düşer: %.0f" % track.over(p.position.y))
+	p.jump_pressed = true
+	p.jump_held = true
+	run(0.15)
+	check(track.over(p.position.y) < 128.0, "tavanda zıplayan aşağı iner")
+	p.arrive(track.spot(590.0, 40.0))
+	run(0.5)
+	check(not p.flipped and p.grounded and absf(track.over(p.position.y)) < 2.0, "dışarıda yer yine yerdir")
+
+	track = _enter(13, 200.0, 0.0)
+	check(track.solids(Rect2(track.spot(322.0, 60.0) - Vector2(4, 4), Vector2(8, 8))).size() == 1, "tuğla duvardır")
+	track.hand.assign(["dev"])
+	p.arrive(track.spot(250.0, 40.0))
+	p.grounded = false
+	p.stun = 0.0
+	p.delete_pressed = true
+	run(0.05)
+	check(track.giant > 4.0 and track.hand.is_empty(), "BOYUT.DLL silinince dev olur")
+	p.move = track.side
+	run(1.0)
+	p.move = 0.0
+	check(track.bricks[0].gone and track.along(p.position.x) > 350.0, "dev tuğlayı deler")
+	var spikes: Dictionary = track.movers.filter(func(item: Dictionary) -> bool: return item.kind == "x")[0]
+	p.arrive(track.spot(620.0, 4.0))
+	run(0.2)
+	check(track.falls == 0 and spikes.get("gone", 0.0) > 0.0, "dev çarpıyı ezer")
+	run(5.0)
+	check(track.giant <= 0.0, "devlik biter")
+	track.fail()
+	check(not track.bricks[0].gone and spikes.get("gone", 0.0) == 0.0, "düşünce kırılanlar geri gelir")
+	p.arrive(track.spot(620.0, 4.0))
+	run(0.2)
+	check(track.falls == 2, "küçükken çarpı düşürür")
+
+	# Cep: ilk .dll 2. parkurdan gelir, tura cepte başlar, düşünce geri gelir, kayda yazılır.
+	check(g.pocket_size() == 0 and g.pocket_ready().is_empty(), "cep başta yok")
+	g.put_pocket("zipla")
+	check(g.pocket.is_empty(), "kazanılmayan kart cebe girmez")
+	g.laps[8] = 1
+	g.put_pocket("zipla")
+	track = _enter(0, 20.0, 0.0)
+	check(track.pocket == (["zipla"] as Array[String]) and track.hand.is_empty(), "tur cepteki kartla başlar")
+	p.arrive(track.spot(20.0, 30.0))
+	p.grounded = false
+	p.stun = 0.0
+	p.delete_pressed = true
+	run(0.05)
+	check(track.pocket.is_empty() and p.vel.y < -200.0, "cepteki kart eski parkurda da silinir")
+	track.fail()
+	check(track.pocket.size() == 1, "düşünce cep geri dolar")
+	g.laps[10] = 1
+	g.put_pocket("roket")
+	check(g.pocket == (["roket"] as Array[String]), "tek cepte yeni kart eskisini çıkarır")
+	g.laps[15] = 1
+	g.put_pocket("zipla")
+	check(g.pocket.size() == 2 and g.pocket_size() == 2, "ÇİFT CEP iki kart taşır")
+	var back := W3Progress.new()
+	back.on_disk = false
+	back.restore(g.state())
+	check(back.pocket == g.pocket, "cep kayda yazılır")
+
+	# Pasif ödüller
+	g.laps[11] = 1
+	track = _enter(0, 130.0, -60.0)
+	p.grounded = false
+	run(0.4)
+	check(track.falls == 0 and not track.chance, "GÖRMEDİM SAY bir kez geri fırlatır")
+	p.arrive(track.spot(130.0, -60.0))
+	p.grounded = false
+	run(0.6)
+	check(track.falls == 1, "ikincisinde çukur çukurdur")
+	g.laps[9] = 1
+	track = _enter(0, 20.0, 0.0)
+	var slow := p.swift()
+	p.position = track.stops[0]
+	run(0.1)
+	check(track.rush > 0.0 and p.swift() > slow + 0.2, "PANİK AYAK kayıttan sonra hızlandırır")
+
+	# Eski kayıt: bitirilmiş parkur, araya yenileri girse de açık kalır.
+	fresh(3)
+	for i in 6:
+		game.progress.laps[i] = 1
+	check(range(6).all(func(i: int) -> bool: return game.progress.track_open(i)), "eski kayıtta bitenler açık kalır")
+	check(game.progress.track_open(8) and game.progress.track_open(13) and not game.progress.track_open(14), "araya giren yeni parkurlar açılır")
 
 
 func _test_lap() -> void:
@@ -254,6 +400,9 @@ func _test_names() -> void:
 		var code := FileAccess.get_file_as_string("res://scripts/w3/kat/w3_kat_%s.gd" % data.id)
 		if data.id == "parkur":
 			code += FileAccess.get_file_as_string("res://scripts/w3/w3_cilgin.gd") + FileAccess.get_file_as_string("res://scripts/w3/w3_track.gd") + FileAccess.get_file_as_string("res://scripts/w3/w3_progress.gd") + FileAccess.get_file_as_string("res://scripts/w3/w3_game.gd")
+		# Gölün durumu ve soruları ikinci dosyadadır.
+		if data.id == "gol":
+			code += FileAccess.get_file_as_string("res://scripts/w3/kat/w3_gol_cizim.gd")
 		for key: String in ["BOARD", "COMBOS"]:
 			for item: Dictionary in W3Kats.fact(data.id, key):
 				check(code.count("\"%s\"" % item.id) >= 2, "%s: %s kodda işleniyor" % [data.id, item.id])
@@ -266,12 +415,16 @@ func _test_names() -> void:
 
 
 func _test_goals() -> void:
-	check(W3Tracks.LIST.size() == 8, "sekiz parkur")
+	check(W3Tracks.LIST.size() == 16 and W3Tracks.TEACH.size() == 16 and W3Progress.pists().size() == 16, "on altı parkur")
+	var turns := W3Tracks.ORDER.duplicate()
+	turns.sort()
+	check(range(16).all(func(i: int) -> bool: return turns[i] == i), "sırada her parkur bir kez")
 	for i in W3Tracks.LIST.size():
 		var data := W3Tracks.data(i)
 		check(data.times[0] > data.times[1] and W3Tracks.medal(i, data.times[1]) == 2 and W3Tracks.medal(i, 999.0) == 0, "madalya süreleri: " + data.name)
 		check(W3Tracks.parts(i, "kayit").size() >= 2 and W3Tracks.parts(i, "son").size() == 1 and W3Tracks.parts(i, "altin").size() == 1, "kayıt noktası, bitiş, altın: " + data.name)
-		check(data.need == "" or W3Tracks.giver(data.need) < i, "gereken hareket önceki parkurdan gelir: " + data.name)
+		check(data.need == "" if W3Tracks.before(i) < 0 else data.need == W3Tracks.data(W3Tracks.before(i)).gift, "gereken ödül sıradaki önceki parkurdan gelir: " + data.name)
+		check(W3Tracks.MOVES.has(data.gift) and W3Lines.TALKS.has("hareket_" + data.gift) and data.look != "", "ödül, söz ve kılık: " + data.name)
 
 
 func _test_save() -> void:
@@ -562,6 +715,463 @@ func _test_boss() -> void:
 func await_frame() -> void:
 	if game.arena.hearts <= 0 and game.boss != null:
 		game.arena._lose()
+
+
+## Gölün kendi kuralları: yutulma, yemek, geğirme, hat, çekiş, havada açma, huylar, olaylar, geliştirmeler.
+func _lake(ups := {}, form := "", at := Vector2(320, 200), rule := "") -> W3Kat:
+	fresh(4)
+	seed(5)
+	for up: String in ups:
+		game.progress.boards["gol:" + up if not ":" in up else up] = ups[up]
+	game.progress.form = form
+	if not rule.is_empty():
+		game.progress.pastes["gol"] = rule
+	game.progress.recount()
+	game.rooms[0].refresh_rules()
+	game.enter_kat(game.rooms[0])
+	var kat := game.kat
+	kat._lesson = 9
+	kat._cast()
+	kat._enter_water()
+	kat._fish.clear()
+	kat._crumbs.clear()
+	kat._me.at = at
+	kat._me.vel = Vector2.ZERO
+	kat._cam = at
+	kat._wanted = 24
+	kat._wanted_left = 1e9
+	kat._line = 99.0
+	for still: String in ["_event_next", "_fill_wait", "_crumb_wait", "_drone_wait", "_flip_wait"]:
+		kat.set(still, 1e9)
+	return kat
+
+
+## Fareyi goal'a tutarak oynatır; goal boşsa olduğu yerde durur.
+func _swim(kat: W3Kat, seconds: float, goal := Vector2.INF) -> void:
+	for i in int(seconds * 60.0):
+		kat.pad.aim = kat._to(goal if goal != Vector2.INF else kat._me.at)
+		kat.tick(1.0 / 60.0)
+
+
+## Katları doğrudan dizer: kinds içten dışa.
+func _nest(kat: W3Kat, kinds: Array) -> void:
+	kat._stack.clear()
+	for kind: int in kinds:
+		kat._stack.append({"kind": kind, "tier": int(kat.DEX[kind].tier), "q": 0, "size": 1.0, "worth": 10.0, "ghost": false, "gold": false})
+
+
+## Havada bütün katları verilen yükseklikte açar, kazancı döndürür.
+func _open_all(kat: W3Kat, high: float) -> float:
+	var before := game.progress.earned[0]
+	kat._me.at = Vector2(320, 0)
+	kat._burst()
+	kat._gull_wait = INF
+	for n in 20:
+		if kat._top < 0:
+			break
+		kat._air.at = Vector2(320, -high - kat._sky_half() * 0.35)
+		kat._open_layer()
+	return game.progress.earned[0] - before
+
+
+func _test_lake() -> void:
+	var here := Vector2(320, 200)
+	# Ağızdan giren yutulur ve o balık olur; kuyruktan giren çarpar.
+	var kat := _lake()
+	var fish: Dictionary = kat._spawn(0, here + Vector2(60, 0))
+	fish.face = -1.0
+	_swim(kat, 2.0, here + Vector2(40, 0))
+	check(kat._stack.size() == 1 and kat._stack[0].kind == 0 and kat._k() == 1 and not kat._fish.has(fish), "göl: ağza giren yutulur, o balık olur")
+	check(game.progress.feat("gol") == 1.0 and game.progress.dex.has("gol:mp3"), "göl: yutuluş hedefe ve kataloğa sayılır")
+	kat = _lake()
+	fish = kat._spawn(13, here + Vector2(60, 0))
+	fish.face = 1.0
+	kat._stack.clear()
+	check(not kat._can_swallow(fish), "göl: çok büyük olan çıplak kancayı fark etmez")
+	# Boy kuralı: bir ya da iki boy büyük; aynı boy yalnız geğirince ya da kopyaysa.
+	_nest(kat, [0, 4])
+	var fits: Array[bool] = []
+	for tier in [1, 2, 3, 4, 5]:
+		fits.append(kat._can_swallow({"tier": tier, "ghost": false, "mark": false}))
+	check(fits == [false, false, true, true, false], "göl: bir ya da iki boy büyük yutar %s" % [fits])
+	kat._lured = 2.0
+	check(kat._can_swallow({"tier": 2, "ghost": false, "mark": false}) and not kat._can_swallow({"tier": 1, "ghost": false, "mark": false}), "göl: kokuya gelen aynı boy da yutar")
+	kat._lured = 0.0
+	check(kat._can_swallow({"tier": 2, "ghost": true, "mark": false}), "göl: (1) kopyası aynı boydayken de yutar")
+	while kat._stack.size() < kat.MOST_LAYERS:
+		kat._stack.append(kat._stack[0].duplicate())
+	check(not kat._can_swallow({"tier": 3, "ghost": false, "mark": false}), "göl: en çok %d kat" % kat.MOST_LAYERS)
+	# Küçükler yenir, beş lokmada geğirilir, koku büyükleri çağırır.
+	kat = _lake()
+	_nest(kat, [0, 4, 8])
+	for n in 5:
+		kat._spawn(n % 4, here + Vector2(24 + n * 3, 0))
+	kat._line = 5.0
+	# Küçükler kaçar: en yakını kovalanır.
+	for n in 60 * 6:
+		if kat._fish.is_empty() or kat._lured > 0.0:
+			break
+		var near: Dictionary = kat._fish[0]
+		for item: Dictionary in kat._fish:
+			if item.at.distance_to(kat._me.at) < near.at.distance_to(kat._me.at):
+				near = item
+		_swim(kat, 0.017, near.at)
+	check(kat._bites == 5 and kat._bag > 0.0 and kat._lured > 0.0 and kat._belly == 0 and kat._line > 5.0, "göl: beş lokma, GURK (%d %.1f)" % [kat._bites, kat._bag])
+	check(kat._fish.size() >= 1 and int(kat._fish[0].tier) >= 3, "göl: kokuya büyük gelir")
+	_swim(kat, 4.0)
+	check(kat._stack.size() >= 4, "göl: kokuya gelen yutar (%d)" % kat._stack.size())
+	# Derinlik misinaya bağlıdır.
+	for level in 4:
+		kat = _lake({"misina": level} if level > 0 else {}, "", Vector2(320, kat.ZONES[level] - 150.0))
+		_nest(kat, [0])
+		_swim(kat, 2.5, Vector2(320, 3000))
+		check(kat._me.at.y <= kat.ZONES[level] and kat._me.at.y > kat.ZONES[level] - 30.0, "göl: misina %d derinlik %.0f" % [level, kat._me.at.y])
+	# Her balığın sürüşü ayrıdır ama hepsi fareye varır.
+	var tracks := {}
+	for kind in 24:
+		var way := str(kat.DEX[kind].way)
+		if tracks.has(way):
+			continue
+		kat = _lake({"misina": 3}, "", here)
+		_nest(kat, [kind])
+		_swim(kat, 0.7, here + Vector2(300, 0))
+		tracks[way] = kat._me.at
+		_swim(kat, 2.6, here + Vector2(300, 0))
+		check(kat._me.at.distance_to(here + Vector2(300, 0)) < 75.0, "göl: %s fareye varır (%.0f)" % [way, kat._me.at.distance_to(here + Vector2(300, 0))])
+	var spread := {}
+	for way: String in tracks:
+		spread[(tracks[way] as Vector2).round()] = true
+	check(tracks.size() == 8 and spread.size() == 8, "göl: sekiz ayrı sürüş (%d)" % spread.size())
+	# Yutma huyları.
+	kat = _lake()
+	_nest(kat, [0])
+	fish = kat._spawn(6, here + Vector2(120, 0))
+	_swim(kat, 2.5)
+	check(kat._stack.size() == 2, "göl: aç balık kendi gelir")
+	kat = _lake()
+	_nest(kat, [0])
+	fish = kat._spawn(5, here + Vector2(90, 0))
+	_swim(kat, 0.4, here + Vector2(400, 0))
+	check(kat._stack.size() == 1 and fish.at.x > here.x + 92.0, "göl: ürkek balık hızlı gelenden kaçar")
+	kat = _lake()
+	fish = kat._spawn(3, here + Vector2(60, 0))
+	_swim(kat, 1.0)
+	check(fish.open < 0.1 and kat._stack.is_empty(), "göl: uyuyan yutmaz")
+	_swim(kat, 1.6, here + Vector2(60, 0))
+	check(fish.awake > 0.0 or not kat._stack.is_empty(), "göl: uyuyan dürtülünce uyanır")
+	kat = _lake()
+	_nest(kat, [0])
+	fish = kat._spawn(7, here + Vector2(110, 0))
+	var seen_open := false
+	var seen_shut := false
+	for n in 180:
+		_swim(kat, 0.017)
+		seen_open = seen_open or fish.open > 0.9
+		seen_shut = seen_shut or fish.open < 0.1
+	check(seen_open and seen_shut, "göl: kapan ağzını açıp kapar")
+	kat = _lake()
+	_nest(kat, [0])
+	fish = kat._spawn(4, here + Vector2(80, 0))
+	fish.cool = 0.0
+	var jumped := false
+	for n in 60:
+		var was: Vector2 = fish.at
+		_swim(kat, 0.017)
+		jumped = jumped or was.distance_to(fish.at) > 30.0
+	check(jumped, "göl: ışınlanan yanına ışınlanır")
+	_lake_sky()
+	_lake_board()
+	_lake_rules()
+	_lake_events()
+	game.leave_kat()
+
+
+func _lake_sky() -> void:
+	# Kat sayısı ve suya yakınlık fiyatı büyütür.
+	var kat := _lake()
+	_nest(kat, [0])
+	var one := _open_all(kat, 160.0)
+	kat = _lake()
+	_nest(kat, [0, 4, 8, 12])
+	var four := _open_all(kat, 160.0)
+	check(four > one * 6.0, "göl: dört kat tek balığın dört katından çok eder (%.1f %.1f)" % [four, one])
+	kat = _lake()
+	_nest(kat, [0, 4, 8, 12])
+	var late := _open_all(kat, 10.0)
+	check(late > four * 1.8, "göl: son anda x2 (%.1f %.1f)" % [late, four])
+	check(kat._mode == kat.SKY and kat._top == -1, "göl: hepsi açıldı")
+	kat.tick(1.0)
+	kat.tick(0.02)
+	check(kat._mode == kat.IDLE, "göl: sonra iskeleye dönülür")
+	# Suya düşen yarı fiyat; HAVADA GÖL bir kez geri zıplatır.
+	var splashed := {}
+	for rule: String in ["", "yercekimsiz"]:
+		kat = _lake({}, "", Vector2(320, 200), rule)
+		_nest(kat, [0, 4, 8, 12])
+		var before := game.progress.earned[0]
+		kat._me.at = Vector2(320, 0)
+		kat._burst()
+		kat._gull_wait = INF
+		var hops := 0
+		var spent := 0.0
+		var up_before := true
+		while kat._mode == kat.SKY and spent < 12.0:
+			kat.tick(1.0 / 60.0)
+			spent += 1.0 / 60.0
+			if kat._mode == kat.SKY and kat._top >= 0:
+				var rising: bool = kat._air.vel.y < 0.0
+				hops += int(rising and not up_before)
+				up_before = rising
+		splashed[rule] = [game.progress.earned[0] - before, hops]
+	check(splashed[""][0] > 0.0 and splashed[""][0] < four * 0.7 and splashed[""][1] == 0, "göl: suya düşen ucuza gider %s" % [splashed[""]])
+	check(splashed["yercekimsiz"][1] == 1, "göl: HAVADA GÖL bir kez zıplatır")
+	# Hat koparsa dış yarısı kaçar; BALIK SENİ ÇEKSİN varsa önce elle tutunulur.
+	kat = _lake()
+	_nest(kat, [0, 4, 8, 12])
+	kat._line = 0.01
+	_swim(kat, 0.05)
+	check(kat._mode == kat.REEL and kat._stack.size() == 2, "göl: hat kopunca dış yarısı kaçar (%d)" % kat._stack.size())
+	kat = _lake({"binici": 1})
+	_nest(kat, [0, 4, 8, 12])
+	kat._line = 0.01
+	_swim(kat, 0.05)
+	check(kat._surf > 4.0 and kat._stack.size() == 4, "göl: elle tutunur")
+	_swim(kat, 5.2)
+	check(kat._mode == kat.REEL and kat._wet, "göl: tutunma biter, çekilir")
+	# Çekerken yoldaki küçük yenir, büyük yutar.
+	kat = _lake()
+	_nest(kat, [0, 4])
+	kat._spawn(1, Vector2(320, 120))
+	var big: Dictionary = kat._spawn(8, Vector2(320, 70))
+	kat._pull()
+	for n in 90:
+		if kat._mode != kat.REEL:
+			break
+		big.at = Vector2(320, 70)
+		_swim(kat, 0.017, Vector2(320, 0))
+	check(kat._mode == kat.SKY and kat._haul == 3 and kat._bites == 1, "göl: çekerken de yer ve yutulur (%d %d)" % [kat._haul, kat._bites])
+	# Tıpa: göl boşalır, yenisi daha pahalıdır.
+	kat = _lake({"misina": 3}, "", Vector2(320, 1500))
+	_nest(kat, [0, 4, 8, 12, 15, 18, 21])
+	_swim(kat, 1.5, kat.PLUG)
+	check(kat._plug, "göl: büyük balık tıpayı ısırır")
+	var lake: int = kat._lake
+	kat._pull()
+	for n in 60 * 14:
+		kat.pad.aim = kat._to(Vector2(320, 0))
+		kat.tick(1.0 / 60.0)
+		if kat._mode == kat.SKY:
+			break
+	check(kat._mode == kat.SKY and kat._lake == lake + 1 and game.progress.dex.has("gol:tipa") and not kat._plug, "göl: tıpa çekilince yeni göl gelir")
+	# Martı kapar, tıklayınca bırakır.
+	kat = _lake()
+	_nest(kat, [0, 4, 8, 12])
+	kat._me.at = Vector2(320, 0)
+	kat._burst()
+	kat._gull = {"at": kat._air.at, "has": false}
+	kat.tick(1.0 / 60.0)
+	check(bool(kat._gull.get("has", false)), "göl: martı kapar")
+	kat.pad.aim = kat._to(kat._gull.at)
+	kat.pad.tap = true
+	kat.tick(1.0 / 60.0)
+	check(kat._gull.is_empty() and kat._top == 3, "göl: martıya tıklayınca bırakır")
+	# Fare ile göl aynı yeri gösterir, ters gölde de.
+	for turned: bool in [false, true]:
+		kat._turned = turned
+		kat._zoom = 0.7
+		check(kat._from(kat._to(Vector2(123, 456))).distance_to(Vector2(123, 456)) < 0.01, "göl: fare doğru yeri gösterir %s" % turned)
+
+
+func _lake_board() -> void:
+	var here := Vector2(320, 200)
+	var kat := _lake({"canliyem": 1})
+	check(kat._stack.size() == 1, "göl: YEM OLARAK BALIK balık olarak başlatır")
+	check(_lake({"olta": 5})._line_most() > _lake()._line_most() * 1.4, "göl: KARBON MİSİNA hattı uzatır")
+	kat = _lake({"oltaci": 1})
+	kat._gulp(kat._spawn(0, here))
+	_swim(kat, 0.5)
+	check(kat._bag > 0.0 and game.progress.feat("gol") == 2.0, "göl: minik oltacı da tutar")
+	kat = _lake({"ters": 1})
+	kat._flip_wait = 0.01
+	_swim(kat, 0.05)
+	check(kat._turned, "göl: ters döner")
+	var plain: Dictionary = {"kind": 0, "tier": 1, "ghost": false, "mark": false, "grow": 1.0}
+	seed(9)
+	var twice: float = kat._layer(plain).worth
+	kat._turned = false
+	seed(9)
+	check(is_equal_approx(twice, 2.0 * kat._layer(plain).worth), "göl: tersken iki kat")
+	for both: bool in [false, true]:
+		kat = _lake({"dinamit": 1, "misina": 1} if both else {"dinamit": 1})
+		_nest(kat, [0, 4, 8])
+		for n in 4:
+			kat._spawn(n, here + Vector2(-40 + n * 25, 30))
+		kat.pad.alt = true
+		_swim(kat, 1.0)
+		check(kat._bites == 4 and kat._boom_wait > 5.0, "göl: CTRL+A çevredekileri yutturur (%d)" % kat._bites)
+		kat = _lake({"dinamit": 1})
+		_nest(kat, [0, 4, 8])
+		kat.pad.alt = true
+		_swim(kat, 0.02)
+		check(kat._boom_wait < 1.0, "göl: seçecek küçük yoksa CTRL+A hakkı yanmaz")
+	var bags: Array[float] = []
+	for ring in 2:
+		kat = _lake({"ring": ring} if ring > 0 else {})
+		_nest(kat, [0, 4, 8])
+		for n in 3:
+			kat._eat(kat._spawn(0, here))
+		bags.append(kat._bag)
+	check(is_equal_approx(bags[1], bags[0] * 5.0 / 3.0), "göl: ringde her üçüncü lokma üç kat (%.2f %.2f)" % [bags[0], bags[1]])
+	# Kombolar ve Baki biçimleri.
+	kat = _lake({"oltaci": 1, "canliyem": 1})
+	var plain_kat := _lake()
+	check(plain_kat._chain(5) > 1.5, "göl: beş kat primi")
+	kat = _lake({"oltaci": 1, "canliyem": 1})
+	check(kat.combo("matruska") and kat._chain(5) > 1.0 + 0.15 * 4.0 * 1.4, "göl: MATRUŞKA OLTA primi büyütür")
+	var mouths: Array[float] = []
+	for level in 2:
+		kat = _lake({"yesil": 6} if level > 0 else {})
+		mouths.append(kat._bite_size(kat._spawn(4, here)))
+	check(mouths[1] > mouths[0] * 1.3, "göl: BALLI KANCA ağzın kapma payını büyütür (%.1f %.1f)" % [mouths[0], mouths[1]])
+	kat = _lake({"fiyat": 1, "bufe:ocak": 1})
+	_nest(kat, [0, 0, 0, 0])
+	var same: float = kat._chain(4)
+	_nest(kat, [0, 4, 8, 12])
+	check(kat.combo("tava") and kat._chain(4) > same * 1.05, "göl: BALIK TAVA ayrı türlerin primini büyütür (%.2f %.2f)" % [same, kat._chain(4)])
+	kat = _lake({"kova": 1}, "istif")
+	check(kat._belly_most() == 10, "göl: istif midesi on lokma")
+	kat = _lake({"yem": 1}, "uyku")
+	_nest(kat, [0])
+	kat._spawn(7, here + Vector2(150, 40))
+	var from: Vector2 = kat._me.at
+	kat.pad.aim = Vector2(320, 180)
+	for n in 120:
+		kat.tick(1.0 / 60.0)
+	check(kat._me.at.distance_to(from) > 40.0 or kat._stack.size() > 1, "göl: uykuda kendi yüzer")
+	kat = _lake({"olta": 1}, "hinc")
+	_nest(kat, [0, 4, 8, 12])
+	kat._line = 0.01
+	_swim(kat, 0.05)
+	check(kat._fish.filter(func(item: Dictionary) -> bool: return item.mark).size() == 2, "göl: kaçan kızgın döner")
+	var opens: Array[float] = []
+	for form: String in ["", "kibir"]:
+		kat = _lake({"seri": 1}, form)
+		_nest(kat, [0, 4])
+		opens.append(_open_all(kat, 10.0) / (game.progress.unit(0) * game.progress.global_gain()))
+	check(opens[1] > opens[0] * 1.8, "göl: kibir son anda iki kat (%.1f %.1f)" % [opens[0], opens[1]])
+
+
+func _lake_rules() -> void:
+	var here := Vector2(320, 200)
+	for rule: String in ["tekrar", "yuvarla", "bulasma", "buyume", "kavga", "miknatis"]:
+		var good := false
+		for n in 12:
+			var kat := _lake({}, "", here, rule)
+			seed(n)
+			match rule:
+				"tekrar":
+					kat._gulp(kat._spawn(0, here))
+					_swim(kat, 0.4)
+					good = not kat._fish.is_empty() and kat._fish[0].ghost
+				"yuvarla":
+					kat._gulp(kat._spawn(0, here))
+					_swim(kat, 0.4)
+					good = kat._me.roll > 0.5
+				"bulasma":
+					_nest(kat, [0, 4])
+					for k in 3:
+						kat._spawn(0, here + Vector2(140 + k * 10, 60))
+					kat._gulp(kat._spawn(8, here))
+					_swim(kat, 1.4)
+					good = kat._bites == 3
+				"buyume":
+					var fish: Dictionary = kat._spawn(8, here + Vector2(260, 60))
+					_swim(kat, 2.0)
+					good = fish.grow > 1.04
+				"kavga":
+					kat._spawn(8, here + Vector2(200, 0))
+					kat._spawn(9, here + Vector2(215, 0))
+					_swim(kat, 1.6)
+					good = kat._fish.size() == 1 and kat._fish[0].mark
+				"miknatis":
+					_nest(kat, [0, 4, 8])
+					kat._spawn(1, here + Vector2(150, 0))
+					_swim(kat, 2.5)
+					good = kat._bites == 1
+			if good:
+				break
+		check(good, "göl kuralı işler: " + rule)
+
+
+func _lake_events() -> void:
+	# Bütün olaylar robotla sonuna kadar oynanır; hepsi biter, kimse suda takılı kalmaz.
+	for event: Dictionary in W3Kats.fact("gol", "EVENTS"):
+		var kat := _lake({"misina": 2, "olta": 4})
+		_nest(kat, [0, 4, 8])
+		kat._fill_wait = 0.0
+		kat._crumb_wait = 0.0
+		kat._start_event(event)
+		var busy := 0
+		var was: int = kat._bites
+		for n in 60 * 16:
+			kat._line = 30.0
+			kat._bot_line = 0.0
+			kat.bot(1.0 / 60.0)
+			kat.pad.tap = kat.pad.tap and kat._mode != kat.DIVE
+			kat.tick(1.0 / 60.0)
+			busy += int(kat._is(event.id))
+		check(busy > 30 and not kat._is(event.id), "göl olayı başlar ve biter: %s (%.1f sn)" % [event.id, busy / 60.0])
+		check(kat._bites > was or kat._stack.size() > 3, "göl olayı sürerken oynanır: " + str(event.id))
+	# Olayların kendi sonuçları.
+	var here := Vector2(320, 200)
+	var kat := _lake()
+	_nest(kat, [0])
+	kat._event = W3Kats.fact("gol", "EVENTS")[4]
+	kat._event_left = 12.0
+	kat._gulp(kat._spawn(4, here))
+	_swim(kat, 0.6)
+	check(kat._mode == kat.STUCK, "göl: boğazda kalınır")
+	for n in 6:
+		kat.pad.tap = true
+		kat.tick(1.0 / 60.0)
+	check(kat._mode == kat.DIVE and kat._stack.size() == 2, "göl: ittirince geçer")
+	kat = _lake()
+	_nest(kat, [0, 4])
+	kat._enter_belly(kat._spawn(23, here))
+	for n in 60 * 9:
+		kat.bot(1.0 / 60.0)
+		kat.tick(1.0 / 60.0)
+		if kat._mode == kat.DIVE:
+			break
+	check(kat._mode == kat.DIVE and kat._bag > 1.0, "göl: devin midesinden toplanıp çıkılır (%.1f)" % kat._bag)
+	kat = _lake()
+	_nest(kat, [0, 4, 8, 12])
+	kat._foes.append({"what": "karantina", "at": here, "vel": Vector2.ZERO, "phase": 0.0, "has": false, "left": 5.0})
+	_swim(kat, 0.05)
+	check(kat._stack.size() == 3, "göl: karantina bir kat alır")
+	_nest(kat, [0, 4, 8, 12, 15, 18, 21])
+	kat._foes.append({"what": "karantina", "at": kat._me.at, "vel": Vector2.ZERO, "phase": 0.0, "has": false, "left": 5.0})
+	_swim(kat, 0.05)
+	check(kat._stack.size() == 7 and kat._foes.is_empty(), "göl: büyüksen karantinayı da yersin")
+	# Ders: yeni oyuncu robotla dersi bitirir, sonra göl dolar.
+	fresh(4)
+	seed(5)
+	game.enter_kat(game.rooms[0])
+	kat = game.kat
+	check(kat._lesson == 0, "göl: ilk girişte ders var")
+	for i in 60 * 90:
+		kat.bot(1.0 / 60.0)
+		kat.tick(1.0 / 60.0)
+		if kat._lesson >= 9:
+			break
+	check(kat._lesson == 9 and "gol_ders" in game.progress.seen, "göl: ders oynayarak biter")
+	for item: Dictionary in W3Kats.fact("gol", "DEX"):
+		var cell := W3Art.cell(item.sheet, int(item.frame))
+		check(W3Art.texture(item.sheet) != null and cell.end.x <= W3Art.texture(item.sheet).get_width(), "göl balığının resmi var: " + str(item.id))
+	var code := FileAccess.get_file_as_string("res://scripts/w3/kat/w3_kat_gol.gd")
+	var finder := RegEx.create_from_string("play\\(\"([a-z_0-9]+)\"")
+	for found in finder.search_all(code):
+		check(ResourceLoader.exists("res://assets/audio/sfx/w3_%s.wav" % found.get_string(1)), "göl sesi var: " + found.get_string(1))
 
 
 ## Madenin kendi kuralları: halka çiz, kes, ödeme, iz, dev eşya, kalp, uyku, yaratıklar, geliştirmeler.

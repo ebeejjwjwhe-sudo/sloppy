@@ -158,6 +158,16 @@ func _shots(id: String, folder: String, times: Array) -> void:
 	for word: String in times:
 		if word == "dolu":
 			continue
+		# "olay:gece": katın o olayını hemen başlat (sonraki sözcük ne kadar bekleneceğidir).
+		if word.begins_with("olay:"):
+			for item: Dictionary in _game.kat.get("EVENTS"):
+				if item.id == word.trim_prefix("olay:"):
+					_game.kat.call("_start_event", item)
+			continue
+		# "kur:_plug=true": katın bir değişkenini değiştir.
+		if word.begins_with("kur:"):
+			_game.kat.set(word.get_slice("=", 0).trim_prefix("kur:"), str_to_var(word.get_slice("=", 1)))
+			continue
 		# "kip3": kat o kipe girene dek oynat; "+0.4": şu andan 0.4 sn sonrası.
 		var till := float(word)
 		if word.begins_with("+"):

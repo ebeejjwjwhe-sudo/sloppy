@@ -45,14 +45,21 @@ const DLLS: Dictionary[String, Dictionary] = {
 		"say": "YANIT VERMİYOR! HAVADA DONDU!",
 		"tint": RetroUI.SHIELD_BLUE,
 	},
+	"dev": {
+		"label": "BOYUT.DLL",
+		"tag": "DEV",
+		"file": "boyut_siniri.dll",
+		"say": "boyut_siniri.dll SİLİNDİ! 72 PUNTO!",
+		"tint": RetroUI.CARDBOARD,
+	},
 }
 
 const LIST: Array[Dictionary] = [
 	{
 		"name": "GÜNCELLEME BANDI",
 		"file": "guncelleme_bandi.exe",
-		"need": "cetvel",
-		"gift": "kaydir",
+		"need": "cep_don",
+		"gift": "kaydir", "look": "bant",
 		"worth": 225.0,
 		"times": [28.0, 18.0],
 		"top": 476.0,
@@ -152,7 +159,7 @@ const LIST: Array[Dictionary] = [
 		"name": "ÇAKIŞMA ARENASI",
 		"file": "cakisma_arenasi.exe",
 		"need": "kaydir",
-		"gift": "gorev",
+		"gift": "gorev", "look": "kavga",
 		"worth": 265.0,
 		"times": [30.0, 18.0],
 		"top": 520.0,

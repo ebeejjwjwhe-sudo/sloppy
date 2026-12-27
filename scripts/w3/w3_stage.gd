@@ -62,15 +62,34 @@ func _build_earth() -> void:
 			add_child(part)
 	# Parkurlar resmin dışına taşar: toprağın kenar şeridi yana doğru aynalanarak sürer.
 	var strip := 200.0
+	var deepest := 0.0
+	var widest := 0.0
+	for track in game.lanes:
+		deepest = maxf(deepest, track.area.end.y)
+		widest = maxf(widest, maxf(track.area.end.x - EARTH.end.x, EARTH.position.x - track.area.position.x))
+	var deep_rows := maxi(rows, ceili((deepest + 400.0) / EARTH.size.y))
+	# Resmin bittiği yerden aşağısı kendi son sıralarıyla sürer (altta yalnız parkurlar vardır).
+	for y in range(rows, deep_rows):
+		for x in COLUMNS:
+			var part := Sprite2D.new()
+			part.texture = page
+			part.centered = false
+			part.region_enabled = true
+			part.region_rect = Rect2(Vector2(0 if x % 2 == 0 else COLUMNS - 1, rows - 1 - (y - rows) % 5) * step, step)
+			part.flip_h = y % 2 == 0
+			part.scale = Vector2.ONE * W3Art.PX
+			part.position = EARTH.position + Vector2(x, y) * step * W3Art.PX
+			part.z_index = 5
+			add_child(part)
 	for side: int in [-1, 1]:
-		for i in 11:
-			for y in rows:
+		for i in ceili((widest + 500.0) / strip):
+			for y in deep_rows:
 				var part := Sprite2D.new()
 				part.texture = page
 				part.centered = false
 				part.region_enabled = true
 				var from := (EARTH.size.x - strip if side > 0 else 0.0) / W3Art.PX
-				part.region_rect = Rect2(from, y * step.y, strip / W3Art.PX, step.y)
+				part.region_rect = Rect2(from, (y if y < rows else rows - 1 - (y - rows) % 5) * step.y, strip / W3Art.PX, step.y)
 				part.flip_h = i % 2 == 0
 				part.scale = Vector2.ONE * W3Art.PX
 				part.position = Vector2(EARTH.end.x + i * strip if side > 0 else EARTH.position.x - (i + 1) * strip, EARTH.position.y + y * step.y * W3Art.PX)

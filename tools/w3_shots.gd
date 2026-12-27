@@ -55,8 +55,8 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler"]:
-		if want.is_empty() or scene in want:
+	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "kilitli", "yapis", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler"]:
+		if (want.is_empty() and not scene.begins_with("kos_")) or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
 
@@ -782,7 +782,8 @@ func _on_track(at: int, a: float, v: float, title: String) -> void:
 	_game.player.vel = Vector2.ZERO
 	_game.player.face = track.side
 	_game._find_room()
-	track.running = a > 0.0
+	if a > 0.0:
+		track.begin()
 	_run(0.5)
 	_game.player.position = track.spot(a, v + 1.0)
 	await _save(title)
@@ -806,10 +807,47 @@ func _fake_tape(at: int) -> void:
 	p.best[at] = tape.size() / 3.0 / 12.0
 
 
+## Robotun bitirdiği tur gerçek oyunda yeniden koşulur, yol boyunca resim çekilir: kos_<parkur>. W3_KOS robotun kayıt dosyasıdır.
+func _shoot_run(at: int) -> void:
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("W3_KOS")))
+	_new_game(2)
+	_game.progress.boards.clear()
+	for i in W3Tracks.ORDER.slice(0, W3Tracks.turn(at)):
+		_game.progress.laps[i] = 1
+		_game.progress.best[i] = 30.0
+	var track := _game.lanes[at] as W3TrackEk
+	track.bare = true
+	_game.player.position = track.spot(-20.0, 0.0)
+	_game.player.face = track.side
+	_game._find_room()
+	_game.set_process(false)
+	var me := _game.player as W3PlayerEk
+	var count := 0
+	for code: float in saved.codes:
+		var action := int(code) % 6
+		for step in 6:
+			me.move = float(int(code) / 6 - 1) * float(track.side)
+			me.climb = -1.0 if action == 2 else 0.0
+			me.jump_pressed = action == 1 and step == 0
+			me.jump_held = action == 3 or (action == 1 and step < 5)
+			me.dash_pressed = action == 4 and step == 0
+			me.delete_pressed = action == 5 and step == 0
+			_game.tick(1.0 / 60.0)
+			_game._move_camera(1.0 / 60.0)
+			count += 1
+			if count % 50 == 20:
+				await _save("kos_%d_%02d" % [at, count / 50], 2)
+	print("kos %d: düşüş %d, tur %d" % [at, track.falls, _game.progress.laps[at]])
+	_game.set_process(true)
+
+
 func _shoot(scene: String) -> void:
+	if scene.begins_with("kos_"):
+		await _shoot_run(int(scene.trim_prefix("kos_")))
+		return
 	if scene.begins_with("parkur_"):
-		var at := int(scene.right(1))
-		_new_game(maxi(4, at + 1))
+		var at := int(scene.trim_prefix("parkur_"))
+		_new_game(4)
 		for i in W3Tracks.LIST.size():
 			_game.progress.laps[i] = 1
 			_game.progress.best[i] = 30.0
@@ -818,6 +856,20 @@ func _shoot(scene: String) -> void:
 			await _on_track(at, way[mini(i, way.size() - 1)][0], way[mini(i, way.size() - 1)][1], "%s_%d" % [scene, i])
 		return
 	match scene:
+		"harita":
+			for done: int in [0, 5, 11, 16]:
+				_new_game(2)
+				for i in W3Tracks.ORDER.slice(0, done):
+					_game.progress.laps[i] = 1 + i % 4
+					_game.progress.best[i] = float(W3Tracks.data(i).times[i % 2]) - 1.0
+					_game.progress.golds[i] = i % 3 == 0
+				if done > 4:
+					_game.progress.put_pocket("zipla")
+				_place(1, W3Room.PLAY_AT)
+				_game.enter_kat(_game.rooms[1])
+				await _wait(0.6)
+				await _save("harita_%d" % done)
+				_game.leave_kat()
 		"tezgah":
 			for i in W3Progress.COINS:
 				_new_game(i + 1)

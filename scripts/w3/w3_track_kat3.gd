@@ -1,5 +1,5 @@
 class_name W3TrackKat3
-extends W3Track
+extends W3TrackEk
 ## Resimlerim. Alışveriş, tur, para, kayıt ve kopyalar üst sınıfta kalır.
 ## Tırnak ve avuç yukarıyı ya da zıplamayı basılı tutunca çalışır; yanına gelince tuşu yazar. Parmak Disket'i duvardan geçiremez.
 
@@ -49,6 +49,11 @@ func _build() -> void:
 
 
 func _clear() -> void:
+	super._clear()
+	_let_go()
+
+
+func _let_go() -> void:
 	near_piece = false
 	grip = -1
 	charged = false
@@ -60,25 +65,25 @@ func _clear() -> void:
 	_trail.clear()
 
 
-func begin() -> void:
-	_clear()
-	super.begin()
-
-
 func fail() -> void:
-	_clear()
+	_let_go()
 	super.fail()
 
 
 func carry() -> void:
 	if can_carry():
-		_clear()
+		_let_go()
 	super.carry()
 
 
-func finish() -> void:
-	_clear()
-	super.finish()
+## Tuvalde fırça tutar: kart orada işlemez.
+func delete_dll(me: W3PlayerKat4) -> bool:
+	if painting:
+		return false
+	if super.delete_dll(me):
+		_let_go()
+		return true
+	return false
 
 
 func move(delta: float) -> void:
@@ -210,6 +215,7 @@ func touch(delta: float) -> void:
 
 
 func _draw() -> void:
+	super._draw()
 	if game == null or game.quiet or not running:
 		return
 	var me := game.player

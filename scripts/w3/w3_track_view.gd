@@ -21,12 +21,14 @@ var _open := false
 var _tint := Color.WHITE
 var _deep := Color.BLACK
 var _signs: Array[Dictionary] = []
+var _look := ""
 
 
 func setup(to_game: W3Game, to_track: W3Track) -> void:
 	game = to_game
 	track = to_track
 	_tint = track.room.data.coin_tint
+	_look = track.info.get("look", "")
 	_deep = track.room.data.ambient.lerp(Color("141026"), 0.72)
 	material = W3Art.bright()
 	z_index = 6
@@ -72,6 +74,7 @@ func _draw_far() -> void:
 	for i in 8:
 		var y := area.size.y * i / 8.0
 		_far.draw_rect(Rect2(0, y, area.size.x, area.size.y / 8.0 + 1.0), _deep.lerp(track.room.data.ambient, 0.05 + 0.035 * i))
+	W3TrackFar.hero(_far, _look, eye, area.size.y, _tint, _deep, _clock)
 	var left := eye.x - 330.0
 	for depth in 2:
 		var slip := [0.62, 0.36][depth] as float
@@ -83,11 +86,7 @@ func _draw_far() -> void:
 			var size := Vector2(96 + roll % 90, 66 + (roll / 7) % 70) * (1.0 if depth == 1 else 1.35)
 			var at := Vector2(n * step + shift + roll % 60, 20 + (roll / 13) % int(maxf(20.0, area.size.y - size.y - 30.0)) + eye.y * slip * 0.12)
 			var tone := track.room.data.ambient.lerp(_deep, 0.62 - 0.16 * depth)
-			_far.draw_rect(Rect2(at, size), Color(tone, 0.6))
-			_far.draw_rect(Rect2(at, Vector2(size.x, 9)), Color(_tint.lerp(tone, 0.72), 0.7))
-			_far.draw_rect(Rect2(at + Vector2(size.x - 8, 2), Vector2(5, 5)), Color(_deep, 0.8))
-			for row in int(size.y / 14.0) - 1:
-				_far.draw_rect(Rect2(at + Vector2(8, 18 + row * 12), Vector2(size.x * (0.3 + 0.08 * ((roll >> row) % 6)), 3)), Color(_deep, 0.45))
+			W3TrackFar.thing(_far, _look, at, size, roll, tone, _tint, _deep, _clock)
 	for i in 34:
 		var roll := absi(hash(i * 733 + track.index))
 		var x := left + fposmod(float(roll % 900) - eye.x * 0.35, 680.0)
@@ -167,9 +166,8 @@ func _draw_gate() -> void:
 		_still.draw_rect(shut.grow(1.0), RetroUI.INK_BLACK)
 		for i in 8:
 			_still.draw_rect(Rect2(shut.position + Vector2(0, i * 12), Vector2(8, 12)), RetroUI.ACCENT_AMBER if i % 2 == 0 else RetroUI.INK_BLACK)
-		var giver: int = W3Tracks.giver(track.info.need)
 		_sign(foot - Vector2(track.side * 74.0, 92), "KİLİTLİ: " + str(W3Tracks.MOVES[track.info.need].name))
-		_sign(foot - Vector2(track.side * 74.0, 74), "önce " + str(W3Tracks.data(giver).name))
+		_sign(foot - Vector2(track.side * 74.0, 74), "önce " + str(W3Tracks.data(W3Tracks.before(track.index)).name))
 		return
 	for x: float in [-26.0, 26.0]:
 		_still.draw_rect(Rect2(foot + Vector2(x - 2, -66), Vector2(4, 66)), RetroUI.INK_BLACK)

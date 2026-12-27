@@ -12,7 +12,7 @@ const MOVES: Dictionary[String, Dictionary] = {
 
 const LIST: Array[Dictionary] = [
 	{
-		"name": "ALTI PARMAK GALERİSİ", "file": "el_duzeltildi(6).jpg", "need": "turbo", "gift": "cirt",
+		"name": "ALTI PARMAK GALERİSİ", "file": "el_duzeltildi(6).jpg", "need": "sans", "gift": "cirt", "look": "muze",
 		"worth": 156.0, "times": [40.0, 27.0], "top": 406.0, "pit": -112.0, "far": 1650.0,
 		"copy": [770.0, 1.85], "prize": [570.0, 1.55],
 		"parts": [
@@ -49,7 +49,7 @@ const LIST: Array[Dictionary] = [
 			[364, 280], [314, 216], [210, 196], [4, 196]],
 	},
 	{
-		"name": "BOŞ TUVAL", "file": "adsiz_son_bu_sefer_cizicem.png", "need": "cirt", "gift": "cetvel",
+		"name": "BOŞ TUVAL", "file": "adsiz_son_bu_sefer_cizicem.png", "need": "kafa", "gift": "cetvel", "look": "muze",
 		"worth": 186.0, "times": [40.0, 27.0], "top": 410.0, "pit": -100.0, "far": 1660.0,
 		"copy": [930.0, 1.85], "prize": [690.0, 1.55],
 		"parts": [

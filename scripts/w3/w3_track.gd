@@ -140,7 +140,7 @@ func _build() -> void:
 
 
 func is_unlocked() -> bool:
-	return game.progress.can_move(info.need)
+	return game.progress.track_open(index)
 
 
 ## Tezgâhların önü: tur burada başlamaz, alışveriş yapılır.
@@ -274,24 +274,21 @@ func touch(delta: float) -> void:
 				if body.intersects(item.box):
 					me.lift(delta)
 			"cember":
-				if (item.at.clamp(body.position, body.end) - item.at).length() < item.r - 2.0:
-					fail()
+				if item.get("gone", 0.0) <= 0.0 and (item.at.clamp(body.position, body.end) - item.at).length() < item.r - 2.0 and hurt(item):
 					return
 			"x":
-				if body.grow(-2.0).intersects(item.box):
-					fail()
+				if item.get("gone", 0.0) <= 0.0 and body.grow(-2.0).intersects(item.box) and hurt(item):
 					return
 			"pres":
-				if item.low > 0.04 and body.grow(-2.0).intersects(item.box):
-					fail()
+				if item.get("gone", 0.0) <= 0.0 and item.low > 0.04 and body.grow(-2.0).intersects(item.box) and hurt(item):
 					return
 			"ates":
-				if body.grow(-1.0).intersects(item.box) and not me.is_dashing():
-					fail()
+				if item.get("gone", 0.0) <= 0.0 and body.grow(-1.0).intersects(item.box) and not me.is_dashing() and hurt(item):
 					return
 	if running:
+		var reach := body.grow(game.cilgin.grab())
 		for bit in bits:
-			if not bit.taken and body.grow(game.cilgin.grab()).has_point(bit.at):
+			if not bit.taken and reach.has_point(bit.at):
 				bit.taken = true
 				game.cilgin.bit(bit.at)
 		# Kestirmeden gelen aradaki noktayı atlayabilir; bitiş için sonuncusu şarttır.
@@ -309,6 +306,12 @@ func touch(delta: float) -> void:
 	if gold != Vector2.INF and not game.progress.golds[index] and body.grow(6.0).has_point(gold):
 		game.found_gold(self)
 	_stomp()
+
+
+## Tuzağa değdi. Doğru dönerse Disket düşmüştür (dev olan tuzağı ezer: W3TrackEk).
+func hurt(_item: Dictionary) -> bool:
+	fail()
+	return true
 
 
 ## Balon patlar, zıplatır.
@@ -507,13 +510,13 @@ func _stomp() -> void:
 	var me := game.player
 	for i in _heads.size():
 		_heads[i] = maxf(0.0, _heads[i] - 1.0 / 30.0)
-	if me.vel.y < 60.0 or me.grounded or not game.view.has_point(me.position) and not game.quiet:
+	if me.flipped or me.vel.y < 60.0 or me.grounded or not game.view.has_point(me.position) and not game.quiet:
 		return
 	for copy in copies():
 		var head: float = copy.at.y - W3Player.TALL
 		if absf(copy.at.x - me.position.x) < 15.0 and me.position.y > head - 3.0 and me.position.y < head + 12.0:
 			_heads[copy.kind] = 1.0
-			me.bounce(84.0)
+			me.bounce(132.0 if game.progress.can_move("kafa") else 84.0)
 			game.cilgin.stomped(copy.at)
 			game.stomped(copy.at, copy.kind)
 			return

@@ -1,16 +1,17 @@
 extends W3Kat
-## PARKUR SALONU: sekiz parkurun haritası. Her parkur yeni bir hareket verir, sıradaki onu ister. Seçilen parkurun kendisi W3Track'tedir;
-## buradan alınan ucubelerin koşudaki etkisi W3Cilgin'dedir.
+## PARKUR SALONU: on altı parkurun haritası, dört bölüm penceresi. Sıra W3Tracks.ORDER'dır; her parkur tek yeni şey öğretir ve bir ödül verir.
+## Seçilen parkurun kendisi W3Track'tedir; buradan alınan ucubelerin koşudaki etkisi W3Cilgin'dedir.
+## Alttaki CEP: kazanılan .dll'lerden hangisiyle tura başlanacağı (W3Progress.pocket).
 
 const NAME := "PARKUR SALONU"
 const ICON := ["disket", 4, 0.6, 6]
 const HOW: Array[String] = [
-	"Parkur seç, koş, bitir. Her parkur sana yeni bir hareket verir.",
+	"Parkur seç, koş, bitir. Her parkur yeni bir şey öğretir.",
 	"Bitirince en iyi turunu kopyaların koşar, sen yokken bile kazanır.",
 	"Kopyanın kafasına basarsan zıplarsın: kopyalar senin merdivenin.",
 	"Tezgâhtaki ucubeler koşunun içine olay sokar.",
 ]
-const GOAL := 3.0
+const GOAL := 4.0
 const GOAL_TEXT := "Bitirilen parkur"
 const BOARD: Array[Dictionary] = [
 	{"id": "odul", "name": "KUPA CİLASI", "text": "Bitirdiğin her tur ve kopyaların turu daha çok öder.", "cost": 12.0, "grow": 1.6, "most": 15, "value": 0.2, "unit": "x", "sheet": "yaldiz", "frame": 0},
@@ -35,6 +36,14 @@ const DEX: Array[Dictionary] = [
 	{"id": "pist_5", "name": "Boş Tuval", "text": "Ressam yarın çizecekti.", "rare": 3, "sheet": "taslak", "frame": 0},
 	{"id": "pist_6", "name": "Güncelleme Bandı", "text": "Yeniden başlatmadan bitirdin. Tarihte ilk.", "rare": 3, "sheet": "paket", "frame": 0},
 	{"id": "pist_7", "name": "Çakışma Arenası", "text": "İki taraf da kazandığını sanıyor.", "rare": 4, "sheet": "antivirus", "frame": 0},
+	{"id": "pist_8", "name": "Geri Dönüşüm Kutusu", "text": "Kutuyu boşalttın. İçinde sen de vardın.", "rare": 0, "sheet": "tik", "frame": 0},
+	{"id": "pist_9", "name": "Mavi Ekran", "text": "Kaçtın. Bilgisayar hâlâ seni arıyor.", "rare": 1, "sheet": "hata", "frame": 0},
+	{"id": "pist_10", "name": "İndirme Rayı", "text": "Yüzde 99'da inmedin. Büyük adamsın.", "rare": 1, "sheet": "mp3", "frame": 0},
+	{"id": "pist_11", "name": "Dönmüş Ekran", "text": "Boynun da öyle kaldı.", "rare": 2, "sheet": "yarasa", "frame": 2},
+	{"id": "pist_12", "name": "Gece Bekçisi", "text": "Emekliliğine iki gün kalmıştı.", "rare": 3, "sheet": "alti_parmak", "frame": 3},
+	{"id": "pist_13", "name": "72 Punto", "text": "Ödev üç sayfadan doksan sayfaya çıktı.", "rare": 3, "sheet": "taslak", "frame": 0},
+	{"id": "pist_14", "name": "Yanıt Vermeyen", "text": "Bekledin. O da bekledi. Sen kazandın.", "rare": 3, "sheet": "hata", "frame": 0},
+	{"id": "pist_15", "name": "System32", "text": "Sildin. Oyun neden hâlâ çalışıyor?", "rare": 5, "sheet": "antivirus", "frame": 0},
 	{"id": "altin", "name": "Altın Madalya", "text": "Altın kaplama. Kaplama da boya.", "rare": 2, "sheet": "yaldiz", "frame": 0},
 	{"id": "temiz", "name": "Düşmeyen Tur", "text": "Hiç düşmedin. Klavyen şüpheli.", "rare": 1, "sheet": "disket", "frame": 0},
 	{"id": "kafa_5", "name": "Beş Kafa Üst Üste", "text": "Yere hiç basmadın. Beş kişi şikâyetçi.", "rare": 3, "sheet": "disket", "frame": 1},
@@ -70,7 +79,14 @@ const BAKI: Dictionary = {
 	"obur": {"need": "koyun", "name": "PARAŞÜTLÜ AÇIK BÜFE", "text": "Paraşütlü koyuna değince yersin: iki kat öder, karnın doyar."},
 }
 
-const SPOTS: Array[Vector2] = [Vector2(52, 300), Vector2(132, 250), Vector2(66, 190), Vector2(150, 140), Vector2(232, 176), Vector2(306, 122), Vector2(258, 262), Vector2(352, 292)]
+## Durakların yeri, oynanış sırasıyla. Her bölüm bir pencere; yol yılan gibi iner.
+const SPOTS: Array[Vector2] = [
+	Vector2(58, 62), Vector2(150, 56), Vector2(242, 64), Vector2(334, 57), Vector2(334, 135), Vector2(242, 129), Vector2(150, 137), Vector2(58, 130),
+	Vector2(58, 209), Vector2(150, 202), Vector2(242, 210), Vector2(334, 203), Vector2(334, 282), Vector2(242, 275), Vector2(150, 283), Vector2(58, 276),
+]
+const POCKET := Rect2(8, 322, 394, 32)
+const KINDS: Array[String] = ["zipla", "roket", "dev", "dondur"]
+const KAT4 := preload("res://scripts/w3/w3_tracks_kat4.gd")
 const PATH_TINT := Color("f7e08a")
 
 var at := 0
@@ -83,20 +99,24 @@ var _bot_run := 0.0
 func begin() -> void:
 	var p := game.progress
 	at = 0
-	for i in W3Tracks.LIST.size():
+	for i in W3Tracks.ORDER:
 		if _open(i):
 			at = i
 			if p.laps[i] == 0:
 				break
-	walker = SPOTS[at]
+	walker = _place(at)
 
 
 func _open(i: int) -> bool:
-	return can_move(W3Tracks.data(i).need)
+	return game.progress.track_open(i)
+
+
+func _place(i: int) -> Vector2:
+	return SPOTS[W3Tracks.turn(i)]
 
 
 func step(delta: float) -> void:
-	walker = walker.lerp(SPOTS[at], 1.0 - exp(-9.0 * delta))
+	walker = walker.lerp(_place(at), 1.0 - exp(-9.0 * delta))
 	if _go >= 0.0:
 		_go -= delta
 		if _go < 0.0:
@@ -108,11 +128,17 @@ func step(delta: float) -> void:
 	elif _hold <= 0.0:
 		_hold = 0.24
 		_walk(pad.move)
-	if pad.digit > 0 and pad.digit <= SPOTS.size():
-		_pick(pad.digit - 1)
+	if pad.digit > 0:
+		_pick(W3Tracks.ORDER[pad.digit - 1])
+	if pad.fill:
+		_next_card()
 	if pad.tap:
+		for i in KINDS.size():
+			if _card_box(i).has_point(pad.aim):
+				_put(KINDS[i])
+				return
 		for i in SPOTS.size():
-			if pad.aim.distance_to(SPOTS[i]) < 22.0:
+			if pad.aim.distance_to(_place(i)) < 20.0:
 				if i == at:
 					_start()
 				else:
@@ -129,7 +155,7 @@ func _walk(way: Vector2) -> void:
 	var best := -1
 	var least := INF
 	for i in SPOTS.size():
-		var gap := SPOTS[i] - SPOTS[at]
+		var gap := _place(i) - _place(at)
 		if i == at or gap.normalized().dot(way.normalized()) < 0.35:
 			continue
 		var cost := gap.length() * (1.6 - gap.normalized().dot(way.normalized()))
@@ -144,7 +170,35 @@ func _pick(i: int) -> void:
 	if i == at:
 		return
 	at = i
-	play("odak", 1.0 + 0.05 * i)
+	play("odak", 1.0 + 0.03 * W3Tracks.turn(i))
+
+
+# F: sıradaki kart cebe girer.
+func _next_card() -> void:
+	var p := game.progress
+	var open := p.pocket_kinds()
+	if open.is_empty():
+		_put("")
+		return
+	var from := KINDS.find(p.pocket[-1]) if not p.pocket.is_empty() else -1
+	for i in KINDS.size():
+		var kind := KINDS[(from + 1 + i) % KINDS.size()]
+		if kind in open and kind not in p.pocket:
+			_put(kind)
+			return
+
+
+func _put(kind: String) -> void:
+	var p := game.progress
+	if kind not in p.pocket_kinds():
+		play("ret")
+		return
+	p.put_pocket(kind)
+	play("dll_al" if kind in p.pocket else "dll_takas")
+
+
+func _card_box(i: int) -> Rect2:
+	return Rect2(POCKET.position + Vector2(62 + i * 82, 4), Vector2(78, 24))
 
 
 func _start() -> void:
@@ -160,7 +214,7 @@ func _start() -> void:
 func bot(delta: float) -> void:
 	_bot_run += delta
 	var best := 0
-	for i in W3Tracks.LIST.size():
+	for i in W3Tracks.ORDER:
 		if _open(i):
 			best = i
 	var need: float = W3Tracks.data(best).times[0] * (1.6 if game.progress.laps[best] == 0 else 1.05)
@@ -173,7 +227,7 @@ func bot(delta: float) -> void:
 	p.laps[best] += 1
 	p.best[best] = time
 	var many := 1.0 + up("hava") * 1.2 + up("temiz") * 0.4 + 0.6 * lv("stil") + lv("kovalayan") + lv("bomba")
-	pay(SPOTS[best], p.lap_worth(best, W3Tracks.medal(best, time)) * many + 15.0 * (1.0 + up("bit")))
+	pay(_place(best), p.lap_worth(best, W3Tracks.medal(best, time)) * many + 15.0 * (1.0 + up("bit")))
 	note("pist_%d" % best)
 	if first:
 		feat()
@@ -192,7 +246,7 @@ func _draw() -> void:
 	for i in SPOTS.size() - 1:
 		var from := SPOTS[i]
 		var to := SPOTS[i + 1]
-		var lit := p.laps[i] > 0
+		var lit := p.laps[W3Tracks.ORDER[i]] > 0
 		var steps := int(from.distance_to(to) / 9.0)
 		for k in range(2, steps - 1):
 			var dot := from.lerp(to, float(k) / steps) + Vector2(0, sin(k * 0.9) * 3.0)
@@ -202,71 +256,169 @@ func _draw() -> void:
 		_draw_stop(i)
 	var bob := absf(sin(clock * 6.0)) * 2.0
 	draw_circle(walker + Vector2(0, 0), 8.0, Color(0, 0, 0, 0.3))
-	stamp("disket", 4 + int(clock * 10.0) % 6 if walker.distance_to(SPOTS[at]) > 3.0 else int(clock * 5.0) % 4, walker + Vector2(0, -24.0 - bob), 0.8, Color.WHITE, 0.0, SPOTS[at].x < walker.x - 2.0)
+	stamp("disket", 4 + int(clock * 10.0) % 6 if walker.distance_to(_place(at)) > 3.0 else int(clock * 5.0) % 4, walker + Vector2(0, -19.0 - bob), 0.62, Color.WHITE, 0.0, _place(at).x < walker.x - 2.0)
+	_draw_pocket()
 	_draw_card()
 	if _go >= 0.0:
 		draw_circle(walker, lerpf(700.0, 0.0, clampf(_go / 0.28, 0.0, 1.0)), RetroUI.INK_BLACK)
 
 
 func _draw_back(move: Vector2) -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color("16324a"))
-	for i in 7:
-		draw_rect(Rect2(0, 22 + i * 30, 640, 30), Color("16324a").lerp(Color("4d7f8f"), i / 7.0))
-	# Uzakta pencere şehri
-	for i in 16:
-		var h := 40.0 + 46.0 * absf(sin(i * 2.3))
-		var area := Rect2(i * 44 - 12 + move.x * 0.3, 232 - h, 36, h + 130)
-		draw_rect(area, Color("1d3d52"))
-		draw_rect(Rect2(area.position, Vector2(36, 5)), Color("2c5a70"))
-		for k in 5:
-			if (i * 7 + k * 3) % 4 != 0:
-				draw_rect(Rect2(area.position + Vector2(5 + (k % 2) * 14, 10 + k * 13), Vector2(9, 7)), Color("6fa8a8", 0.25 + 0.2 * sin(clock * 1.5 + i + k)))
-	# Tepeler
-	for layer in 3:
-		var tint: Color = [Color("2f6b57"), Color("3f8a55"), Color("57a852")][layer]
-		var shape: PackedVector2Array = [Vector2(0, 360)]
-		for x in range(0, 661, 20):
-			shape.append(Vector2(x, 236 + layer * 34 + sin(x * 0.013 * (layer + 1) + layer * 2.0) * 18.0 + move.y * layer))
-		shape.append(Vector2(660, 360))
-		draw_colored_polygon(shape, tint)
-	for i in 34:
-		var x := fmod(i * 97.0, 400.0)
-		var y := 262.0 + fmod(i * 41.0, 94.0)
-		draw_line(Vector2(x, y), Vector2(x + sin(clock * 1.6 + i) * 1.6, y - 5), Color("8ed454"), 1.0)
+	draw_rect(Rect2(0, 0, 640, 360), RetroUI.HEADER_DARK)
+	for i in 14:
+		draw_rect(Rect2(0, 22 + i * 26, 640, 13), Color(RetroUI.BEVEL_DARK, 0.22))
+	for k in W3Tracks.SECTIONS.size():
+		_draw_section(k, Rect2(8, 26 + k * 73, 394, 69), move)
+
+
+# Bir bölüm bir pencere: içinde o bölümün duvar kâğıdı.
+func _draw_section(k: int, area: Rect2, move: Vector2) -> void:
+	var p := game.progress
+	var section: Dictionary = W3Tracks.SECTIONS[k]
+	var mine := W3Tracks.ORDER.slice(k * 4, k * 4 + 4)
+	var done := mine.filter(func(i: int) -> bool: return p.laps[i] > 0).size()
+	var open := _open(mine[0])
+	var bar := Rect2(area.position, Vector2(area.size.x, 13))
+	var page := Rect2(area.position + Vector2(0, 13), area.size - Vector2(0, 13))
+	draw_rect(Rect2(area.position + Vector2(3, 3), area.size), Color(RetroUI.INK_BLACK, 0.5))
+	draw_rect(area.grow(1.5), RetroUI.INK_BLACK)
+	match k:
+		0:
+			_paper_hill(page, move)
+		1:
+			_paper_fall(page)
+		2:
+			_paper_frames(page)
+		_:
+			_paper_code(page)
+	draw_rect(bar, RetroUI.PEN_GREEN if done == 4 else (RetroUI.PEN_BLUE if open else RetroUI.BEVEL_DARK))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), Color(RetroUI.STICKER, 0.35))
+	text(bar.position + Vector2(6, 10), "%d. %s" % [k + 1, section.name], 9, RetroUI.TEXT_LIGHT, false, 0)
+	if not open:
+		text(bar.position + Vector2(130, 10), "Kilitli", 8, Color(RetroUI.TEXT_LIGHT, 0.75), false, 0)
+	text(bar.position + Vector2(352, 10), "%d/4" % done, 9, RetroUI.TEXT_LIGHT, false, 0)
+	draw_rect(Rect2(bar.end - Vector2(12, 11), Vector2(9, 9)), RetroUI.ACCENT_RED)
+	if not open:
+		draw_rect(page, Color(RetroUI.INK_BLACK, 0.62))
+
+
+func _paper_hill(page: Rect2, move: Vector2) -> void:
+	for i in 4:
+		draw_rect(Rect2(page.position + Vector2(0, i * 14), Vector2(page.size.x, 14)), RetroUI.PEN_BLUE.lerp(RetroUI.SHIELD_BLUE, 0.3 + i * 0.2))
+	for i in 5:
+		var x := page.position.x + fposmod(i * 91.0 + clock * (3.0 + i % 3), page.size.x - 44.0)
+		for puff in 3:
+			draw_rect(Rect2(x + puff * 11, page.position.y + 8 + (i * 7) % 15 - (puff % 2) * 4, 20, 7), Color(RetroUI.STICKER, 0.75))
+	var hill: PackedVector2Array = [page.position + Vector2(0, page.size.y)]
+	for x in range(0, int(page.size.x) + 1, 14):
+		hill.append(page.position + Vector2(minf(x, page.size.x), 34.0 - 13.0 * sin(x * 0.011) + 3.0 * sin(x * 0.043) + move.y * 0.3))
+	hill.append(page.end)
+	draw_colored_polygon(hill, RetroUI.PEN_GREEN)
+	for i in 26:
+		var x := page.position.x + 6.0 + i * 15.0
+		draw_line(Vector2(x, page.end.y - 2), Vector2(x + 1.5 * sin(clock * 2.0 + i), page.end.y - 8), RetroUI.ACCENT_GREEN, 1.0)
+
+
+func _paper_fall(page: Rect2) -> void:
+	draw_rect(page, RetroUI.HEADER_DARK.lerp(RetroUI.PEN_TEAL, 0.45))
+	for i in 22:
+		var y := page.position.y + fposmod(i * 23.0 + clock * (16.0 + i % 4 * 9.0), page.size.y - 10.0) + 4.0
+		var at := Vector2(page.position.x + 12.0 + fposmod(i * 71.0, page.size.x - 24.0), y)
+		var tint := Color(RetroUI.ACCENT_GREEN, 0.4)
+		draw_rect(Rect2(at - Vector2(1.5, 5), Vector2(3, 5)), tint)
+		draw_colored_polygon([at + Vector2(-5, 0), at + Vector2(5, 0), at + Vector2(0, 5)], tint)
+	var line := Rect2(page.position + Vector2(8, page.size.y - 7), Vector2(page.size.x - 16, 3))
+	draw_rect(line, Color(RetroUI.INK_BLACK, 0.6))
+	draw_rect(Rect2(line.position, Vector2(line.size.x * fposmod(clock * 0.07, 0.99), 3)), RetroUI.ACCENT_GREEN)
+
+
+func _paper_frames(page: Rect2) -> void:
+	draw_rect(page, RetroUI.PEN_RED.lerp(RetroUI.HEADER_DARK, 0.45))
+	for i in 20:
+		draw_rect(Rect2(page.position + Vector2(i * 20, 0), Vector2(10, page.size.y)), Color(RetroUI.CARDBOARD, 0.07))
+	for i in 5:
+		var frame := Rect2(page.position + Vector2(84 + i * 92 - 24, 5 + (i % 2) * 6), Vector2(26, 30))
+		if frame.end.x < page.end.x:
+			draw_rect(frame.grow(3), RetroUI.INK_BLACK)
+			draw_rect(frame.grow(2), RetroUI.PEN_GOLD)
+			draw_rect(frame, RetroUI.CARDBOARD)
+			draw_circle(frame.get_center() - Vector2(0, 3), 6.0, RetroUI.STICKER)
+			# Tablonun gözü seçilen durağı izler.
+			var look := (walker - frame.get_center()).normalized() * 2.5
+			draw_circle(frame.get_center() - Vector2(0, 3) + look, 2.5, RetroUI.INK_BLACK)
+	draw_rect(Rect2(page.position + Vector2(0, page.size.y - 9), Vector2(page.size.x, 9)), RetroUI.WOOD.darkened(0.35))
+
+
+func _paper_code(page: Rect2) -> void:
+	draw_rect(page, RetroUI.INK_BLACK.lerp(RetroUI.PEN_RED, 0.22))
+	for i in 30:
+		var x := page.position.x + 6.0 + i * 13.0
+		for n in 4:
+			var y := page.position.y + 8.0 + fposmod(n * 14.0 + clock * (6.0 + i * 5 % 11), page.size.y - 10.0)
+			draw_string(THIN, Vector2(x, y).round(), str((i * 7 + n * 3 + int(clock * 2.0)) % 2), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(RetroUI.ACCENT_RED, 0.16 + 0.08 * (n % 3)))
+	var eye := page.get_center() + Vector2(0, -4)
+	draw_circle(eye, 17.0 + sin(clock * 2.0), Color(RetroUI.ACCENT_RED, 0.12))
+	draw_circle(eye, 9.0, Color(RetroUI.ACCENT_RED, 0.3))
 
 
 func _draw_stop(i: int) -> void:
 	var p := game.progress
-	var place := SPOTS[i]
-	var data := W3Tracks.data(i)
+	var place := _place(i)
 	var open := _open(i)
 	var tint: Color = W3Progress.pists()[i].coin_tint if open else RetroUI.CHIP
-	var big := 1.0 + (0.12 + 0.05 * sin(clock * 6.0) if i == at else 0.0)
-	draw_circle(place + Vector2(0, 5), 19.0 * big, Color(0, 0, 0, 0.35))
+	var big := 0.78 + (0.12 + 0.05 * sin(clock * 6.0) if i == at else 0.0)
+	draw_circle(place + Vector2(0, 4), 19.0 * big, Color(RetroUI.INK_BLACK, 0.4))
 	draw_circle(place, 19.0 * big, RetroUI.INK_BLACK)
 	draw_circle(place, 16.5 * big, tint.darkened(0.25))
 	draw_circle(place - Vector2(0, 2), 14.0 * big, tint)
 	if i == at:
 		draw_arc(place, 23.0 * big, clock * 2.0, clock * 2.0 + TAU * 0.8, 24, RetroUI.STICKER, 2.0)
 	if not open:
-		draw_rect(Rect2(place - Vector2(6, 2), Vector2(12, 9)), RetroUI.INK_BLACK)
-		draw_arc(place - Vector2(0, 3), 4.0, PI, TAU, 8, RetroUI.INK_BLACK, 2.0)
-	else:
-		text(place + Vector2(0, 4), str(i + 1), 13, RetroUI.TEXT_LIGHT)
-		if p.laps[i] > 0:
-			var medal := W3Tracks.medal(i, p.best[i])
-			draw_circle(place + Vector2(14, -14), 6.5, RetroUI.INK_BLACK)
-			draw_circle(place + Vector2(14, -14), 5.0, W3Tracks.MEDAL_TINTS[medal])
-			# Kopyalar durağın çevresinde döner
-			for k in p.copies(i):
-				var turn := clock * 1.4 + k * TAU / p.copies(i)
-				stamp("disket", 4 + int(clock * 12.0 + k) % 6, place + Vector2(cos(turn) * 27.0, sin(turn) * 9.0 + 6.0), 0.3, Color(0.7, 0.9, 1.0, 0.85), 0.0, sin(turn) > 0.0)
-		elif fmod(clock, 0.8) < 0.5:
-			text(place + Vector2(0, -24), "YENİ", 9, RetroUI.ACCENT_AMBER)
+		draw_rect(Rect2(place - Vector2(5, 1), Vector2(10, 7)), RetroUI.INK_BLACK)
+		draw_arc(place - Vector2(0, 2), 3.5, PI, TAU, 8, RetroUI.INK_BLACK, 2.0)
+		return
+	text(place + Vector2(0, 4), str(W3Tracks.turn(i) + 1), 12, RetroUI.TEXT_LIGHT)
+	if p.laps[i] > 0:
+		var medal := W3Tracks.medal(i, p.best[i])
+		draw_circle(place + Vector2(12, -11), 5.5, RetroUI.INK_BLACK)
+		draw_circle(place + Vector2(12, -11), 4.2, W3Tracks.MEDAL_TINTS[medal])
+		# Kopyalar durağın çevresinde döner
+		for k in p.copies(i):
+			var turn := clock * 1.4 + k * TAU / p.copies(i)
+			stamp("disket", 4 + int(clock * 12.0 + k) % 6, place + Vector2(cos(turn) * 24.0, sin(turn) * 7.0 + 5.0), 0.26, Color(0.7, 0.9, 1.0, 0.85), 0.0, sin(turn) > 0.0)
+	elif fmod(clock, 0.8) < 0.5:
+		text(place + Vector2(27, -8), "YENİ", 8, RetroUI.ACCENT_AMBER)
 	if p.golds[i]:
-		stamp("yaldiz", int(clock * 6.0) % 4, place + Vector2(-15, -14), 0.8)
-	if i == at and open:
-		text(place + Vector2(0, 33), data.name, 8, RetroUI.TEXT_LIGHT)
+		stamp("yaldiz", int(clock * 6.0) % 4, place + Vector2(-13, -11), 0.65)
+	text(place + Vector2(0, 26), W3Tracks.TEACH[i], 8, RetroUI.ACCENT_AMBER if i == at else RetroUI.TEXT_LIGHT)
+
+
+# Kazanılan .dll'ler: tıkla (ya da F), tura onunla başla.
+func _draw_pocket() -> void:
+	var p := game.progress
+	var open := p.pocket_kinds()
+	box(POCKET, RetroUI.PANEL_BIOS, 1.5)
+	text(POCKET.position + Vector2(8, 14), "CEP %d/%d" % [p.pocket_ready().size(), p.pocket_size()], 10, RetroUI.TEXT_LIGHT, false, 0)
+	if open.is_empty():
+		text(POCKET.position + Vector2(8, 26), "Boş. İlk kartı 2. parkurdan kazanırsın.", 8, RetroUI.TEXT_DIM, false, 0)
+		return
+	text(POCKET.position + Vector2(8, 26), "[%s] değiştir" % W3Lines.key_name("w3_fill"), 8, RetroUI.TEXT_DIM, false, 0)
+	for i in KINDS.size():
+		var kind := KINDS[i]
+		var area := _card_box(i)
+		var mine := kind in p.pocket
+		var meta: Dictionary = KAT4.DLLS[kind]
+		if kind not in open:
+			box(area, RetroUI.CHIP, 1.0)
+			text(area.get_center() + Vector2(0, 4), "?", 11, RetroUI.TEXT_DIM, true, 0)
+			continue
+		if mine:
+			area.position.y -= 2.0 + absf(sin(clock * 4.0 + i))
+			draw_rect(area.grow(3), RetroUI.STICKER)
+		box(area, meta.tint if mine else (meta.tint as Color).darkened(0.45), 1.0)
+		draw_colored_polygon([area.position + Vector2(area.size.x - 7, 0), area.position + Vector2(area.size.x, 0), area.position + Vector2(area.size.x, 7)], RetroUI.INK_BLACK)
+		text(area.get_center() + Vector2(0, 0), meta.label, 9, RetroUI.INK_BLACK, true, 0)
+		text(area.get_center() + Vector2(0, 9), "CEPTE" if mine else "koy", 7, RetroUI.INK_BLACK, true, 0)
 
 
 func _draw_card() -> void:
@@ -280,9 +432,12 @@ func _draw_card() -> void:
 	var x := CARD.position.x + 12.0
 	var y := CARD.position.y + 36.0
 	if not open:
-		draw_multiline_string(BOLD, Vector2(x, y + 4), "Kilitli. Önce %d. parkuru bitir: oradan alacağın hareket burada lazım." % at, HORIZONTAL_ALIGNMENT_LEFT, 196, 10, 5, RetroUI.TEXT_DARK)
+		draw_multiline_string(BOLD, Vector2(x, y + 4), "Kilitli. Önce %d. parkuru bitir:\n%s" % [W3Tracks.turn(at), W3Tracks.data(W3Tracks.before(at)).name], HORIZONTAL_ALIGNMENT_LEFT, 196, 10, 5, RetroUI.TEXT_DARK)
 		return
 	text(Vector2(x, y), str(data.file), 8, RetroUI.PENCIL, false, 0)
+	y += 13.0
+	text(Vector2(x, y), "ÖĞRETİR: " + W3Tracks.TEACH[at], 9, RetroUI.PEN_BLUE, false, 0)
+	y -= 2.0
 	var gift: Dictionary = W3Tracks.MOVES.get(data.gift, {})
 	if not gift.is_empty():
 		var prize := Rect2(x - 2, y + 10, 200, 48)
@@ -315,10 +470,11 @@ func _draw_card() -> void:
 		text(Vector2(x, y), words, 9, RetroUI.TEXT_DARK, false, 0)
 		y += 14.0
 	y += 4.0
+	var row := 0
 	for item: Dictionary in BOARD:
 		if item.get("kind", "") == "u" and has_up(item.id):
-			text(Vector2(x, y), "* " + str(item.name), 8, RetroUI.PEN_RED, false, 0)
-			y += 11.0
+			text(Vector2(x + 100.0 * (row % 2), y + 11.0 * (row / 2)), str(item.name), 8, RetroUI.PEN_RED, false, 0)
+			row += 1
 	var hover := START.has_point(pad.aim)
 	box(START, RetroUI.ACCENT_GREEN.lightened(0.25) if hover else RetroUI.ACCENT_GREEN, 2.0)
 	text(START.get_center() + Vector2(0, 5), "[%s] KOŞMAYA BAŞLA" % W3Lines.key_name("w3_jump"), 12, RetroUI.INK_BLACK, true, 0)

@@ -54,6 +54,8 @@ var sore := 0.0
 var landed := 0.0
 ## Yaslandığı duvarın yönü (-1, 0, 1).
 var wall := 0
+## Ekran döndü: yerçekimi tavana çeker (W3PlayerEk).
+var flipped := false
 var _wall_side := 0
 var _wall_left := 0.0
 var _wall_lock := 0.0

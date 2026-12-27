@@ -67,7 +67,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 				_note = "%s   en iyi %.1f" % [medal, game.progress.best[detail.at]]
 				_note_left = 2.6
 		&"gold":
-			_stamp = {"name": "GELİR +%10", "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Tracks.LIST.size()]}
+			_stamp = {"name": "GELİR +%%%d" % roundi(W3Tracks.GOLD_GAIN * 100.0), "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Tracks.LIST.size()]}
 			_stamp_age = 0.0
 		&"combo":
 			_queue_stamp({"name": detail.name, "joke": detail.text, "tint": W3Forms.tint(game.progress.form) if detail.baki else Color("d79bff"), "top": "BAKİ KOMBOSU" if detail.baki else "YENİ KOMBO"})

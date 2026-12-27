@@ -17,6 +17,8 @@ const DB: Dictionary[String, float] = {
 	"matkap": -21.0, "kesildi": -9.0, "pit": -16.0, "buyuk": -9.0, "kalp": -10.0, "hapsu": -5.0, "kirildi": -12.0, "tas": -17.0, "uyandi": -7.0, "firlat": -14.0, "asansor": -11.0, "gulle": -9.0, "sandik": -10.0,
 	"dilim": -7.0, "yavas": -13.0, "makas": -16.0, "bant": -9.0, "cokus": -7.0, "robot": -9.0,
 	"boss_ses": -20.0, "boss_ses_deli": -22.0, "boss_laf": -15.0, "boss_glitch": -17.0, "boss_atil": -11.0, "boss_ciglik": -6.0, "boss_mavi": -9.0,
+	"gol_dalis": -11.0, "gol_yut": -7.0, "gol_buyu": -12.0, "gol_ham": -15.0, "gol_gurk": -6.0, "gol_hat": -15.0, "gol_koptu": -7.0, "gol_cek": -10.0, "gol_firla": -8.0, "gol_ac": -11.0, "gol_son": -13.0, "gol_buyuk": -9.0,
+	"gol_hop": -14.0, "gol_isin": -15.0, "gol_yuz": -21.0, "gol_marti": -13.0, "gol_olay": -11.0, "gol_dev": -6.0, "gol_takildi": -11.0, "gol_tipa": -6.0,
 	"odak": -17.0, "cakis_uyari": -14.0, "kaydir": -13.0, "gorev": -15.0,
 }
 ## Büyük sürüm sesi sürerken (ms) susan sesler.

@@ -301,12 +301,12 @@ func _list_hareket() -> Array:
 	var result := []
 	if p.opened <= W3Progress.PARKUR:
 		return [_entry("disket", 0, "???", "", false, RetroUI.CHIP, [["Hareketler aşağıda bir yerde öğretiliyor.", RetroUI.TEXT_DIM]])]
-	for i in W3Tracks.LIST.size():
+	for i in W3Tracks.ORDER:
 		var track := W3Tracks.data(i)
 		var move: Dictionary = W3Tracks.MOVES[track.gift]
 		var got := p.laps[i] > 0
-		if got or p.can_move(track.need):
-			result.append(_entry("disket", [6, 4, 7, 5, 8, 9, 6, 4][i], move.name if got else "???", track.name, got, W3Progress.pists()[i].coin_tint, [[move.text if got else "%s bitince öğrenirsin." % track.name, RetroUI.TEXT_LIGHT if got else RetroUI.ACCENT_AMBER]]))
+		if p.track_open(i):
+			result.append(_entry("disket", 4 + i % 6, move.name if got else "???", track.name, got, W3Progress.pists()[i].coin_tint, [[move.text if got else "%s bitince öğrenirsin." % track.name, RetroUI.TEXT_LIGHT if got else RetroUI.ACCENT_AMBER]]))
 	return result
 
 

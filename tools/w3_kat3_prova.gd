@@ -21,10 +21,11 @@ func track_copy_income(at: int) -> float:
 
 
 func start(at: int) -> W3Track:
-	for i in at:
+	for i in W3Tracks.ORDER.slice(0, W3Tracks.turn(at)):
 		progress.laps[i] = 1
 		progress.best[i] = float(W3Tracks.data(i).times[0])
 	var track := lanes[at]
+	(track as W3TrackEk).bare = true
 	player.position = track.spot(-20.0, 0.0)
 	player.face = track.side
 	_find_room()

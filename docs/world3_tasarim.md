@@ -22,6 +22,7 @@ Kullanıcı parkurun her katta tekrar etmesini sıkıcı buldu ve sevilen türle
 - Geliştirme yalnız sayı değildir: her katta 6 UCUBE geliştirme oyunun içine olay sokar ve bir bedeli vardır.
 - İki geliştirme (KOMBO) ya da form + geliştirme (BAKİ KOMBO) yeni bir davranış açar.
 - Hiçbir şey üstüne basınca alınmaz: oku, sonra [E].
+- Göl (27.12.2026): klasik olta çubuğu kalktı. Kaotik fikir "büyük balık küçük balığı yutar, yutulan sensin"; bir turda üç ayrı hareket var (yüz, çek, havada aç).
 - "Klasik" bölümler aşağıda yalnız kaynak için durur; çelişirse bu bölüm geçerlidir.
 
 ## Kontrol
@@ -29,8 +30,8 @@ A/D ya da ok tuşları yürür, W/S iner çıkar, fare yönü keser, sol tık b�
 
 ## PARKUR (yalnız 2. kat; 25.12.2026 kararı, 26.12.2026'da daraltıldı)
 Kullanıcı World 3'ün baştan sona kesmekten ibaret olmasını istemedi; IGTAP gibi parkurun incremental ile iç içe geçmesini istedi. Yalnız fikir alınır: isim, pist, karakter kopyalanmaz.
-- Sekiz parkur Parkur Salonu'nun haritasından seçilir. Zeminler dosya pencereleri, tuzaklar kırmızı X, yükleniyor çemberi, ZIP presi, güvenlik duvarı, 99+ balonu. Düşen son disket noktasına döner, saat durmaz.
-- İlk tur bir HAREKET verir; sıradaki parkur onsuz açılmaz: duvar zıplaması, çift zıplama, atılma, turbo.
+- On altı parkur Parkur Salonu'nun haritasından seçilir: MASAÜSTÜM, İNDİRİLENLER, RESİMLERİM, SYSTEM32, dörder parkur. Her parkur tek mekanik öğretir, son parkur hepsini karıştırır. Zeminler dosya pencereleri, tuzaklar kırmızı X, yükleniyor çemberi, ZIP presi, güvenlik duvarı, 99+ balonu. Düşen son disket noktasına döner, saat durmaz.
+- İlk tur bir HAREKET verir; sıradaki parkur onsuz açılmaz: duvar zıplaması, çift zıplama, atılma, turbo, sonra cebe giren .dll'ler ve küçük güçler.
 - İlk tur aynı zamanda **SEN - Kopya** doğurur: en iyi turunu senin yerine koşar ve para basar. Hızlanırsan kopyalar da hızlanır. Kopyanın kopyası gitgide bozulur (ters kafa, fazla göz). Son Boss "SEN - Kopya (2)"yi buradan duyururuz.
 - Kopyanın kafasına basınca zıplarsın: satın aldığın kopya aynı zamanda merdivendir.
 - Yapıştırılan kural kopyaları da etkiler (YUVARLA hızlandırır, BÜYÜME büyütür).

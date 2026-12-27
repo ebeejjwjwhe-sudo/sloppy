@@ -34,6 +34,14 @@ galeri|Altı Parmak Galerisi|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a||
 tuval|Boş Tuval|C:\\Resimlerim\\adsiz_katman.png|LEKE|leke|ff8fc0||52,1440,500,260|5400|9|450|1.24|1|225|6e849c|e6fff9|run_1|1800|2.0|.20
 bant|Güncelleme Bandı|C:\\Program Dosyaları\\Güncelleme|YAMA|yama|ffa94d||-552,1860,500,240|7200|10|540|1.25|1|360|5c6c90|ffe2b8|run_2|2100|2.0|.20
 cakisma|Çakışma Arenası|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c||52,2090,500,260|9600|10|660|1.25|1|570|6a4868|ffc8c8|run_1|2400|2.0|.18
+cop|Geri Dönüşüm Kutusu|C:\\Geri Dönüşüm|TIK|tik|a8e86a||-552,2900,500,240|0|6|3|1.2|1|4|5f8a78|e8ffd0|run_2|45|2|.2
+mavi|Mavi Ekran|C:\\KAÇ|ÇEREZ|cerez|8fc4ff||52,3000,500,240|0|6|3|1.2|1|4|4a62a8|d0e4ff|run_1|45|2|.2
+ray|İndirme Rayı|C:\\İndirilenler\\hızlı|TOHUM|tohum|7ee0c0||-552,3700,500,240|0|6|3|1.2|1|4|3f7a88|c8fff0|run_0|45|2|.2
+ters|Ekran Döndü|C:\\İndirilenler\\ters|DİŞ|dis|ffc06a||52,3800,500,240|0|6|3|1.2|1|4|9a6a58|ffe6c0|run_2|45|2|.2
+bekci|Gece Bekçisi|C:\\Resimlerim\\gece|YALDIZ|yaldiz|ffc45a||-552,4500,500,240|0|6|3|1.2|1|4|5a5478|ffe0b0|run_1|45|2|.2
+punto|Yazı Boyutu 72|C:\\Resimlerim\\yazı|LEKE|leke|e3be86||52,4600,500,240|0|6|3|1.2|1|4|a08468|fff0d8|run_0|45|2|.2
+buz|Yanıt Vermiyor|C:\\System32\\bekle|YAMA|yama|a8e4ff||-552,5300,500,240|0|6|3|1.2|1|4|6890a8|e0f8ff|run_2|45|2|.2
+sistem|System32|C:\\System32|HATA|hata|ff6a5c||52,5400,500,240|0|6|3|1.2|1|4|7a3c48|ffc8b8|run_1|45|2|.2
 """
 
 # id|ad|aciklama|para|ucret|buyume|en cok|onceki|etki|deger|kac oda acik
@@ -66,7 +74,7 @@ yedek|Yedek Al|Bir şey sana çarpınca artık para düşürmezsin.|yaldiz|60|1|
 kask|Sektör Kalkanı|Boss dövüşünde ve KUZU gecesinde bir can daha.|dis|40|1.9|3|yedek|can|1|0
 parlak|Ekran Parlaklığı|Fenerin +%15 uzağı görür (maden dahil), bütün gelir +%8.|dis|35|1.9|4|toptan|isik|.15|0
 varak|Altın Varak|Bıçağı yaldıza batırdın, +%25 hasar. Çerçeveci hâlâ arıyor.|yama|720|1.8|5|uzun|hasar|.25|5
-altin_kopru|Altın Kısayol Ağı|Bulduğun her gizli altın kısayol yavrulara +%6 kazandırır.|yama|1080|1.7|4|iz|kopru_altin|.06|5
+altin_kopru|Altın Kısayol Ağı|Bulduğun her gizli altın kısayol yavrulara +%3 kazandırır.|yama|1080|1.7|4|iz|kopru_altin|.03|5
 katmaniz|Hayalet Katman|Her kazancın havada asılı kalır, az sonra %25'ini bir daha öder.|hata|960|1.9|3|surukle|katmaniz|.25|6
 sanalram|Sanal Bellek|Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var.|hata|2100|1|1|yanki|ram|1|6
 gorevyon|Görev Yöneticisi|Canı azalan düşmanın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten.|cerez|1440|1.9|2|kesctrl|infaz|.10|7

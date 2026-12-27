@@ -29,6 +29,8 @@ var focuses: Array[Dictionary] = []
 var punches: Array[Dictionary] = []
 var frozen_pads: Array[Dictionary] = []
 var hand: Array[String] = []
+## Tura cepte başlayan kartlar; eldekiler bitince silinir.
+var pocket: Array[String] = []
 var fight_clock: float = 0.0
 var world_freeze: float = 0.0
 var rail: int = -1
@@ -63,23 +65,13 @@ func setup(to_game: W3Game, to_room: W3Room) -> void:
 	_build()
 
 
-func is_unlocked() -> bool:
-	var need: String = str(info.need)
-	if need.is_empty():
-		return true
-	var giver: int = W3Tracks.giver(need)
-	if giver < 0:
-		giver = TRACKS.giver(need)
-	return giver >= 0 and giver < game.progress.laps.size() and game.progress.laps[giver] > 0
-
-
 func _build() -> void:
 	super._build()
 	for part: Array in info.parts:
 		var kind: String = str(part[0])
 		match kind:
 			"dll":
-				dlls.append({"at": spot(float(part[1]), float(part[2])), "kind": str(part[3]), "taken": false})
+				dlls.append({"at": spot(float(part[1]), float(part[2])), "kind": str(part[3]), "taken": false, "again": float(part[4]) if part.size() > 4 else 0.0, "left": 0.0})
 			"ray":
 				rails.append({
 					"a": float(part[1]),
@@ -179,7 +171,7 @@ func carry() -> void:
 		if me.grounded:
 			if swap_dll():
 				return
-		elif not hand.is_empty():
+		elif not cards().is_empty():
 			delete_dll(me)
 			return
 	if can_carry():
@@ -398,7 +390,7 @@ func ride(me: W3PlayerKat4, delta: float) -> bool:
 			var tone: float = spd / 150.0
 			game.audio.play("ray_kay", tone, int(380.0 / tone))
 		return true
-	if rail_cool > 0.0 or me.grounded or me.vel.y < -40.0 or me.climb > 0.5:
+	if rail_cool > 0.0 or me.flipped or me.grounded or me.vel.y < -40.0 or me.climb > 0.5:
 		return false
 	var a: float = along(me.position.x)
 	var v: float = over(me.position.y)
@@ -461,9 +453,9 @@ func swap_dll() -> bool:
 
 ## Havada eldeki sıradaki .dll dosyasını (0. kart) siler ve hareketini verir.
 func delete_dll(me: W3PlayerKat4) -> bool:
-	if not running or hand.is_empty() or me.grounded:
+	if not running or cards().is_empty() or me.grounded:
 		return false
-	var kind: String = hand.pop_front()
+	var kind: String = pocket.pop_front() if hand.is_empty() else hand.pop_front()
 	last_dll = kind
 	if rail >= 0:
 		rail = -1
@@ -494,7 +486,20 @@ func delete_dll(me: W3PlayerKat4) -> bool:
 			world_freeze = FREEZE_WORLD
 			me.bounce(FREEZE_HOP)
 			game.audio.play("don")
+		_:
+			_delete_more(kind, me)
 	return true
+
+
+## Eldekiler, sonra cepteki: havada silinme sırası.
+func cards() -> Array[String]:
+	var all: Array[String] = hand.duplicate()
+	all.append_array(pocket)
+	return all
+
+
+func _delete_more(_kind: String, _me: W3PlayerKat4) -> void:
+	pass
 
 
 func touch(delta: float) -> void:
@@ -503,8 +508,7 @@ func touch(delta: float) -> void:
 	if running:
 		for item: Dictionary in punches:
 			var pbox: Rect2 = item.box
-			if body.grow(-2.0).intersects(pbox) and not me.is_dashing():
-				fail()
+			if item.get("gone", 0.0) <= 0.0 and body.grow(-2.0).intersects(pbox) and not me.is_dashing() and hurt(item):
 				return
 		if over(me.position.y) <= float(info.pit) + 6.0:
 			fail()
@@ -544,7 +548,7 @@ func _draw() -> void:
 		if (item.box as Rect2).grow(20.0).intersects(near):
 			_draw_focus(item)
 	for item: Dictionary in punches:
-		if (item.box as Rect2).grow(32.0).intersects(near):
+		if item.get("gone", 0.0) <= 0.0 and (item.box as Rect2).grow(32.0).intersects(near):
 			_draw_punch(item)
 	for item: Dictionary in frozen_pads:
 		_draw_frozen_pad(item)
@@ -821,6 +825,12 @@ func _draw_dll(item: Dictionary, idx: int) -> void:
 			draw_line(at + Vector2(0.0, -7.0), at + Vector2(4.0, -2.5), RetroUI.INK_BLACK, 1.8)
 			draw_line(at + Vector2(-3.0, 4.0), at + Vector2(3.0, 4.0), RetroUI.INK_BLACK, 1.5)
 			draw_line(at + Vector2(-3.0, 7.0), at + Vector2(3.0, 7.0), RetroUI.INK_BLACK, 1.5)
+		"dev":
+			# İri A: yazı boyutu.
+			var sheet := PackedVector2Array([at + Vector2(-11.0, -12.0), at + Vector2(11.0, -12.0), at + Vector2(11.0, 12.0), at + Vector2(-11.0, 12.0)])
+			_draw_sticker_poly(sheet, at, tint, RetroUI.PEN_RED)
+			var big := BOLD.get_string_size("A", HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			draw_string(BOLD, (at + Vector2(-big * 0.5, 8.0)).round(), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, RetroUI.INK_BLACK)
 		_:
 			# Altıgen buz kristali / durdurma kalkanı (buz mavisi) + || duraklatma simgesi.
 			var hex := PackedVector2Array()

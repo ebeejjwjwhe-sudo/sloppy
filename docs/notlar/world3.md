@@ -10,8 +10,8 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 | # | id | Kat | Oyun | Para | Kendi kuralı |
 |---|---|---|---|---|---|
-| 1 | gol | İNDİRME GÖLÜ | balık tutma, sürpriz olaylar | TOHUM | tekrar |
-| 2 | parkur | PARKUR SALONU | 8 parkurun hepsi burada, her biri yeni hareket verir | TIK | yercekimsiz |
+| 1 | gol | İNDİRME GÖLÜ | kancayı yutan balık sen olursun; daha büyüğüne yutul, yukarı çek, havada kat kat aç | TOHUM | tekrar |
+| 2 | parkur | PARKUR SALONU | 4 klasörde 16 parkur; her biri tek mekanik öğretir, bir hareket verir | TIK | yercekimsiz |
 | 3 | poligon | SLOP POLİGONU | arkadan görünüşlü nişancı, rehineci, mermi vurma | YALDIZ | kavga |
 | 4 | maden | DEV MADENİ | uyuyan devin içinde matkapla yüz, kendi izini kapat, çevirdiğin parçayı kopar | DİŞ | bulasma |
 | - | arena | Boss | ÜCRETSİZ_FULL_KURULUM.EXE | w3_boss, boss/w3_boss_* | MAKAS: Boss'un attığını sağ tıkla çizip kes, ona geri dönsün |
@@ -27,7 +27,22 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - **KOMBO:** `COMBOS` satırındaki iki geliştirme alınınca açılır; `b` başka kattan olabilir ("kuzu:guc"). **BAKİ KOMBO:** `BAKI[form].need` alınmış ve o form giyilmişse. Yeni açılanı `fresh_combos()` bildirir, ekranda damga ve Buldok'un sözü çıkar.
 - **FARKLI KAYDET:** 7 kural, 42 karışım; her katın `RULES` tablosu kuralın orada ne yaptığını yazar, kod `rule("...")` ile sorar. İkinci odaya ilk girişte Buldok odadaki dosyayı, boş yuvayı ve RAM'i göstererek anlatır (`kopya_ders`, 9 satır, w3_ders_ui.gd `_outside`), SİNEMA'dan yeniden izlenir.
 - **KATALOG [I]:** w3_katalog_ui.gd. KATLAR, UCUBELER, KOMBOLAR, BAKİ KOMBO (yalnız tanışınca), KURALLAR, KARIŞIMLAR, BULUNANLAR, HAREKETLER. Bulunmayan "???" görünür, ipucu verir.
-- **Parkur** Ucubelerin olayları w3_cilgin.gd (W3Cilgin). Kopya geliri `COPY_SHARE` 0.08 ve `LAP_SHARE` 0.4. Bu ikisi büyürse kat para basar. Hızlı düşüşte karakter tek karede çukurun dibini aşabilir. `W3Game.tick` o karede pist değiştirmeden önce mevcut pistin `touch()` denetimini çalıştırır. 24 kare/sn denemesi `w3_shots` içindeki `saatci` seçeneğinde.
+- **Parkur sırası (27.12.2026)** Kullanıcı "içerik az, son bölümdeki mekanikleri yavaş yavaş öğret" dedi; araya 8 parkur girdi.
+  - `W3Tracks.LIST` sırası KAYIT sırasıdır: değişmez, yeni parkur sona eklenir. Oynama sırası `W3Tracks.ORDER`, haritadaki dört klasör `SECTIONS`, kartta yazan ders `TEACH`. Bir parkurun `need`'i sırada öncekinin `gift`'idir; kapı `W3Progress.track_open(at)`.
+  - Sınıflar: W3Track <- W3TrackKat4 (ray, .dll) <- W3TrackEk (yeni parçalar) <- W3TrackKat3 (müze, `look: "muze"`). Oyuncu W3PlayerEk. Parçaların yazımı w3_track_ek.gd'nin başında, parkurlar w3_tracks_ek.gd'de, uzaktaki resimler w3_track_far.gd'de (`look`).
+  - Kovalayan (`kovala`): yalnız kendi `kayıt` sayısında uyanır. Bu sayı yanlışsa başka bölümden geçerken erken uyanır, Disket'in önüne geçer. Boyalı yerin hepsi yakalar. `LEASH` onu ekranın kenarında tutar.
+  - CEP: `cep_*` ödülleri tura eldeki .dll'lerden sonra silinen bir kart ekler (`pocket`, haritada [F] ya da tıkla). Düşünce geri gelir. Eski parkurlarda da işler.
+- **Parkur** Ucubelerin olayları w3_cilgin.gd (W3Cilgin). Kopya geliri `COPY_SHARE` 0.06, `LAP_SHARE` 0.47, altın kestirme `GOLD_GAIN` 0.05 (16 tane var, eskiden 8 x 0.10). İlk ikisi büyürse kat para basar. Kat hedefi 4 parkur (`GOAL`). Hızlı düşüşte karakter tek karede çukurun dibini aşabilir. `W3Game.tick` o karede pist değiştirmeden önce mevcut pistin `touch()` denetimini çalıştırır. 24 kare/sn denemesi `w3_shots` içindeki `saatci` seçeneğinde.
+- **İndirme Gölü** (27.12.2026'da baştan yazıldı). Kullanıcı eskisine "düz Stardew mantığı, çok basit, olay az" dedi. Bar, ünlem ve olta fırlatma geri GELMEZ. Eski kod git'te: `a422b14`. Ana mekanik YUTUL:
+  - Akış `_mode`: IDLE (iskele) -> CAST -> DIVE (fare yön verir) -> GULP (yutuldun, artık o balıksın) -> REEL (sol tık, roket gibi yukarı) -> SKY (düşen balığa tıkla, içindeki çıksın). Ayrı kipler: STUCK (%99'da takıldı), BELLY (devin midesi), DRAIN (gölün tıpası).
+  - Yutma kuralı `_can_swallow`: senden bir ya da iki boy büyük olan, ağzından girersen. Aynı boy yalnız geğirince (`_lured`), kopyaysa ya da kızgınsa. Küçüğü sen yersin; 5 lokma = GURK, büyükler kokuya gelir. En çok 14 kat.
+  - 24 balığın her birinde `way` (sen o balıkken sürüş, 8 tür) ve `huy` (seni yutma huyu, 6 tür) var. Yeni balık = `DEX` satırı + `tools/build_fish3.py` çizimi.
+  - Tek kaynak HAT: kat arttıkça hızlı biter, yutulmak ve yemek uzatır. Biterse dış yarısı kaçar. Son denge değerleri `LINE_TIME` 10, `PRICE` 0.21, `GOAL` 125. Zincir uzarsa para patlar: önce `_step_dive` içindeki akışa bak.
+  - Ödeme gökte: prim `_chain` (kat başına +%15), suya yakın tıklama x1.4, son anda x2. Suya düşen yarı fiyat.
+  - Olaylar `EVENTS` (12 tane, 7-11 sn'de bir). Tehlikeler: mayın, karantina robotu, korsan, rakip kanca, gökte martı. Dipteki TIPA çekilince göl boşalır, yeni göl %35 pahalıdır (`gol:tipa` sayısı kaçıncı göl olduğudur).
+  - Dosyalar: `w3_gol_cizim.gd` (görünüş, durum, soru fonksiyonları) -> `w3_kat_gol.gd` (kurallar, robot). Grafik `tools/build_fish3.py`, 20 ses `tools/build_sfx_gol.py`.
+  - Ders oynatarak öğretir (`_lesson`, bitince `seen` içinde "gol_ders"); derste hat bitmez.
+  - Denetim: `w3_check` `_test_lake`. Tek olayın resmi: `W3_GORDU=gol_ders ... gol resim <klasör> 6 kip2 olay:gece +1.5`. `kur:_plug=true` katın bir değişkenini değiştirir.
 - **Dev Madeni** (27.12.2026'da Diş Madeni'nin yerine yazıldı). Kullanıcı üç madeni üst üste reddetti (Zip Madeni, Diş Madeni ve ondan öncesi): ızgarada kaz, taşı, eve dön onu sıkıyor. Yeni madene ızgara, yürüme, can, çanta ya da eve dönme EKLEME. Ana mekanik KES:
   - Matkap hep gider, fareye (ya da WASD'ye) doğru döner (`_step_drill`). Arkasında iz bırakır, izin ardı kapanır. İZİNE DEĞİNCE (`_closing`, en eski nokta) çokgen parça olarak sökülür (`_cut_out` -> `_tear`), içindeki her şey ödenir. Bütün kesimler (kola, makas, ikiz, kurt, hayalet) `_cut_out`'tan geçer; fiyat payı `_share_of`.
   - Bir halkada n şey: x(1 + 0,08(n-1)). Arka arkaya kesim SERİ. Yolda çarpılan diş küçük pay verir (`_snack`). Boş halka seri saymaz.
@@ -55,7 +70,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 ## Güncel denge
 
-- `w3_check denge <tohum>` bütün katları sırayla oynar (yürüme ve Boss için sabit süre yazar): Boss kapağı 19-21 dk, son kat hedefi 36-39 dk (tohum 1-5, 27.12.2026). Dev Madeni 3,5-4,9 dk, ortalama 4,1 (robot dalış ortasında da alışveriş eder, insan daha yavaştır). Kapak 500 DİŞ (`HATCH_COST`).
+- `w3_check denge <tohum>` bütün katları sırayla oynar (yürüme ve Boss için sabit süre yazar): Boss kapağı 20-21 dk, son kat hedefi 35-38 dk, Parkur Salonu 7,7 dk (tohum 1-5, 27.12.2026). Dev Madeni 3,5-4,9 dk, ortalama 4,1 (robot dalış ortasında da alışveriş eder, insan daha yavaştır). Kapak 500 DİŞ (`HATCH_COST`).
 - Boss süresi `w3_boss_test.tscn -- bot <sayı> [dikkat] [kural]` ile ölçülür: hiç durmayan robot 120-165 sn (form 36/70/34), 14-24 darbe, tek denemede dövüşlerin yaklaşık yarısını kazanır (6 can + form araları + kestikçe). İnsan süresi ölçülmedi. Can bıçağa göredir: `BLADE` altında aynı oranda iner (zayıf bıçak dövüşü uzatmaz), üstünde karekökü kadar çıkar; kapaktaki bıçak değişirse `BLADE` de değişir. `-- canli` gerçek fareyle dersi, form arasını ve son kesiği dener, `-- resim <klasör> <saniye...> [ders] [form2|form3] [kes]` görüntü alır.
 - Bütün geliştirmeler dolunca bir katın kazancı ilk halinin 80 katını aşar; kısmak için poligon ve kuzuda `PAY` sabiti var. Piyangoda altın dakika + Tur Topu tek seferde çok büyük ödeyebilir.
 - Tek katı `sim` ile ölçerken fiyatlar oda `scale`iyle çarpılır ama Boss sonrası çarpan gelmez: alt katlar olduğundan yavaş görünür, son söz `denge`nindir.
@@ -86,7 +101,9 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - Kat: `w3_kat_test.tscn -- <id> sim | hepsi | resim <klasör> [sn...] [dolu]` (`W3_EK=tezgah` tezgâh resmi ekler). `hepsi` bütün geliştirme, kural ve formu açıp hata arar.
 - Canlı kontrol için `w3_shots.tscn -- <klasör> canli | koku | karisim n/7 | pist | kilik | sinema | baki_canli | saatci | subaru`. `saatci` gardırobu, beş dalı, ana dala dönüşü, kayıt verisini ve hızlı düşüşü sınar, katları görüntüler. Godot 4.8'de `subaru` 18, `saatci` 14, `kilik` 3, `baki_canli` 28 ve `w3_check.tscn -- test` 1863 kontrolden geçti. `w3_kat_test.tscn -- maden hepsi` 29 senaryoyu çalıştırdı. Çıkışta RID ve ObjectDB kaynak uyarıları sürüyor.
 - Görüntü: masaustu kuyu kapi oda_0..6 yapis boss (ilk iki form) ofke (son form) agac katalog tezgah parkur_0..7 delik dip baki... dersler.
-- Parkur bitirilebilir mi: `w3_track_bot` 0-3, `w3_track_bot_kat3` 4|5, `w3_track_bot_kat4` 6|7. Süreler 15.0 / 10.1 / 15.8 / 11.5 / 13.9 / 14.4 / 9.5 / 10.3 sn. Oyuncu hızı ya da pist değişince sekizi de koşulur.
+- Parkur bitirilebilir mi (numara LIST sırasıdır): `w3_track_bot` 0-3, `w3_track_bot_kat3` 4|5, `w3_track_bot_kat4` 6|7, `w3_track_bot_ek` 8-15 ve `7 altin`. Süreler 15.0 / 10.1 / 15.8 / 11.5 / 13.9 / 14.4 / 9.5 / 10.3, yeniler 11.0 / 16.3 / 15.3 / 11.8 / 13.6 / 14.2 / 11.1 / 15.2 sn. On altı altın kestirme de geçti. Oyuncu hızı ya da pist değişince hepsi koşulur.
+  - Yeni robot: `w3_track_bot_ek.tscn -- <no> [altin]`, turu `user://ek_<no>_0|1.json`'a yazar. `W3_BAS=<k>` yalnız k. kayıttan sonrasını, `W3_IZ=1` yolu gösterir. Robotlar pasif ödülsüz ve cepsiz koşar (`track.bare`). Aramalar 45-75 sn sürer; aynı anda 8'den fazlası süreye takılır.
+  - Resim: `w3_shots.tscn -- <klasör> kos_<no>` (`W3_KOS=<json>`) robotun turunu gerçek oyunda oynatır, `harita` haritayı, `parkur_0..15` parkuru çeker.
 
 ## Bilinmesi gerekenler
 

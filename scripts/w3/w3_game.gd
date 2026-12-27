@@ -20,7 +20,7 @@ var progress: W3Progress
 var rules: W3Rules
 var fx := W3Fx.new()
 var audio := W3Audio.new()
-var player: W3Player = W3PlayerKat4.new()
+var player: W3Player = W3PlayerEk.new()
 var shaft := W3Shaft.new()
 var baki := W3Baki.new()
 var cilgin := W3Cilgin.new()
@@ -75,7 +75,7 @@ func _ready() -> void:
 	add_child(audio)
 	for i in W3Progress.rooms().size():
 		_add_room(W3Room.new(), i, W3Progress.rooms()[i])
-	for i in W3Progress.pists().size():
+	for i in W3Tracks.LIST.size():
 		var place := W3PistRoom.new()
 		place.setup(self, i, W3Progress.pists()[i])
 		add_child(place)
@@ -116,11 +116,9 @@ func _ready() -> void:
 	_music()
 
 
-# Her katın parkurunun kendi tuzakları vardır.
+# Müze parkurlarının tablosu, eli ve tuvali ayrı sınıftadır; gerisini ortak sınıf bilir.
 func _track_script(at: int) -> W3Track:
-	if at >= 6:
-		return W3TrackKat4.new()
-	return W3TrackKat3.new() if at >= 4 else W3Track.new()
+	return W3TrackKat3.new() if W3Tracks.data(at).look == "muze" else W3TrackEk.new()
 
 
 func _add_room(room: W3Room, at: int, data: W3RoomData) -> void:
@@ -808,6 +806,9 @@ func finished_lap(track: W3Track, detail: Dictionary) -> void:
 	if detail.first:
 		var was := progress.cleared(W3Progress.PARKUR)
 		progress.feats["parkur"] = progress.feat("parkur") + 1.0
+		var gift: Dictionary = W3Tracks.MOVES[W3Tracks.data(track.index).gift]
+		if gift.has("dll") and progress.pocket_ready().size() < progress.pocket_size():
+			progress.put_pocket(gift.dll)
 		if not was and progress.cleared(W3Progress.PARKUR):
 			tell(&"cleared", {"id": "parkur"})
 	fx.word(track.goal - Vector2(0, 62), "+" + W3Progress.short(detail.paid), track.room.data.coin_tint, 16, 1.2)

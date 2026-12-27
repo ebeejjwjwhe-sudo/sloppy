@@ -28,14 +28,14 @@ func _ready() -> void:
 	var p := W3Progress.new()
 	p.on_disk = false
 	p.opened = 4
-	for i in 4:
-		if i < at or gold:
-			p.laps[i] = 1
+	for i in W3Tracks.ORDER.slice(0, W3Tracks.turn(3) if gold else W3Tracks.turn(at)):
+		p.laps[i] = 1
 	game = W3Game.new()
 	game.quiet = true
 	game.progress = p
 	add_child(game)
 	track = game.lanes[at]
+	(track as W3TrackEk).bare = true
 	for point: Array in track.info.way:
 		_way.append(track.spot(point[0], point[1]))
 	var ok := _search(gold)

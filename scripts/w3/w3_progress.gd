@@ -10,7 +10,7 @@ const COINS := 7
 ## Parkur katının sırası; parkurların parası oradadır.
 const PARKUR := 1
 ## Parkur verisindeki tur değerleri bu payla ödenir (katların para dengesi).
-const LAP_SHARE := 0.4
+const LAP_SHARE := 0.47
 ## Kaydın biçimi. Eski (odada av kesilen) kayıtların ilerlemesi bu düzene taşınamaz; dolap, Baki ve hatıra taşınır.
 const VERSION := 2
 const OLD_COPY := "user://sloppy_world3_eski.json"
@@ -59,6 +59,8 @@ var laps: Array[int] = []
 var best: Array[float] = []
 var tapes: Array[Array] = []
 var golds: Array[bool] = []
+## Parkura cepte götürülen .dll'ler.
+var pocket: Array[String] = []
 var boss_wins := 0
 var kills := 0
 var seconds := 0.0
@@ -117,7 +119,7 @@ static func cards() -> Array[UpgradeData]:
 static func _load_all(folder: String) -> Array[Resource]:
 	var result: Array[Resource] = []
 	var files := Array(ResourceLoader.list_directory(ROOT + folder))
-	files.sort()
+	files.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for file: String in files:
 		if file.ends_with(".tres"):
 			result.append(load(ROOT + folder + "/" + file))
@@ -268,6 +270,10 @@ func _restore_tracks(state: Dictionary) -> void:
 			if tape[at] % 100 > 25:
 				tape[at] = 0
 		tapes[i] = tape
+	pocket.clear()
+	for kind: Variant in _list(state, "pocket"):
+		if str(kind) in pocket_kinds() and str(kind) not in pocket and pocket.size() < pocket_size():
+			pocket.append(str(kind))
 
 
 static func _clean(value: Variant) -> float:
@@ -291,7 +297,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 func state() -> Dictionary:
 	return {"v": VERSION, "feats": feats, "dex": dex, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
-		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "skin": skin, "trail": trail,
+		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
 
 
@@ -446,6 +452,41 @@ func fresh_combos() -> Array[Dictionary]:
 func can_move(id: String) -> bool:
 	var giver := W3Tracks.giver(id)
 	return id.is_empty() or giver >= 0 and laps[giver] > 0
+
+
+## Parkur açık mı: sırada öncekiler bitmiş ya da bu zaten koşulmuş.
+func track_open(at: int) -> bool:
+	return laps[at] > 0 or W3Tracks.before(at) < 0 or laps[W3Tracks.before(at)] > 0
+
+
+## Cebe girebilen .dll türleri (parkur ödülü "cep_...").
+func pocket_kinds() -> Array[String]:
+	var result: Array[String] = []
+	for at in W3Tracks.ORDER:
+		var move: Dictionary = W3Tracks.MOVES[W3Tracks.data(at).gift]
+		if move.has("dll") and laps[at] > 0:
+			result.append(move.dll)
+	return result
+
+
+func pocket_size() -> int:
+	return 0 if pocket_kinds().is_empty() else 1 + int(can_move("cift_cep"))
+
+
+## Tura cepte başlayanlar.
+func pocket_ready() -> Array[String]:
+	var open := pocket_kinds()
+	return pocket.filter(func(kind: String) -> bool: return kind in open).slice(0, pocket_size())
+
+
+## Haritada bir kart seçilir ya da çıkarılır; cep doluysa en eskisi düşer.
+func put_pocket(kind: String) -> void:
+	if kind in pocket:
+		pocket.erase(kind)
+	elif kind in pocket_kinds():
+		pocket.append(kind)
+		while pocket.size() > pocket_size():
+			pocket.pop_front()
 
 
 ## İlk tur bir kopya doğurur, KOPYA geliştirmesi bütün parkurlara birer tane ekler.

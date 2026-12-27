@@ -178,19 +178,20 @@ func _draw() -> void:
 	if game == null or game.quiet:
 		return
 	var lane4 := game.lane as W3TrackKat4
-	if lane4 == null or lane4.hand.is_empty():
+	if lane4 == null or lane4.cards().is_empty() or not lane4.running:
 		return
+	var held := lane4.cards()
 	# Elde tutulan en çok 2 .dll kartı Disket'in arkasında yüzer.
 	# Öndeki kart (0) iri, beyaz çıkartma kenarlı, biçim simgeli ve okla işaretlidir; arkadaki (1) küçük ve sönüktür.
 	var back_dir: float = -float(face)
-	for i in range(lane4.hand.size() - 1, -1, -1):
-		var kind: String = lane4.hand[i]
+	for i in range(held.size() - 1, -1, -1):
+		var kind: String = held[i]
 		var meta: Dictionary = TRACKS4.DLLS[kind]
 		var tint: Color = meta.tint
 		var front: bool = i == 0
 		if not front:
 			var bsize := Vector2(22.0, 12.0)
-			var boff := Vector2(back_dir * 31.0, -56.0 + 1.0 * sin(_age * 3.5 + 1.2))
+			var boff := Vector2(back_dir * 31.0, -56.0 - 13.0 * (i - 1) + 1.0 * sin(_age * 3.5 + 1.2))
 			var bbox := Rect2(boff - bsize * 0.5, bsize)
 			var muted: Color = tint.lerp(RetroUI.HEADER_DARK, 0.45)
 			draw_rect(bbox.grow(1.0), Color(RetroUI.INK_BLACK, 0.82))
@@ -236,6 +237,8 @@ func _draw_card_shape(kind: String, at: Vector2) -> void:
 				at + Vector2(-dir * 3.5, 4.0),
 			])
 			draw_colored_polygon(pts, RetroUI.INK_BLACK)
+		"dev":
+			draw_string(BOLD4, at + Vector2(-5.0, 5.0), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, RetroUI.INK_BLACK)
 		"zipla":
 			var head := PackedVector2Array([
 				at + Vector2(0.0, -5.0),

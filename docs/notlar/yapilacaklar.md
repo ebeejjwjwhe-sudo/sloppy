@@ -20,9 +20,9 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. Genel hüküm: "kurtardık, eskiye göre çok çok iyi."
 
 1. **Dev Madeni** beğenildi ("Sardı", 27.12.2026): madene dokunma. 13 sesi insan kulağı onayını bekliyor.
-2. **İlk Boss** ikinci kez baştan yazıldı (27.12.2026): MAKAS, attıklarını kes, geri yolla. İlk deneme (DİLİMLE) "hep aynı şey" olduğu için kalktı: düğme kopunca saldırı gidiyor, formlar birbirine benziyordu. Kullanıcının denemesini bekliyor; insan süresi ve zorluğu ölçülmedi (robot 120-165 sn). 13 sesi `agy` dinledi, insan kulağı onayı yok.
-3. **Parkur Salonu:** içerik az. Son parkurların mekanikleri (tablo, el, tuval, ray, DLL) baştan yavaş yavaş öğretilip bölümlere yayılacak.
-4. **İndirme Gölü:** düz Stardew mantığı, çok basit, olay az. Oynanış ve olaylar geliştirilecek.
+2. **İlk Boss** (MAKAS) beğenildi ("Sardı", 27.12.2026): Boss'a dokunma. İlk deneme (DİLİMLE) "hep aynı şey" olduğu için kalkmıştı: düğme kopunca saldırı gidiyor, formlar birbirine benziyordu. İnsan süresi ve zorluğu ölçülmedi (robot 120-165 sn). 13 sesi `agy` dinledi, insan kulağı onayı yok.
+3. **Parkur Salonu** 16 parkurlu haliyle beğenildi ("Sardı", 27.12.2026): parkura dokunma. Yeni ses yapılmadı (var olanlar çalıyor).
+4. **İndirme Gölü** baştan yazıldı (27.12.2026): kancayı yutan balık sen olursun, daha büyüğüne yutulursun, yukarı çekip havada kat kat açarsın; 12 olay. Kullanıcının denemesini bekliyor. Süre ve zorluk yalnız robotla ölçüldü (ilk kat 4-5 dk). 20 yeni sesi kimse dinlemedi.
 5. **Tempo:** gelişim çok hızlı. Sonra yavaşlatılacak.
 6. **Görev (quest) sistemi:** aşağı inerken istenen şey ve miktarların (kat hedefi, basamak, kapı, kapak fiyatı) hepsi gözden geçirilecek.
 7. **Kopya ve kombolar:** oyuncu hiç fark etmeden bitirdi, yani dikkat çekmiyor. Nasıl entegre edileceği düşünülüyor, karar verilmedi; sormadan yapma.
@@ -32,7 +32,7 @@ Yapıldı: müzede tablo ve eller Boşlukla da tutar ve tuşu yazar; Buldok oyun
 
 
 - İkinci kuyunun Boss'u yok: BAŞYAPIT `origin/duet`'te eski düzene göre yazılmış duruyor.
-- Yeni katların kendi sesi yok (balık, tüfek, kazı, top, ocak); kullanıcı isterse yapılır.
+- Maden ve göl dışındaki katların kendi sesi yok (tüfek, top, ocak); kullanıcı isterse yapılır.
 - RAY yapıştırma kuralı yapılmadı.
 - 44 + 26 ses iki yapay zekâya dinletildi (agy, codex); insan kulağı onayı bekliyor.
 - docs/bekleyen_w3/ yalnız kaynak arşividir.
