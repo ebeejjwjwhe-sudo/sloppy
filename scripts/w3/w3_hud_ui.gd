@@ -25,6 +25,13 @@ var _wipe := 0.0
 var _card := 0.0
 var _return_age := 1.0
 const RETURN_TIME := 0.84
+## Fişin şeritte öne çıkan işi: sayacı oynayınca JOB_TIME kadar durur, yoksa bekleyen işler JOB_TURN'de bir döner.
+const JOB_TIME := 3.5
+const JOB_TURN := 6.0
+const JOB_REST := 16.0
+var _job := ""
+var _job_age := 99.0
+var _job_shown := {}
 
 
 func _ready() -> void:
@@ -71,18 +78,35 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			_stamp_age = 0.0
 		&"combo":
 			_queue_stamp({"name": detail.name, "joke": detail.text, "tint": W3Forms.tint(game.progress.form) if detail.baki else Color("d79bff"), "top": "BAKİ KOMBOSU" if detail.baki else "YENİ KOMBO"})
+		&"job":
+			var row: Dictionary = W3Progress.job_list(detail.id).filter(func(item: Dictionary) -> bool: return item.id == detail.job)[0]
+			# Seri gibi hiç durmayan sayaçlar şeridi kapmasın: az önce gösterilen iş bir süre öne gelmez.
+			if detail.done or _clock - float(_job_shown.get(detail.job, -99.0)) > (JOB_REST if float(row.need) > 12.0 else 0.0):
+				_job = detail.job
+				_job_age = 0.0
+				_job_shown[detail.job] = _clock
+			if detail.done:
+				var data := W3Progress.rooms()[W3Progress.room_index(detail.id)]
+				_push_find({"head": "İŞ TAMAM  %d/%d" % [detail.count, W3Progress.job_list(detail.id).size()], "tint": RetroUI.ACCENT_GREEN, "text": "%s\n%s+%s %s" % [row.text, "+1 basamak   " if detail.count <= W3Progress.NEED else "", W3Progress.short(detail.prize), data.coin]})
+		&"full_sheet":
+			_queue_stamp({"name": "FİŞ BİTTİ", "joke": "Bu kata bir yavru geldi. Sen yokken de burada çalışır." if detail.pup else "Yavrulara yer kalmadı, parasını verdiler: +%s" % W3Progress.short(detail.prize), "tint": RetroUI.ACCENT_AMBER, "top": "%s  /  YEDİ İŞ TAMAM" % W3Kats.fact(detail.id, "NAME")})
 		&"cleared":
-			_queue_stamp({"name": "KAT HEDEFİ TAMAM", "joke": "Altındaki basamaklar açıldı. İstediğin kadar kalabilirsin.", "tint": RetroUI.ACCENT_GREEN, "top": str(W3Kats.fact(detail.id, "NAME"))})
+			_queue_stamp({"name": "YOL AÇILDI", "joke": "Beş basamağın hazır. Yedi işi de bitirirsen bir yavru bedava.", "tint": RetroUI.ACCENT_GREEN, "top": str(W3Kats.fact(detail.id, "NAME"))})
 		&"found":
-			_finds.append({"name": detail.name, "text": detail.text, "rare": detail.rare, "left": 3.2})
-			if _finds.size() > 3:
-				_finds.pop_front()
+			_push_find({"head": "YENİ: " + str(detail.name), "text": detail.text, "tint": RARE[mini(int(detail.rare), 5)]})
 		&"shout":
 			_shout = detail
 			_shout_age = 0.0
 		&"kat", &"kat_out":
 			_wipe = 1.0
 			_return_age = 1.0
+
+
+func _push_find(card: Dictionary) -> void:
+	card.left = 3.2
+	_finds.append(card)
+	if _finds.size() > 3:
+		_finds.pop_front()
 
 
 ## Aynı anda gelen damgalar sıraya girer.
@@ -98,6 +122,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_return_age += delta
 	_note_left -= delta
+	_job_age += delta
 	if not _returning():
 		_stamp_age += delta
 		_shout_age += delta
@@ -215,10 +240,10 @@ func _draw_news() -> void:
 		var item := _finds[i]
 		var slide := 1.0 - clampf(minf(3.2 - item.left, item.left) * 5.0, 0.0, 1.0)
 		var area := Rect2(454 + 190.0 * slide, 30 + i * 36, 178, 32)
-		var tint: Color = RARE[mini(int(item.rare), 5)]
+		var tint: Color = item.tint
 		_plate(area, 0.92)
 		_view.draw_rect(Rect2(area.position, Vector2(3, 32)), tint)
-		_text(area.position + Vector2(9, 12), "YENİ: " + str(item.name), tint, 9)
+		_text(area.position + Vector2(9, 12), str(item.head), tint, 9)
 		_view.draw_multiline_string(THIN, area.position + Vector2(9, 21), str(item.text), HORIZONTAL_ALIGNMENT_LEFT, 166, 7, 2, RetroUI.TEXT_LIGHT)
 	if _note_left > 0.0:
 		_say(Vector2(320, 262), _note, RetroUI.ACCENT_AMBER, 11, minf(1.0, _note_left * 3.0))
@@ -242,15 +267,7 @@ func _draw_kat() -> void:
 	var purse := W3Progress.short(floorf(_shown[at]))
 	_text(Vector2(26, 15), purse, data.coin_tint.lerp(Color.WHITE, _pop[at]), 13)
 	_text(Vector2(34 + BOLD.get_string_size(purse, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 14), "+%s/sn" % (W3Progress.short(game.rate[at]) if game.rate[at] >= 10.0 else "%.1f" % game.rate[at]), RetroUI.TEXT_DIM, 8, THIN)
-	var goal := float(W3Kats.fact(data.id, "GOAL"))
-	if p.cleared(at):
-		_say(Vector2(320, 14), "%s: HEDEF TAMAM" % W3Kats.fact(data.id, "NAME"), RetroUI.ACCENT_GREEN, 9)
-	else:
-		var words := "%s  %d/%d" % [W3Kats.fact(data.id, "GOAL_TEXT"), int(p.feat(data.id)), int(goal)]
-		var bar := Rect2(220, 3, 200, 14)
-		_view.draw_rect(bar, RetroUI.INK_BLACK)
-		_view.draw_rect(Rect2(bar.position, Vector2(200.0 * clampf(p.feat(data.id) / goal, 0.0, 1.0), 14)), RetroUI.ACCENT_GREEN.darkened(0.35))
-		_say(Vector2(320, 14), words, RetroUI.TEXT_LIGHT, 9)
+	_draw_jobs(data.id, p.jobs_done(at))
 	var ready := 0
 	for item: Dictionary in W3Kats.board(data.id):
 		if p.row_shown(data.id, item) and p.row_cost(data.id, item) <= p.wallet[at]:
@@ -260,9 +277,73 @@ func _draw_kat() -> void:
 	_text(Vector2(592, 14), "[%s] ÇIK" % W3Lines.key_name("w3_out"), RetroUI.TEXT_DIM, 9)
 
 
+# Geçiş fişinin şeridi: beş yeşil kutu yolu açar, son ikisi yavru içindir. Yanında tek bir iş yazar.
+func _draw_jobs(kat: String, count: int) -> void:
+	var p := game.progress
+	var list := W3Progress.job_list(kat)
+	for i in list.size():
+		var spot := Vector2(158 + i * 10 + (5 if i >= W3Progress.NEED else 0), 6)
+		var pop := 2.0 * clampf(1.0 - _job_age * 2.0, 0.0, 1.0) if i == count - 1 else 0.0
+		_view.draw_rect(Rect2(spot, Vector2(8, 8)).grow(1.0 + pop), RetroUI.INK_BLACK)
+		_view.draw_rect(Rect2(spot, Vector2(8, 8)).grow(pop), (RetroUI.ACCENT_GREEN if i < W3Progress.NEED else RetroUI.ACCENT_AMBER) if i < count else RetroUI.CHIP)
+	var open := list.filter(func(item: Dictionary) -> bool: return not p.job_done(kat, item))
+	var row := {}
+	if _job_age < JOB_TIME:
+		for item: Dictionary in list:
+			if item.id == _job:
+				row = item
+	if row.is_empty():
+		if open.is_empty():
+			_text(Vector2(244, 14), "FİŞ BİTTİ", RetroUI.ACCENT_GREEN, 9)
+			return
+		row = open[int(_clock / JOB_TURN) % open.size()]
+	var bar := Rect2(240, 3, 236, 14)
+	var done := p.job_done(kat, row)
+	_view.draw_rect(bar, RetroUI.INK_BLACK)
+	_view.draw_rect(Rect2(bar.position, Vector2(bar.size.x * p.job_count(kat, row.id) / float(row.need), 14)), RetroUI.ACCENT_GREEN.darkened(0.35))
+	var flash := clampf(1.0 - _job_age * 1.5, 0.0, 1.0) if row.id == _job else 0.0
+	_text(bar.position + Vector2(6, 11), str(row.text), RetroUI.TEXT_LIGHT.lerp(RetroUI.ACCENT_AMBER, flash), 9)
+	var tally := "TAMAM" if done else "%d/%d" % [int(p.job_count(kat, row.id)), int(row.need)]
+	_text(Vector2(bar.end.x - 5 - BOLD.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x, 14), tally, RetroUI.ACCENT_GREEN if done else RetroUI.TEXT_LIGHT, 9)
+
+
+# Kâğıt fiş: makinenin önünde ve iskelede, kartın sağında asılı durur.
+func _draw_sheet(kat: String) -> void:
+	var p := game.progress
+	var list := W3Progress.job_list(kat)
+	var lift := 1.0 - pow(1.0 - _card, 3.0)
+	var area := Rect2(roundf(640.0 - 180.0 * lift), 104, 172, 42 + list.size() * 13)
+	_view.draw_rect(Rect2(area.position + Vector2(3, 3), area.size), Color(0, 0, 0, 0.35))
+	_view.draw_rect(area.grow(1.5), RetroUI.INK_BLACK)
+	_view.draw_rect(area, RetroUI.STICKER)
+	# Yırtık alt kenar
+	for i in 14:
+		var x := area.position.x + i * area.size.x / 14.0
+		_view.draw_colored_polygon(PackedVector2Array([Vector2(x, area.end.y), Vector2(x + area.size.x / 28.0, area.end.y + 4), Vector2(x + area.size.x / 14.0, area.end.y)]), RetroUI.STICKER)
+	_text(area.position + Vector2(8, 13), "GEÇİŞ FİŞİ", RetroUI.TEXT_DARK, 11)
+	var count := p.jobs_done(W3Progress.room_index(kat))
+	var tally := "%d/%d" % [count, list.size()]
+	_text(Vector2(area.end.x - 8 - BOLD.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, area.position.y + 13), tally, RetroUI.PEN_RED, 11)
+	_view.draw_dashed_line(area.position + Vector2(8, 18), Vector2(area.end.x - 8, area.position.y + 18), RetroUI.PENCIL, 1.0, 3.0)
+	for i in list.size():
+		var item: Dictionary = list[i]
+		var done := p.job_done(kat, item)
+		var at := area.position + Vector2(8, 30 + i * 13)
+		_view.draw_rect(Rect2(at + Vector2(0, -7), Vector2(7, 7)), RetroUI.PENCIL, false, 1.0)
+		if done:
+			_view.draw_polyline(PackedVector2Array([at + Vector2(0, -5), at + Vector2(3, -1), at + Vector2(9, -10)]), RetroUI.PEN_RED, 2.0)
+		_text(at + Vector2(12, 0), str(item.text), RetroUI.PENCIL if done else RetroUI.TEXT_DARK, 8, THIN)
+		if not done:
+			var left := "%d/%d" % [int(p.job_count(kat, item.id)), int(item.need)]
+			_text(Vector2(area.end.x - 8 - BOLD.get_string_size(left, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x, at.y), left, RetroUI.TEXT_DARK, 8)
+	_text(Vector2(area.position.x + 8, area.end.y - 4), "yol açık, 7 iş = yavru" if count >= W3Progress.NEED else "5 iş yolu açar, 7 iş = yavru", RetroUI.PEN_BLUE, 8)
+
+
 ## [E] kartı: ne satıldığı, kaça olduğu ve alıp alamayacağın. Almak için basmak gerekir.
 func _draw_prompt() -> void:
 	var item := game.prompt
+	if item.has("kat"):
+		_draw_sheet(item.kat)
 	var text := str(item.text)
 	var wide := clampf(maxf(THIN.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x, BOLD.get_string_size(item.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 24.0, 200.0, 420.0)
 	var lift := 1.0 - pow(1.0 - _card, 3.0)
@@ -282,7 +363,7 @@ func _draw_prompt() -> void:
 		var words: String = key + "ÖDE" if rich else "%s eksik" % W3Progress.short(ceilf(item.cost - game.progress.wallet[item.coin]))
 		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), words, RetroUI.ACCENT_GREEN if rich else RetroUI.PEN_RED)
 	elif item.has("act"):
-		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), key + ("OYNA" if item.id == "kat" else "AÇ"), RetroUI.ACCENT_GREEN)
+		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), key + str({"kat": "OYNA", "step": "DİZ"}.get(item.id, "AÇ")), RetroUI.ACCENT_GREEN)
 
 
 func _key_chip(right: Vector2, words: String, tint: Color) -> void:

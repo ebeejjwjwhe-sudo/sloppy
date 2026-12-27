@@ -11,8 +11,16 @@ const HOW: Array[String] = [
 	"Sol tık: iç içe bütün balıklar göğe fırlar. Hat bitmeden çek!",
 	"Havada tıkla, içindeki çıksın. Suya yakın tıklarsan x2.",
 ]
-const GOAL := 125.0
-const GOAL_TEXT := "Yutulan dosya"
+const COUNT := "Yutulan dosya"
+const JOBS: Array[Dictionary] = [
+	{"id": "gurk", "text": "Mideni doldur, geğir", "need": 12},
+	{"id": "kat", "text": "Tek dalışta 6 balığa yutul", "need": 6, "most": true},
+	{"id": "son", "text": "Suya değmeden son anda aç", "need": 20},
+	{"id": "temiz", "text": "Bütün katları düşürmeden aç", "need": 8},
+	{"id": "marti", "text": "Hırsız martıyı kov", "need": 4},
+	{"id": "aranan", "text": "Aranan dosyayı yakala", "need": 3},
+	{"id": "tur", "text": "16 ayrı dosya tanı", "need": 16, "most": true},
+]
 
 const BOARD: Array[Dictionary] = [
 	{"id": "fiyat", "name": "PAZARLIKÇI AĞZI", "text": "Havada açılan her balık daha pahalıya gider.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.18, "unit": "x", "sheet": "tohum", "frame": 0},
@@ -745,6 +753,7 @@ func _eat(fish: Dictionary, share := 1.0) -> void:
 			pay(_to(_me.at), _prize(6.0), true)
 			_line = _line_most()
 	note(data.id, _to(fish.at))
+	job("tur", _known())
 	feat()
 	score()
 	_swallow_bit(fish.at, Color(str(data.tint)), 1.0)
@@ -774,6 +783,7 @@ func _burp() -> void:
 	_lured = 4.0
 	if _lesson >= 9:
 		_line = _line_most() if baki("istif") else minf(_line_most(), _line + 1.2)
+	job("gurk")
 	play("gol_gurk", maxf(0.6, 1.25 - 0.08 * _k()), 200)
 	jolt(4.0, 0.25)
 	var at := _to(_me.at)
@@ -848,6 +858,7 @@ func _layer(fish: Dictionary) -> Dictionary:
 	if int(fish.kind) == _wanted:
 		mult *= 3.0
 		_wanted_left = minf(_wanted_left, 2.0)
+		job("aranan")
 		shout("ARANAN BULUNDU  x3", RetroUI.ACCENT_AMBER)
 	return {"kind": int(fish.kind), "tier": int(fish.tier), "q": q, "size": snappedf(randf_range(1.0, 99.0), 0.1), "worth": float(data.worth) * PRICE * SIZE_WORTH[q] * mult * (1.0 + 0.35 * (_lake - 1)), "ghost": bool(fish.ghost), "gold": mult >= 2.0}
 
@@ -918,9 +929,15 @@ func _become(bonus := 1.0) -> void:
 	play("gol_buyu", 0.8 + 0.09 * mini(_stack.size(), 10), 60)
 	_name_card(int(fish.kind))
 	note(DEX[int(fish.kind)].id, _to(at))
+	job("tur", _known())
 	feat()
 	score()
 	_after_gulp(fish)
+
+
+# Tanınan ayrı dosya sayısı.
+func _known() -> int:
+	return DEX.filter(func(item: Dictionary) -> bool: return game.progress.dex.has("gol:" + str(item.id))).size()
 
 
 ## Yutuluştan sonra kurallar ve ucubeler.
@@ -1128,6 +1145,7 @@ func _burst() -> void:
 	_haul = _stack.size()
 	_tally.dives += 1
 	_tally.layers += _haul
+	job("kat", _haul)
 	_mode = SKY
 	_pause = 0.25
 	if _wet:
@@ -1226,6 +1244,7 @@ func _open_layer() -> void:
 	play("gol_ac", 0.85 + 0.1 * _opened, 30)
 	if nerve == 2:
 		_tally.hot += 1
+		job("son")
 		play("gol_son", 1.0 + 0.05 * _opened, 30, -2.0)
 	for side: float in [-1.0, 1.0]:
 		_shells.append({"kind": int(layer.kind), "side": side, "at": at, "half": _sky_half(), "vel": Vector2(randf_range(-70, 70), side * 90.0 - 110.0), "turn": float(_air.turn), "spin": side * randf_range(3.0, 7.0), "left": 0.9, "face": 1.0})
@@ -1240,6 +1259,8 @@ func _open_layer() -> void:
 ## Hepsi açıldı, en içten kanca çıktı.
 func _finish_haul(at: Vector2) -> void:
 	_pause = 0.75
+	if _opened >= 3:
+		job("temiz")
 	if _opened >= 2:
 		var prize := 0.2 * (2.0 if combo("toptan") else 1.0)
 		var extra := _paid * prize / maxf(0.01, game.progress.unit(index) * game.progress.global_gain())
@@ -1308,6 +1329,7 @@ func _step_gull(delta: float) -> void:
 
 func _shoo() -> void:
 	fx.burst(_to(_gull.at), Color.WHITE, 22, 170.0)
+	job("marti")
 	fx.word(_to(_gull.at), "GAK!", RetroUI.TEXT_LIGHT, 14)
 	play("gol_marti", 0.7)
 	pay(_to(_gull.at), _prize(2.5), true)

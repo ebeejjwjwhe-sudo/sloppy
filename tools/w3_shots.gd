@@ -980,10 +980,24 @@ func _shoot(scene: String) -> void:
 			await _save(scene)
 		"kapi":
 			_new_game(1, 0)
-			_game.progress.feats["gol"] = 999.0
+			_game.player.position = Vector2(12, _game.shaft.depth)
+			_run(0.3)
+			await _save("is_karti")
+			for i in 3:
+				_game.work("gol", W3Progress.job_list("gol")[i * 2].id, 99.0)
+			_game.work("gol", "gurk", 1.0)
 			_game.player.position = Vector2(12, _game.shaft.depth)
 			_run(0.3)
 			await _save("basamak_karti")
+			_game.enter_kat(_game.rooms[0])
+			await _wait(0.4)
+			for step: Array in [["kat", 4.0, "is_ilerledi"], ["kat", 9.0, "is_bitti"], ["temiz", 99.0, "yol_acildi"], ["aranan", 99.0, ""], ["tur", 99.0, "fis_bitti"]]:
+				_game.work("gol", step[0], step[1])
+				await _wait(0.9)
+				if step[2] != "":
+					await _save(step[2])
+				await _wait(2.2)
+			_game.leave_kat()
 			_game.progress.steps = W3Progress.leg_steps(0)
 			_game.shaft.depth = _game.shaft.target()
 			_game.rebuild()
@@ -1121,6 +1135,8 @@ func _shoot(scene: String) -> void:
 			p.memories = 20.0
 			for data in W3Progress.rooms().slice(0, 4):
 				p.feats[data.id] = 60.0
+				for job: Dictionary in W3Progress.job_list(data.id).slice(0, 5):
+					p.jobs[data.id + ":" + str(job.id)] = ceilf(float(job.need) * (1.0 if job.id.length() % 2 == 0 else 0.4))
 				for item: Dictionary in W3Kats.fact(data.id, "BOARD").slice(0, 9):
 					p.boards[data.id + ":" + str(item.id)] = 1
 				for item: Dictionary in W3Kats.fact(data.id, "DEX").slice(0, 7):

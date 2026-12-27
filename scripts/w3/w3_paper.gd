@@ -117,9 +117,9 @@ func _draw_cabinet() -> void:
 	for i in 3:
 		draw_circle(foot + Vector2(4 + i * 12, -30), 3.4, [RetroUI.ACCENT_AMBER, RetroUI.ACCENT_GREEN, RetroUI.SHIELD_BLUE][i])
 	if not game.progress.cleared(room.index):
-		_text(foot + Vector2(0, -12), "HEDEF %d/%d" % [int(game.progress.feat(data.id)), int(W3Kats.fact(data.id, "GOAL"))], 9, RetroUI.ACCENT_AMBER, true)
+		_text(foot + Vector2(0, -12), "İŞ %d/%d" % [game.progress.jobs_done(room.index), W3Progress.NEED], 9, RetroUI.ACCENT_AMBER, true)
 	else:
-		_text(foot + Vector2(0, -12), "HEDEF TAMAM", 9, RetroUI.ACCENT_GREEN, true)
+		_text(foot + Vector2(0, -12), "YOL AÇIK", 9, RetroUI.ACCENT_GREEN, true)
 
 
 func _chip(at: Vector2, words: String, tint: Color) -> void:

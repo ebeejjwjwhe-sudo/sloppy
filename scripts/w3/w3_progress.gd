@@ -19,9 +19,15 @@ const COPY_KB := 64
 const MOST_PUPS := 8
 ## Hatch: son basamağın indiği yer (Boss odasının kapağı).
 const HATCH_Y := 930.0
-const HATCH_COST := 500.0
+const HATCH_COST := 600.0
 ## İlk kuyunun oda sayısı. Bunların altında Boss kapağı vardır; sonraki odalar arenanın altındaki ikinci kuyudadır.
 const HATCH_ROOMS := 4
+## Geçiş fişinde yolu açan iş sayısı; her katın altında da bu kadar basamak vardır.
+const NEED := 5
+## Biten iş, sıradaki kapının bu kadarını öder.
+const JOB_SHARE := 0.06
+## Fişten önceki kayıtların kat hedefleri (yalnız eski kaydı çevirmek için).
+const OLD_GOALS: Array[float] = [125.0, 4.0, 560.0, 700.0, 1400.0, 420.0, 90.0]
 ## Bulunan karışımın payı: ilk MIX_FULL tanesi tam, sonrakiler MIX_REST kadar sayılır (karışım sayısı arttıkça ekonomi şişmesin).
 const MIX_FULL := 28
 const MIX_REST := 0.4
@@ -34,7 +40,7 @@ static var _cards: Array[UpgradeData] = []
 
 var wallet: Array[float] = []
 var earned: Array[float] = []
-## Satın alınan toplam basamak.
+## Dizilen toplam basamak.
 var steps := 0
 ## Kaç oda açık (ilki baştan açıktır) ve sıradaki kapıya ödenen.
 var opened := 1
@@ -50,8 +56,10 @@ var pastes: Dictionary[String, String] = {}
 var carried := ""
 ## Bulunan karışımlar: "oda+kural"
 var found: Array[String] = []
-## Kat hedefi sayacı, bulunan şeyler ("kat:kim" -> adet), bulunan kombolar ("kat:kombo", "kat:baki:form").
+## Katta görülen iş (ucubeler buna bakar), bulunan şeyler ("kat:kim" -> adet), bulunan kombolar ("kat:kombo", "kat:baki:form").
 var feats: Dictionary[String, float] = {}
+## Geçiş fişi: "kat:iş" -> sayaç (işler W3Kat JOBS'tadır).
+var jobs: Dictionary[String, float] = {}
 var dex: Dictionary[String, int] = {}
 var combos: Array[String] = []
 ## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, bulunan gizli altın.
@@ -204,6 +212,7 @@ func restore(state: Dictionary) -> void:
 			var count := int(_number(book, data.id + ":" + item.id))
 			if count > 0:
 				dex[data.id + ":" + item.id] = count
+	_restore_jobs(state)
 	for id: Variant in _list(state, "combos"):
 		combos.append(str(id))
 	levels.clear()
@@ -245,6 +254,22 @@ func restore(state: Dictionary) -> void:
 	seen.clear()
 	for id: Variant in _list(state, "seen"):
 		seen.append(str(id))
+
+
+func _restore_jobs(state: Dictionary) -> void:
+	jobs.clear()
+	var sheet := _table(state, "jobs")
+	for i in rooms().size():
+		var id := rooms()[i].id
+		var list := job_list(id)
+		for item: Dictionary in list:
+			var count := clampf(_number(sheet, id + ":" + item.id), 0.0, float(item.need))
+			if count > 0.0:
+				jobs[id + ":" + item.id] = count
+		# Fişten önceki kayıt: geçilmiş kat geçilmiş, dizilmiş basamak dizilmiş sayılır.
+		if not state.has("jobs"):
+			for k in NEED if i < opened - 1 or feat(id) >= OLD_GOALS[i] else laid(i):
+				jobs[id + ":" + list[k].id] = float(list[k].need)
 
 
 func _restore_tracks(state: Dictionary) -> void:
@@ -295,7 +320,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 
 func state() -> Dictionary:
-	return {"v": VERSION, "feats": feats, "dex": dex, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
+	return {"v": VERSION, "feats": feats, "jobs": jobs, "dex": dex, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
@@ -377,10 +402,49 @@ func feat(kat: String) -> float:
 	return feats.get(kat, 0.0)
 
 
-## Kat hedefi tamam mı? Altındaki basamaklar bunu bekler.
-func cleared(at: int) -> bool:
+# ---------------------------------------------------------------- geçiş fişi
+
+static func job_list(kat: String) -> Array:
+	return W3Kats.fact(kat, "JOBS")
+
+
+func job_count(kat: String, job: String) -> float:
+	return jobs.get(kat + ":" + job, 0.0)
+
+
+func job_done(kat: String, item: Dictionary) -> bool:
+	return job_count(kat, item.id) >= float(item.need)
+
+
+func jobs_done(at: int) -> int:
 	var id := rooms()[at].id
-	return feat(id) >= float(W3Kats.fact(id, "GOAL"))
+	return job_list(id).filter(func(item: Dictionary) -> bool: return job_done(id, item)).size()
+
+
+## İşin sayacını ilerletir; "most" işlerde sayı toplanmaz, en iyisi yazılır. İş bu çağrıda bittiyse true.
+func work(kat: String, job: String, amount: float) -> bool:
+	for item: Dictionary in job_list(kat):
+		if item.id != job:
+			continue
+		var before := job_count(kat, job)
+		if before >= float(item.need):
+			return false
+		var now := minf(float(item.need), maxf(before, amount) if item.get("most", false) else before + amount)
+		if now > before:
+			jobs[kat + ":" + job] = now
+		return now >= float(item.need)
+	push_error("Fişte böyle bir iş yok: %s:%s" % [kat, job])
+	return false
+
+
+## Biten işin parası: sıradaki kapının küçük bir payı.
+static func job_prize(at: int) -> float:
+	return ceilf(JOB_SHARE * (HATCH_COST if at == HATCH_ROOMS - 1 else rooms()[mini(at + 1, rooms().size() - 1)].door_cost))
+
+
+## Fişteki işlerin yeterli kısmı bitti mi? Her biten iş altına bir basamak koyar.
+func cleared(at: int) -> bool:
+	return jobs_done(at) >= NEED
 
 
 ## Ucube geliştirmeler o katta yeterince iş görülmeden hiç görünmez.
@@ -393,7 +457,8 @@ func row_cost(kat: String, item: Dictionary) -> float:
 	var level := kat_level(kat, item.id)
 	if level >= int(item.most):
 		return INF
-	var price := float(item.cost) * rooms()[room_index(kat)].scale * pow(float(item.grow), level) * (1.0 - minf(0.5, total("pano")))
+	var data := rooms()[room_index(kat)]
+	var price := float(item.cost) * data.scale * pow(float(item.grow), level * data.steep) * (1.0 if item.get("kind", "") == "u" else data.dear) * (1.0 - minf(0.5, total("pano")))
 	return ceilf(price * (1.0 + form_power("pahali")))
 
 
@@ -575,30 +640,29 @@ func at_hatch_depth() -> bool:
 	return steps >= steps_above(HATCH_ROOMS)
 
 
-## Kapısı açılmamış ya da parkuru bitirilmemiş odanın altına inilmez.
-func can_dig() -> bool:
-	return leg() >= 0 and leg() < opened and cleared(leg())
+## Bu odanın altına dizilmiş basamak.
+func laid(at: int) -> int:
+	return clampi(steps - steps_above(at), 0, leg_steps(at))
 
 
-## Kazıyı bekleten parkur (yoksa -1).
-func dig_block() -> int:
-	return leg() if leg() >= 0 and leg() < opened and not cleared(leg()) else -1
-
-
-func step_price() -> float:
+## Dizilmeyi bekleyen basamak: biten iş kadar.
+func spare_steps() -> int:
 	var at := leg()
-	if at < 0:
-		return INF
-	var count := steps
-	for i in at:
-		count -= leg_steps(i)
-	return ceilf(rooms()[at].step_cost * pow(rooms()[at].step_growth, count) * (1.0 - minf(0.6, total("basamak"))) * (1.0 + form_power("pahali")))
+	return maxi(0, mini(jobs_done(at), leg_steps(at)) - laid(at)) if at >= 0 and at < opened else 0
 
 
-func buy_step() -> bool:
-	if not can_dig() or wallet[leg()] < step_price():
+func can_dig() -> bool:
+	return spare_steps() > 0
+
+
+## Fişinde iş bekleyen oda (yoksa -1).
+func dig_block() -> int:
+	return leg() if leg() >= 0 and leg() < opened and not can_dig() else -1
+
+
+func lay_step() -> bool:
+	if not can_dig():
 		return false
-	wallet[leg()] -= step_price()
 	steps += 1
 	return true
 
@@ -610,11 +674,10 @@ func hatch_next() -> bool:
 
 ## Sıradaki kapının ücreti; hangi parayla: bir önceki oda. Dört odadan sonra kapak, Boss'tan sonra ikinci kuyunun kapıları.
 func door_cost() -> float:
-	if hatch_next():
-		return HATCH_COST
-	if opened >= rooms().size() or (opened >= HATCH_ROOMS and not below_open()):
+	if not hatch_next() and (opened >= rooms().size() or (opened >= HATCH_ROOMS and not below_open())):
 		return INF
-	return rooms()[opened].door_cost
+	var price := HATCH_COST if hatch_next() else rooms()[opened].door_cost
+	return ceilf(price * (1.0 - minf(0.6, total("kapi"))) * (1.0 + form_power("pahali")))
 
 
 func door_coin() -> int:

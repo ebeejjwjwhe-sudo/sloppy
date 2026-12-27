@@ -20,10 +20,8 @@ extends Resource
 @export var area: Rect2
 ## Kapının ücreti, bir önceki odanın parasıyla.
 @export var door_cost: float
-## Buradan bir alttaki sahanlığa basamak sayısı ve basamak ücreti.
+## Buradan bir alttaki sahanlığa basamak sayısı (biten her iş bir basamak).
 @export var steps: int
-@export var step_cost: float
-@export var step_growth: float
 ## Bir avın temel değeri ve canı.
 @export var worth: float
 @export var hp: float
@@ -31,6 +29,10 @@ extends Resource
 @export var ambient: Color
 @export var light: Color
 ## Kat tezgâhındaki fiyatların çarpanı (geliştirmeler scripts/w3/kat/ içindedir).
+## Fiyatın seviyeyle dikleşmesi: 1 = tezgâhtaki "grow" aynen, 1.5 = üssü bir buçuk kat. Katın temposu budur.
+@export var steep := 1.0
+## Sayı geliştirmelerinin fiyat çarpanı. Ucubeler buna uymaz: sayı seyrek, ucube erişilir olsun.
+@export var dear := 1.0
 @export var scale := 1.0
 ## Bir yavrunun saniyede yakaladığı av.
 @export var pup_rate: float

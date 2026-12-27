@@ -60,14 +60,15 @@ func _refresh() -> void:
 	_rows = W3Kats.board(kat).filter(func(item: Dictionary) -> bool: return game.progress.row_shown(kat, item))
 
 
-# Alınabilenlerin en ucuzu; Buldok'un patisi onu gösterir.
+# Parası yeten ucube varsa o, yoksa alınabilenlerin en ucuzu; Buldok'un patisi onu gösterir.
 func _best() -> int:
 	var pick := -1
 	var low := INF
 	for i in _rows.size():
 		var price := game.progress.row_cost(kat, _rows[i])
-		if price <= _purse() and price < low:
-			low = price
+		var rank := price - (1e9 if _rows[i].get("kind", "") == "u" else 0.0)
+		if price <= _purse() and rank < low:
+			low = rank
 			pick = i
 	return pick
 

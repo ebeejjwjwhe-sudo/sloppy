@@ -4,7 +4,8 @@ extends Node2D
 ## Alt sınıf dosyası: scripts/w3/kat/w3_kat_<id>.gd. Üstteki 22 piksel ortak şeridindir (W3HudUI), oraya çizme.
 ##
 ## Alt sınıfın sabitleri:
-##   NAME: String, HOW: Array[String] (nasıl oynanır, en çok 4 kısa satır), GOAL: float ve GOAL_TEXT: String (altındaki basamaklar bu işten sonra açılır; feat() sayar)
+##   NAME: String, HOW: Array[String] (nasıl oynanır, en çok 4 kısa satır), COUNT: String (feat() sayacının adı; ucubelerin "need"i buna bakar)
+##   JOBS: [{id, text, need, most?}]    geçiş fişi: yedi iş, beşi altındaki yolu açar; kod job("...") ile sayar, "most" işte en iyi sayı yazılır
 ##   BOARD: [{id, name, text, cost, grow, most, value, unit, sheet, frame, base?, kind?: "u" (ucube: oyunu değiştirir), bad?: bedeli, need?: feat bu sayıya gelmeden görünmez}]
 ##   DEX: [{id, name, text, rare: 0-5, sheet, frame}]    bulunan şeyler (note() ile yazılır)
 ##   RULES: {kural: {name, text}}    yedi yapıştırma kuralının bu kattaki gerçek etkisi; kod rule("...") ile sorar
@@ -117,14 +118,14 @@ func _give(at: Vector2, value: float, loud: bool, tint: Color) -> float:
 	return amount
 
 
-## Kat hedefine sayar (GOAL).
+## Katın iş sayacı (COUNT); ucubeler buna göre görünür.
 func feat(amount := 1.0) -> void:
-	var p := game.progress
-	var before := p.feat(id)
-	p.feats[id] = before + amount
-	if before < float(W3Kats.fact(id, "GOAL")) and p.cleared(index):
-		game.tell(&"cleared", {"id": id})
-		p.save()
+	game.progress.feats[id] = game.progress.feat(id) + amount
+
+
+## Geçiş fişindeki işe sayar (JOBS).
+func job(name_id: String, amount := 1.0) -> void:
+	game.work(id, name_id, amount)
 
 
 ## DEX'e yazar; ilk buluşta true döner, ödülünü verir.

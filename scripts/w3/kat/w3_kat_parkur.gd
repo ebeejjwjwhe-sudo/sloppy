@@ -11,8 +11,16 @@ const HOW: Array[String] = [
 	"Kopyanın kafasına basarsan zıplarsın: kopyalar senin merdivenin.",
 	"Tezgâhtaki ucubeler koşunun içine olay sokar.",
 ]
-const GOAL := 4.0
-const GOAL_TEXT := "Bitirilen parkur"
+const COUNT := "Bitirilen parkur"
+const JOBS: Array[Dictionary] = [
+	{"id": "yeni", "text": "Ayrı parkur bitir", "need": 4},
+	{"id": "tur", "text": "Toplam tur bitir", "need": 7},
+	{"id": "temiz", "text": "Hiç düşmeden tur bitir", "need": 1},
+	{"id": "kafa", "text": "Kopyanın kafasına bas", "need": 5},
+	{"id": "madalya", "text": "Gümüş ya da altın al", "need": 3},
+	{"id": "rekor", "text": "Kendi rekorunu kır", "need": 1},
+	{"id": "altin", "text": "Gizli altın kısayolu bul", "need": 1},
+]
 const BOARD: Array[Dictionary] = [
 	{"id": "odul", "name": "KUPA CİLASI", "text": "Bitirdiğin her tur ve kopyaların turu daha çok öder.", "cost": 12.0, "grow": 1.6, "most": 15, "value": 0.2, "unit": "x", "sheet": "yaldiz", "frame": 0},
 	{"id": "kopya", "name": "BİR KOPYA DAHA", "text": "Bitirdiğin her parkurda bir kopya daha koşar.", "cost": 40.0, "grow": 2.0, "most": 7, "value": 1.0, "unit": "+", "base": 1.0, "sheet": "disket", "frame": 5},
@@ -217,6 +225,10 @@ func bot(delta: float) -> void:
 	for i in W3Tracks.ORDER:
 		if _open(i):
 			best = i
+	# Dört parkurdan sonra yolu rekor açar: en kısa parkura bir daha girilir.
+	var again := not game.progress.cleared(index) and game.progress.job_count(id, "yeni") >= 4.0
+	if again:
+		best = W3Tracks.ORDER[0]
 	var need: float = W3Tracks.data(best).times[0] * (1.6 if game.progress.laps[best] == 0 else 1.05)
 	if _bot_run < need:
 		return
@@ -229,8 +241,19 @@ func bot(delta: float) -> void:
 	var many := 1.0 + up("hava") * 1.2 + up("temiz") * 0.4 + 0.6 * lv("stil") + lv("kovalayan") + lv("bomba")
 	pay(_place(best), p.lap_worth(best, W3Tracks.medal(best, time)) * many + 15.0 * (1.0 + up("bit")))
 	note("pist_%d" % best)
+	# İnsan gibi: üç turda biri tertemiz, kopyası olunca her turda iki kafa.
+	var runs: int = p.laps.reduce(func(sum: int, count: int) -> int: return sum + count, 0)
+	job("tur")
+	job("madalya")
+	if again:
+		job("rekor")
+	if runs % 3 == 0:
+		job("temiz")
+	if runs > 1:
+		job("kafa", 2.0)
 	if first:
 		feat()
+		job("yeni")
 
 
 # ---------------------------------------------------------------- çizim

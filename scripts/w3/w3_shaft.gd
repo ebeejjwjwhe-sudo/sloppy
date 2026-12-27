@@ -1,6 +1,6 @@
 class_name W3Shaft
 extends Node2D
-## Merdiven boşluğu: basamak satın alma, kapılar, Boss kapağı. Ödeme [E] iledir: offer() ne satıldığını söyler, W3Game.use() öder.
+## Merdiven boşluğu: işlerden gelen basamaklar, kapılar, Boss kapağı. Ödeme [E] iledir: offer() ne satıldığını söyler, W3Game.use() öder.
 ## Kuyu ikidir: masaüstünden Boss kapağına, Boss yenilince arenanın altından Resimlerim'e.
 
 const HALF := 44.0
@@ -90,7 +90,7 @@ func tick(delta: float) -> void:
 		queue_redraw()
 
 
-## [E] kartı: burada satılan kapı, kapak ya da basamak. Yoksa boş; "act" yoksa yalnız bilgidir.
+## [E] kartı: burada satılan kapı ya da kapak, dizilecek basamak. Yoksa boş; "act" yoksa yalnız bilgidir.
 func offer() -> Dictionary:
 	var p := game.progress
 	var room := next_door()
@@ -101,15 +101,15 @@ func offer() -> Dictionary:
 	if not aboard():
 		return {}
 	if p.can_dig():
-		return {"id": "step", "title": "BASAMAK DİZ", "text": "İskele biraz daha iner. Basılı tut, art arda dizsin.", "coin": p.leg(), "cost": p.step_price(), "act": _lay}
+		return {"id": "step", "title": "BASAMAK HAZIR: %d" % p.spare_steps(), "text": "Biten her iş bir basamak. Basılı tut, art arda dizsin.", "kat": W3Progress.rooms()[p.leg()].id, "act": _lay}
 	if p.dig_block() >= 0:
 		var id := W3Progress.rooms()[p.dig_block()].id
-		return {"id": "block", "title": "ÖNCE KAT HEDEFİ", "text": "%s (%d/%d)" % [W3Kats.fact(id, "GOAL_TEXT"), int(p.feat(id)), int(W3Kats.fact(id, "GOAL"))]}
+		return {"id": "block", "title": "%d İŞ DAHA LAZIM" % (W3Progress.NEED - p.jobs_done(p.dig_block())), "text": "%s fişinden iş bitir. Hangisi olduğu fark etmez." % W3Kats.fact(id, "NAME"), "kat": id}
 	return {}
 
 
 func _lay() -> void:
-	if game.progress.buy_step():
+	if game.progress.lay_step():
 		_swing = 1.0
 		game.stepped()
 

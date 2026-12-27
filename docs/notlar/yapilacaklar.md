@@ -22,9 +22,9 @@ Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. 
 1. **Dev Madeni** beğenildi ("Sardı", 27.12.2026): madene dokunma. 13 sesi insan kulağı onayını bekliyor.
 2. **İlk Boss** (MAKAS) beğenildi ("Sardı", 27.12.2026): Boss'a dokunma. İlk deneme (DİLİMLE) "hep aynı şey" olduğu için kalkmıştı: düğme kopunca saldırı gidiyor, formlar birbirine benziyordu. İnsan süresi ve zorluğu ölçülmedi (robot 120-165 sn). 13 sesi `agy` dinledi, insan kulağı onayı yok.
 3. **Parkur Salonu** 16 parkurlu haliyle beğenildi ("Sardı", 27.12.2026): parkura dokunma. Yeni ses yapılmadı (var olanlar çalıyor).
-4. **İndirme Gölü** baştan yazıldı (27.12.2026): kancayı yutan balık sen olursun, daha büyüğüne yutulursun, yukarı çekip havada kat kat açarsın; 12 olay. Kullanıcının denemesini bekliyor. Süre ve zorluk yalnız robotla ölçüldü (ilk kat 4-5 dk). 20 yeni sesi kimse dinlemedi.
-5. **Tempo:** gelişim çok hızlı. Sonra yavaşlatılacak.
-6. **Görev (quest) sistemi:** aşağı inerken istenen şey ve miktarların (kat hedefi, basamak, kapı, kapak fiyatı) hepsi gözden geçirilecek.
+4. **İndirme Gölü** yeni haliyle beğenildi ("Sardı", 27.12.2026): göle dokunma. 20 sesi için ayrıca onay istenmedi.
+5. **Tempo** yavaşlatıldı (27.12.2026): 3-7. katlarda sayı geliştirmeleri daha pahalı ve seyrek, ucubelerin fiyatı aynı. Kullanıcının denemesini bekliyor. Açık kalan: göl robotla ölçülünce 6 ucubeden yalnız 1'i alınıyor (göl beğenildiği için dokunulmadı).
+6. **Görev (quest) sistemi** yapıldı (27.12.2026): GEÇİŞ FİŞİ, ayrıntı world3.md. Kullanıcının denemesini bekliyor. Sayılar yalnız robotla ayarlandı; parkurun işlerini (temiz, rekor, kafa) robot taklit ediyor, gerçekten koşmuyor.
 7. **Kopya ve kombolar:** oyuncu hiç fark etmeden bitirdi, yani dikkat çekmiyor. Nasıl entegre edileceği düşünülüyor, karar verilmedi; sormadan yapma.
 8. **Beğendiği, bozma:** Slop Poligonu'nun kaosu ve olayları ("baya sardı"). Koyun geliştirmesi bedelini okumadan alınca canını yaktı ama "sorun değil, mermi sektirebiliyoruz" dedi.
 

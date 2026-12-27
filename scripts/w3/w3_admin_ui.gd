@@ -16,7 +16,7 @@ func _ready() -> void:
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
 		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
 		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her kat)", _pups], ["BOSS'U YEN", _win], ["TEZGÂHLAR DOLU", _shops],
-		["PARKURLARI BİTİR", _laps], ["KAT HEDEFLERİ", _goals], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki], ["BULDOK KOKLASIN", _meet],
+		["PARKURLARI BİTİR", _laps], ["FİŞLERİ BİTİR", _goals], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki], ["BULDOK KOKLASIN", _meet],
 	]
 	for i in actions.size():
 		var action: Callable = actions[i][1]
@@ -136,6 +136,8 @@ func _laps() -> void:
 func _goals() -> void:
 	for data in W3Progress.rooms():
 		game.progress.feats[data.id] = maxf(game.progress.feat(data.id), 999.0)
+		for item: Dictionary in W3Progress.job_list(data.id):
+			game.work(data.id, item.id, float(item.need))
 
 
 func _shops() -> void:

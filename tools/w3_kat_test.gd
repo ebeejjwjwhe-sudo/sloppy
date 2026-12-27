@@ -81,12 +81,16 @@ func _sim(id: String, seconds: float) -> void:
 	var p := _game.progress
 	var last := 0.0
 	var done := -1.0
+	var jobs := PackedStringArray()
 	var bought := PackedStringArray()
 	for second in int(seconds):
 		_run(1.0)
 		# W3_IZ=1: robot nerede takılıyor?
 		if OS.has_environment("W3_IZ") and second % 6 == 0 and _game.kat.has_method("trace"):
 			print("%d sn  %s" % [second, _game.kat.trace()])
+		for item: Dictionary in W3Progress.job_list(id):
+			if p.job_done(id, item) and not Array(jobs).any(func(word: String) -> bool: return word.begins_with(item.id + "@")):
+				jobs.append("%s@%d" % [item.id, second])
 		if done < 0.0 and p.cleared(at):
 			done = second
 		for item: Dictionary in W3Kats.board(id):
@@ -95,7 +99,8 @@ func _sim(id: String, seconds: float) -> void:
 		if (second + 1) % 60 == 0:
 			print("%d. dk  kazanç/dk %.0f  hedef sayacı %.0f  dex %d  geliştirme %d" % [(second + 1) / 60, p.earned[at] - last, p.feat(id), p.dex.size(), bought.size()])
 			last = p.earned[at]
-	print("hedef %s  alınanlar: %s" % ["%.0f. sn" % done if done >= 0.0 else "TAMAMLANMADI", ", ".join(bought)])
+	print("işler %s   kalan %s" % [", ".join(jobs), ", ".join(W3Progress.job_list(id).filter(func(item: Dictionary) -> bool: return not p.job_done(id, item)).map(func(item: Dictionary) -> String: return "%s %d/%d" % [item.id, p.job_count(id, item.id), item.need]))])
+	print("yol %s  alınanlar: %s" % ["%.0f. sn" % done if done >= 0.0 else "TAMAMLANMADI", ", ".join(bought)])
 
 
 func _all(id: String) -> void:

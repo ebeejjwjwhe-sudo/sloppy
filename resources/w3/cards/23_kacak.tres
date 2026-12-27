@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "kacak"
 title = "Kaçak İşçilik"
-description = "Basamaklar %8 ucuz. Ustası sigortasız."
+description = "Kapılar %8 ucuz. Ustası sigortasız."
 currency_type = "tik"
 base_cost = 45.0
 cost_multiplier = 1.9
 max_level = 5
 required_upgrade_id = "yagli"
-effect_type = "basamak"
+effect_type = "kapi"
 effect_value = 0.08
 min_prestige = 0
 tree_position = Vector2(-263, 19)

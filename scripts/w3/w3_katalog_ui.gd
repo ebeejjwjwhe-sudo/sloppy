@@ -9,7 +9,7 @@ const TABS: Array[Array] = [
 	["katlar", "KATLAR"], ["ucube", "UCUBELER"], ["kombo", "KOMBOLAR"], ["baki", "BAKİ KOMBO"], ["kural", "KURALLAR"], ["karisim", "KARIŞIMLAR"], ["bulunan", "BULUNANLAR"], ["hareket", "HAREKETLER"],
 ]
 const HOWTO: Dictionary[String, String] = {
-	"katlar": "Her kat başka bir oyundur. Ne yapılacağı ve altındaki basamakların neyle açıldığı burada.",
+	"katlar": "Her kat başka bir oyundur. Yedi işlik fişten beşi altındaki yolu açar.",
 	"ucube": "Ucubeler sayı büyütmez, oyunu değiştirir. Her birinin bir de bedeli var.",
 	"kombo": "İki geliştirme birlikte alınınca KOMBO kendiliğinden açılır. Bazıları iki ayrı kattan gelir.",
 	"baki": "Baki'nin bir formunu giyerken [R] doğru geliştirme de alınmışsa o katta özel kombo çalışır.",
@@ -152,16 +152,17 @@ func _list_katlar() -> Array:
 		var icon: Array = W3Kats.fact(data.id, "ICON")
 		var lines := []
 		for words: String in W3Kats.fact(data.id, "HOW"):
-			lines.append([words, RetroUI.TEXT_LIGHT])
-		var goal := float(W3Kats.fact(data.id, "GOAL"))
-		lines.append(["HEDEF: %s %d/%d" % [W3Kats.fact(data.id, "GOAL_TEXT"), mini(int(p.feat(data.id)), int(goal)), int(goal)], RetroUI.ACCENT_GREEN if p.cleared(W3Progress.room_index(data.id)) else RetroUI.ACCENT_AMBER])
-		var rule: Dictionary = W3Rules.LIST[data.rule]
-		lines.append(["KENDİ KURALI %s: %s" % [rule.name, W3Kats.fact(data.id, "RULES")[data.rule].text], rule.tint])
+			lines.append([words, RetroUI.TEXT_LIGHT, 0.0])
+		for item: Dictionary in W3Progress.job_list(data.id):
+			var done := p.job_done(data.id, item)
+			lines.append(["%s %s %d/%d" % ["+" if done else "-", item.text, int(p.job_count(data.id, item.id)), int(item.need)], RetroUI.ACCENT_GREEN if done else RetroUI.ACCENT_AMBER, 0.0])
 		var levels := 0
 		for item: Dictionary in W3Kats.board(data.id):
 			levels += p.kat_level(data.id, item.id)
-		lines.append(["Bu kattan kazandığın: %s %s.  Aldığın geliştirme: %d" % [W3Progress.short(p.earned[W3Progress.room_index(data.id)]), data.coin, levels], RetroUI.TEXT_DIM])
-		result.append(_entry(icon[0], icon[1], _name(data), str(W3Kats.fact(data.id, "GOAL_TEXT")) + (": tamam" if p.cleared(W3Progress.room_index(data.id)) else ""), true, data.coin_tint, lines))
+		lines.append(["Kazanç: %s %s   Geliştirme: %d" % [W3Progress.short(p.earned[W3Progress.room_index(data.id)]), data.coin, levels], RetroUI.TEXT_DIM])
+		result.append(_entry(icon[0], icon[1], _name(data), "iş %d/%d" % [p.jobs_done(W3Progress.room_index(data.id)), W3Progress.job_list(data.id).size()], true, data.coin_tint, lines))
+		# Yazısı çok: resim kısa durur.
+		result[-1].high = 40.0
 	return result
 
 
@@ -174,7 +175,7 @@ func _list_ucube() -> Array:
 				continue
 			var got := p.kat_level(data.id, item.id) > 0
 			if not p.row_shown(data.id, item):
-				result.append(_entry(item.sheet, item.frame, "???", _name(data), false, data.coin_tint, [["%s sayacı %d olunca bu katın tezgâhına gelir. (Şimdi %d)" % [W3Kats.fact(data.id, "GOAL_TEXT"), int(item.get("need", 0)), int(p.feat(data.id))], RetroUI.TEXT_DIM]]))
+				result.append(_entry(item.sheet, item.frame, "???", _name(data), false, data.coin_tint, [["%s sayacı %d olunca bu katın tezgâhına gelir. (Şimdi %d)" % [W3Kats.fact(data.id, "COUNT"), int(item.get("need", 0)), int(p.feat(data.id))], RetroUI.TEXT_DIM]]))
 				continue
 			var lines := [[item.text, RetroUI.TEXT_LIGHT], ["BEDELİ: " + str(item.get("bad", "yok")), RetroUI.ACCENT_RED.lightened(0.25)]]
 			if not got:
@@ -380,18 +381,18 @@ func _draw_side() -> void:
 		return
 	var item: Dictionary = _items[_at]
 	var tint: Color = item.tint
-	var stage := Rect2(SIDE.position, Vector2(SIDE.size.x, 92))
+	var stage := Rect2(SIDE.position, Vector2(SIDE.size.x, item.get("high", 92.0)))
 	_view.draw_rect(stage, tint.darkened(0.72) if item.got else Color("17131f"))
 	var mid := stage.get_center()
 	for i in 12:
 		var a := _clock * 0.25 + i * TAU / 12.0
-		var ray := PackedVector2Array([mid, mid + Vector2.from_angle(a) * 46.0, mid + Vector2.from_angle(a + 0.24) * 46.0])
+		var ray := PackedVector2Array([mid, mid + Vector2.from_angle(a) * stage.size.y * 0.5, mid + Vector2.from_angle(a + 0.24) * stage.size.y * 0.5])
 		_view.draw_colored_polygon(ray, Color(tint, 0.16 if item.got else 0.04))
 	var frames: int = W3Art.FRAMES.get(item.sheet, 1)
 	var frame: int = item.frame
 	if item.got and item.sheet in ["koyun", "koyun_pembe", "koyun_altin", "inek", "mp3", "film", "korsan", "yavru", "paket", "beta_paket", "alti_parmak", "altin_kedi"]:
 		frame = int(_clock * 8.0) % (frames - 1)
-	W3Art.stamp(_view, item.sheet, frame, mid + Vector2(0, 3.0 * sin(_clock * 2.2)), W3TezgahUI._fit(item.sheet, 78.0) * 1.0, Color.WHITE if item.got else DARK)
+	W3Art.stamp(_view, item.sheet, frame, mid + Vector2(0, 3.0 * sin(_clock * 2.2)), W3TezgahUI._fit(item.sheet, stage.size.y * 0.85), Color.WHITE if item.got else DARK)
 	var x := SIDE.position.x + 10.0
 	var y := stage.end.y + 17.0
 	_write(Vector2(x, y), item.name, _fitted(item.name, 14, 214.0), tint.lerp(Color.WHITE, 0.2) if item.got else RetroUI.TEXT_DIM)
@@ -400,4 +401,4 @@ func _draw_side() -> void:
 		if y > SIDE.end.y - 4.0:
 			break
 		_view.draw_multiline_string(THIN, Vector2(x, y), str(line[0]), HORIZONTAL_ALIGNMENT_LEFT, 218, 9, -1, line[1])
-		y += THIN.get_multiline_string_size(str(line[0]), HORIZONTAL_ALIGNMENT_LEFT, 218, 9).y + 4.0
+		y += THIN.get_multiline_string_size(str(line[0]), HORIZONTAL_ALIGNMENT_LEFT, 218, 9).y + (float(line[2]) if line.size() > 2 else 4.0)

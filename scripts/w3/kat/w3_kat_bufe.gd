@@ -10,8 +10,16 @@ const HOW: Array[String] = [
 	"KÖFTE (2) önce ocağa girer. Yeşil yanınca 2'ye bir daha bas, tabağa geçsin.",
 	"Sağ tık: tabağı ya da ocaktakini çöpe at. Kusursuz servis seri yapar.",
 ]
-const GOAL := 90.0
-const GOAL_TEXT := "Doyan müşteri"
+const COUNT := "Doyan müşteri"
+const JOBS: Array[Dictionary] = [
+	{"id": "seri", "text": "15 kusursuz servis yap", "need": 15, "most": true},
+	{"id": "menu", "text": "5 ayrı yemek pişir", "need": 5, "most": true},
+	{"id": "gunun", "text": "Günün yemeğini ver", "need": 8},
+	{"id": "denetci", "text": "Denetçiyi geçir", "need": 1},
+	{"id": "unlu", "text": "Eleştirmeni doyur", "need": 1},
+	{"id": "pasta", "text": "Düğün pastasını yetiştir", "need": 1},
+	{"id": "fare", "text": "Hırsız fareyi yakala", "need": 6},
+]
 
 const BOARD: Array[Dictionary] = [
 	{"id": "bahsis", "name": "BAHŞİŞ KAVANOZU", "text": "Herkes daha çok öder.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.18, "unit": "x", "sheet": "cerez", "frame": 0},
@@ -380,6 +388,7 @@ func _click() -> void:
 		var at: Vector2 = _mice[i].at
 		if at.distance_to(pad.aim) < 22.0:
 			_mice.remove_at(i)
+			job("fare")
 			pay(at, 1.1 * _side(), true)
 			fx.burst(at, Color.WHITE, 14, 130.0)
 			play("carpi")
@@ -967,6 +976,7 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 	if bool(guest.back):
 		worth *= 2.0
 	if dish == _special:
+		job("gunun")
 		worth *= 2.0
 		fx.word(at - Vector2(0, 26), "GÜNÜN YEMEĞİ x2", RetroUI.ACCENT_AMBER, 10)
 	if has_up("bant"):
@@ -1003,6 +1013,7 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 	if clean:
 		_streak += 1
 		_best = maxi(_best, _streak)
+		job("seri", _streak)
 		worth *= 1.0 + (0.015 + up("seri")) * mini(_streak, 20)
 	elif by_hand:
 		_streak = 0
@@ -1018,6 +1029,7 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 	note(data.id if data.id != "gelin" else "pasta", at)
 	if dish >= 0 and not str(DISHES[dish].id).is_empty():
 		note(DISHES[dish].id, at)
+		job("menu", DISHES.filter(func(item: Dictionary) -> bool: return game.progress.dex.has("bufe:" + str(item.id))).size())
 	play("para", 1.0 + 0.03 * mini(_streak, 20), 30, 4.0)
 	fx.burst(at, FOOD_TINT[clampi(int((guest.order as Array)[0]), 0, 7)], 12, 120.0, Vector2(0, -60))
 	guest.served = int(guest.served) + 1
@@ -1038,11 +1050,13 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 		guest.state = "gider"
 		guest.happy = true
 		if int(guest.g) == CRITIC:
+			job("unlu")
 			shout("DÖRT YILDIZ. BİRİNİ KENDİNE TAKTI", RetroUI.ACCENT_AMBER)
 			pay(at, 22.0 * _side(), true)
 			jolt(4.0, 0.3)
 			_event_left = 0.0
 		elif int(guest.g) == BRIDE:
+			job("pasta")
 			shout("PASTA AYAKTA KALDI", Color("ff8fd0"))
 			_event_left = 0.0
 		if rule("tekrar") and not bool(guest.ghost) and int(guest.g) < CRITIC and randf() < 0.55 * rule_power():
@@ -1136,6 +1150,7 @@ func _step_event(delta: float) -> void:
 		var left := randf() < 0.5
 		_mice.append({"at": Vector2(-10.0 if left else 650.0, goal.y), "to": goal, "slot": slot, "load": 0, "out": -30.0 if left else 670.0})
 	if _is("denetci") and _event_score >= 3:
+		job("denetci")
 		shout("MÜHÜR YOK, ÖDÜL VAR", GREEN_HOT)
 		pay(Vector2(600, 150), 9.0 * _side(), true)
 		_event_left = 0.0

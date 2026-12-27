@@ -11,8 +11,16 @@ const HOW: Array[String] = [
 	"Kırıntı topla, seviye atla, üç karttan birini seç [1-2-3].",
 	"[SHIFT] atılma. Gecenin sonunda DEV KOÇ gelir.",
 ]
-const GOAL := 1400.0
-const GOAL_TEXT := "Yatıştırılan koyun"
+const COUNT := "Yatıştırılan koyun"
+const JOBS: Array[Dictionary] = [
+	{"id": "sabah", "text": "Sabahı gör", "need": 3},
+	{"id": "evrim", "text": "Silah evrimleştir", "need": 2},
+	{"id": "sandik", "text": "Otlak sandığı aç", "need": 8},
+	{"id": "seri", "text": "400 koyunluk seri yap", "need": 400, "most": true},
+	{"id": "altin", "text": "Altın koyun yakala", "need": 5},
+	{"id": "seviye", "text": "Bir gecede 15. seviyeye çık", "need": 15, "most": true},
+	{"id": "tus", "text": "Yerdeki DEL tuşuna bas", "need": 1},
+]
 const BOARD: Array[Dictionary] = [
 	{"id": "guc", "name": "BİLENMİŞ ÖFKE", "text": "Bütün silahların her gece daha çok acıtır.", "cost": 3.5, "grow": 1.5, "most": 10, "value": 0.18, "unit": "x", "sheet": "disket_bicak", "frame": 0},
 	{"id": "yama", "name": "YAMA DİKİŞİ", "text": "Yatıştırdığın koyun daha çok yama bırakır.", "cost": 6.0, "grow": 1.55, "most": 10, "value": 0.2, "unit": "x", "sheet": "yama", "frame": 0},
@@ -335,6 +343,7 @@ func _end_night(win: bool) -> void:
 	night_pay += pay(MIDDLE + Vector2(0, -30), bonus * PAY * 4.0, true)
 	if win:
 		note("sabah")
+		job("sabah")
 		night += 1
 		play("basyapit_olum")
 		shout("SABAH OLDU", RetroUI.ACCENT_AMBER)
@@ -970,6 +979,9 @@ func _kill(sheep: Sheep) -> void:
 			_drop_crumb(sheep.at + Vector2.from_angle(i * 2.1) * 10.0, 1)
 	streak += 1
 	streak_left = 5.0
+	job("seri", streak)
+	if sheep.kind == "altin":
+		job("altin")
 	spot += 1
 	if spot == 30 and baki("kibir"):
 		shout("SAHNE SENİN", W3Forms.tint("kibir"))
@@ -1390,6 +1402,7 @@ func _step_gifts(delta: float) -> void:
 		match gift.kind:
 			"sandik":
 				picks += 1
+				job("sandik")
 				night_pay += pay(_on(me), _worth(6.0), true)
 			"corba":
 				hp = minf(_most_hp(), hp + _most_hp() * 0.35)
@@ -1400,6 +1413,7 @@ func _step_gifts(delta: float) -> void:
 				fx.word(_on(me) + Vector2(0, -26), "HEPSİ BENİM", C_CRUMB[0], 12)
 			"tus":
 				note("tus", _on(me))
+				job("tus")
 				shout("DEL", RetroUI.ACCENT_RED)
 				play("patla", 0.6)
 				jolt(7.0, 0.4)
@@ -1425,6 +1439,7 @@ func _gather(amount: int) -> void:
 		xp -= _xp_need()
 		level += 1
 		picks += 1
+		job("seviye", level)
 	if picks > 0 and hand.is_empty() and hp > 0.0:
 		_deal()
 
@@ -1497,6 +1512,7 @@ func _take(card: Dictionary) -> void:
 		"evo":
 			evolved.append(card.id)
 			note("evrim_" + str(card.id), _on(me))
+			job("evrim")
 			shout(card.name, RetroUI.ACCENT_AMBER)
 			play("buyuk_surum")
 			jolt(4.0)

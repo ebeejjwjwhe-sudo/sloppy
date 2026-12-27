@@ -342,7 +342,7 @@ func _find_prompt() -> void:
 		if absf(player.position.x - data.inward(W3Room.SHOP_AT)) < 34.0:
 			prompt = {"id": "shop", "title": "%s TEZGÂHI" % W3Kats.fact(data.id, "NAME"), "text": "Geliştirmeleri oku, beğendiğini al.", "act": open_shop.bind(data.id)}
 		elif absf(player.position.x - data.inward(W3Room.PLAY_AT)) < 52.0:
-			prompt = {"id": "kat", "title": str(W3Kats.fact(data.id, "NAME")), "text": str((W3Kats.fact(data.id, "HOW") as Array)[0]), "act": enter_kat.bind(here)}
+			prompt = {"id": "kat", "kat": data.id, "title": str(W3Kats.fact(data.id, "NAME")), "text": str((W3Kats.fact(data.id, "HOW") as Array)[0]), "act": enter_kat.bind(here)}
 	elif here == null and lane == null:
 		prompt = shaft.offer()
 	if prompt.get("id", "") != before:
@@ -352,7 +352,7 @@ func _find_prompt() -> void:
 			audio.play("odak", 1.2, 200)
 
 
-# Basılı tutunca yalnız basamak art arda alınır.
+# Basılı tutunca yalnız basamak art arda dizilir.
 func _use(delta: float) -> void:
 	_use_wait -= delta
 	if prompt.is_empty() or not Input.is_action_pressed(&"w3_act"):
@@ -765,6 +765,35 @@ func lantern_reach() -> float:
 	return base * (1.0 + progress.total("isik"))
 
 
+# ---------------------------------------------------------------- geçiş fişi
+
+## Fişteki işe sayar. Biten iş bir basamak ve para, bütün fiş bir yavru verir.
+func work(id: String, job: String, amount := 1.0) -> void:
+	var p := progress
+	var before := p.job_count(id, job)
+	var done := p.work(id, job, amount)
+	if floorf(p.job_count(id, job)) <= floorf(before):
+		return
+	var at := W3Progress.room_index(id)
+	var prize := W3Progress.job_prize(at) if done else 0.0
+	tell(&"job", {"id": id, "job": job, "done": done, "prize": prize, "count": p.jobs_done(at)})
+	if not done:
+		return
+	p.gain(at, prize)
+	audio.play("basamak", 0.8 + 0.06 * p.jobs_done(at), 60)
+	audio.play("al", 1.2, 60)
+	if p.jobs_done(at) == W3Progress.NEED:
+		tell(&"cleared", {"id": id})
+	elif p.jobs_done(at) == W3Progress.job_list(id).size():
+		var room_left := p.pups[at] < W3Progress.MOST_PUPS
+		if room_left:
+			p.pups[at] += 1
+		else:
+			p.gain(at, prize * 5.0)
+		tell(&"full_sheet", {"id": id, "pup": room_left, "prize": prize * 5.0})
+	p.save()
+
+
 # ---------------------------------------------------------------- satın alma olayları
 
 func stepped() -> void:
@@ -804,15 +833,22 @@ func finished_lap(track: W3Track, detail: Dictionary) -> void:
 	fx.burst(track.goal - Vector2(0, 24), W3Tracks.MEDAL_TINTS[detail.medal], 34, 230.0)
 	fx.pay(track.goal - Vector2(0, 24), W3Progress.rooms()[W3Progress.PARKUR].coin_sheet, 12)
 	if detail.first:
-		var was := progress.cleared(W3Progress.PARKUR)
 		progress.feats["parkur"] = progress.feat("parkur") + 1.0
 		var gift: Dictionary = W3Tracks.MOVES[W3Tracks.data(track.index).gift]
 		if gift.has("dll") and progress.pocket_ready().size() < progress.pocket_size():
 			progress.put_pocket(gift.dll)
-		if not was and progress.cleared(W3Progress.PARKUR):
-			tell(&"cleared", {"id": "parkur"})
 	fx.word(track.goal - Vector2(0, 62), "+" + W3Progress.short(detail.paid), track.room.data.coin_tint, 16, 1.2)
 	tell(&"lap", detail)
+	# Turun damgası önce çıksın, fişinki sıraya girsin.
+	if detail.first:
+		work("parkur", "yeni")
+	work("parkur", "tur")
+	if detail.falls == 0:
+		work("parkur", "temiz")
+	if detail.medal > 0:
+		work("parkur", "madalya")
+	if detail.record and not detail.first:
+		work("parkur", "rekor")
 	if detail.first or detail.record:
 		progress.save()
 	changed.emit()
@@ -821,6 +857,7 @@ func finished_lap(track: W3Track, detail: Dictionary) -> void:
 func found_gold(track: W3Track) -> void:
 	progress.golds[track.index] = true
 	earn(W3Progress.PARKUR, 40.0)
+	work("parkur", "altin")
 	audio.play("karisim", 1.4)
 	freeze(0.1)
 	fx.ring(track.gold, RetroUI.ACCENT_AMBER, 90.0, 0.6)
@@ -836,6 +873,7 @@ func stomped(at: Vector2, kind: int) -> void:
 	fx.dust(at - Vector2(0, W3Player.TALL), 0.0, 6)
 	fx.word(at - Vector2(0, W3Player.TALL + 14.0), ["KAFAM!", "BEN DE SENİM!", "ORİJİNAL BENİM", "AH (2)", "ŞİKÂYETÇİYİM", "UF_SON.WAV"].pick_random(), RetroUI.TEXT_LIGHT, 9)
 	tell(&"stomp", {"kind": kind})
+	work("parkur", "kafa")
 
 
 # ---------------------------------------------------------------- FARKLI KAYDET

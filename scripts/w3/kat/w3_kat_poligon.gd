@@ -11,8 +11,16 @@ const HOW: Array[String] = [
 	"[A/D] kay. Siperin arkasında ateş etmezsen korunursun.",
 	"Sana gelen mermiyi havada vur: SEKTİ. Masumu vurma.",
 ]
-const GOAL := 560.0
-const GOAL_TEXT := "Vurulan slop"
+const COUNT := "Vurulan slop"
+const JOBS: Array[Dictionary] = [
+	{"id": "sekti", "text": "Mermiyi havada vur", "need": 40},
+	{"id": "rehin", "text": "Rehineyi kurtar", "need": 8},
+	{"id": "patla", "text": "Tek patlamada 3 slop indir", "need": 10},
+	{"id": "kafa", "text": "Kafadan vur", "need": 150},
+	{"id": "seri", "text": "Seriyi 100 yap", "need": 100, "most": true},
+	{"id": "boss", "text": "Dalga patronunu devir", "need": 6},
+	{"id": "kasa", "text": "Uçan kasayı düşür", "need": 6},
+]
 const BOARD: Array[Dictionary] = [
 	{"id": "silah", "name": "SİLAH DOLABI", "text": "Sıradaki daha saçma silahı verir. Slop da ona göre silahlanır, daha çok öder.", "cost": 9.0, "grow": 1.75, "most": 7, "value": 1.0, "unit": "+", "base": 1.0, "sheet": "disket_el", "frame": 2},
 	{"id": "hasar", "name": "SİVRİ UÇ", "text": "Her mermi daha çok acıtır.", "cost": 6.0, "grow": 1.5, "most": 10, "value": 0.25, "unit": "x", "sheet": "disket_bicak", "frame": 0},
@@ -1127,6 +1135,9 @@ func _kill(foe: Foe, head: bool, second: bool) -> void:
 	pay(at, _worth(worth), foe.boss >= 0 or head or worth >= 5.0)
 	score(foe.kind)
 	feat()
+	if head:
+		job("kafa")
+	job("seri", chain)
 	bite_kills += 1
 	if bite_kills % 5 == 0 and bites < 3 and baki("obur"):
 		bites += 1
@@ -1158,6 +1169,7 @@ func _kill(foe: Foe, head: bool, second: bool) -> void:
 			gift = randi() % GIFTS.size()
 			gift_left = GIFT_TIME
 			shout(GIFTS[gift].name, C_SPARK)
+			job("kasa")
 			play("dll_al")
 		elif foe.kind == "duello":
 			_end_duel(true)
@@ -1207,6 +1219,7 @@ func _step_duel(delta: float) -> void:
 
 func _boss_down(foe: Foe, at: Vector2) -> void:
 	note("boss%d" % foe.boss, at)
+	job("boss")
 	boss_on = false
 	wave = maxi(wave + 1, 1 + lv("silah"))
 	wave_kills = 0
@@ -1220,6 +1233,7 @@ func _boss_down(foe: Foe, at: Vector2) -> void:
 
 func _rescue(foe: Foe) -> void:
 	note("rehine", _middle(foe))
+	job("rehin")
 	_say(foe.x, 130.0, foe.z, THANKS.pick_random() if not has_up("mancinik") else "NEREYE KOYUYORSUN BENİ?")
 	play("hav" if foe.held == "yavru" else "me", 1.2)
 	if combo("minnet"):
@@ -1271,12 +1285,15 @@ func _blast(x: float, z: float, wide: float, hit: float, cue := "") -> void:
 	fx.burst(at, C_TOAST, clampi(int(wide / 20.0), 4, 22), 60.0 + wide / z)
 	if not cue.is_empty():
 		play(cue, randf_range(0.9, 1.15), 60)
+	var before := game.progress.feat(id)
 	for foe in foes.duplicate():
 		if foe.gone or foe.sunk > 0.8 or (not foe.held.is_empty() and not foe.up):
 			continue
 		var gap := Vector2(foe.x - x, (foe.z - z) * 240.0).length()
 		if gap < wide:
 			_hurt(foe, hit * (1.0 - 0.5 * gap / wide), false)
+	if game.progress.feat(id) - before >= 3.0:
+		job("patla")
 	for coin in coins:
 		if coin.left > 0.1 and Vector2(coin.x - x, (coin.z - z) * 240.0).length() < wide:
 			coin.left = 0.05
@@ -1436,6 +1453,7 @@ func _arc_from(start: Foe, jumps: int, hit: float) -> void:
 func _deflect(bullet: Dictionary) -> void:
 	var at := _at(bullet.x, bullet.y, bullet.z)
 	note("seken", at)
+	job("sekti")
 	chain += 1.0
 	chain_left = 3.4
 	pay(at, _worth(0.45 * (1.0 + up("sekti"))))

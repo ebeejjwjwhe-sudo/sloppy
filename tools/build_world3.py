@@ -13,15 +13,15 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "resources", "w3"))
 
 # id|ad|yol|para|kare sayfasi|para rengi|kural|x,y,g,y|kapi|basamak|ucret|buyume|deger|can|karartma|isik|muzik|yavru ucreti|buyume|hiz
 # Katlar. Geliştirmeleri, kural ve kombo yazıları scripts/w3/kat/w3_kat_<id>.gd içindedir.
-# id|ad|yol|para|para sayfasi|renk|kural|alan|kapi|basamak|basamak ucreti|buyume|ortam|isik|muzik|oda resmi|fiyat carpani
+# id|ad|yol|para|para sayfasi|renk|kural|alan|kapi|basamak|ortam|isik|muzik|oda resmi|fiyat carpani|sayi gelistirmesinin dikligi|sayi gelistirmesinin ek carpani (tempo; ucubeler uymaz)
 ROOMS = """
-gol|İndirme Gölü|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,56,480,260|0|5|6|1.25|6f86b8|bfe8ff|run_2|selale|1
-parkur|Parkur Salonu|C:\\Oyunlar|TIK|tik|ffd84a|yercekimsiz|52,250,480,224|60|5|9|1.25|8a80b0|ffd0e6|run_1|bahce|1
-poligon|Slop Poligonu|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a|kavga|-552,400,500,240|110|5|12|1.25|7c6896|ffd8ec|run_0|galeri|1.3
-maden|Dev Madeni|C:\\Resimlerim\\gülümse_son(2).png|DİŞ|dis|8fdcff|bulasma|52,600,500,224|160|5|16|1.25|8c6480|ffd0c0|run_1|agiz|2.7
-kuzu|Kuzuların İntikamı|C:\\Masaüstü\\Kısayollar|YAMA|yama|ffa94d|yuvarla|-532,1240,480,194|900|6|60|1.25|6a6aa0|fff0b8|run_0|otlak|4
-piyango|Sistem Piyangosu|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c|miknatis|52,1360,500,260|700|6|75|1.25|6a4868|ffc8c8|run_1|cakisma|5
-bufe|Slop Büfe|C:\\Program Dosyaları\\Güncelleme|ÇEREZ|cerez|e8a45a|buyume|-552,1560,500,240|900|0|90|1.25|5c6c90|ffe2b8|run_2|bant|6
+gol|İndirme Gölü|C:\\İndirilenler|TOHUM|tohum|7ee05a|tekrar|-532,56,480,260|0|5|6f86b8|bfe8ff|run_2|selale|1|1|1
+parkur|Parkur Salonu|C:\\Oyunlar|TIK|tik|ffd84a|yercekimsiz|52,250,480,224|110|5|8a80b0|ffd0e6|run_1|bahce|1|1|1
+poligon|Slop Poligonu|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a|kavga|-552,400,500,240|150|5|7c6896|ffd8ec|run_0|galeri|1.3|1.3|1.7
+maden|Dev Madeni|C:\\Resimlerim\\gülümse_son(2).png|DİŞ|dis|8fdcff|bulasma|52,600,500,224|230|5|8c6480|ffd0c0|run_1|agiz|2.7|1.3|2.2
+kuzu|Kuzuların İntikamı|C:\\Masaüstü\\Kısayollar|YAMA|yama|ffa94d|yuvarla|-532,1240,480,194|900|5|6a6aa0|fff0b8|run_0|otlak|4|1.4|4
+piyango|Sistem Piyangosu|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c|miknatis|52,1360,500,260|1375|5|6a4868|ffc8c8|run_1|cakisma|5|1.35|3
+bufe|Slop Büfe|C:\\Program Dosyaları\\Güncelleme|ÇEREZ|cerez|e8a45a|buyume|-552,1560,500,240|1750|0|5c6c90|ffe2b8|run_2|bant|6|1.4|4.5
 """
 
 # Parkurların yeri ve rengi: eski odaların dış yanı (sıra W3Tracks.LIST). Yalnız alan, renk ve ışık okunur.
@@ -68,7 +68,7 @@ iz|İz Sürme|Nadir balık, nadir maden, altın hedef: hepsinin şansı +%50.|to
 kemik|Gömülü Kemik|Alt katlar üsttekileri %20 daha çok büyütür.|dis|40|2|5|tasma|derin|.20|0
 yagli|Yağlı Merdiven|%10 daha hızlı koş, tırman, kay.|tohum|50|1.9|3|klasor|kosu|.10|0
 geri|Geri Al|Havada bir kez daha zıpla. Ctrl+Z ayak için.|tohum|130|1|1|yagli|zipla|1|0
-kacak|Kaçak İşçilik|Basamaklar %8 ucuz. Ustası sigortasız.|tik|45|1.9|5|yagli|basamak|.08|0
+kacak|Kaçak İşçilik|Kapılar %8 ucuz. Ustası sigortasız.|tik|45|1.9|5|yagli|kapi|.08|0
 toptan|Toptan Alım|Bütün kat tezgâhları %6 ucuz.|tik|110|1.9|5|kacak|pano|.06|0
 yedek|Yedek Al|Bir şey sana çarpınca artık para düşürmezsin.|yaldiz|60|1|1|geri|yedek|1|0
 kask|Sektör Kalkanı|Boss dövüşünde ve KUZU gecesinde bir can daha.|dis|40|1.9|3|yedek|can|1|0
@@ -151,14 +151,14 @@ def layout():
 
 def data():
     for old in glob.glob(os.path.join(ROOT, "*", "*.tres")): os.remove(old)
-    def room(folder, i, r, look, scale):
+    def room(folder, i, r, look, scale, steep=1, dear=1):
         area = ", ".join(r[7].split(","))
         write(os.path.join(ROOT, folder, f"{i + 1}_{r[0]}.tres"), "resources/w3/w3_room_data.gd", "W3RoomData", [
             ("id", text(r[0])), ("title", text(r[1])), ("look", text(look)), ("path", text(r[2])), ("coin", text(r[3])), ("coin_sheet", text(r[4])), ("coin_tint", color(r[5])), ("rule", text(r[6])),
-            ("area", f"Rect2({area})"), ("door_cost", r[8]), ("steps", r[9]), ("step_cost", r[10]), ("step_growth", r[11]), ("worth", 1), ("hp", 1),
-            ("ambient", color(r[12 if folder == "rooms" else 14])), ("light", color(r[13 if folder == "rooms" else 15])), ("music", text(r[14 if folder == "rooms" else 16])), ("scale", scale), ("pup_rate", .10)])
+            ("area", f"Rect2({area})"), ("door_cost", r[8]), ("steps", r[9]), ("worth", 1), ("hp", 1),
+            ("ambient", color(r[10 if folder == "rooms" else 14])), ("light", color(r[11 if folder == "rooms" else 15])), ("music", text(r[12 if folder == "rooms" else 16])), ("scale", scale), ("steep", steep), ("dear", dear), ("pup_rate", .10)])
     for i, r in enumerate(rows(ROOMS.replace("\\\\", "\\"))):
-        room("rooms", i, r, r[15], r[16])
+        room("rooms", i, r, r[13], *r[14:17])
     for i, r in enumerate(rows(PISTS.replace("\\\\", "\\"))): room("pists", i, r, r[0], 1)
     cards, spot = layout()
     for i, r in enumerate(cards.values()):

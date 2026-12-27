@@ -10,8 +10,16 @@ const HOW: Array[String] = [
 	"Sağ tık: tahtayı dürt, toplar fareye doğru savrulur.",
 	"Çivi seçme sırası gelince birini al, tahtaya kendin çak.",
 ]
-const GOAL := 420.0
-const GOAL_TEXT := "Cebe giren top"
+const COUNT := "Cebe giren top"
+const JOBS: Array[Dictionary] = [
+	{"id": "dort", "text": "Bir turda 4 top tut", "need": 4, "most": true},
+	{"id": "uclu", "text": "Makarada üçlü getir", "need": 3},
+	{"id": "birles", "text": "Aynı çiviyi üst üste çak", "need": 1},
+	{"id": "elli", "text": "Bir topu 60 çiviye çarptır", "need": 60, "most": true},
+	{"id": "kenar", "text": "Kenar cebe top sok", "need": 20},
+	{"id": "carpan", "text": "Tur çarpanını x3 yap", "need": 3, "most": true},
+	{"id": "cak", "text": "Tahtaya çivi çak", "need": 8},
+]
 const BOARD: Array[Dictionary] = [
 	{"id": "puan", "name": "ÇİVİ CİLASI", "text": "Her çarpış topa daha çok değer katar.", "cost": 5.0, "grow": 1.55, "most": 10, "value": 0.13, "unit": "x", "sheet": "yaldiz", "frame": 0},
 	{"id": "top", "name": "CEP DOLUSU TOP", "text": "Her tur bir top daha. Topların nereden geldiğini sorma.", "cost": 8.0, "grow": 1.95, "most": 6, "value": 1.0, "unit": "+", "base": 3.0, "sheet": "hata", "frame": 0},
@@ -226,7 +234,7 @@ func _lay() -> void:
 	_nail("koyun", Vector2(300, 205))
 	_nail("patlak", Vector2(350, 240))
 	# Eski oyunun emeği boşa gitmesin.
-	for n in mini(14, int(game.progress.feat(id) / GOAL * 7.0)):
+	for n in mini(14, int(game.progress.feat(id) / 60.0)):
 		_nail(_roll_pin(), Vector2(randf_range(160, 480), randf_range(95, 285)))
 
 
@@ -300,6 +308,7 @@ func _skill(pin: Dictionary) -> float:
 ## Tur çarpanı yükseldikçe zor yükselir.
 func _raise(amount: float) -> void:
 	_mult += amount / (1.0 + 3.0 * (_mult - 1.0))
+	job("carpan", _mult)
 
 
 func _is(event: String) -> bool:
@@ -485,6 +494,9 @@ func _step_offer(delta: float) -> void:
 	if pad.tap and BOX.has_point(pad.aim) or baki("uyku") and _offer_age > 4.0:
 		var pin := _nail(_hold, pad.aim)
 		note(_hold, pin.at)
+		job("cak")
+		if pin.lv > 1:
+			job("birles")
 		play("cit", 0.7)
 		jolt(3.0)
 		fx.ring(pin.at, PINS[_hold].tint, 36.0)
@@ -734,6 +746,7 @@ func _count_hit(ball: Dictionary, pin: Dictionary, times := 1.0) -> void:
 	pin.grow = 0.0
 	pin.flash = 0.16
 	ball.hits += 1
+	job("elli", ball.hits)
 	_hits += 1
 	_raise(0.007)
 	if not ball.flat:
@@ -928,6 +941,7 @@ func _step_fights() -> void:
 
 func _catch(ball: Dictionary) -> bool:
 	_caught += 1
+	job("dort", _caught)
 	_kova_pop = 1.0
 	var times := 2.5 if combo("dipsiz") else 2.0
 	if baki("obur"):
@@ -986,6 +1000,7 @@ func _land(ball: Dictionary) -> bool:
 			for k in 4:
 				_booms.append({"at": _pins[randi() % _pins.size()].at, "reach": 60.0, "power": 2.0, "left": 0.1 + k * 0.15})
 	if n in [0, 6]:
+		job("kenar")
 		_talk(["Kenardan yürüyor.", "Ölçerek mi atıyorsun?", "Müdürü çağırıyorum."][randi() % 3], 1)
 		play("yuzde", 1.4)
 		fx.burst(at, GOLD_TINT, 20, 180.0, Vector2(0, -60))
@@ -1188,6 +1203,7 @@ func _finish_slot(reels: Array) -> void:
 	if reels[0] == reels[1] and reels[1] == reels[2]:
 		if reels[0] == "7":
 			note("jackpot", at)
+			job("uclu")
 			_slot_word = "JACKPOT"
 			shout("JACKPOT  7-7-7", GOLD_TINT)
 			_slot_flash = 3.0
@@ -1201,6 +1217,7 @@ func _finish_slot(reels: Array) -> void:
 			_talk("BU MAKİNE BOZUK. ONUN SUÇU.", 2)
 			return
 		note("uclu", at)
+		job("uclu")
 		_slot_word = "ÜÇLÜ!"
 		pay(at, stake * 7.0, true)
 		play("yuzde")

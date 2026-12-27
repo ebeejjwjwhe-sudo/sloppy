@@ -77,10 +77,10 @@ func _draw_steps() -> void:
 		return
 	var at := Vector2(0, game.shaft.depth + 24.0)
 	if game.progress.can_dig():
-		_price(at, game.progress.step_price(), game.progress.leg(), "BASAMAK")
+		_plate(at + Vector2(0, 2), "BASAMAK HAZIR: %d" % game.progress.spare_steps(), "[%s] diz" % W3Lines.key_name("w3_act"))
 	elif game.progress.dig_block() >= 0:
 		var id := W3Progress.rooms()[game.progress.dig_block()].id
-		_plate(at + Vector2(0, 2), "ÖNCE KAT HEDEFİ", "%s %d/%d" % [W3Kats.fact(id, "GOAL_TEXT"), int(game.progress.feat(id)), int(W3Kats.fact(id, "GOAL"))])
+		_plate(at + Vector2(0, 2), "%d İŞ DAHA" % (W3Progress.NEED - game.progress.jobs_done(game.progress.dig_block())), str(W3Kats.fact(id, "NAME")))
 	elif game.progress.hatch_next() and game.progress.at_hatch_depth():
 		_price(at, game.progress.door_cost() - game.progress.door_paid, game.progress.door_coin(), "KAPAK")
 	elif game.progress.opened >= game.rooms.size() and game.progress.leg() < 0:

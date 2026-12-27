@@ -11,8 +11,16 @@ const HOW: Array[String] = [
 	"SOL TIK turbo. SAĞ TIK kola atar, patladığı yer kesilir.",
 	"Dev uyanana kadar kes. Hapşırınca dışarı uçarsın.",
 ]
-const GOAL := 700.0
-const GOAL_TEXT := "Kesip çıkarılan diş"
+const COUNT := "Kesip çıkarılan diş"
+const JOBS: Array[Dictionary] = [
+	{"id": "onluk", "text": "Tek halkada 10 şey kes", "need": 10},
+	{"id": "yirmi", "text": "Tek halkada 20 şey kes", "need": 1},
+	{"id": "tek", "text": "Dev eşyayı tek parça kes", "need": 3},
+	{"id": "kola", "text": "Kolayı kolayla patlat", "need": 5},
+	{"id": "seri", "text": "Kesim serisini 8 yap", "need": 8, "most": true},
+	{"id": "canli", "text": "Halkayla canlı yakala", "need": 16},
+	{"id": "derin", "text": "3. kata in", "need": 3, "most": true},
+]
 const BOARD: Array[Dictionary] = [
 	{"id": "matkap", "name": "MATKAP GÜCÜ", "text": "Daha hızlı döner, sert katmanı da yarar. Alt katlar bunsuz çok ağır gider.", "cost": 4.0, "grow": 1.75, "most": 10, "value": 0.5, "unit": "x", "sheet": "maden_matkap", "frame": 0},
 	{"id": "bagaj", "name": "UZUN İZ", "text": "İzin daha geç kapanır: daha BÜYÜK parça kesersin.", "cost": 5.0, "grow": 1.6, "most": 12, "value": 75.0, "unit": "+", "base": 380.0, "sheet": "maden_esya", "frame": 22},
@@ -431,6 +439,7 @@ func _step_drill(delta: float) -> void:
 
 func _enter_layer(level: int) -> void:
 	_layer_seen = level
+	job("derin", level + 1)
 	if not level in _told:
 		_told.append(level)
 		_banner = str(level)
@@ -646,11 +655,13 @@ func _cut_out(shape: PackedVector2Array, source: String) -> int:
 		_foes.remove_at(n)
 		_later_note("kralantikor" if foe.kind == "kral" else foe.kind)
 		score(foe.kind)
+		job("canli")
 		haul.append({"item": _foe_item(foe), "off": foe.at - center, "worth": foe.worth * foe.fat, "popped": false})
 	var count := haul.size()
 	var gain := _share_of(source) * _mult() * (1.0 + 0.08 * mini(maxi(count - 1, 0), 40))
 	if source == "el" and count > 0:
 		_combo += 1
+		job("seri", _combo)
 		_combo_left = _combo_time()
 		_pop = 1.0
 		if baki("kibir"):
@@ -743,10 +754,13 @@ func _count_cut(count: int, teeth: int, haul: Array[Dictionary], source: String,
 		_best = count
 	if count >= 10:
 		_later_note("onluk")
+		job("onluk")
 	if count >= 20:
 		_later_note("yirmilik")
+		job("yirmi")
 	if whole:
 		_later_note("tekparca")
+		job("tek")
 		_call_out("TEK PARÇA!  x2", Color("8ff0ff"))
 	else:
 		for row: Array in TITLES:
@@ -933,6 +947,7 @@ func _boom(at: Vector2, chained: bool) -> void:
 		_cut_out(_circle(at, r), "kola")
 	if chained:
 		_later_note("zincir")
+		job("kola")
 	jolt(9.0, 0.3)
 	play("patla", randf_range(0.95, 1.1), 60)
 	fx.ring(_to(at), Color("ff9a4a"), r + 20.0, 0.4)

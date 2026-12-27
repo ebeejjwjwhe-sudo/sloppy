@@ -19,7 +19,7 @@ const LEARN_CAP := 0.10
 const LIST: Dictionary[String, Dictionary] = {
 	"": {"name": "ANA DAL", "file": "BAKİ.BAK", "tint": Color("7fe8ff"), "need": 0, "good": {}, "bad": {}, "plus": "Kendin gibi", "minus": "Bedeli yok",
 		"line": "Asıl ben buyum. Galiba. Yedi yüzüncü kopyadan sonra saymayı bıraktım."},
-	"istif": {"name": "İSTİF", "file": "BAKİ_benim.BAK", "tint": Color("ffc93a"), "need": 2, "good": {"gelir": 0.30}, "bad": {"pahali": 0.15}, "plus": "Bütün gelir\n+%d", "minus": "Basamak, tezgâh\n+%d pahalı",
+	"istif": {"name": "İSTİF", "file": "BAKİ_benim.BAK", "tint": Color("ffc93a"), "need": 2, "good": {"gelir": 0.30}, "bad": {"pahali": 0.15}, "plus": "Bütün gelir\n+%d", "minus": "Kapı, tezgâh\n+%d pahalı",
 		"line": "Hiçbir şeyi silmedim. Çöpü bile. O da benim, bu da benim. Sen de dur bakayım."},
 	"hinc": {"name": "HINÇ", "file": "BAKİ_unutmadı.BAK", "tint": Color("ff5a3c"), "need": 8, "good": {"hasar": 0.55}, "bad": {"pasif": 0.20}, "plus": "Bıçak hasarı\n+%d", "minus": "Yavru, kopya\ngeliri -%d",
 		"line": "Beni silen her parmağın izini sakladım. On tane. Biri iki kere basmış."},

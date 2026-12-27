@@ -352,6 +352,7 @@ func _test_lap() -> void:
 	run(0.4)
 	p.move = 0.0
 	check(game.progress.laps[0] == 1 and not track.running, "tur biter")
+	check(game.progress.job_count("parkur", "yeni") == 1.0 and game.progress.job_count("parkur", "tur") == 1.0 and game.progress.job_count("parkur", "temiz") == 0.0, "tur fişe yazılır, düşülen tur temiz sayılmaz")
 	check(game.progress.wallet[1] > purse, "tur para verir")
 	check(game.progress.can_move("duvar") and game.progress.copies(0) == 1, "ilk tur hareket ve kopya kazandırır")
 	check(game.progress.tapes[0].size() >= 6, "tur kaydedilir")
@@ -437,6 +438,8 @@ func _test_save() -> void:
 	for data in W3Progress.rooms():
 		p.feats[data.id] = 0.0
 	p.feats["gol"] = 41.0
+	p.jobs["gol:gurk"] = 3.0
+	p.jobs["gol:kat"] = 5.0
 	p.dex["gol:" + str((W3Kats.fact("gol", "DEX") as Array)[0].id)] = 3
 	p.levels["klasor"] = 1
 	p.pups[0] = 3
@@ -458,7 +461,7 @@ func _test_save() -> void:
 	var back := W3Progress.load_or_new()
 	for key: String in p.state():
 		check(JSON.stringify(back.state()[key]) == JSON.stringify(p.state()[key]), "kayıt aynen geri gelir: %s %s" % [key, JSON.stringify(back.state()[key]).left(90)])
-	for broken: String in ["", "{", "[1,2]", "null", '{"v":2,"wallet":"x","opened":99,"steps":-5,"pastes":{"gol":"tekrar","maden":7},"levels":{"klasor":99},"boards":[1],"dex":7,"feats":{"gol":1e999},"found":[3,"gol+kavga"],"carried":12}',
+	for broken: String in ["", "{", "[1,2]", "null", '{"v":2,"wallet":"x","opened":99,"steps":-5,"pastes":{"gol":"tekrar","maden":7},"levels":{"klasor":99},"boards":[1],"dex":7,"feats":{"gol":1e999},"jobs":{"gol:gurk":"x","gol:yok":4,"gol:kat":1e999},"found":[3,"gol+kavga"],"carried":12}',
 			'{"v":2,"laps":[3,-1,"x"],"best":[0,1e999],"tapes":[[1,2],[1,2,199],"q"],"clones":[99],"golds":[1,true],"prizes":7}', '{"v":2,"boards":{"gol:yok":4,"parkur":"a"},"combos":[4,"yok"],"wallet":[1e999,null,"a"],"earned":{},"pups":[99,-4],"seconds":"x","seen":{}}']:
 		var file := FileAccess.open(W3Progress.PATH, FileAccess.WRITE)
 		file.store_string(broken)
@@ -1489,7 +1492,7 @@ func _test_mine() -> void:
 func _test_facts() -> void:
 	for data in W3Progress.rooms():
 		var id := data.id
-		for key: String in ["NAME", "HOW", "GOAL", "GOAL_TEXT", "BOARD", "DEX", "RULES", "COMBOS", "BAKI", "ICON"]:
+		for key: String in ["NAME", "HOW", "COUNT", "JOBS", "BOARD", "DEX", "RULES", "COMBOS", "BAKI", "ICON"]:
 			check(W3Kats.fact(id, key) != null, "%s: %s yazılı" % [id, key])
 		check((W3Kats.fact(id, "HOW") as Array).size() <= 4, id + ": en çok 4 satır anlatım")
 		check(W3Art.texture(W3Kats.fact(id, "ICON")[0]) != null, id + ": makine resmi")
@@ -1536,12 +1539,83 @@ func _test_prompt() -> void:
 	check(game.kat == null, "kattan çıkılır")
 	game.player.position = Vector2(4, game.shaft.depth)
 	run(0.4)
-	check(game.prompt.get("id", "") == "block" and p.steps == 0, "hedef bitmeden basamak satılmaz: %s" % game.prompt.get("id", ""))
-	p.feats["gol"] = 999.0
+	check(game.prompt.get("id", "") == "block" and p.steps == 0, "iş bitmeden basamak yok: %s" % game.prompt.get("id", ""))
+	var list := W3Progress.job_list("gol")
+	game.work("gol", list[0].id, 99.0)
 	run(1.0)
-	check(game.prompt.get("id", "") == "step" and p.steps == 0 and p.wallet[0] == 1000.0, "hedef bitince basamak kartı çıkar, kendiliğinden alınmaz")
+	check(game.prompt.get("id", "") == "step" and p.steps == 0, "iş bitince basamak kartı çıkar, kendiliğinden dizilmez")
+	var purse := p.wallet[0]
 	game.use()
-	check(p.steps == 1 and p.wallet[0] < 1000.0, "[E] bir basamak alır")
+	check(p.steps == 1 and p.wallet[0] == purse, "[E] basamağı bedava dizer")
+	run(1.0)
+	check(game.prompt.get("id", "") == "block" and p.dig_block() == 0, "basamak bitince kart sıradaki işi ister")
+
+
+# Geçiş fişi: her katta yedi iş, beşi yolu açar, yedisi yavru verir.
+func _test_sheet() -> void:
+	var font: Font = preload("res://assets/fonts/sloppy_kalin.ttf")
+	var thin: Font = preload("res://assets/fonts/sloppy.ttf")
+	fresh(1)
+	var p := game.progress
+	var heard := []
+	game.happened.connect(func(event: StringName, detail: Dictionary) -> void:
+		if event in [&"job", &"cleared", &"full_sheet"]:
+			heard.append(event))
+	for at in W3Progress.rooms().size():
+		var id := W3Progress.rooms()[at].id
+		var list := W3Progress.job_list(id)
+		var code := FileAccess.get_file_as_string("res://scripts/w3/kat/w3_kat_%s.gd" % id)
+		# Katalogdaki yazı: resim 40, başlık 32 piksel, kalan yer nasıl oynanır + yedi iş + kazanç satırı.
+		var tall := 0.0
+		for words: String in W3Kats.fact(id, "HOW"):
+			tall += thin.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, 218, 9).y
+		for item: Dictionary in list:
+			tall += thin.get_multiline_string_size("+ %s %d/%d" % [item.text, item.need, item.need], HORIZONTAL_ALIGNMENT_LEFT, 218, 9).y
+		check(tall <= W3KatalogUI.SIDE.size.y - 76.0, "%s: katalogda yedi iş de görünür (%d)" % [id, tall])
+		check(list.size() == 7 and W3Progress.leg_steps(at) == (0 if at == W3Progress.COINS - 1 else W3Progress.NEED), id + ": yedi iş, beş basamak")
+		for i in list.size():
+			var item: Dictionary = list[i]
+			check(code.contains("job(\"%s\"" % item.id) or FileAccess.get_file_as_string("res://scripts/w3/w3_game.gd").contains("work(\"%s\", \"%s\"" % [id, item.id]), "%s: %s işi sayılıyor" % [id, item.id])
+			check(font.get_string_size("%s %d/%d" % [item.text, item.need, item.need], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x < 214.0 and thin.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x < 118.0, "%s: %s şeride ve fişe sığar" % [id, item.id])
+			check(p.jobs_done(at) == i and p.cleared(at) == (i >= W3Progress.NEED), "%s: %d iş" % [id, i])
+			var purse := p.wallet[at]
+			var pups := p.pups[at]
+			game.work(id, item.id, float(item.need) * 0.5)
+			check(not p.job_done(id, item) or float(item.need) <= 1.0, "%s:%s yarım iş bitmez" % [id, item.id])
+			game.work(id, item.id, float(item.need))
+			check(p.job_done(id, item) and p.wallet[at] == purse + W3Progress.job_prize(at), "%s:%s biter, bir kez para verir" % [id, item.id])
+			game.work(id, item.id, 50.0)
+			check(p.wallet[at] == purse + W3Progress.job_prize(at) and p.job_count(id, item.id) == float(item.need), "%s:%s biten iş yine ödemez" % [id, item.id])
+			check(p.pups[at] == pups + int(i == 6), "%s:%s yavru yalnız yedinci işte" % [id, item.id])
+	check(heard.count(&"cleared") == W3Progress.COINS and heard.count(&"full_sheet") == W3Progress.COINS, "her fiş bir kez açılır, bir kez biter")
+	# "En iyi" sayaçlar toplanmaz.
+	p.jobs.clear()
+	game.work("gol", "kat", 3.0)
+	game.work("gol", "kat", 2.0)
+	check(p.job_count("gol", "kat") == 3.0, "en iyi sayı yazılır, toplanmaz")
+	# İş kadar basamak, sonra kapı.
+	p.jobs.clear()
+	p.steps = 0
+	p.wallet[0] = 0.0
+	for i in W3Progress.NEED:
+		game.work("gol", W3Progress.job_list("gol")[i].id, 99.0)
+		check(p.spare_steps() == 1 and p.lay_step() and not p.lay_step(), "%d. iş tek basamak verir" % (i + 1))
+	check(p.steps == W3Progress.steps_above(1) and p.dig_block() < 0, "beş iş sahanlığa indirir")
+	check(p.wallet[0] < p.door_cost(), "işlerin parası kapıya tek başına yetmez")
+	var full := p.door_cost()
+	p.levels["kacak"] = 5
+	p.recount()
+	check(p.door_cost() < full, "Kaçak İşçilik kapıyı ucuzlatır")
+	# Fişten önceki kayıt: geçilen kat geçilmiştir, dizilen basamak durur.
+	for old: Dictionary in [{"opened": 3, "steps": 12, "feats": {"gol": 125, "parkur": 4, "poligon": 90}, "done": [5, 5, 2]}, {"opened": 1, "steps": 0, "feats": {"gol": 130}, "done": [5, 0, 0]}, {"opened": 1, "steps": 0, "feats": {"gol": 40}, "done": [0, 0, 0]}]:
+		var back := W3Progress.new()
+		back.on_disk = false
+		back.restore({"v": 2, "opened": old.opened, "steps": old.steps, "feats": old.feats})
+		check(range(3).all(func(i: int) -> bool: return back.jobs_done(i) == old.done[i]) and back.steps == old.steps, "eski kayıt fişe çevrilir: %s" % [old.done])
+	var deep := W3Progress.new()
+	deep.on_disk = false
+	deep.restore({"v": 2, "opened": 6, "steps": 28, "hatch_open": true, "boss_wins": 1, "feats": {"kuzu": 1400}})
+	check(deep.jobs_done(4) == 5 and deep.steps == 28 and deep.jobs_done(5) == 3 and deep.dig_block() == 5, "ikinci kuyudaki eski kayıt da sürer")
 
 
 func _test_shop() -> void:
@@ -1557,6 +1631,37 @@ func _test_shop() -> void:
 		p.boards[data.id + ":" + str(row.id)] = int(row.most)
 		p.wallet[at] = 1e12
 		check(not p.buy_row(data.id, row), data.id + ": en üst seviyeden sonra alınmaz")
+	# Tempo: sayı geliştirmesi dikleşir, ucubenin fiyatı bundan etkilenmez.
+	for data in W3Progress.rooms():
+		var tight := data.steep
+		var extra := data.dear
+		var before := {}
+		for tempo: float in [1.0, 2.0]:
+			data.steep = tempo
+			data.dear = tempo
+			for item: Dictionary in W3Kats.board(data.id):
+				p.boards[data.id + ":" + str(item.id)] = mini(1, int(item.most) - 1)
+				var price := p.row_cost(data.id, item)
+				if tempo == 1.0:
+					before[item.id] = price
+				elif item.get("kind", "") == "u":
+					check(price == before[item.id], "%s:%s ucube, tempo fiyatını değiştirmez" % [data.id, item.id])
+				elif item.id != "yavru":
+					check(price > before[item.id] * 1.9, "%s:%s tempo ile pahalanır" % [data.id, item.id])
+		data.steep = tight
+		data.dear = extra
+		p.boards.clear()
+	# Buldok'un patisi: parası yeten ucube, ucuz sayıdan önce gelir.
+	var shop := W3TezgahUI.new()
+	shop.game = game
+	shop.kat = "gol"
+	p.feats["gol"] = 999.0
+	p.wallet[0] = 1e6
+	shop._refresh()
+	check(shop._rows[shop._best()].get("kind", "") == "u", "pati alınabilir ucubeyi gösterir")
+	p.wallet[0] = 8.0
+	check(shop._rows[shop._best()].get("kind", "") != "u", "para azsa pati ucuz olanı gösterir")
+	shop.free()
 	for data in W3Progress.rooms():
 		for item: Dictionary in W3Kats.fact(data.id, "BOARD"):
 			if int(item.get("need", 0)) > 0:

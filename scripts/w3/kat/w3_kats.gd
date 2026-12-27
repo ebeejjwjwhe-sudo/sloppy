@@ -1,7 +1,7 @@
 class_name W3Kats
 extends RefCounted
 ## Katların kütüğü. Her kat kendi dosyasındadır ve şu sabitleri taşır (biçimi W3Kat'ın başında yazar):
-## NAME, HOW, GOAL, GOAL_TEXT, BOARD, DEX, RULES, COMBOS, BAKI.
+## NAME, HOW, COUNT, JOBS, BOARD, DEX, RULES, COMBOS, BAKI.
 
 const PATH := "res://scripts/w3/kat/w3_kat_%s.gd"
 ## Her katta bulunan ortak geliştirme.

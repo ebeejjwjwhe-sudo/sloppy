@@ -670,7 +670,7 @@ func _paint_bounce(middle: float, top: float) -> void:
 	_pencil([PAGE.position + Vector2(296, 106), PAGE.position + Vector2(274, 78)], RetroUI.PEN_BLUE, 2.0)
 
 
-# Disket merdivenden iner, kata girer; para ile alttaki basamak açılır.
+# Disket merdivenden iner, kata girer; işini yapınca alttaki basamak gelir.
 func _paint_descent(middle: float, top: float, paid: bool) -> void:
 	var pace := 1.5
 	var at := int(_page_age / pace) % 3
@@ -687,7 +687,7 @@ func _paint_descent(middle: float, top: float, paid: bool) -> void:
 	if not paid:
 		_words("?!", inside + Vector2(0, -20), 16, RetroUI.PEN_RED, 0.1 * sin(_clock * 9.0))
 		return
-	# Paralar kattan merdivene akar.
+	# Katın parası merdivene akar.
 	for i in 5:
 		var fly := clampf((on - 0.5) * 3.4 - i * 0.14, 0.0, 1.0)
 		if fly > 0.0 and fly < 1.0:

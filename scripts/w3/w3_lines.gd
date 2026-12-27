@@ -32,7 +32,7 @@ const MEET: Array[String] = [
 	"s@masa|Burası MASAÜSTÜ, kapısı da benim! Buraya tek slop çıkamaz. Geçen gün biri çıktı, ısırdım. Kendi kuyruğummuş.",
 	"s@dosya|Çıkamayınca hepsi AŞAĞIDA birikti. Dosyaların içinde yaşıyorlar. Ucube ucube! Biri bana 'tebrikler, kazandınız' dedi. Neyi kazandım?",
 	"b@kat|Ben kapıyı bırakamam. Sen inebilirsin. Kat kat. Her katın derdi başkadır.",
-	"s@para|Katta ne dönüyorsa oyna, PARASINI kap! Parayla basamak al, bir kat daha in! Orada yine kap, yine in! Ben olsam ilk katta uyurdum.",
+	"s@para|Her katta sana FİŞ keseceğim! Yedi iş yazar, beşini yap! Her iş bir basamak, PARA da kapıya! İn, yine yap, yine in! Ben olsam ilk katta uyurdum.",
 	"d@dip|En dipte ne var?",
 	"b@dip|İnip de anlatan olmadı.",
 	"d!bicak|O zaman ilk ben anlatırım. Artık konuşabiliyorum.",
@@ -65,7 +65,7 @@ const TALKS: Dictionary[String, Array] = {
 	"bufe": ["s|SLOP BÜFE! Bütün katların kuyruğu burada birleşiyor. Hepsi aç. Ben de. Beni de sıraya yaz.", "s|Gölde tuttuğun balıklar burada malzeme oluyor. Onlara söyleme. Akşam yemeği sanıyorlardı. Doğru sanmışlar."],
 	"kat_bufe": ["s|Balondaki siparişi rakam tuşlarıyla diz, pişeni TAM zamanında al, ver gitsin. Geç kalırsan müşteri tezgâhı yer. Mecazi değil."],
 	# Ortak işler
-	"hedef": ["s|KAT HEDEFİ TAMAM! Usta artık alttaki basamakları satar. Yeğenim ama prensipli: hedef yoksa basamak yok.", "s|İskelede [w3_act] bas, basamak dizsin. BASILI TUT, art arda dizsin. Ama burada kalıp zengin olmak da serbest."],
+	"hedef": ["s|BEŞ İŞ TAMAM! Beş basamağın hazır. Yeğenim ustadır, işe göre basamak verir. İş yoksa basamak yok. Prensipli çocuk.", "s|İskelede [w3_act] bas, basamak dizsin. BASILI TUT, art arda dizsin. Ama yedi işi de bitirirsen bir YAVRU bedava. Benden değil, fişten."],
 	"basamak": ["s|Ustası benim yeğen. Ölçü almaz."],
 	"ucube": ["s|UCUBE GELİŞTİRME aldın! Bunlar sayı büyütmez, oyunu BOZAR. Yanında bir de bedeli yazar. Ben okumadım, imzaladım.", "s|Bir ucube bir başkasıyla buluşursa KOMBO olur. [slopdex] tuşundaki KATALOG'a yazılır. Orada her şey yazar. Benim boyum bile."],
 	"kombo": ["s|KOMBO! İki şey aldın, üçüncüsü BEDAVA doğdu! Doktor buna bir isim vermişti, unuttum.", "s|[slopdex] ile KATALOG'u aç, hangi iki şeyin tuttuğu yazıyor. Bazıları iki AYRI kattan."],
@@ -181,7 +181,7 @@ const TITLES: Dictionary[String, String] = {
 	"baki_ders": "BAKİ NASIL İŞLER", "ders_hinc": "HINÇ DERSİ", "ders_uyku": "UYKU DERSİ", "ders_kibir": "KİBİR DERSİ", "ders_obur": "OBUR DERSİ", "baki_form": "BAŞKA BİR SEN", "baki_geri_sar": "GERİ SARILDI", "baki_son_yedek": "SON YEDEK",
 	"gol": "GÖL", "kat_gol": "YUTULMA DERSİ", "kapi_parkur": "AYAK SESİ", "parkur": "PARKUR SALONU", "kosu": "BAŞLA KAPISI", "kapi_poligon": "DAN DUN", "poligon": "REHİNELER", "kat_poligon": "SİLAH DERSİ", "kapi_maden": "NANE KOKUSU", "maden": "DEV MADENİ", "kat_maden": "MATKAP DERSİ",
 	"kapi_kuzu": "FAZLA SESSİZ", "kuzu": "KUZULAR", "kat_kuzu": "KAÇMA DERSİ", "kapi_piyango": "KAZANDINIZ", "piyango": "BOZUK MAKİNE", "kat_piyango": "TOP DERSİ", "kapi_bufe": "YEMEK KOKUSU", "bufe": "SLOP BÜFE", "kat_bufe": "MUTFAK DERSİ",
-	"hedef": "KAT HEDEFİ", "ucube": "UCUBE GELİŞTİRME", "kombo": "İLK KOMBO", "baki_kombo": "BAKİ KOMBOSU", "kopya_ders": "FARKLI KAYDET DERSİ",
+	"hedef": "GEÇİŞ FİŞİ", "ucube": "UCUBE GELİŞTİRME", "kombo": "İLK KOMBO", "baki_kombo": "BAKİ KOMBOSU", "kopya_ders": "FARKLI KAYDET DERSİ",
 }
 ## Buldok'a masaüstünde yaklaşınca.
 const IDLE: Array[String] = [
