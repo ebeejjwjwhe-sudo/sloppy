@@ -7,6 +7,8 @@ const FILE_AT := 44.0
 const SLOT_AT := 104.0
 const SHOP_AT := 196.0
 const PLAY_AT := 320.0
+## Derin Boss'un kapısı (yalnız W3Progress.DEEP'teki odalarda, fiş yolu açınca).
+const DEEP_AT := 430.0
 const WALL_Y := 66.0
 const HUNT_FROM := 156.0
 

@@ -120,7 +120,8 @@ func _cast(id: String, level: int, late := 0.0) -> void:
 			for i in 2 + level:
 				var way := 1.0 if (i + randi() % 2) % 2 == 0 else -1.0
 				# Zincir köşeden iner, oyuncunun durduğu yerden geçer.
-				var aim := Vector2(me.position.x + randf_range(-40, 40), ground() - 25.0)
+				# Kenarda durana da iner: hedef hep sahnenin içindedir.
+				var aim := Vector2(clampf(me.position.x + randf_range(-40, 40), -290.0, 290.0), ground() - 25.0)
 				for k in 6:
 					var spot := aim - Vector2(way * 40.0, 27.0) * (5 - k)
 					if absf(spot.x) < 300.0:

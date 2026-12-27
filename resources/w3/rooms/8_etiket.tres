@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "etiket"
+title = "Etiket Sökme"
+look = "tuval"
+path = "C:\\Masaüstü\\altında ne var"
+coin = "LEKE"
+coin_sheet = "leke"
+coin_tint = Color(1.0000, 0.5608, 0.7529, 1)
+rule = ""
+area = Rect2(52, 1720, 500, 260)
+door_cost = 2300
+steps = 5
+worth = 1
+hp = 1
+ambient = Color(0.4784, 0.4235, 0.6275, 1)
+light = Color(1.0000, 0.9412, 0.7843, 1)
+music = "run_0"
+scale = 7
+steep = 1.4
+dear = 4.5
+pup_rate = 0.1

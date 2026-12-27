@@ -159,6 +159,13 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 				_teach_copy()
 		&"kat":
 			talk("kat_" + str(detail.id))
+		&"kat_out":
+			for item in W3Progress.DEEP:
+				if game.progress.deep_in(item.room) == item.id:
+					talk("cikti_" + str(item.id))
+		&"deep_won":
+			# Kat kapandıktan sonra söylensin.
+			talk.call_deferred("yendi_" + str(detail.id))
 		&"lane":
 			talk("kosu")
 		&"fell":

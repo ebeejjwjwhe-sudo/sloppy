@@ -292,6 +292,9 @@ func _kat_paused() -> bool:
 
 ## Kat oynanırken üstteki ortak şerit: para, hedef, tuşlar.
 func _draw_kat() -> void:
+	# Boss kendi şeridini kendi çizer.
+	if game.kat is W3KatBoss:
+		return
 	var at := game.kat.index
 	var data := W3Progress.rooms()[at]
 	var p := game.progress
@@ -492,10 +495,12 @@ func _draw_purses() -> void:
 	for i in count:
 		if game.progress.passive(i) > 0.0:
 			wide = 122
-	_plate(Rect2(8, 8, wide, 6 + count * 17))
+	# Kat arttıkça satırlar sıklaşır, sütun 210 pikseli geçmez.
+	var tall := minf(17.0, 200.0 / count)
+	_plate(Rect2(8, 8, wide, 6 + count * tall))
 	for i in count:
 		var data := W3Progress.rooms()[i]
-		var y := 20.0 + i * 17.0
+		var y := 11.5 + (i + 0.5) * tall
 		W3Art.stamp(_view, data.coin_sheet, int(_clock * 7.0) % 4 if game.here != null and game.here.index == i else 0, Vector2(19, y), W3Art.PX * (1.0 + 0.25 * _pop[i]))
 		_text(Vector2(30, y + 4), W3Progress.short(floorf(_shown[i])), data.coin_tint.lerp(Color.WHITE, _pop[i]), 12)
 		var income := game.progress.passive(i)

@@ -35,10 +35,13 @@ func facts(index: int) -> Dictionary:
 	return W3Kats.fact(W3Progress.rooms()[index].id, "WILD")
 
 
-## Bu kattan sonra kim kafasını uzatır? Son katta kimse.
+## Bu kattan sonra kim kafasını uzatır? En alttaki katta kimse.
 static func peek(index: int) -> Dictionary:
 	if index == W3Progress.HATCH_ROOMS - 1:
 		return BOSS_PEEK
+	for item in W3Progress.DEEP:
+		if item.room == index:
+			return W3Kats.fact(item.id, "PEEK")
 	return W3Kats.fact(W3Progress.rooms()[index + 1].id, "PEEK") if index + 1 < W3Progress.COINS else {}
 
 

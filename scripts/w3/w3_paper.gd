@@ -5,6 +5,14 @@ extends Node2D
 const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
 
+## Etiket Sökme odasının duvarı reklamla kaplıdır: [sayfa, kare, kapıdan uzaklık, yerden yükseklik, dönüş].
+const ADS: Array[Array] = [
+	["etiket_l", 0, 58, 228, -0.05], ["etiket_l", 3, 132, 212, 0.07], ["etiket_m", 5, 30, 186, 0.1], ["etiket_l", 6, 212, 226, -0.08], ["etiket_m", 1, 96, 172, -0.06],
+	["etiket_s", 4, 166, 178, 0.12], ["etiket_l", 9, 286, 214, 0.04], ["etiket_m", 8, 238, 178, 0.09], ["etiket_l", 11, 366, 226, -0.06], ["etiket_m", 2, 342, 180, -0.1],
+	["etiket_l", 1, 444, 206, 0.08], ["etiket_m", 10, 404, 166, 0.05], ["etiket_s", 7, 466, 160, -0.12], ["etiket_l", 8, 432, 112, -0.05], ["etiket_m", 3, 400, 62, 0.1],
+	["etiket_m", 6, 470, 66, -0.07], ["etiket_s", 0, 440, 30, 0.14], ["etiket_s", 9, 144, 128, -0.1], ["etiket_s", 2, 262, 124, 0.08],
+]
+
 var game: W3Game
 var room: W3Room
 var _clock := 0.0
@@ -24,6 +32,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if not room.is_open():
 		return
+	if room.data.id == "etiket":
+		_draw_ads()
 	if not room.data.wall_file().is_empty():
 		_draw_file(W3Room.FILE_AT, room.data.wall_file(), true)
 	# Dövüşte boş yuva görüşü kapatmaz.
@@ -32,6 +42,14 @@ func _draw() -> void:
 	if room != game.arena:
 		_draw_shop()
 		_draw_cabinet()
+
+
+func _draw_ads() -> void:
+	for row in ADS:
+		draw_set_transform(Vector2(room.data.inward(row[2]), room.data.floor_y() - row[3]), row[4])
+		W3Art.stamp(self, row[0], row[1], Vector2(2, 2), W3Art.PX, Color(0, 0, 0, 0.35))
+		W3Art.stamp(self, row[0], row[1], Vector2.ZERO, W3Art.PX, Color(0.72, 0.68, 0.8))
+	draw_set_transform(Vector2.ZERO)
 
 
 # Kendi dosyası canlı renkte asılıdır; yuva boşsa kesik çizgili.

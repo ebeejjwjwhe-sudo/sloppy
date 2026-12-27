@@ -53,6 +53,14 @@ const KATS: Dictionary[String, Dictionary] = {
 	"kuzu": {"waves": ["balik", "esya", "reklam"], "dev": "balon", "line": "DEV BALIK"},
 	"piyango": {"waves": ["koyun", "esya", "kopya"], "dev": "inek", "line": "DEV İNEK"},
 	"bufe": {"waves": ["balik", "koyun", "esya"], "dev": "kafa", "line": "BOSS YEMEĞE GELDİ"},
+	"etiket": {"waves": ["reklam", "kagit", "kopya"], "dev": "virus", "line": "REKLAMIN BABASI GELDİ"},
+	"beyan": {"waves": ["koyun", "kopya", "esya"], "dev": "kafa", "line": "BOSS SIRAYA GİRDİ"},
+	"asfalt": {"waves": ["koyun", "balik", "mikrop"], "dev": "inek", "line": "YOLA İNEK ÇIKTI"},
+	"hece": {"waves": ["kagit", "reklam", "balik"], "dev": "kafa", "line": "SPİKERİN YEDEK KAFASI"},
+	"gulle": {"waves": ["esya", "koyun", "kopya"], "dev": "inek", "line": "KEDİ SANDI, İNEK ÇIKTI"},
+	"ust": {"waves": ["reklam", "balik", "koyun"], "dev": "virus", "line": "BU PENCERE KAPANMIYOR"},
+	"ameliyat": {"waves": ["mikrop", "esya", "kopya"], "dev": "virus", "line": "HASTANIN İÇİNDEN BU ÇIKTI"},
+	"korku": {"waves": ["kopya", "koyun", "kagit"], "dev": "kafa", "line": "BOSS DA NÖBETE GELDİ"},
 }
 const DEV_TALL := 170.0
 const DEV_HP := 9

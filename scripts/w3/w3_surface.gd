@@ -69,6 +69,10 @@ func _draw_doors() -> void:
 		_signs.draw_rect(Rect2(x - 4, top, 8, W3Shaft.DOOR), RetroUI.INK_BLACK)
 		_signs.draw_rect(Rect2(x - 3, top + 1, 6, W3Shaft.DOOR - 2), RetroUI.CHIP)
 		_signs.draw_rect(Rect2(x - 3, y - 1 - (W3Shaft.DOOR - 2) * share, 6, (W3Shaft.DOOR - 2) * share), RetroUI.ACCENT_GREEN)
+		if game.progress.door_guard() != "":
+			var spell := game.progress.door_guard() == "duzelt"
+			_plate(Vector2(0, top - 14.0 + sin(_clock * 3.0)), "KAPA" if spell else "BOYA ISLAK", "önce sözlük" if spell else "önce ressam")
+			continue
 		_price(Vector2(side * 22.0, top - 12.0 + sin(_clock * 3.0)), game.progress.door_cost() - game.progress.door_paid, game.progress.door_coin(), "KAPI")
 
 
@@ -111,7 +115,35 @@ func _name_plate(at: Vector2, words: String, tint: Color) -> void:
 	_signs.draw_string(FONT, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, tint)
 
 
+## Derin Boss'un kapısı: odanın dibindeki ıslak tuval. Yenilince oyuncunun imzası orada asılı kalır.
+func _draw_deep() -> void:
+	if game.here == null or game.here == game.arena or game.kat != null:
+		return
+	var id := game.progress.deep_in(game.here.index)
+	if id.is_empty():
+		return
+	var foot := Vector2(game.here.data.inward(W3Room.DEEP_AT), game.here.data.floor_y())
+	var won: bool = game.progress.deep_wins.has(id)
+	if id == "duzelt":
+		preload("res://scripts/w3/kat/w3_duzelt_cizim.gd").draw_desk(_signs, foot, won, _clock)
+		_plate(foot + Vector2(0, -114.0 + 2.0 * sin(_clock * 2.4)), "%s%s" % ["" if won else "BOSS: ", W3Kats.fact(id, "NAME")], "TEKRAR DÖVÜŞ" if won else "BUNU MU DEMEK İSTEDİN?")
+		return
+	for side: float in [-1.0, 1.0]:
+		_signs.draw_line(foot + Vector2(side * 6.0, -70), foot + Vector2(side * 22.0, 0), RetroUI.INK_BLACK, 6.0)
+		_signs.draw_line(foot + Vector2(side * 6.0, -70), foot + Vector2(side * 22.0, 0), RetroUI.WOOD, 3.0)
+	var area := Rect2(foot + Vector2(-31, -76), Vector2(62, 48))
+	_signs.draw_rect(area.grow(4.0), RetroUI.INK_BLACK)
+	_signs.draw_rect(area.grow(3.0), Color("ffb13c") if won else RetroUI.WOOD)
+	_signs.draw_rect(area, RetroUI.STICKER)
+	if won and not game.progress.imza.is_empty():
+		preload("res://scripts/w3/kat/w3_basyapit_cizim.gd").draw_sign(_signs, game.progress.imza, area.get_center(), 19.0, 1.6)
+	else:
+		W3Art.stamp(_signs, "basyapit", [0, 1, 2, 3][int(_clock * 5.0) % 4], area.get_center(), W3Art.PX * 0.36)
+	_plate(foot + Vector2(0, -92.0 + 2.0 * sin(_clock * 2.4)), "%s%s" % ["" if won else "BOSS: ", W3Kats.fact(id, "NAME")], "TEKRAR DÖVÜŞ" if won else "ÇİZİMLERİNİ ÇALDI")
+
+
 func _draw_boss_things() -> void:
+	_draw_deep()
 	if game.here != game.arena:
 		return
 	var floor_y := game.arena.data.floor_y()

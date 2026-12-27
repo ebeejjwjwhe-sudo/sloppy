@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gulle"
+title = "Buldok Güllesi"
+look = "ornek"
+path = "C:\\Sistem\\Yedekler\\buldok(2)"
+coin = "KEMİK"
+coin_sheet = "kemik"
+coin_tint = Color(1.0000, 0.8863, 0.6275, 1)
+rule = ""
+area = Rect2(52, 2400, 500, 260)
+door_cost = 3200
+steps = 5
+worth = 1
+hp = 1
+ambient = Color(0.4784, 0.3608, 0.5020, 1)
+light = Color(1.0000, 0.8784, 0.7843, 1)
+music = "run_1"
+scale = 11
+steep = 1.6
+dear = 6
+pup_rate = 0.1

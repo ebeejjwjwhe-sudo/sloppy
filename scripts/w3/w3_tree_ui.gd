@@ -24,9 +24,13 @@ func _ready() -> void:
 	_build_strip(_bottom, true, 56).add_child(screen)
 	screen.get_parent().move_child(screen, 0)
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
-	for i in W3Progress.COINS:
+	# Yalnız kartların istediği paralar: kat arttıkça kutular daralmasın.
+	var shown := 0
+	for data in W3Progress.cards():
+		shown = maxi(shown, W3Progress.coin_index(data.currency_type) + 1)
+	for i in shown:
 		var purse := Label.new()
-		var wide := 412.0 / W3Progress.COINS
+		var wide := 412.0 / shown
 		RetroUI.apply_panel(purse, RetroUI.make_inset_style())
 		purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_label(_top, purse, Vector2(i * wide, 0), Vector2(wide - 4.0, 22), 9)
@@ -164,6 +168,8 @@ func _refresh() -> void:
 	var p := game.progress
 	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.all_mixes().size()])
 	for i in W3Progress.COINS:
+		if i >= _purses.size():
+			break
 		_purses[i].text = W3Progress.short(p.wallet[i]) if i < p.opened else "???"
 	for label in _regions:
 		if label.text == "GERİ YÜKLEME":

@@ -32,6 +32,9 @@ func _ready() -> void:
 	game.quiet = true
 	game.progress = p
 	add_child(game)
+	# W3_KAT=etiket: baştan oynamadan o kattan başla. Kartların çoğu, ilk iki Boss ve birer yavru alınmış sayılır (tek katın hızlı ölçümü).
+	if OS.has_environment("W3_KAT"):
+		_skip_to(W3Progress.room_index(OS.get_environment("W3_KAT")))
 	var last := 0.0
 	while (not p.cleared(W3Progress.COINS - 1) or p.wild_due(W3Progress.COINS - 1)) and _time() < LIMIT:
 		var at := p.opened - 1
@@ -59,6 +62,27 @@ func _ready() -> void:
 	_tempo(last)
 	print("SON: %.1f dk, %d kat, %d kart, %d geliştirme" % [_time() / 60.0, p.opened, p.levels.size(), _bought()])
 	get_tree().quit()
+
+
+func _skip_to(at: int) -> void:
+	var p := game.progress
+	p.opened = at + 1
+	p.hatch_open = true
+	p.boss_wins = 1
+	for item in W3Progress.DEEP:
+		if item.room < at:
+			p.deep_wins[item.id] = 1
+	p.steps = W3Progress.steps_above(at)
+	for i in at:
+		p.wallet[i] = 1e9
+		p.pups[i] = 1
+		for item: Dictionary in W3Progress.job_list(W3Progress.rooms()[i].id).slice(0, W3Progress.NEED):
+			p.jobs[W3Progress.rooms()[i].id + ":" + item.id] = float(item.need)
+		p.wild.append(W3Progress.rooms()[i].id)
+	for i in 35:
+		_cards()
+	for i in at:
+		p.wallet[i] = 0.0
 
 
 func _time() -> float:
@@ -139,4 +163,7 @@ func _dig(at: int) -> bool:
 		return false
 	if p.wallet[p.door_coin()] < p.door_cost():
 		return false
+	if p.door_guard() != "":
+		_extra += FIGHT
+		p.deep_wins[p.door_guard()] = 1
 	return p.pay_door(INF)

@@ -5,6 +5,52 @@ extends "res://scripts/menu_ui.gd"
 
 const Lock := preload("res://scripts/admin_lock_ui.gd")
 const NEWS: Array[Dictionary] = [
+	{"title": "YENİ KAT 15: SEN BAK BEN KORKAYIM", "text": "Bir canavarı tut, görüntüsünü yanına bırak. Kendini gören ters yöne kaçar; çok oda koşan çok öder.", "kat": "korku", "run": "oyna"},
+	{"title": "KORKU: DÖRT HUY AÇIK", "text": "Ödlek kaçar, âşık gelir, kavgacı ekrana dalar, saklangaç kutuya girer. İki ekranı üst üste bırak: karışır.", "kat": "korku", "run": "tarif:acik"},
+	{"title": "KORKU: KENDİNDEN KAÇAN DÖNÜYOR", "text": "İki uçta aynı yüz var: ortadakiler arada gidip gelir, her oda parayı büyütür.", "kat": "korku", "run": "tarif:dongu"},
+	{"title": "KORKU: SON HAZIR", "text": "Üstteki iki kameradan birini tut, öbürünün üstüne bırak: KENDİNDEN KAÇAN BİNA. Öbür ikisi sağdaki listede.", "kat": "korku", "run": "tarif:son0"},
+	{"title": "KORKU: BİNANIN GÖZLERİ AÇILDI", "text": "Çıldırma: duvarlar kalkar, kameralar dev bir yaratığın gözü çıkar. Sonunda bina da kendini görür.", "kat": "korku", "run": "cildir"},
+	{"title": "YENİ KAT 14: ÇİFT TIK AMELİYATI", "text": "Akciğere çift tıkla, imlecin o olsun. Parçaların yanında basılı tut, halka dolunca bırak: kenardan uçarlar.", "kat": "ameliyat", "run": "oyna"},
+	{"title": "AMELİYAT: DÖRT ORGAN AÇIK", "text": "Elinde organ varken başka organa çift tıkla: ikisi dikilir. Altı karışım, dört çift. Sağ tık geri koyar.", "kat": "ameliyat", "run": "tarif:acik"},
+	{"title": "AMELİYAT: ÜÇ HEMŞİRE İŞ BAŞINDA", "text": "Kaynaşan organlar masanın kenarında yürür, kendi çalışır. Hemşireye çift tıkla, eline gelsin.", "kat": "ameliyat", "run": "tarif:kay"},
+	{"title": "AMELİYAT: SON HAZIR", "text": "Kenardaki iki hemşireden birine çift tıkla, sonra öbürüne: YÜRÜYEN YOĞUN BAKIM. Öbür ikisi sağdaki listede.", "kat": "ameliyat", "run": "tarif:son0"},
+	{"title": "AMELİYAT: SIRA SENDE", "text": "Çıldırma: hasta kalkar, seni masaya yatırır. Bu kez Disket'in kendi içini boşaltırsın.", "kat": "ameliyat", "run": "cildir"},
+	{"title": "YENİ KAT 13: ÜST ÜSTE", "text": "Pencereyi sürükle, öbürünün üstüne bindir: kesişen yer yaşar. Balondaki iki renk ve biçim, canlının istediği yerdir.", "kat": "ust", "run": "oyna"},
+	{"title": "ÜST ÜSTE: DÖRT PENCERE AÇIK", "text": "Altı çift, her çiftin ince ve geniş hâli ayrı: on iki kesişim. Pencereyi fırlat, kaysın.", "kat": "ust", "run": "tarif:acik"},
+	{"title": "ÜST ÜSTE: YAPIŞIK PENCERELER", "text": "Üç kaynaşmış pencere masada, tek başına çalışıyorlar. Tut, kalabalığın üstüne götür.", "kat": "ust", "run": "tarif:kay"},
+	{"title": "ÜST ÜSTE: SON HAZIR", "text": "Ortadaki iki yapışık pencereyi üst üste sürükle: EKRAN KORUYUCU. Öbür ikisi sağdaki listede.", "kat": "ust", "run": "tarif:son0"},
+	{"title": "ÜST ÜSTE: OYUN DA PENCEREYMİŞ", "text": "Çıldırma: oyunun kendi penceresi küçülür, herkes içeride sıkışır, hiçbir şey donmaz.", "kat": "ust", "run": "cildir"},
+	{"title": "YENİ KAT 12: BULDOK GÜLLESİ", "text": "Çek, bırak: BULDOK(2) gülle gibi uçar. Uçarken basılı tut: tasma direğe dolanır, dönerken bırak savrulsun.", "kat": "gulle", "run": "oyna"},
+	{"title": "GÜLLE: BEŞ DİREK, BEŞ KULÜBE", "text": "Her direkte bir karışım kurulu. Köpeği hangi direğe dolarsan onun işi ateşlenir.", "kat": "gulle", "run": "tarif:kulube"},
+	{"title": "GÜLLE: EVRİMLEŞMİŞ UZUVLAR", "text": "TANK PALETİ ile EJDER KANADI takılı, öbür ikisinin kutusu yerde. Fırlat, üstlerinden geç.", "kat": "gulle", "run": "tarif:evrim"},
+	{"title": "GÜLLE: SON GÖSTERİ HAZIR", "text": "Köpeği bir direğe dola, tek tam tur yeter: kendi kuyruğunun kokusunu alır. Öbür ikisi sağdaki listede.", "kat": "gulle", "run": "tarif:son0"},
+	{"title": "GÜLLE: EV HORTUMA KAPILDI", "text": "Çıldırma: eşyalar odanın içinde döner, köpek büyür, tasma kopmaz. Dola, savur.", "kat": "gulle", "run": "cildir"},
+	{"title": "3. BOSS: OTOMATİK DÜZELTME (baştan, dersle)", "text": "Kelime fırlatan sözlük. Kelimeye tıkla, bir harfi değişsin, senin olsun: TAŞ > KAŞ > KUŞ. Düşen harf cebine girer.", "kat": "duzelt", "run": "ders"},
+	{"title": "3. BOSS: KOCA EDİTÖR", "text": "İkinci form: düzelttiğini geri düzeltir. Üç kere atışırsan kalemi kırılır.", "kat": "duzelt", "run": "form:1"},
+	{"title": "3. BOSS: SÖZLÜK ÇÖKTÜ", "text": "Üçüncü form: harf kusar, yarım kelimeler yürür, adını MİSKET yapar. Uçan harfe tıkla, cebine girsin.", "kat": "duzelt", "run": "form:2"},
+	{"title": "3. BOSS: SON CÜMLE", "text": "SİSTEM DİSKETİ SİLER. İki kelimeye sırayla tıkla, yerleri değişsin.", "kat": "duzelt", "run": "saldiri:son"},
+	{"title": "YENİ KAT 11: HECE HACZİ", "text": "Avı göster, basılı tut: KOOOL ağızdan uzar. Değince bırak. Yeni kelimeler kendiliğinden açılır.", "kat": "hece", "run": "oyna"},
+	{"title": "HECE: ISIRAN EL", "text": "Yarım KOL hazır. Basılı tut, bırak: HAP ile birleşir, avucunda diş çıkar.", "kat": "hece", "run": "tarif:bir2"},
+	{"title": "HECE: SON SÖZ HAZIR", "text": "Tek basış: YAYIN KOPTU, bütün avlar alt yazıya dizilir. Öbür ikisi sağdaki listede.", "kat": "hece", "run": "tarif:son0"},
+	{"title": "HECE: ALTYAZI FIRLADI", "text": "Çıldırma: spikerin dili stüdyoyu kaplar, altyazılar yürür. Nefesin bitmez, uzat da uzat.", "kat": "hece", "run": "cildir"},
+	{"title": "YENİ KAT 10: AKORDİYON ASFALT", "text": "Basılı tut: yol önünde katlanır. Bırak: dalga trafiği uçurur. Farklı renkleri birlikte katla, karışsınlar.", "kat": "asfalt", "run": "oyna"},
+	{"title": "ASFALT: TURDA KALAN KASİSLER", "text": "Altı karışımın kasisi önünde dizili. Üstünden geç, her biri kendi dalgasını atar. Her turda yine atar.", "kat": "asfalt", "run": "tarif:kasis"},
+	{"title": "ASFALT: EVRİMLEŞMİŞ RENKLER", "text": "Dört yol rengi de son halinde. Basılı tut, bırak.", "kat": "asfalt", "run": "tarif:evrim"},
+	{"title": "ASFALT: SON GÖSTERİ HAZIR", "text": "Yol zaten katlı: bir kez tıkla, YOL RULOSU sarılsın. Öbür ikisi sağdaki listede.", "kat": "asfalt", "run": "tarif:son0"},
+	{"title": "ASFALT: UFUK KALKTI", "text": "Çıldırma: yol gökyüzüne kıvrılır, trafik tavandan yağar. Katla, fırlat.", "kat": "asfalt", "run": "cildir"},
+	{"title": "YENİ KAT 9: BEYAN ESASTIR", "text": "Belgeye bas: kâğıtta ne çizilmişse o olur, fazla kollar yere düşer. Düşeni sıradakine sürükle.", "kat": "beyan", "run": "oyna"},
+	{"title": "BEYAN: EMSAL KARAR", "text": "Karar duvarda asılı: aynı kusurla gelene kaşe kendi basar. Sağ tık yenisini asar, duvara tıkla insin.", "kat": "beyan", "run": "tarif:emsal"},
+	{"title": "BEYAN: EVRİMLEŞMİŞ KAŞELER", "text": "Dört kaşe de son halinde. 1-4 ile seç, belgeye bas. Alttaki eski mürekkeple karışır.", "kat": "beyan", "run": "tarif:evrim"},
+	{"title": "BEYAN: SON KAŞE HAZIR", "text": "Tek tık: TOPLU GEÇİŞ. Bekleyenler tek paltoya sıkışır. Öbür ikisi sağdaki listede.", "kat": "beyan", "run": "tarif:son0"},
+	{"title": "BEYAN: CEBİMDE GÜMRÜK", "text": "Çıldırma: yolcu gümrük binasını beyan eder. Bas, bina cebine girsin, sen de içinde çalış.", "kat": "beyan", "run": "cildir"},
+	{"title": "YENİ KAT 8: ETİKET SÖKME", "text": "Köşesinden tut, yavaş çek. Kopunca bırakma: arkası yapışkan, öbürlerine sür, yumak yap, sonra bırak.", "kat": "etiket", "run": "oyna"},
+	{"title": "ETİKET: DÖRT RULO HAZIR", "text": "Sağ tıkla sırayla sal: sakız seker, bal çeker, sümük damlar, cırt yırtar. [F]: Sv.2 olan ikisi kaynaşır.", "kat": "etiket", "run": "tarif:ilk"},
+	{"title": "ETİKET: EVRİMLER", "text": "Sağ tık: balon sakız, arı kovanı, dev salyangoz, fermuar. Rakam tuşu istediğin ruloyu salar.", "kat": "etiket", "run": "tarif:evrim"},
+	{"title": "ETİKET: SON KAYNAŞMALAR", "text": "Eşya deri değiştirir, delik her şeyi yutar, dev tırnak üç kere kazır. Sağ tıkla sırayla sal.", "kat": "etiket", "run": "tarif:son"},
+	{"title": "ETİKET: MASAÜSTÜ DE ETİKETMİŞ", "text": "Çıldırma: ekranın köşesi kalkar, altından yan bilgisayar bakar. Basılı tut, her yere sür.", "kat": "etiket", "run": "cildir"},
+	{"title": "2. BOSS: BAŞYAPIT (baştan, dersle)", "text": "Çizimlerini çalan ressam. Sol tıkla çiz: çizgi mızrak, daire kalkan ya da balon. Çizdiğini öğrenir, bozuk halini sana atar.", "kat": "basyapit", "run": "ders"},
+	{"title": "2. BOSS: DELİRMİŞ HALİ", "text": "Üçüncü form: seni taklit eder, çizdiklerini geri yollar, tuvali baş aşağı çevirir.", "kat": "basyapit", "run": "form:2"},
+	{"title": "2. BOSS: SON, İMZANI AT", "text": "Canı bitti. Tuval senin: ne çizersen imzan olur, odadaki tuvalde asılı kalır.", "kat": "basyapit", "run": "saldiri:son"},
 	{"title": "POLİGON: NUMARA VE ŞARJÖR", "text": "Nasıl vurduğun önemli: kafadan, havada, takladan. Her numara şarjöre bir mermi koyar, iki mermi dolunca sıradaki tık ÖZEL ATIŞ olur.", "kat": "poligon", "run": "tarif:numara"},
 	{"title": "POLİGON: KOLİ BANDI", "text": "Üç balon iner. Mor balonu vur: Zımba ile Tost Makinesi bantlanır, tek silah olur, bir kılıf boşalır.", "kat": "poligon", "run": "tarif:bant"},
 	{"title": "POLİGON: ON ÖZEL ATIŞ", "text": "Şarjör kendi kendine dolar, sen yalnız ateş et: karpuz, havai fişek, pinpon, çay molası... Onu da sırayla gelir.", "kat": "poligon", "run": "tarif:ozel"},
@@ -25,9 +71,12 @@ const NEWS: Array[Dictionary] = [
 ]
 const BOSS := "boss"
 const ROW := 24
+## Sol sütun ve olaylar sayfa sayfa: kat arttıkça düğme küçülmesin.
+const KAT_ROW := 17.9
+const KATS_A_PAGE := 11
 const EVENT_SLOTS := 16
 ## Hazır sayılan oynatarak öğreten dersler.
-const LESSONS: Array[String] = ["gol_ders", "maden_ders3", "boss_makas", "koku"]
+const LESSONS: Array[String] = ["gol_ders", "maden_ders3", "boss_makas", "boss_basyapit", "boss_duzelt", "koku"]
 const GEAR: Array[String] = ["YOK", "YARI", "DOLU"]
 
 var game: W3Game
@@ -42,6 +91,11 @@ var _event_buttons: Array[Button] = []
 var _names: Dictionary[String, Button] = {}
 var _events: Array[Dictionary] = []
 var _event_title: Label
+var _rows: Array[Array] = []
+var _page := 0
+var _event_page := 0
+var _page_button: Button
+var _event_button: Button
 var _news_title: Label
 var _news_text: Label
 var _state: Label
@@ -67,19 +121,32 @@ func _ready() -> void:
 	_small(">", Rect2(560, 42, 48, 34), func() -> void:
 		_new = (_new + 1) % NEWS.size()
 		_sync(), PLAIN, 12)
-	_label("KAT (adına bas: olayları sağda)", Rect2(26, 84, 306, 14), 9, INK, false)
+	_label("KAT (adına bas: olayları sağda)", Rect2(26, 84, 200, 14), 9, INK, false)
+	_page_button = _small("", Rect2(238, 83, 99, 15), func() -> void:
+		_page = (_page + 1) % ceili(float(_rows.size()) / KATS_A_PAGE)
+		_sync(), AMBER, 8)
 	var order: Array[String] = []
 	for data in W3Progress.rooms():
 		order.append(data.id)
 	order.insert(W3Progress.HATCH_ROOMS, BOSS)
+	for item in W3Progress.DEEP:
+		order.insert(order.find(W3Progress.rooms()[item.room].id) + 1, item.id)
 	for i in order.size():
 		var id := order[i]
-		var y := 100 + i * ROW
-		_names[id] = _small("BOSS" if id == BOSS else str(W3Kats.fact(id, "NAME")), Rect2(24, y, 138, 22), _select.bind(id), PLAIN, 9)
-		var acts: Array = [["FORM 1", "form:0"], ["FORM 2", "form:1"], ["FORM 3", "form:2"]] if id == BOSS else [["OYNA", "oyna"], ["ÇILDIRT", "cildir"], ["SONU", "son"]]
+		var y := roundf(100.0 + i % KATS_A_PAGE * KAT_ROW)
+		var fight := id == BOSS or is_deep(id)
+		var row: Array[Button] = []
+		_names[id] = _small("BOSS: MAKAS" if id == BOSS else ("BOSS: " if fight else "") + str(W3Kats.fact(id, "NAME")), Rect2(24, y, 138, 17), _select.bind(id), PLAIN, 9)
+		row.append(_names[id])
+		var acts: Array = [["FORM 1", "form:0"], ["FORM 2", "form:1"], ["FORM 3", "form:2"]] if fight else [["OYNA", "oyna"], ["ÇILDIRT", "cildir"], ["SONU", "son"]]
 		for k in acts.size():
-			_small(acts[k][0], Rect2(166 + k * 58, y, 55, 22), run.bind(id, acts[k][1]), [GREEN, RED, PLAIN][k] if id != BOSS else RED, 9)
-	_event_title = _label("", Rect2(350, 84, 266, 14), 9, INK, false)
+			row.append(_small(acts[k][0], Rect2(166 + k * 58, y, 55, 17), run.bind(id, acts[k][1]), [GREEN, RED, PLAIN][k] if not fight else RED, 9))
+		_rows.append(row)
+	_event_title = _label("", Rect2(350, 84, 200, 14), 9, INK, false)
+	_event_title.clip_text = true
+	_event_button = _small("", Rect2(552, 83, 63, 15), func() -> void:
+		_event_page += 1
+		_sync(), AMBER, 8)
 	for i in EVENT_SLOTS:
 		var button := _small("", Rect2(350 + (i % 2) * 134, 100 + (i / 2) * ROW, 131, 22), _run_event.bind(i), PLAIN, 8)
 		_event_buttons.append(button)
@@ -135,7 +202,7 @@ func _exit_tree() -> void:
 
 func open() -> void:
 	if game.kat != null:
-		_pick = game.kat.id
+		_select(game.kat.id)
 	show()
 	GameManager.is_admin_open = true
 	_sync()
@@ -152,6 +219,8 @@ func trying() -> bool:
 
 func _select(id: String) -> void:
 	_pick = id
+	_event_page = 0
+	_page = _names.keys().find(id) / KATS_A_PAGE
 	_sync()
 
 
@@ -160,6 +229,15 @@ func _sync() -> void:
 	_news_text.text = NEWS[_new].text
 	_events = events_of(_pick) + demos_of(_pick)
 	_event_title.text = {"parkur": "PARKURLAR", BOSS: "BOSS: FORMU SOLDAN SEÇ"}.get(_pick, ("OLAYLAR ve + HAZIR ELLER: " if not demos_of(_pick).is_empty() else "OLAYLAR: ") + (_names[_pick].text))
+	var pages := maxi(1, ceili(float(_events.size()) / EVENT_SLOTS))
+	_event_page %= pages
+	_event_button.visible = pages > 1
+	_event_button.text = "%d/%d  >" % [_event_page + 1, pages]
+	_events = _events.slice(_event_page * EVENT_SLOTS, (_event_page + 1) * EVENT_SLOTS)
+	for i in _rows.size():
+		for button: Button in _rows[i]:
+			button.visible = i / KATS_A_PAGE == _page
+	_page_button.text = "SONRAKİ KATLAR >" if _page == 0 else "< İLK KATLAR"
 	for i in EVENT_SLOTS:
 		_event_buttons[i].visible = i < _events.size()
 		if i < _events.size():
@@ -181,6 +259,12 @@ static func events_of(id: String) -> Array[Dictionary]:
 	if id == "parkur":
 		for i in W3Tracks.ORDER:
 			list.append({"id": str(i), "name": W3Tracks.TEACH[i]})
+	elif is_deep(id):
+		var acts: Dictionary = W3Kats.fact(id, "ATTACKS")
+		for key: String in acts:
+			if key != "imza2":
+				list.append({"id": key, "name": acts[key].name, "run": "saldiri:" + key})
+		list.append({"id": "son", "name": "+ SON: " + ("SON CÜMLE" if id == "duzelt" else "İMZANI AT"), "run": "saldiri:son"})
 	elif id != BOSS:
 		var all: Variant = W3Kats.fact(id, "EVENTS")
 		if all is Dictionary:
@@ -193,6 +277,10 @@ static func events_of(id: String) -> Array[Dictionary]:
 
 
 ## Katın hazır elleri (DEMOS): F2'de olayların altında durur.
+static func is_deep(id: String) -> bool:
+	return W3Progress.DEEP.any(func(item: Dictionary) -> bool: return item.id == id)
+
+
 static func demos_of(id: String) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var all: Variant = W3Kats.fact(id, "DEMOS") if W3Progress.room_index(id) >= 0 else null
@@ -238,6 +326,8 @@ func run(id: String, what: String) -> void:
 	_due = ""
 	if id == BOSS:
 		_to_boss(int(what.trim_prefix("form:")))
+	elif is_deep(id):
+		_to_deep(id, what)
 	else:
 		_to_kat(id, what)
 	_sync()
@@ -277,6 +367,32 @@ func _to_boss(form: int) -> void:
 	# Arena bir gerisinden başlatır.
 	game.arena.reached = form + 1
 	game.arena.start()
+
+
+## what: "form:0-2", "saldiri:<ad>" (o saldırıyla başlar) ya da "ders".
+func _to_deep(id: String, what: String) -> void:
+	var p := game.progress
+	var row: Dictionary = W3Progress.DEEP.filter(func(item: Dictionary) -> bool: return item.id == id)[0]
+	p.hatch_open = true
+	p.boss_wins = maxi(1, p.boss_wins)
+	p.opened = W3Progress.COINS
+	p.steps = W3Progress.all_steps()
+	_equip()
+	for item: Dictionary in W3Progress.job_list(W3Progress.rooms()[row.room].id).slice(0, W3Progress.NEED):
+		p.jobs[W3Progress.rooms()[row.room].id + ":" + item.id] = float(item.need)
+	if what == "ders":
+		p.seen.erase("boss_" + id)
+	var room := game.rooms[row.room]
+	_stand(Vector2(room.data.inward(W3Room.DEEP_AT), room.data.floor_y()))
+	var act := what.trim_prefix("saldiri:")
+	var page := int(what.trim_prefix("form:")) if what.begins_with("form:") else 0
+	if what.begins_with("saldiri:"):
+		for i in 3:
+			if act in W3Kats.fact(id, "POOLS")[i]:
+				page = i
+	game.enter_boss(id, page)
+	if what.begins_with("saldiri:"):
+		game.kat.call("demo", act)
 
 
 func _to_kat(id: String, what: String) -> void:
@@ -361,6 +477,7 @@ func restore() -> void:
 	p.on_disk = _disk
 	_kept = ""
 	game.arena.reached = 0
+	game.deep_page = 0
 	for room in game.rooms:
 		room.refresh_rules()
 	_stand(Vector2.ZERO)

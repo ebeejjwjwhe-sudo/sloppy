@@ -18,6 +18,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var args := OS.get_cmdline_user_args()
+	_guest(args[0])
 	match args[1]:
 		"sim":
 			seed(int(args[3]) if args.size() > 3 else 1)
@@ -44,6 +45,17 @@ func _ready() -> void:
 			get_tree().quit()
 
 
+## Oyuna daha bağlanmamış kat (yalnız dosyası var): denemede son odanın yerine geçer.
+func _guest(id: String) -> void:
+	if W3Progress.room_index(id) >= 0:
+		return
+	var data: W3RoomData = W3Progress.rooms()[-1].duplicate()
+	data.id = id
+	data.rule = ""
+	data.title = str(W3Kats.fact(id, "NAME"))
+	W3Progress.rooms()[-1] = data
+
+
 func _new_game(id: String, quiet: bool) -> W3Game:
 	if _game != null:
 		_game.free()
@@ -58,6 +70,7 @@ func _new_game(id: String, quiet: bool) -> W3Game:
 	p.memories = 60.0
 	for talk: String in W3Lines.ids():
 		p.seen.append(talk)
+	p.seen.append("kat_" + id)
 	# W3_GORDU: oynatarak öğreten dersler atlansın (ör. maden_ders3).
 	for key: String in OS.get_environment("W3_GORDU").split(",", false):
 		p.seen.append(key)
@@ -334,6 +347,10 @@ func _shots(id: String, folder: String, times: Array) -> void:
 			for item: Dictionary in _game.kat.get("EVENTS"):
 				if item.id == word.trim_prefix("olay:"):
 					_game.kat.call("_start_event", item)
+			continue
+		# "tarif:son": F2 panelindeki hazır el.
+		if word.begins_with("tarif:"):
+			_game.kat.call("demo", word.trim_prefix("tarif:"))
 			continue
 		# "cosku": geçiş fişinin ilk beş işini bitirir, kat hazır olunca coşar; "cosku-son": coşkunun son anına atla.
 		if word == "cosku":

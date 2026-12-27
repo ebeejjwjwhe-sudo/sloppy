@@ -10,6 +10,13 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"galeri": {"count": 24, "tint": Color("ffd890"), "vel": Vector2(4, 7), "size": 1.3},
 	"tuval": {"count": 30, "tint": Color("ffd0e4"), "vel": Vector2(-5, -9), "size": 1.8},
 	"bant": {"count": 26, "tint": Color("ffcf8a"), "vel": Vector2(14, -10), "size": 1.4},
+	"gumruk": {"count": 26, "tint": Color("fff0c8"), "vel": Vector2(-10, 5), "size": 1.3},
+	"garaj": {"count": 26, "tint": Color("ffb8a0"), "vel": Vector2(16, -4), "size": 1.4},
+	"nobet": {"count": 16, "tint": Color("c8b0ff"), "vel": Vector2(-4, 5), "size": 1.6},
+	"klinik": {"count": 18, "tint": Color("e8fff8"), "vel": Vector2(3, -7), "size": 1.6},
+	"ekranlar": {"count": 26, "tint": Color("a8e0ff"), "vel": Vector2(-5, -8), "size": 1.8},
+	"ornek": {"count": 28, "tint": Color("ffd8b8"), "vel": Vector2(4, 9), "size": 1.6},
+	"reji": {"count": 24, "tint": Color("ffb0c8"), "vel": Vector2(-7, -8), "size": 1.4},
 	"cakisma": {"count": 30, "tint": Color("ff9a8a"), "vel": Vector2(-6, -14), "size": 1.4},
 	"kurulum": {"count": 34, "tint": Color("a9b4ff"), "vel": Vector2(0, -22), "size": 1.4},
 }

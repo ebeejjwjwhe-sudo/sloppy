@@ -35,6 +35,8 @@ var arena: W3Arena
 var boss: W3Boss
 ## Oynanan kat (bütün ekran); yoksa null.
 var kat: W3Kat
+## Derin Boss'ta varılan form: yenilen aynı formun başından sürdürür (oturumluk).
+var deep_page := 0
 ## [E] ile yapılabilecek iş: {title, text, coin, cost, act}; yoksa boş.
 var prompt := {}
 ## [E] basılı tutulunca basamaklar art arda gelir.
@@ -293,6 +295,9 @@ func tick_kat(delta: float) -> void:
 	progress.seconds += delta
 	_tick_income(delta)
 	baki.tick(delta)
+	if kat is W3KatBoss:
+		kat.tick(delta)
+		return
 	cosku.tick(delta, kat.index, kat)
 	if kaos.frozen():
 		kat.pad.settle()
@@ -358,6 +363,9 @@ func _find_prompt() -> void:
 			prompt = {"id": "shop", "title": "%s TEZGÂHI" % W3Kats.fact(data.id, "NAME"), "text": "Geliştirmeleri oku, beğendiğini al.", "act": open_shop.bind(data.id)}
 		elif absf(player.position.x - data.inward(W3Room.PLAY_AT)) < 52.0:
 			prompt = {"id": "kat", "kat": data.id, "title": str(W3Kats.fact(data.id, "NAME")), "text": str((W3Kats.fact(data.id, "HOW") as Array)[0]), "act": enter_kat.bind(here)}
+		elif absf(player.position.x - data.inward(W3Room.DEEP_AT)) < 44.0 and not progress.deep_in(here.index).is_empty():
+			var foe := progress.deep_in(here.index)
+			prompt = {"id": "deep", "title": "BOSS: %s" % W3Kats.fact(foe, "NAME"), "text": str((W3Kats.fact(foe, "HOW") as Array)[0]), "act": enter_boss.bind(foe)}
 	elif here == null and lane == null:
 		prompt = shaft.offer()
 	if prompt.get("id", "") != before:
@@ -392,7 +400,21 @@ func use() -> void:
 func enter_kat(room: W3Room) -> void:
 	if kat != null or not room.is_open():
 		return
-	kat = W3Kats.script_of(room.data.id).new() as W3Kat
+	_open_kat(room.data.id, room)
+
+
+## İkinci ve sonraki Boss'lar: kat gibi tam ekrandır (W3KatBoss).
+func enter_boss(id: String, page := -1) -> void:
+	if kat != null:
+		return
+	if page >= 0:
+		deep_page = page
+	var row: Dictionary = W3Progress.DEEP.filter(func(item: Dictionary) -> bool: return item.id == id)[0]
+	_open_kat(id, rooms[row.room])
+
+
+func _open_kat(id: String, room: W3Room) -> void:
+	kat = W3Kats.script_of(id).new() as W3Kat
 	kat.setup(self, room)
 	if quiet:
 		add_child(kat)
@@ -404,7 +426,7 @@ func enter_kat(room: W3Room) -> void:
 	audio.play("kapi", 1.3)
 	prompt = {}
 	_music()
-	tell(&"kat", {"id": room.data.id})
+	tell(&"kat", {"id": id})
 	changed.emit()
 
 
@@ -425,7 +447,18 @@ func leave_kat() -> void:
 	changed.emit()
 
 
+func beat_deep(foe: W3KatBoss) -> void:
+	var first := not progress.deep_wins.has(foe.id)
+	progress.deep_wins[foe.id] = int(progress.deep_wins.get(foe.id, 0)) + 1
+	deep_page = 0
+	earn(foe.index, 160.0 if first else 80.0)
+	leave_kat.call_deferred()
+	tell(&"deep_won", {"id": foe.id, "first": first})
+
+
 func open_shop(id := "") -> void:
+	if kat is W3KatBoss:
+		return
 	tell(&"shop", {"id": id if not id.is_empty() else kat.id})
 
 
@@ -512,6 +545,8 @@ func _music() -> void:
 	var order: String = AudioManager.music.order
 	if boss != null:
 		order = "boss_2_%d" % int(boss.rage)
+	elif kat is W3KatBoss:
+		order = kat.call("music")
 	elif here != null:
 		order = here.data.music
 	elif lane != null:

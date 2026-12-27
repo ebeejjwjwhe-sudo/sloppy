@@ -6,7 +6,7 @@ extends RefCounted
 const PATH := "user://sloppy_world3.json"
 const ROOT := "res://resources/w3/"
 ## Para sayısı = oda sayısı (resources/w3/rooms).
-const COINS := 7
+const COINS := 15
 ## Parkur katının sırası; parkurların parası oradadır.
 const PARKUR := 1
 ## Parkur verisindeki tur değerleri bu payla ödenir (katların para dengesi).
@@ -27,12 +27,18 @@ const NEED := 5
 ## Biten iş, sıradaki kapının bu kadarını öder.
 const JOB_SHARE := 0.06
 ## Fişten önceki kayıtların kat hedefleri (yalnız eski kaydı çevirmek için).
-const OLD_GOALS: Array[float] = [125.0, 4.0, 560.0, 700.0, 1400.0, 420.0, 90.0]
+const OLD_GOALS: Array[float] = [125.0, 4.0, 560.0, 700.0, 1400.0, 420.0, 90.0, 900.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
 ## Bulunan karışımın payı: ilk MIX_FULL tanesi tam, sonrakiler MIX_REST kadar sayılır (karışım sayısı arttıkça ekonomi şişmesin).
 const MIX_FULL := 28
 const MIX_REST := 0.4
 ## Boss ödülü: YÖNETİCİ İZNİ.
 const ADMIN_GAIN := 2.0
+## İlk Boss'tan sonrakiler: hangi odanın içinde (sıra), kaç çarpan verir. Odanın fişi (5 iş) yolu açınca belirir. Dövüş: scripts/w3/kat/w3_kat_<id>.gd (W3KatBoss).
+const SOZLUK := preload("res://scripts/w3/kat/w3_duzelt_sozluk.gd")
+const DEEP: Array[Dictionary] = [
+	{"id": "basyapit", "room": 6, "gain": 1.5},
+	{"id": "duzelt", "room": 10, "gain": 1.5},
+]
 
 static var _rooms: Array[W3RoomData] = []
 static var _pists: Array[W3RoomData] = []
@@ -71,6 +77,22 @@ var tahta: Array = []
 var mutfak: Array = []
 ## Poligonun kılıfı: üç yer, [silah, seviye, vuruş, evrimli] ya da []; sonda [eldeki, görülen dolap seviyesi, bekleyen balon] (w3_poligon_dolap.gd okur ve denetler).
 var silahlik: Array = []
+## Etiket Sökme'nin rulo rafı: [rulo, seviye, yuttuğu etiket, evrimli] (w3_etiket_rulo.gd okur ve denetler).
+var rulo: Array = []
+## Beyan Esastır'ın kaşe takımı: deneyim, birikim, hazır kaynaşma, alttaki iz, duvardaki emsal (w3_beyan_kase.gd pack/unpack).
+var kase: Dictionary = {}
+## Akordiyon Asfalt'ın yolu: renklerin deneyimi, kaynaşmalar, turda kalan kasisler (w3_asfalt_yol.gd pack/unpack).
+var asfalt: Dictionary = {}
+## Hece Haczi'nin ağzı: açılan kelimeler, deneyim, bekleyen kaynaşma (w3_hece_agiz.gd pack/unpack).
+var agiz: Dictionary = {}
+## Buldok Güllesi'nin tasması: takılı uzuvlar, deneyim, direklerdeki kulübeler (w3_gulle_tasma.gd pack/unpack).
+var tasma: Dictionary = {}
+## Üst Üste'nin masası: pencerelerin deneyimi, yapışan çiftler (w3_ust_masa.gd pack/unpack).
+var pencere: Dictionary = {}
+## Çift Tık Ameliyatı: organların deneyimi, masadaki hemşireler (w3_ameliyat_organ.gd pack/unpack).
+var nakil: Dictionary = {}
+## Sen Bak Ben Korkayım: huyların deneyimi, binadaki kameralar (w3_korku_huy.gd pack/unpack).
+var kamera: Dictionary = {}
 var combos: Array[String] = []
 ## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, bulunan gizli altın.
 var laps: Array[int] = []
@@ -80,6 +102,12 @@ var golds: Array[bool] = []
 ## Parkura cepte götürülen .dll'ler.
 var pocket: Array[String] = []
 var boss_wins := 0
+## Derindeki Boss'lar kaç kez yenildi: {id: sayı}
+var deep_wins := {}
+## OTOMATİK DÜZELTME'de bulunan kelimeler (w3_duzelt_sozluk.gd); çoğaldıkça o Boss'ta kalp verir.
+var sozcuk: Array[String] = []
+## BAŞYAPIT'tan sonra oyuncunun attığı imza: her çizgi [x, y, x, y...], ortası sıfırda, en çok 1 birim.
+var imza: Array = []
 var kills := 0
 var seconds := 0.0
 ## Bir kez söylenen sözler.
@@ -195,6 +223,20 @@ func restore(state: Dictionary) -> void:
 	steps = clampi(int(_number(state, "steps")), 0, all_steps())
 	hatch_open = state.get("hatch_open") == true
 	boss_wins = maxi(0, int(_number(state, "boss_wins")))
+	deep_wins.clear()
+	var deep := _table(state, "deep_wins")
+	for item in DEEP:
+		var times := int(_clean(deep.get(item.id, 0)))
+		if times > 0:
+			deep_wins[item.id] = times
+	sozcuk.clear()
+	for word: Variant in _list(state, "sozcuk"):
+		if word is String and SOZLUK.WORDS.has(word) and word not in sozcuk:
+			sozcuk.append(word)
+	imza.clear()
+	for line: Variant in _list(state, "imza").slice(0, 6):
+		if line is Array and line.size() >= 4:
+			imza.append(line.slice(0, 64 if line.size() >= 64 else line.size() / 2 * 2).map(func(value: Variant) -> float: return clampf(_clean(value), -1.0, 1.0) if value is float or value is int else 0.0))
 	# İkinci kuyuya Boss'u yenmeden inilmez.
 	opened = clampi(int(_number(state, "opened")), 1, rooms().size() if below_open() else HATCH_ROOMS)
 	# İskele, kapısı açılmamış odanın altına inmiş olamaz (basamak sayısı değişen eski kayıtlar).
@@ -225,6 +267,14 @@ func restore(state: Dictionary) -> void:
 	tahta = _list(state, "tahta").duplicate(true)
 	mutfak = _list(state, "mutfak").duplicate(true)
 	silahlik = _list(state, "silahlik").duplicate(true)
+	rulo = _list(state, "rulo").duplicate(true)
+	kase = _table(state, "kase").duplicate(true)
+	asfalt = _table(state, "asfalt").duplicate(true)
+	agiz = _table(state, "agiz").duplicate(true)
+	tasma = _table(state, "tasma").duplicate(true)
+	pencere = _table(state, "pencere").duplicate(true)
+	nakil = _table(state, "nakil").duplicate(true)
+	kamera = _table(state, "kamera").duplicate(true)
 	_restore_jobs(state)
 	wild.clear()
 	for id: Variant in _list(state, "wild"):
@@ -337,8 +387,8 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 
 func state() -> Dictionary:
-	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
-		"boss_wins": boss_wins, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
+	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "rulo": rulo, "kase": kase, "asfalt": asfalt, "agiz": agiz, "tasma": tasma, "pencere": pencere, "nakil": nakil, "kamera": kamera, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
+		"boss_wins": boss_wins, "deep_wins": deep_wins, "imza": imza, "sozcuk": sozcuk, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
 
@@ -706,8 +756,18 @@ func door_coin() -> int:
 	return opened - 1
 
 
+## Sıradaki kapıyı tutan derin Boss (yenilmeden kapı satılmaz); yoksa "".
+func door_guard() -> String:
+	for item in DEEP:
+		if item.room == opened - 1 and opened < rooms().size() and not deep_wins.has(item.id):
+			return item.id
+	return ""
+
+
 ## Kapıya bu kadar öde; açıldıysa true.
 func pay_door(amount: float) -> bool:
+	if door_guard() != "":
+		return false
 	var give := minf(minf(amount, wallet[door_coin()]), door_cost() - door_paid)
 	wallet[door_coin()] -= give
 	door_paid += give
@@ -769,7 +829,23 @@ func mix_score() -> float:
 
 ## Bütün geliri etkileyen çarpan: kartlar, bulunan karışımlar, Boss ödülü.
 func global_gain() -> float:
-	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * mix_score() + W3Tracks.GOLD_GAIN * golds.count(true) + learned() + form_power("gelir") + form_power("doyma") * gorge) * (ADMIN_GAIN if boss_wins > 0 else 1.0)
+	return (1.0 + total("gelir") + total("isik") * 0.5 + 0.05 * mix_score() + W3Tracks.GOLD_GAIN * golds.count(true) + learned() + form_power("gelir") + form_power("doyma") * gorge) * (ADMIN_GAIN if boss_wins > 0 else 1.0) * deep_gain()
+
+
+func deep_gain() -> float:
+	var result := 1.0
+	for item in DEEP:
+		if deep_wins.has(item.id):
+			result *= float(item.gain)
+	return result
+
+
+## Bu odada bekleyen derin Boss (yoksa ""). Fiş yolu açmadan görünmez.
+func deep_in(room: int) -> String:
+	for item in DEEP:
+		if item.room == room and room < opened and (cleared(room) or deep_wins.has(item.id)):
+			return item.id
+	return ""
 
 
 ## Alt odaların paraları üst odaları büyütür.

@@ -271,13 +271,17 @@ func _list_baki() -> Array:
 func _known_rules() -> Array[String]:
 	var result: Array[String] = []
 	for data in _open_rooms():
-		result.append(data.rule)
+		if data.rule != "":
+			result.append(data.rule)
 	return result
 
 
 func _list_kural() -> Array:
 	var result := []
 	for data in _open_rooms():
+		# Etiket Sökme'nin kendi dosyası yok: duvarı boş, yuvası açık.
+		if data.rule == "":
+			continue
 		var rule: Dictionary = W3Rules.LIST[data.rule]
 		var lines := [[rule.text, RetroUI.TEXT_LIGHT], ["Dosyası %s katının duvarında." % _name(data), RetroUI.TEXT_DIM]]
 		for other in _open_rooms():

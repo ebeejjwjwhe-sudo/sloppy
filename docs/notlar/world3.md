@@ -2,9 +2,9 @@
 
 Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi gelince günlük gibi sona ekleme, ilgili satırı güncelle.
 
-Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md.
+Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md, sıradaki 12 kat, 18 yedek ve 3 Boss için [ilk seçim](../world3_secim.md) ve [Codex seçimi](../world3_kat_secimi.md). İki önerinin ortak altı oyunu Codex seçiminde listeleniyor.
 
-## Yeni düzen: 7 kat, 7 ayrı oyun (26.12.2026)
+## Yeni düzen: 15 kat, 15 ayrı oyun (26.12.2026, 8-15. katlar 27-28.12.2026)
 
 Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; avlanma üstüne kurulu 8 oda silindi. Her kat artık kendi başına bir oyun.
 
@@ -18,6 +18,14 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 | 5 | kuzu | KUZULARIN İNTİKAMI | kesilen koyunlar geri döner; gece boyu hayatta kal, kart seç | YAMA | yuvarla |
 | 6 | piyango | SİSTEM PİYANGOSU | çivili top tahtası, kova, slot, çivi seçme | HATA | miknatis |
 | 7 | bufe | SLOP BÜFE | sipariş yığını diz, pişir, sun | ÇEREZ | buyume |
+| 8 | etiket | ETİKET SÖKME | reklamı köşesinden soy, yapışkan yumak yap, eşyayı kurtar | LEKE | yok (duvarında dosya asılı değil, yuvası yedi kuralı da alır) |
+| 9 | beyan | BEYAN ESASTIR | kaşe bas, kâğıttaki gerçek olsun; düşen uzvu sıradakine tak | PUL | yok (8 gibi) |
+| 10 | asfalt | AKORDİYON ASFALT | basılı tut yolu katla, bırak, trafiği uçur | JANT | yok (8 gibi) |
+| 11 | hece | HECE HACZİ | avı göster, basılı tut, kol değince bırak; heceler birleşip kelime olur | HECE | yok (8 gibi) |
+| 12 | gulle | BULDOK GÜLLESİ | köpeği geri çek, bırak; uçarken basılı tut, tasma direğe dolansın | KEMİK | yok (8 gibi) |
+| 13 | ust | ÜST ÜSTE | pencereyi sürükle, öbürüyle kesiştir; canlılar kesişimin rengini ve biçimini ister | PİKSEL | yok (8 gibi) |
+| 14 | ameliyat | ÇİFT TIK AMELİYATI | hastanın organına çift tıkla, imlecin o olsun; içindeki parçaları kenardan dışarı at | HAP | yok (8 gibi) |
+| 15 | korku | SEN BAK BEN KORKAYIM | yaratığı tut, görüntüsünü bir odaya bırak; kendini gören ters yöne kaçar | PİL | yok (8 gibi) |
 
 - **Kod:** scripts/w3/kat/. Taban `W3Kat` (w3_kat.gd; başındaki açıklama alt sınıfın bütün sabitlerini anlatır), liste ve okuma `W3Kats` (`fact`, `board`, `row`), girdi `W3Pad` (robot da onu doldurur). Kat bütün ekranı kaplar, üstteki 22 piksel W3HudUI'nindir. Yeni kat = build_world3.py `ROOMS` satırı + `w3_kat_<id>.gd` + W3Lines (`<id>`, `kapi_<id>`, `kat_<id>`).
 - **Para yalnız `pay()` ile kazanılır:** kritik, üçüncü kazanç, yankı, karşı vuruş kartları orada işler. Darbe `ouch()`, sayaç `feat()`, fiş işi `job()`, buluntu `note()`, başarı `score()` (OBUR formu).
@@ -39,7 +47,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - Fişten önceki kayıt `_restore_jobs()` ile çevrilir: geçilmiş katın ilk 5 işi bitmiş, dizilmiş basamak kadar iş yapılmış sayılır.
 - **UCUBE geliştirme:** `kind: "u"`, bedeli `bad`, sayaç dolmadan görünmüyorsa `need`. Her katta 6 tane.
 - **KOMBO:** `COMBOS` satırındaki iki geliştirme alınınca açılır; `b` başka kattan olabilir ("kuzu:guc"). **BAKİ KOMBO:** `BAKI[form].need` alınmış ve o form giyilmişse. Yeni açılanı `fresh_combos()` bildirir, ekranda damga ve Buldok'un sözü çıkar.
-- **FARKLI KAYDET:** 7 kural, 42 karışım; her katın `RULES` tablosu kuralın orada ne yaptığını yazar, kod `rule("...")` ile sorar. İkinci odaya ilk girişte Buldok odadaki dosyayı, boş yuvayı ve RAM'i göstererek anlatır (`kopya_ders`, 9 satır, w3_ders_ui.gd `_outside`), SİNEMA'dan yeniden izlenir.
+- **FARKLI KAYDET:** 7 kural, 98 karışım (kuralı olmayan 8-15. katlarda yedişer tane); her katın `RULES` tablosu kuralın orada ne yaptığını yazar, kod `rule("...")` ile sorar. İkinci odaya ilk girişte Buldok odadaki dosyayı, boş yuvayı ve RAM'i göstererek anlatır (`kopya_ders`, 9 satır, w3_ders_ui.gd `_outside`), SİNEMA'dan yeniden izlenir.
 - **KUZU TARİFLERİ (27.12.2026, w3_kuzu_huy.gd):** W2'nin element, evrim, kaynaşma, KATALOG zincirinin Vampire Survivors tarzı kata uyarlanmış hali. Tarifin tek yeri bu dosyadır (`OF_ARM`, `REACTS`, `MIXES`, `LASTS`, `RECIPES`).
   - Zincir: silah Sv.2'de huyunu uyandırır (ATEŞ, BUZ, CEREYAN, VİRÜS; her huydan iki silah) -> vurduğu koyun huyu taşır, ölünce yanındakilere geçirir -> başka huy değerse TEPKİME (6) -> Sv.3 iki ayrı huylu silah KAYNAŞIR (6), bir yuva boşalır -> iki kaynaşmış silah SON KAYNAŞMA (3; ortak huya bakar, ortak yoksa KIYAMET YUMAĞI). Aynı huydan iki silah ÇİFT (4). Evrimli silah kaynaşınca bir seviye yukarıda doğar: önce evrim mi, hemen kaynaşma mı kararı oyuncunundur.
   - Kartta: huy işareti, tek satır ipucu (`_hint`: UYANIR, ile KAYNAŞIR, EVRİM: x VAR/LAZIM, EVRİMİ İÇİN), altta en yakın üç tarif (`draw_plans`), [F] ile gecede iki yenileme (`ROLLS`). Bulunmamış kaynaşmanın adı kartta ??? durur. Bulunan her şey DEX'e yazılır, ilk buluş öder; ayrı kayıt alanı yok. KATALOG'da TARİFLER sekmesi, `RECIPES` sabiti olan her katı kendiliğinden gösterir; aynı satırlar BULUNANLAR'da tekrar etmez.
@@ -70,6 +78,16 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - Ölçüm: `w3_kat_test -- bufe eller` (40 sn kazanç: aletsiz 270, başlangıç 430, evrim 730-1070, kaynaşma 930-1700, son 850-1380, altı lezzetli hat 4170). `PRICE` 0.36'dan 0.19'a indi, çünkü hat tabağı büyütüyor. Görüntü `w3_shots -- <klasör> hat` (`W3_YALNIZ=sef,dolap` hat seçer), test `_test_hat`.
   - İlham: PlateUp! (tezgâha dizilen aletler), Balatro (jokerlerin soldan sağa sırası), Omelet You Cook (yan yana gelen malzeme).
 - **SÜRÜMLER DENENDİ, KALDIRILDI (27.12.2026):** her katta üç geliştirmeyi A/B diye ikiye ayırıyordu. Kullanıcı: "yetersiz ve random şeyler". Bir daha önerme; derinlik birbirine bağlı tek sistem olmalı.
+- **ETİKET SÖKME (27.12.2026, w3_kat_etiket.gd, w3_etiket_rulo.gd, w3_etiket_cizim.gd):** 8. kat, oda görünüşü "tuval" + `w3_paper.gd` `ADS` (duvardaki reklamlar).
+  - El: köşeden tut, yavaş çek (hızlı çeken yırtar) -> kopan etiketin arkası yapışkan, öbürlerine sürülünce yumak olur, her etiket yapışkanı azaltır -> büyük etiket yalnız büyük yumağa kalkar (`NEED` 0, 3, 7, 16) -> bırakınca rafa uçar, para olur. Eşya tertemiz olunca tanınır, yenisi gelir.
+  - Zincir: 4 yapışkan -> art arda iki renk 6 TEPKİME -> yumağın çoğunluğu rafta RULO doğurur, büyütür -> Sv.3 + geliştirme EVRİM -> [F] Sv.2 iki rulo KAYNAŞMA (raf boşalır) -> iki kaynaşmış rulo SON. Sağ tık ya da rakam dolu ruloyu salar. Raf `W3Progress.rulo`da, bozuksa ayıklanır.
+  - Kapı: `W3Progress.door_guard()` sıradaki kapıyı tutan derin Boss'u söyler; BAŞYAPIT yenilmeden 8. kapı satılmaz, merdiven bunu yazar. Kapıyı eskiden açmış kayıt etkilenmez.
+  - Resim `python -X utf8 tools/build_etiket.py`. Test `w3_check test etiket`. Ölçüm: `W3_KAT=etiket w3_check denge <tohum>` yalnız o kattan başlar (1 dakikadan kısa); görüntüde `tarif:son` hazır eli kurar. Kare 0,1-0,16 ms.
+  - İlham: Cozy Game Restoration (etiket soyup eşya kurtarma), PowerWash Simulator (biten parçanın sesi, son kalanın parlaması), Katamari Damacy (büyüdükçe daha büyüğünü alma).
+- **BEYAN ESASTIR (27.12.2026, Codex; w3_kat_beyan.gd, w3_beyan_kase.gd, w3_beyan_cizim.gd):** 9. kat. Oynanış, tarifler ve ilham: docs/gorevler/beyan_esastir_rapor.md.
+  - Kaşe takımı `W3Progress.kase`de; her onayda ve emsal inince `_keep()` yazar, `begin()` okur, bozuksa baştan kurulur. Kazanç çarpanı `PAY` (0,07; Codex 1 yazmıştı, tam oyunda 4 saniyede bir alım çıkıyordu). Süren olay `_event`dedir, F2 denetimi oraya bakar.
+  - Oda ve para `python -X utf8 tools/build_gumruk.py` (oda_gumruk_*, pul), kat resimleri `tools/build_beyan.py`. Test `w3_check test beyan`.
+  - `build_world3.py` `AREAS` oda resmi adını ROOMS'un 13. sütunundan okur; sütun eklenirse orayı da düzelt (kaymıştı, soldaki odaların deliği kesitte açılmıyordu).
 - **KATALOG [I]:** w3_katalog_ui.gd. KATLAR, TARİFLER (poligon, kuzu, piyango ya da büfe açılınca), UCUBELER, KOMBOLAR, BAKİ KOMBO (yalnız tanışınca), KURALLAR, KARIŞIMLAR, BULUNANLAR, HAREKETLER. Bulunmayan "???" görünür, ipucu verir.
 - **Parkur sırası (27.12.2026)** Kullanıcı "içerik az, son bölümdeki mekanikleri yavaş yavaş öğret" dedi; araya 8 parkur girdi.
   - `W3Tracks.LIST` sırası KAYIT sırasıdır: değişmez, yeni parkur sona eklenir. Oynama sırası `W3Tracks.ORDER`, haritadaki dört klasör `SECTIONS`, kartta yazan ders `TEACH`. Bir parkurun `need`'i sırada öncekinin `gift`'idir; kapı `W3Progress.track_open(at)`.
@@ -110,10 +128,33 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - Sözler `w3_boss_soz.gd` (`mangle` harfleri karıştırır). Ekran yırtılması `W3BossCizim.TEAR`, parlaklık değiştirmez ve "flash" ayarı kapalıyken çıkmaz.
   - Ders üç adımdır, `seen` içinde `boss_makas` olunca bir daha açılmaz. Dosyalar: `w3_boss.gd` kurallar ve formlar; `boss/` içinde `w3_boss_govde` (geometri), `w3_boss_saldiri`, `w3_boss_soz`, `w3_boss_cizim`, `w3_boss_cizim_saldiri`. Resimler `tools/build_boss3.py`, sesler `tools/build_sfx_boss3.py`.
   - Zamanı `W3Game._process` yavaşlatır (`boss.tempo`); 0 dönerse `tick` atlanır, çünkü gelir hesabı delta'ya böler. Kurallar `_<kural>_boss`, `_<kural>_boss_hurt`, `_<kural>_sliced` ile karışır.
+- **İkinci Boss, BAŞYAPIT_SON(3)** (27.12.2026): tam ekran. Büfe'nin fişi yolu açınca odada tuval belirir (`W3Room.DEEP_AT`), [E] açar. İlham: Okami ve Magic Cat Academy (çizerek dövüş).
+  - Sol tıkla çiz: çizgi MIZRAK, daire BALON (kendi etrafına çizilirse kalkan), üçgen KULE, zikzak YILDIRIM, sarmal GİRDAP. İki çizim üst üste gelince 6 karışımdan biri olur (`MIXES`). Şekli `W3Cizgi.read` tanır, titreyen eli önce yumuşatır.
+  - Art arda aynı şekil EZBER olur ve zayıflar, unutulan şekil TAZE x1,5. Ressam çizdiklerini albümüne alıp SON(3) imzasıyla geri atar; kopyanın üstü çizilince oyuncuya döner.
+  - Formlar: KÜRATÖR (kibirli), KISKANÇ (boya akar, silgi, sahteler), GERÇEK_SON(3) (oyuncuyu taklit eder, tuvali çevirir, çizilenleri geri yollar). Torbalar `POOLS`, eskiler `EXTRAS`, her saldırı üç basamaklı. Yenilen aynı formdan sürdürür (`deep_page`).
+  - Canı bitince oyuncu imzasını atar; `progress.imza` kayda yazılır ve odadaki tuvalde görünür. Ödül: gelir x1,5 (`W3Progress.DEEP`).
+  - Dosyalar: `w3_kat_basyapit.gd` kurallar, `w3_basyapit_cizim.gd` görünüş, `w3_basyapit_soz.gd` sözler, `w3_cizgi.gd` çizgi araçları. Resim aynalanınca göğüsteki yazı `PLATES` ile düz basılır; sprite değişirse o yerler de değişir.
+  - **Yeni Boss eklemek:** `W3Progress.DEEP`'e satır, `kat/w3_kat_<id>.gd` (`extends W3KatBoss`), `w3_lines.gd`'ye `cikti_`, `kat_`, `yendi_` satırları. Oda, F2 paneli, müzik ve kayıt listeden okur; `w3_surface.gd` `_draw_deep` içinde her Boss'un kendi resmi vardır (duzelt: `draw_desk`). Çizim dosyası `w3_basyapit_cizim.gd`'den türeyebilir: kalp, konuşma, zarar çerçevesi oradan gelir.
+- **Üçüncü Boss, OTOMATİK DÜZELTME** (27.12.2026): Hece Haczi'nin fişi yolu açınca odada kürsü belirir. İlham: Lewis Carroll'ın Doublets bulmacası (her adımda bir harf), Cryptmaster (harflerle dövüş).
+  - Boss kelime atar, kelime neyse öyle saldırır (`bad`: at, kovala, dus, dalga, kur, tuzak, don). Kelimeye tıkla: cepteki 4 harften uyanı oturur, yeni kelime senin olur ve işini yapar (`good`, 10 çeşit). Düşen harf cebe girer. Sağ tık ya da 1-4 harf seçer. Üstüne gelince zaman yavaşlar (odak 2,6 sn).
+  - Gitmeden (1 sn) bir harf daha değişirse ZİNCİR (+%50, en çok x5). 6 sn içinde iki uygun kelime DEYİM olur (`PAIRS`, 10 tane). Yeni kelime x1,3, son dörtte olan x0,55. Bulunan kelimeler `progress.sozcuk`'a yazılır; 14, 28 ve 41 kelimede bu Boss'ta birer kalp.
+  - Formlar: KİBAR HOCA, KOCA EDİTÖR (kelimeni kırmızı kalemle geri çevirir; dördüncü uzanışta kalemi kırılır, sersemler), SÖZLÜK ÇÖKTÜ (harf kusar, yarım kelime, Disket'i MİSKET yapar). Geçişte yakasındaki HOCA yazısının H'si KOCA olur, sonra dört harf sökülür. 14 saldırı, üçer basamak.
+  - `_feed` bozulan kelimenin yerine 0,45 sn'de yenisini getirir; `_pick` cepteki harflerden birine uyan kelime seçer, 7 sn'de bir altın harf düşer. Oyuncu Boss'u fakirleştiremez, elinde uyan harf kalmaz diye de takılmaz.
+  - Son: SİSTEM DİSKETİ SİLER cümlesinde iki kelimeye tıklanır, DİSKET SİSTEMİ SİLER olur. Ödül: gelir x1,5, cümle odada çerçevede.
+  - Dosyalar: `w3_kat_duzelt.gd` kurallar, `w3_duzelt_sozluk.gd` 41 kelime (sırası resim sırasıdır), `w3_duzelt_soz.gd`, `w3_duzelt_cizim.gd`; resimler `tools/build_duzelt.py`. Kelime eklerken: tek harfle başka bir kelimeye varmalı (test bakar).
+  - Ölçüm (robot, 4 tohum): 172-197 sn, 5-11 darbe (kalp 6, yenilen formdan sürer). BAŞYAPIT 100-106 sn, 2-4 darbe. Deneme: `w3_deep_test duzelt kural | bot | canli | resim`.
+  - Kendi müziği ve sesi yok, eldeki Boss parçaları çalar.
 - **Kayıt sürümü 2:** eski kayıtta yalnız kılık, iz, Baki tanışması, form ve hatıra kalır, kuyu baştan başlar; eski dosya `user://sloppy_world3_eski.json` olarak saklanır.
 
 ## Güncel denge
 
+- 15 katla (tohum 1-2): 15. kapı 64,4-68,2 dk, son 66,2-70,3 dk, 245-257 geliştirme; Sen Bak Ben Korkayım 1,9-2,1 dk (11-13 sn'de bir alım). Yalnız robotla ölçüldü.
+- 14 katla (tohum 1-2): 14. kapı 61,8-66,1 dk, son 64,3-68,2 dk, 235-247 geliştirme; Çift Tık Ameliyatı 2,1-2,5 dk (14-17 sn'de bir alım, 5 işte biter). Yalnız robotla ölçüldü.
+- 13 katla (tohum 1-2): 13. kapı 58,6-62,8 dk (3. Boss için 2,5 dk yazılır), son 61,7-65,7 dk, 226-242 geliştirme; Üst Üste 2,9-3,1 dk (10-14 sn'de bir alım). Yalnız robotla ölçüldü.
+- 12 katla (tohum 1-2): 12. kapı 56,1-59,2 dk (3. Boss için 2,5 dk yazılır), son 58,6-62,9 dk, 213-224 geliştirme; Buldok Güllesi 2,5-3,7 dk (17-24 sn'de bir alım), Hece Haczi Boss hariç 3,7-3,8 dk.
+- Önceki ölçüm, 11 katla (tohum 1-2): 11. kapı 49,8-52,9 dk, son 53,6-56,7 dk, 215-229 geliştirme; Akordiyon Asfalt 3,4 dk (18-19 sn'de bir alım), Hece Haczi 3,8 dk (9-10 sn'de bir).
+- Önceki ölçüm, 10 katla: 10. kapı 46,5-49,5 dk, son 49,5-52,1 dk, 196-210 geliştirme; Akordiyon Asfalt 2,7-3,0 dk (11-12 sn'de bir alım, `PAY` 0.055).
+- 9 katla (tohum 1-2): Boss kapağı 20,7-26,8 dk, 8. kapı 37,2-40,2 dk (2. Boss için 2,5 dk yazılır), 9. kapı 42,4-45,5 dk, son 46,5-49,5 dk, 195-207 geliştirme; Etiket Sökme 5,2 dk (15-22 sn'de bir alım), Beyan Esastır 4,1 dk (9-10 sn'de bir). Tek kattan başlatılan `W3_KAT` ölçümü kazancı düşük gösterir, son ayarı tam oyunda yap.
 - POLİGON TARİFLERİ sonrası (`PAY` 0,17'den 0,12'ye indi; tohum 1-2): Poligon 3,1-3,4 dk (önce 2,9-3,9), Boss kapağı 20,7-26,8 dk, son 34,7-37,7 dk, 167-191 geliştirme.
 - `w3_check denge <tohum>` bütün katları sırayla oynar (yürüme ve Boss için sabit süre yazar), POLİGON TARİFLERİ'nden önce: Boss kapağı 21,5-23,8 dk, son katın coşkusu 35,7-36,5 dk, 170-219 geliştirme (tohum 1-4, 27.12.2026, KUZU, PİYANGO ve BÜFE TARİFLERİ ile; piyango katı 2,2-3,7, büfe 2,3-4,4 dk sürer; önce 36,1-39,1; KATLAR KARIŞTI'dan öncesi 23,1-26,2 ve 37,9-42,2; robot coşku bitmeden inmez). Parkur Salonu 7,3-11,2 dk, Dev Madeni 3,8-6,5 dk (robot dalış ortasında da alışveriş eder, insan daha yavaştır). Kapak 600 DİŞ (`HATCH_COST`). `denge` yolun kaçıncı dakikada açıldığını ve biten işi de yazar; robot yol açılınca iner, 6.-7. işi kovalamaz.
 - **Tempo:** kullanıcı "gelişim çok hızlı" dedi; ölçünce 3-7. katlarda 4-6 saniyede bir geliştirme alındığı görüldü. Ayar oda verisindedir (build_world3.py `ROOMS` son iki sütun): `steep` fiyatın seviyeyle dikleşmesi, `dear` ek çarpan. İkisi de yalnız sayı geliştirmesini etkiler, UCUBE'yi değil. Göl ve parkurda 1'dir. `steep` tek başına yetmez, çünkü gelir kat içinde katlanarak büyür. Hedef 10-20 saniyede bir alım.
@@ -147,6 +188,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 - Kurallar: `w3_check.tscn -- test 0/4` (dört parça aynı anda, ayrı APPDATA). Kat sabitleri, ses adları, geliştirme ve kombo kodda işleniyor mu, [E] kartı, kayıt, Boss'un makası, formları ve saldırıları hepsi burada. Tek denetim: `-- test makas`.
 - Kat: `w3_kat_test.tscn -- <id> sim | hepsi | resim <klasör> [sn...] [dolu]` (`W3_EK=tezgah` tezgâh resmi ekler). `hepsi` bütün geliştirme, kural ve formu açıp hata arar.
+- Derin Boss: `w3_deep_test.tscn -- basyapit kural` (149 kontrol) | `bot <sayı> <tohum>` | `canli` (gerçek fare) | `resim <klasör> <sahne+sn>`. Durmadan çizen robot 103-106 sn, 2-3 darbe (6 kalp).
 - Canlı kontrol için `w3_shots.tscn -- <klasör> canli | koku | karisim n/7 | pist | kilik | sinema | baki_canli | saatci | subaru`. `saatci` gardırobu, beş dalı, ana dala dönüşü, kayıt verisini ve hızlı düşüşü sınar, katları görüntüler. Godot 4.8'de `subaru` 18, `saatci` 14, `kilik` 3, `baki_canli` 28 ve `w3_check.tscn -- test` 1863 kontrolden geçti. `w3_kat_test.tscn -- maden hepsi` 29 senaryoyu çalıştırdı. Çıkışta RID ve ObjectDB kaynak uyarıları sürüyor.
 - Görüntü: masaustu kuyu kapi oda_0..6 yapis boss (ilk iki form) ofke (son form) agac katalog tezgah parkur_0..7 delik dip baki... dersler.
 - Parkur bitirilebilir mi (numara LIST sırasıdır): `w3_track_bot` 0-3, `w3_track_bot_kat3` 4|5, `w3_track_bot_kat4` 6|7, `w3_track_bot_ek` 8-15 ve `7 altin`. Süreler 15.0 / 10.1 / 15.8 / 11.5 / 13.9 / 14.4 / 9.5 / 10.3, yeniler 11.0 / 16.3 / 15.3 / 11.8 / 13.6 / 14.2 / 11.1 / 15.2 sn. On altı altın kestirme de geçti. Oyuncu hızı ya da pist değişince hepsi koşulur.
@@ -165,3 +207,61 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - Üreticiler: veri ve manzara tools/build_world3.py (`veri` | `resim`), karakter build_cast3.py (`dosya` sayfası 8 kare: kural simgeleri), kostüm build_skins3.py, Baki build_baki.py, kart simgesi build_icons.py `TREE3`.
 - Sesler: 44 ses build_sfx3.py, 26 ses build_sfx_kat4.py (`numpy` ister), dB `W3Audio.DB`. Yeni katlardan yalnız madenin kendi sesi var (build_sfx_maden.py). `W3Audio.HUSHED` büyük sürüm çalarken susar.
 - Parkur robotları gerçek fizikle bitirir; madalya süreleri `times` onlara göre seçildi. Kullanıcı üç sayfalık KOLAJ denemesini istemedi.
+
+## 10. kat AKORDİYON ASFALT (27.12.2026)
+- Sahte 3B yarış: basılı tutunca yol önünde katlanır (`FOLD_TIME`), bırakınca dalga trafiği uçurur. Az katla uçanın altından geçilir, çok katla hurda kamyonu ve zeplin vurulur. Sağ tık korna. 5 rakip, 2 tur.
+- `w3_asfalt_yol.gd` renk, tarif ve kasisler: 4 renk, 4 çift, 6 karışım, 4 evrim, 6 kaynaşma, 3 son. Karışım turda KASİS bırakır, her turda yeniden atar. Kayıt alanı `asfalt` (pack/unpack; bozuk kayıt baştan kurulur).
+- `w3_kat_asfalt.gd` oynanış, `w3_asfalt_cizim.gd` şerit şerit yol çizimi. Resimler `tools/build_asfalt.py`, oda ve JANT parası `tools/build_garaj.py`.
+- Bir arabanın değeri havada birleşince 40'ı geçmez, üst yol aynı arabayı bir kez yağdırır: ikisi birlikte sonsuz para veriyordu.
+- Ölçüm: adım 0,3-0,4 ms; dolu coşkuda çizim ortanca 4 ms (yalnız 19 kare ölçüldü).
+- Çizim süresi: 110 karede ortanca 3,7 ms, %99 5,3 ms.
+- Boss MAKAS'ın HATA saldırısı oyuncu kenardayken kartları dışarı düşürüp boşa gidiyordu; nişan ±290 ile sınırlandı.
+
+## 11. kat HECE HACZİ (27.12.2026)
+
+- Codex yazdı (oynanış ve ilham: docs/gorevler/hece_haczi_rapor.md), Claude bağladı. Dosyalar: `w3_kat_hece.gd`, `w3_hece_agiz.gd` (açılan kelimeler ve kaynaşma), `w3_hece_cizim.gd`. Oda ve tezgâh simgeleri `tools/build_reji.py` (oda, hece, alet).
+- Ağız `progress.agiz` içinde saklanır; kata girince yüklenir, çıkınca ve av bitince yazılır. `XP` 10/30, `PAY` 0,6.
+- F2 panelinde kat listesi ve olaylar artık sayfalıdır (`KATS_A_PAGE` 11, `EVENT_SLOTS` 16). Ağaçta yalnız kartların kullandığı 7 para görünür.
+
+## 12. kat BULDOK GÜLLESİ (27.12.2026)
+
+- İlham: Angry Birds (germe), Super Ball & Chain ve String Mace (zincirin ucundaki ağırlık), Katamari (yapışan kırıklar). Köpek Buldok değil, bozuk kopyası BULDOK(2).
+- Dosyalar: `w3_kat_gulle.gd` (oynanış), `w3_gulle_tasma.gd` (uzuvlar, kulübeler, tarifler), `w3_gulle_cizim.gd` (görünüş). Resimler `tools/build_gulle.py`, oda ve KEMİK parası `tools/build_ornek.py` (önce gulle resimleri üretilmiş olmalı).
+- Dört hal: REST, STRETCH, FLY, ORBIT. Çekilen yönün tam tersine gider; kemik (sağ tık) yalnız hafif çeker, yön hep tutar.
+- Zincir: kokulu kutu uzuv takar (iki yuva) > iki uzuv karışım ya da çift olur > direkte her tam tur onu ateşler ve direğe KULÜBE kurar > uzuv büyür (Sv.2 36, Sv.3 140 deneyim), Sv.3 + geliştirme evrim > ikisi Sv.2 iken aynı karışım ikinci kez kaynaşır > tamamlayan iki kaynaşma SON. 27 tarif, tek yeri `Tasma.RECIPES`.
+- NEFES: aynı uçuşta her yeni direk köpeğe daha az hız verir (`breath()`). Bu olmadan köpek hiç durmuyor, tek atış yüzlerce eşya kırıyordu. "Tek savuruş" sayacı her direkte sıfırlanır. Çıldırmada nefes bitmez.
+- Kayıt `progress.tasma`; bozuksa baştan kurulur. Kapıyı 3. Boss tutar (`door_guard`), kapıda ve yazıda sözlüğün kendi uyarısı çıkar.
+- Test `w3_check test gulle`; görüntü `w3_kat_test gulle resim <klasör> 1 tarif:son1 +2`; tek kat ölçümü `W3_KAT=gulle w3_check denge <tohum>`. Adım 0,2-0,3 ms, %99 1,3 ms.
+
+## 13. kat ÜST ÜSTE (27.12.2026)
+
+- İlham: Little Alchemy (iki şeyi birleştir, üçüncüsü çıksın), Windowkill (pencerenin kendisi oyuncu), Gorogoa (çerçeveler üst üste binince dünya değişir). "Hepsini dene" listesine dönmesin diye canlının balonu cevabı gösterir: iki renk ve biçim.
+- Dosyalar: `w3_kat_ust.gd` (oynanış), `w3_ust_masa.gd` (pencereler, yapışma, tarifler), `w3_ust_cizim.gd` (görünüş). Resimler `tools/build_ust.py`, oda ve PİKSEL parası `tools/build_ekran.py` (önce ust resimleri üretilmiş olmalı).
+- Kesişim türü `çift x 2 + geniş mi`: kısa kenar 42 pikselden inceyse ŞERİT, değilse GENİŞ. On iki kesişimin işi `_effect()` içinde, akıntısı `_drift()` içinde. İstediğini alan 0,34 sn'de sevinir ve üç kat öder; yanlış yerdeki 1,25 sn'de sevinir, az öder.
+- Zincir: 4 pencere (14 ve 45 canlıda açılır) > 12 kesişim > iki pencere büyür (Sv.2 90, Sv.3 380 deneyim), Sv.3 + geliştirme evrim > ikisi Sv.2 iken o çiftte 18 canlı: YAPIŞIK pencere (masada en çok 3) > dört dünyayı tamamlayan iki yapışık pencere üst üste SON. Sağ tık kopyası aslının üstüne binince ÇİFT. 33 tarif, tek yeri `Masa.RECIPES`.
+- DONMA: iki pencere de 5 sn oynamazsa kesişim durur, oynayınca çözülür. Boşa bırakıp para basmayı bu engeller; yapışık pencere ve GÜNEŞ.JPG donmaz.
+- Para küçük küçük birikir, 0,24 sn'de bir ödenir (`_earn`, `_pay_out`), yoksa ekran yazıyla dolar.
+- Kayıt `progress.pencere`; bozuksa baştan kurulur. Test `w3_check test ust`; görüntü `w3_kat_test ust resim <klasör> tarif:son1 1.6 +0.8` (çalıştırma başına bir tarif); tek kat ölçümü `W3_KAT=ust w3_check denge <tohum>`. Adım 0,3-0,5 ms, %99 1 ms.
+
+## 14. kat ÇİFT TIK AMELİYATI (28.12.2026)
+
+- İlham: Surgeon Simulator (organ fırlatmak komik, ama sakar kontrol sonra sinir bozar: bizde kontrol tam isabetli, komiklik organlarda), Trauma Center (sırayla alet değiştirme, hiç durmayan zincir). Kesme ve kan yok; kesmek MAKAS'ın işi.
+- Dosyalar: `w3_kat_ameliyat.gd` (oynanış), `w3_ameliyat_organ.gd` (organlar, dikiş, tarifler), `w3_ameliyat_cizim.gd` (görünüş). Resimler `tools/build_ameliyat.py`, oda ve HAP parası `tools/build_klinik.py` (önce ameliyat resimleri üretilmiş olmalı).
+- El: çift tık (0,42 sn) organı alır, elde organ varken ikincisini diker, sağ tık geri koyar. Basılı tut güçlenir, bırakınca işini yapar. Akciğer iter, kalp çeker ve atar, mide yutar ve geğirir, göz utandırıp kaçırır. Parça kenardan `wall()` hızının üstünde geçerse çıkar, yavaşsa geri seker; çarpan parça öbürünü iter (`_bump`).
+- Her dert (tıkaç, gaz, sakız, gizli dosya, mikrop, buz) dört organın her biriyle çözülür; test 24 eşleşmeyi tek tek dener. Bu bozulursa kat "hangi anahtar hangi kilit" oyununa döner.
+- Zincir: 4 organ (25 ve 70 parçada açılır) > 6 karışım, 4 çift (aynı organın ikincisi sonraki hastadan ya da KARGODAN ORGAN ucubesinden gelir) > Sv.2 120, Sv.3 500 deneyim, Sv.3 + geliştirme evrim > ikisi Sv.2 iken aynı karışım 8 kez: HEMŞİRE (en çok 3, kenarda yürür, kendi çalışır) > dört organı tamamlayan iki hemşire SON. Tek tarif yeri `Organ.RECIPES`.
+- 3. hastadan sonra karnın altında 1-2 kat daha vardır (`layers`, `_deeper`); yoksa hasta iki saniyede boşalıyordu. MİDE FESADI tek seferde en çok 14 parça eritir, ÇİFT organı bir kez büyütür.
+- COŞKU'da hasta kalkar, Disket yatar (am_ic'in 7. karesi). Kayıt `progress.nakil`; bozuksa baştan kurulur.
+- Test `w3_check test ameliyat`; görüntü `w3_kat_test ameliyat resim <klasör> tarif:son1 1.2 2.6` (tarif saniyelerden ÖNCE yazılır); tek kat ölçümü `W3_KAT=ameliyat w3_check denge <tohum>`. Adım 0,2-0,3 ms, %99 1,6 ms.
+
+## 15. kat SEN BAK BEN KORKAYIM (28.12.2026)
+
+- İlham: Five Nights at Freddy's 3 (sesle canavarı odadan odaya çekme; eleştirisi kapalı kutu mekanik olması, bizde oklar sonucu önceden gösterir), Ghost Master (korkutup evden kaçırma; eleştirisi tekrar etmesi, bizde aynı ekrana dört ayrı huy cevap verir). Korku hafif: ani çığlık, kan ve karanlıkta kaybolma yok.
+- Dosyalar: `w3_kat_korku.gd` (oynanış), `w3_korku_huy.gd` (huylar, tarifler), `w3_korku_cizim.gd` (görünüş). Resimler `tools/build_korku.py`, oda ve PİL parası `tools/build_nobet.py` (önce korku resimleri üretilmiş olmalı).
+- Bina 3x2 oda, dört gecede bir döner (ofis, otel, market, denizaltı). `sb_bina` her bina için karanlık ve aydınlık iki karedir; ışık (`_light`, `_torch_at`) aydınlık kareden parça çizer, gölgelendirici yoktur.
+- El: yaratığı tut (kendisi yerinde kalır, görüntüsü gelir), bırak. Kendini gören `away()` yönüne kaçar, kapıdan kapıya düz gider, yolunda değdiğini de kaçırır (`hop` en çok 3). Yolda yine kendini görürse döner. Koştuğu oda parayı büyütür: 10 odadan sonrası para saymaz, `FAR` 14 odadan sonra ekrana bakmaz (sonsuz döngü olmaz). Sağ tık flaş: gezenleri dondurur.
+- `answer()` tek karar yeridir: hem yaratık hem önceden gösteren ok, kalp, yumruk, kutu oradan okur. ÖDLEK kaçırır, ÂŞIK toplar, KAVGACI ekrana daldırıp öbür yana uçurur, SAKLANGAÇ kutuya sokar ve yanındakini kaçırır.
+- Zincir: 4 huy (12, 40, 90 kaçanda açılır) > 6 karışım, 4 çift (duran ekranın üstüne bırak) > Sv.2 80, Sv.3 360 deneyim, Sv.3 + geliştirme evrim > ikisi Sv.2 iken aynı karışım 7 kez: KAMERA (en çok 3, taşınır, kendi çalışır) > dört huyu tamamlayan iki kamera SON. Tek tarif yeri `Huy.RECIPES`.
+- Para üç yerden çarpılır (oda, aynı ekrandan kaçan sayısı, kendini görme). İlk hali tüm oyunda 3 sn'de bir alıma çıktı; çarpanlar kısıldı, coşkuda ödül 0,45 ile çarpılır. Bunları değiştirince tüm oyun dengesini ölç, tek kat ölçümü patlamayı göstermiyor.
+- COŞKU'da duvar sayılmaz: tek ekranı bütün bina görür, altı oda dev bir yaratığın gözüdür, sonunda KENDİNDEN KAÇAN BİNA oynar. Kayıt `progress.kamera`; bozuksa baştan kurulur.
+- Test `w3_check test korku`; görüntü `w3_kat_test korku resim <klasör> tarif:dongu 1 3`. Adım 0,4-0,5 ms, %99 2,2 ms.

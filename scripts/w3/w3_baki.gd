@@ -115,7 +115,7 @@ func ask() -> void:
 	var p := game.progress
 	if not p.met_baki:
 		return
-	if game.boss != null:
+	if game.boss != null or game.kat is W3KatBoss:
 		game._deny("Dövüşün ortasında dal değişmez.")
 	elif game.kat == null and is_near() or p.has("tasinir"):
 		game.tell(&"baki_open")

@@ -21,7 +21,15 @@ poligon|Slop Poligonu|C:\\Resimlerim\\Altı Parmak|YALDIZ|yaldiz|ffc45a|kavga|-5
 maden|Dev Madeni|C:\\Resimlerim\\gülümse_son(2).png|DİŞ|dis|8fdcff|bulasma|52,600,500,224|230|5|8c6480|ffd0c0|run_1|agiz|2.7|1.3|2.2
 kuzu|Kuzuların İntikamı|C:\\Masaüstü\\Kısayollar|YAMA|yama|ffa94d|yuvarla|-532,1240,480,194|900|5|6a6aa0|fff0b8|run_0|otlak|4|1.4|4
 piyango|Sistem Piyangosu|C:\\Program Dosyaları\\Çakışmalar|HATA|hata|ff5c5c|miknatis|52,1360,500,260|1375|5|6a4868|ffc8c8|run_1|cakisma|5|1.35|3
-bufe|Slop Büfe|C:\\Program Dosyaları\\Güncelleme|ÇEREZ|cerez|e8a45a|buyume|-552,1560,500,240|1750|0|5c6c90|ffe2b8|run_2|bant|6|1.4|4.5
+bufe|Slop Büfe|C:\\Program Dosyaları\\Güncelleme|ÇEREZ|cerez|e8a45a|buyume|-552,1560,500,240|1750|5|5c6c90|ffe2b8|run_2|bant|6|1.4|4.5
+etiket|Etiket Sökme|C:\\Masaüstü\\altında ne var|LEKE|leke|ff8fc0||52,1720,500,260|2300|5|7a6ca0|fff0c8|run_0|tuval|7|1.4|4.5
+beyan|Beyan Esastır|C:\\Sistem\\Gümrük|PUL|pul|5fe0c0||-552,1920,500,240|2900|5|5c7288|ffe8c0|run_1|gumruk|8|1.6|6
+asfalt|Akordiyon Asfalt|C:\\Sistem\\Sürücüler|JANT|jant|ff8a5c||52,2080,500,260|3500|5|8a6a9c|ffdcb8|run_2|garaj|9|1.6|6
+hece|Hece Haczi|C:\\Sistem\\Sesler|HECE|hece|ff7496||-552,2240,500,240|4200|5|6a5c94|ffd8e4|run_0|reji|10|1.6|6
+gulle|Buldok Güllesi|C:\\Sistem\\Yedekler\\buldok(2)|KEMİK|kemik|ffe2a0||52,2400,500,260|3200|5|7a5c80|ffe0c8|run_1|ornek|11|1.6|6
+ust|Üst Üste|C:\\Masaüstü\\pencere\\pencere|PİKSEL|piksel|7fd0ff||-552,2560,500,240|3600|5|5a5c98|e0d4ff|run_2|ekranlar|12|1.6|6
+ameliyat|Çift Tık Ameliyatı|C:\\Sistem\\Onarım\\hasta|HAP|hap|8fe0c8||52,2720,500,260|4000|5|4a7a80|d8fff4|run_0|klinik|13|1.6|6
+korku|Sen Bak Ben Korkayım|C:\\Sistem\\Kamera\\gece|PİL|pil|b79bff||-552,2880,500,240|4400|0|4a4478|e8dcff|run_1|nobet|14|1.6|6
 """
 
 # Parkurların yeri ve rengi: eski odaların dış yanı (sıra W3Tracks.LIST). Yalnız alan, renk ve ışık okunur.
@@ -184,13 +192,13 @@ from pixel_scene import Scene, field, steps
 ART = os.path.normpath(os.path.join(HERE, "..", "assets", "sprites", "w3"))
 AREAS, TITLES = {}, {}
 for _r in ROOMS.replace("\\\\", "\\").strip().split("\n"):
-    _c = _r.split("|"); AREAS[_c[15]] = tuple(int(v) for v in _c[7].split(",")); TITLES[_c[15]] = _c[2]
+    _c = _r.split("|"); AREAS[_c[13]] = tuple(int(v) for v in _c[7].split(",")); TITLES[_c[13]] = _c[2]
 AREAS["kurulum"], TITLES["kurulum"] = (-330, 950, 660, 230), "ÜCRETSİZ_FULL_KURULUM.EXE (yanıt vermiyor)"
 # cubuk rengi, zemin ustu, zemin alti
 LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "agiz": ("c0406a", "e27a96", "7c2c48"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}
 # Raflar oyundakiyle ayni: iceri uzaklik, genislik, yukseklik
-## Bu odalarin resimleri tools/build_kat3_oda.py'dedir; bant ve cakisma tools/build_kat4.py'dedir. Burada yalniz kesitteki delikleri acilir.
-ELSEWHERE = ("galeri", "tuval", "bant", "cakisma")
+## Bu odalarin resimleri tools/build_kat3_oda.py'dedir; bant ve cakisma tools/build_kat4.py, gumruk tools/build_gumruk.py, garaj tools/build_garaj.py, reji tools/build_reji.py'dedir. Burada yalniz kesitteki delikleri acilir.
+ELSEWHERE = ("galeri", "tuval", "bant", "cakisma", "gumruk", "garaj", "reji", "ornek", "ekranlar", "klinik", "nobet")
 LEDGES = {"otlak": [(372, 84, 52)], "bahce": [(322, 68, 54)], "selale": [(182, 54, 54), (268, 104, 56), (354, 58, 54), (430, 112, 60), (346, 160, 50)],
           "agiz": [(212, 52, 52), (300, 100, 60), (392, 56, 50), (456, 104, 48)], "kurulum": [(125, 56, 76), (330, 84, 76), (535, 56, 76)]}
 
@@ -363,7 +371,7 @@ def earth():
     for row in range(0, P(last + 40), 18):
         for k in range(5): x = ox - 90 + k * 44 + (row // 18 % 2) * 22; slab(d, x, row, x + 43, row + 17, ("4a4478", "544c80", "3f3a68")[(k * 7 + row // 18 * 5) % 3])
     for v in [*range(100, 950, 100), *range(1300, last, 100)]: write_on(wall, ox + 40, P(v) - 4, str(v), "a99ad8")
-    for v, words in ((140, "AŞAĞIDA SLOP VAR"), (330, "DÜŞEN DİZİN"), (530, "İTMEYİNİZ ÇEKİNİZ"), (740, "WIFI ÇEKMİYOR"), (880, "BEDAVA! BEDAVA!"), (1230, "BURASI PLANDA YOKTU"), (1420, "BOYA KOKUYOR"), (1640, "PARMAK SAYMAYINIZ"), (1860, "FİŞİ ÇEKMEYİN"), (2150, "GÜNCELLEME VAR"), (2260, "KAVGA SESİ GELİYOR")):
+    for v, words in ((140, "AŞAĞIDA SLOP VAR"), (330, "DÜŞEN DİZİN"), (530, "İTMEYİNİZ ÇEKİNİZ"), (740, "WIFI ÇEKMİYOR"), (880, "BEDAVA! BEDAVA!"), (1230, "BURASI PLANDA YOKTU"), (1420, "BOYA KOKUYOR"), (1640, "PARMAK SAYMAYINIZ"), (1860, "FİŞİ ÇEKMEYİN"), (2150, "GÜNCELLEME VAR"), (2260, "KAVGA SESİ GELİYOR"), (1960, "BURAYA İLAN ASMAYIN"), (2050, "BEYANSIZ GEÇİLMEZ"), (2330, "HIZ SINIRI: EVET"), (2440, "AĞZINI TOPLA")):
         for i, word in enumerate(words.split(" ")): write_on(wall, ox - 34, P(v) + i * 11, word, "a99ad8")
     im.paste(wall, (0, 0), tunnel)
     out = im.convert("RGBA"); d = ImageDraw.Draw(out)

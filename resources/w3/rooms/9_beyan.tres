@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "beyan"
+title = "Beyan Esastır"
+look = "gumruk"
+path = "C:\\Sistem\\Gümrük"
+coin = "PUL"
+coin_sheet = "pul"
+coin_tint = Color(0.3725, 0.8784, 0.7529, 1)
+rule = ""
+area = Rect2(-552, 1920, 500, 240)
+door_cost = 2900
+steps = 5
+worth = 1
+hp = 1
+ambient = Color(0.3608, 0.4471, 0.5333, 1)
+light = Color(1.0000, 0.9098, 0.7529, 1)
+music = "run_1"
+scale = 8
+steep = 1.6
+dear = 6
+pup_rate = 0.1
