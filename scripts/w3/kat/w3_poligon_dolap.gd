@@ -911,7 +911,19 @@ func fire_special(key: String, at: Vector2, big: bool) -> void:
 			act.x = (at.x - 320.0) * act.z + k.cam
 			if row.id == "catapat":
 				act.spots = []
-				for i in int(12 * act.big):
+				var count := int(12 * act.big)
+				act.spots.append(Vector2(act.x, act.z))
+				var goals := _targets()
+				if not goals.is_empty() and count > 1:
+					var near: Object = goals[0]
+					var best := INF
+					for foe: Object in goals:
+						var gap: float = k._middle(foe).distance_squared_to(at)
+						if gap < best:
+							best = gap
+							near = foe
+					act.spots.append(Vector2(near.x, clampf(near.z, 1.9, 6.6)))
+				while act.spots.size() < count:
 					act.spots.append(Vector2(act.x + randf_range(-430, 430), clampf(act.z + randf_range(-1.3, 1.3), 1.9, 6.6)))
 		"herkese":
 			for bullet: Dictionary in k.bullets:
@@ -1081,7 +1093,7 @@ func bot(delta: float) -> bool:
 		if offer_age > 1.4:
 			var best := -1.0
 			for n in offer.size():
-				var worth := 9.0 + randf() if offer[n].kind == "bant" else float({"ayni": 3.0, "koy": 4.0, "besle": 2.5, "degis": 1.0}[what_if(offer[n].kind).act]) + randf() * 2.5
+				var worth := 9.0 + randf() if offer[n].kind == "bant" else float({"ayni": 3.0, "koy": 4.0, "besle": 2.5, "degis": 1.0}.get(what_if(offer[n].kind).act, 0.0)) + randf() * 2.5
 				if offer[n].kind == "bant" and LASTS.has(offer[n].key):
 					worth += 5.0
 				if worth > best:
@@ -1175,6 +1187,8 @@ func draw_high() -> void:
 func _draw_beam() -> void:
 	var from: Vector2 = k.muzzle
 	var at: Vector2 = k.pad.aim
+	if at.distance_squared_to(from) < 0.001:
+		return
 	var wide := beam_wide()
 	var side: Vector2 = (at - from).orthogonal().normalized()
 	var tint := tint_of(tool().kind)

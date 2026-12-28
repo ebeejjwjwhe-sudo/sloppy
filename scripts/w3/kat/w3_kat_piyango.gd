@@ -357,6 +357,10 @@ func _nail(kind: String, at: Vector2, by_hand := false) -> Dictionary:
 	if pick.is_empty():
 		return {}
 	var what := el.what_if(kind, pick)
+	if by_hand and what == "dolu":
+		play("ret")
+		fx.word(pick.at - Vector2(0, 18), "EN ÜST SEVİYE", RetroUI.ACCENT_RED, 10)
+		return {}
 	if by_hand and what == "kaynas":
 		el.fuse(pick, kind)
 		return pick
@@ -644,7 +648,16 @@ func _step_offer(delta: float) -> void:
 					_talk("Mor halkaya çak. İkisi tek çivi olur.", 2)
 		return
 	if pad.tap and BOX.has_point(pad.aim) or baki("uyku") and _offer_age > 4.0:
-		var pin := _nail(_hold, pad.aim, true)
+		var target := pad.aim
+		if not (pad.tap and BOX.has_point(pad.aim)):
+			var pick := _closest(target)
+			if not pick.is_empty() and el.what_if(_hold, pick) == "dolu":
+				var plain := _closest(target, true)
+				if not plain.is_empty():
+					target = plain.home
+		var pin := _nail(_hold, target, true)
+		if pin.is_empty():
+			return
 		note(_hold, pin.at)
 		job("cak")
 		if pin.lv > 1 and PINS.has(pin.kind):

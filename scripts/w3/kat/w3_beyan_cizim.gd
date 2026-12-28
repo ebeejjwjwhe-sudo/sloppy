@@ -361,9 +361,11 @@ func draw(host: Node2D) -> void:
 	t = k.clock
 	aim = k.cursor()
 	var scale: float = 1.0 - 0.24*k.pocket
+	var shake: Vector2 = k.shift()
 	if k.pocket > 0.0:
+		k.draw_set_transform(shake)
 		_pocket()
-	k.draw_set_transform(k.screen_at(Vector2.ZERO), 0, Vector2.ONE * scale)
+	k.draw_set_transform(k.screen_at(Vector2.ZERO) + shake, 0, Vector2.ONE * scale)
 	_hall()
 	if not k._first():
 		for i in [2, 1]:

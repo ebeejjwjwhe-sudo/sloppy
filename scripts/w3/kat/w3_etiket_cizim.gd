@@ -502,7 +502,8 @@ func _desktop() -> void:
 		k.draw_colored_polygon(_moved(now.curl, Vector2(-6, -4)), Color(0, 0, 0, 0.35))
 		k.draw_colored_polygon(now.curl, Color("d8cdb4"))
 		_loop(now.curl, RetroUI.INK_BLACK, 3.0)
-	k.draw_line(now.line[0], now.line[1], Color.WHITE, 4.0)
+	if now.line.size() == 2:
+		k.draw_line(now.line[0], now.line[1], Color.WHITE, 4.0)
 	if k.corner > 0.8:
 		k.text(Vector2(320, 70), "YAN BİLGİSAYAR SANA BAKIYOR", 18, Color("ff8fd0"))
 

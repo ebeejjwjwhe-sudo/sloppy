@@ -175,6 +175,7 @@ var horn := 0.0
 
 var _race_from := 0.0
 var _spent := false
+var _demo_hold := false
 var _over := 0.0
 var _curl_to := 0.0
 var _keys := false
@@ -1128,6 +1129,11 @@ var _last_aim := Vector2(320, 180)
 
 func _brake(delta: float) -> void:
 	var press := pad.fire or pad.jump
+	if _demo_hold:
+		if press:
+			_demo_hold = false
+		else:
+			return
 	if not press:
 		_spent = false
 	if press and not _spent:
@@ -1359,6 +1365,7 @@ func wild_end() -> void:
 
 func wild_skip() -> void:
 	finale = {}
+	_demo_hold = false
 	yol.runs = maxi(yol.runs, 14)
 
 
@@ -1390,6 +1397,9 @@ func bot(delta: float) -> void:
 	pad.aim.x = move_toward(pad.aim.x, 320.0 + _bot_x * 215.0, 420.0 * delta)
 	pad.aim.y = 200.0
 	if holding:
+		if _demo_hold:
+			pad.fire = true
+			return
 		pad.fire = full() < _bot_want
 		if not pad.fire:
 			_bot_rest = randf_range(0.35, 0.8)
@@ -1434,6 +1444,7 @@ func demo(what: String) -> void:
 			mats.assign(Yol.PAIRS[kind])
 			folds = 2.0
 			holding = true
+			_demo_hold = true
 	_keep()
 
 

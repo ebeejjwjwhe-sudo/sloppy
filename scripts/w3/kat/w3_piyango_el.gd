@@ -745,7 +745,7 @@ func _swirl(pin: Dictionary, delta: float) -> void:
 func _relink() -> void:
 	var old := links
 	links = []
-	var list := _specials().filter(func(pin: Dictionary) -> bool: return pin.sulk <= 0.0 and OF_PIN.has(pin.kind) or MIXES.has(pin.kind))
+	var list := _specials().filter(func(pin: Dictionary) -> bool: return pin.sulk <= 0.0 and (OF_PIN.has(pin.kind) or MIXES.has(pin.kind)))
 	for i in list.size():
 		for j in range(i + 1, list.size()):
 			if (list[i].at as Vector2).distance_squared_to(list[j].at) > BOND * BOND:

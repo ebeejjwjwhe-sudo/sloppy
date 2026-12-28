@@ -572,14 +572,19 @@ func _controls() -> void:
 		if pad.tap or pad.hop or pad.alt:
 			_imprint(kit.selected)
 		return
-	if (pad.tap and WALL.has_point(at)) or pad.alt:
-		if WALL.has_point(at) and kit.wall >= 0:
+	if pad.tap and WALL.has_point(at):
+		if kit.wall >= 0:
 			kit.wall = -1
 			_keep()
 		else:
 			kit.wall = fault(guest)
 			kit.order = kit.selected
 			_imprint(kit.selected)
+		return
+	if pad.alt:
+		kit.wall = fault(guest)
+		kit.order = kit.selected
+		_imprint(kit.selected)
 		return
 	if pad.tap and _pick(at):
 		return
@@ -624,8 +629,14 @@ func step(delta: float) -> void:
 		age += delta
 		_robot -= delta
 	_controls()
+	if building and quiet:
+		_imprint(kit.selected)
 	if delay <= 0 and held.is_empty() and not building:
 		_assist()
+
+
+func wild_ready() -> bool:
+	return not building
 
 
 func wild_start() -> void:

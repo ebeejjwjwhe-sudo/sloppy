@@ -13,6 +13,7 @@ const END := ["L", "N", "L", "P"]
 const GUIDE := ["Değince bırak", "Bırak, köprü kur", "Yapıştır ve çek", "Bırak, ısır"]
 var k: Node2D
 var t := 0.0
+var off := Vector2.ZERO
 var pages: Dictionary = {}
 
 
@@ -26,9 +27,9 @@ func _pic(key: String, n: int, at: Vector2, scale := 1.0, turn := 0.0, tint := C
 	if page == null:
 		return
 	var source := W3Art.cell("hece_" + key, n)
-	k.draw_set_transform(at.round(), turn, Vector2.ONE * scale)
+	k.draw_set_transform(at.round() + off, turn, Vector2.ONE * scale)
 	k.draw_texture_rect_region(page, Rect2(-source.size * 0.5, source.size), source, tint)
-	k.draw_set_transform(Vector2.ZERO)
+	k.draw_set_transform(off)
 
 
 func _rect(x: float, y: float, w: float, h: float, c: Color) -> void:
@@ -292,7 +293,10 @@ func _desk() -> void:
 func draw(kat: Node2D) -> void:
 	k = kat
 	t = k.clock
+	off = k.shift()
+	k.draw_set_transform(off)
 	_pic("studyo", 0, Vector2(320, 162))
 	_stage()
 	_ticker()
 	_desk()
+	k.draw_set_transform(Vector2.ZERO)
