@@ -49,6 +49,7 @@ func draw() -> void:
 	for i: int in k.kadro.saved.size():
 		var beat: float = maxf(0.0, 1.0 - k._auto[i])
 		k.stamp("kl_oyuncu", 22 + int(k.kadro.saved[i]), k.HOMES[i] + _shake - Vector2(0, 16.0 + 5.0 * absf(sin(k.clock * 4.0 + i)) * (1.0 + beat)), 0.86 + 0.14 * beat)
+	k.rakip.draw(_shake)
 	_gate(false)
 	_bus()
 	_acts()
@@ -97,6 +98,10 @@ func _ground_marks() -> void:
 
 ## Rakip kale: arkası adamların altında, direği üstünde.
 func _gate(back: bool) -> void:
+	if k.rakip.phase != 0:
+		if back:
+			k.rakip.hole(_shake)
+		return
 	var at: Vector2 = k.gate + _shake
 	var h: float = k.half()
 	var top := at + Vector2(0, -h)
@@ -167,6 +172,10 @@ func _goal(line: Array, inside: Array, bag: Vector2, small: bool) -> void:
 		var one: Dictionary = inside[i]
 		var s := (i + 1.0) / (inside.size() + 1.0)
 		var at: Vector2 = a.lerp(b, s) + depth * 4.0 * s * (1.0 - s) * 0.72 + Vector2(3.0 * sin(k.clock * 11.0 + i * 2.0), -9.0 - 3.0 * absf(sin(k.clock * 9.0 + i)))
+		if one.has("kale"):
+			var out := depth.normalized() * 16.0
+			k.rakip.body(at + Vector2(-20, 4) + out, at + Vector2(20, 16) + out, depth * 0.3, 0.9, true)
+			continue
 		var size := 0.5 + (0.16 if k.rule("buyume") else 0.0) * minf(1.0, (k.clock - float(one.at)) / 6.0)
 		_body(int(one.t), at, size, 0.4 * sin(k.clock * 8.0 + i * 1.7), one.gold, one.card, one.get("fan", false), 1)
 	var count := clampi(int(span / 15.0), 5, 18)
@@ -296,7 +305,10 @@ func _shot(shot: Dictionary) -> void:
 		var far := r * (0.55 if list.size() > 1 else 0.0)
 		var one: Dictionary = list[i]
 		var spot := at + Vector2.from_angle(a) * far
-		if int(one.t) < 0:
+		if one.has("kale"):
+			var tip := Vector2.from_angle(shot.turn * 0.5) * 30.0
+			k.rakip.body(at - tip + Vector2(0, 12), at + tip + Vector2(0, 12), -way * 18.0, 1.0, true)
+		elif int(one.t) < 0:
 			k.stamp("kl_sey", 1 if one.gold else 0, spot, 0.42 * float(shot.big), Color(1, 1, 1, see), a)
 		else:
 			k.stamp("kl_oyuncu", 18 if one.gold else (int(one.t) * 4 + (3 if k.kadro.evolved[one.t] else 2)), spot, 0.62 * minf(2.0, float(shot.big)), Color(1, 1, 1, see), a + PI * 0.5)
@@ -402,6 +414,13 @@ func _aim() -> void:
 	if not k.net.is_empty():
 		var hits: bool = absf((stop + out * ((k.gate.x - stop.x) / maxf(0.05, out.x))).y - k.gate.y) < k.half() and out.x > 0.05
 		k.draw_dashed_line(stop, stop + out * (110.0 if not hits else minf(400.0, stop.distance_to(k.gate))), Color(RetroUI.ACCENT_GREEN if hits else tint, 0.9), 3.0, 6.0)
+	# File dolduysa ve ok kaleyi tutmuyorsa: eli nereye götüreceği.
+	if not k.net.is_empty() and k.weight(k.net) >= int(k.need()) and absf(way.angle_to((k.gate - stop).normalized())) > 0.6:
+		var spot: Vector2 = k._inside(k.posts[1 - k.grab] - (k.gate - k.posts[1 - k.grab]).normalized() * k.stretch() * 0.8) + _shake
+		k.draw_circle(spot, 13.0 + 2.0 * sin(k.clock * 8.0), Color(RetroUI.ACCENT_GREEN, 0.3))
+		k.draw_arc(spot, 17.0 + 2.0 * sin(k.clock * 8.0), 0, TAU, 24, RetroUI.ACCENT_GREEN, 3.0)
+		k.draw_dashed_line(aim, spot, Color(RetroUI.ACCENT_GREEN, 0.7), 2.0, 6.0)
+		k.text(spot + Vector2(0, 34), "BURAYA ÇEK, BIRAK", 10, RetroUI.ACCENT_GREEN)
 	for side: float in [-1.0, 1.0]:
 		k.draw_line(stop, stop - way.rotated(side * 0.6) * 14.0, tint, 5.0)
 	if kind >= 0:
@@ -448,6 +467,9 @@ func _panel() -> void:
 
 ## İlk ders: el direği tutar, adamların üstünden geçirir, kaleye çevirip bırakır.
 func _teach() -> void:
+	if k.rakip.phase != 0:
+		k.rakip.hint()
+		return
 	if k.kadro.runs > 3 or not k.finale.is_empty() or k.wild():
 		return
 	var words := ""
@@ -467,4 +489,4 @@ func _teach() -> void:
 	elif k.kadro.runs >= 2:
 		words = "SAĞ TIK: DÜDÜK, HERKES SANA KOŞAR"
 	if words != "":
-		k.text(Vector2(300, 108), words, 14)
+		k.text(Vector2(320, 334), words, 14)

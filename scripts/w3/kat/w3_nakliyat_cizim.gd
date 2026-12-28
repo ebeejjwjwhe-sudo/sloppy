@@ -29,6 +29,7 @@ func draw() -> void:
 	for home: Dictionary in k.homes:
 		_home(home)
 	_road()
+	k.tasin.draw(self)
 	_things(false)
 	_giant()
 	if k.has_up("romork") and not k.ghosts.is_empty():
@@ -78,7 +79,10 @@ func _road() -> void:
 	var spans: Array[Vector2] = []
 	var from: float = k.cam.x - 20.0
 	for pit: Dictionary in k.pits:
-		if float(pit.x0) > from and float(pit.x0) < k.cam.x + 660.0:
+		# Ekranın sağındaki çukur sayılırsa bütün yol kaybolurdu.
+		if float(pit.x0) >= k.cam.x + 660.0:
+			continue
+		if float(pit.x0) > from:
 			spans.append(Vector2(from, pit.x0))
 		if float(pit.x1) > from:
 			from = float(pit.x1)
@@ -188,6 +192,13 @@ func _home(home: Dictionary) -> void:
 		for i in 8:
 			var a: float = k.clock + i * TAU / 8.0
 			k.draw_line(foot + Vector2(0, -50) + Vector2.from_angle(a) * 52.0, foot + Vector2(0, -50) + Vector2.from_angle(a) * 76.0, Color(1.0, 0.85, 0.35, 0.6), 5.0)
+	if open and home.has("run") and float(home.run) > 0.0 and k.tasin.phase == 0:
+		# Yetişmeye çalışan müşteri.
+		for side: float in [-1.0, 1.0]:
+			var toe := foot + Vector2(side * 18.0 + 13.0 * sin(k.clock * 19.0 + side * 1.6), 0)
+			k.draw_line(foot + Vector2(side * 16.0, -16), toe, RetroUI.INK_BLACK, 8.0)
+			k.draw_line(foot + Vector2(side * 16.0, -16), toe, Color("ffe2c4"), 4.0)
+		foot.y -= 9.0
 	face(home.body, foot, int(home.t) if open else -1, home.joy, home.got)
 	if not open:
 		return
@@ -443,7 +454,7 @@ func _hand() -> void:
 		if not k.finale.is_empty():
 			return
 		var where: Vector2 = at + k.cam
-		var item: Dictionary = k._near(["organ"], where, 34.0)
+		var item: Dictionary = k.loose_at(where, 38.0)
 		if not item.is_empty():
 			k.draw_arc(sc(item.at), 24.0, 0, TAU, 28, RetroUI.ACCENT_AMBER, 3.0)
 			return
@@ -497,7 +508,7 @@ func _point(from: Vector2, to: Vector2, t: int) -> void:
 
 ## İlk ders: bir el organı tutar, kamyonun altına takar; sonra evdeki deliğe götürür; sonra korna.
 func _teach() -> void:
-	if k.sira.runs > 4 or not k.finale.is_empty() or k.wild():
+	if k.sira.runs > 4 or not k.finale.is_empty() or k.wild() or k.tasin.on():
 		return
 	var words := ""
 	var at := Vector2(320, 62)

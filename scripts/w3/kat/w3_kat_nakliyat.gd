@@ -6,8 +6,10 @@ extends W3Kat
 
 const Parca := preload("res://scripts/w3/kat/w3_nakliyat_parca.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_nakliyat_cizim.gd")
+const Tasin := preload("res://scripts/w3/kat/w3_nakliyat_tasin.gd")
 const RECIPES := Parca.RECIPES
 const DEMOS: Array[Dictionary] = [
+	{"id": "tasin", "name": "EV TAŞINIYOR: SOKAK PEŞİNE TAKILIR"},
 	{"id": "dolu", "name": "DÖRT ORGAN, DOLU KAMYON"},
 	{"id": "devril", "name": "DEVRİL: HERKES İŞ DEĞİŞTİRİR"},
 	{"id": "korna", "name": "KORNA HAZIR, ÜÇ KARIŞIM"},
@@ -75,6 +77,7 @@ const DEX_REST: Array[Dictionary] = [
 	{"id": "dolu", "name": "DOKUZ KİŞİLİK SANDIK", "text": "Ruhsatta üç yazıyor.", "rare": 3, "sheet": "nk_kamyon", "frame": 0},
 	{"id": "basket", "name": "KAPIYA FIRLATTIM", "text": "İmza yerine alkış aldı.", "rare": 2, "sheet": "nk_ev", "frame": 1},
 	{"id": "musteri", "name": "YÜZÜ TAMAMLANDI", "text": "Üç gözü var. Memnun, beş yıldız verdi.", "rare": 3, "sheet": "nk_yol", "frame": 18},
+	{"id": "tasin", "name": "YENİ SİTE", "text": "Sokak taşındı. Kapıcı da var, o eskiden koniydi.", "rare": 3, "sheet": "nk_ev", "frame": 4},
 ]
 const DEX: Array[Dictionary] = THINGS + DEX_REST + Parca.DEX
 
@@ -134,6 +137,8 @@ const FACE: Array[Vector2] = [Vector2(13, -58), Vector2(0, -28), Vector2(0, -43)
 
 var sira := Parca.new()
 var art := Cizim.new()
+## Büyük olay: EV TAŞINIYOR.
+var tasin := Tasin.new()
 ## 12 yer: yan * 3 + sıra. Yanlar sandığın kendi yönüdür (0 alt, 1 ön, 2 üst, 3 arka), çevreyi sırayla dolaşır. Boş yer {}.
 ## Parça: {uid, t, kay (-1 ya da demirbaş), km, done: işler, wait, beat, step}
 var truck: Array[Dictionary] = []
@@ -189,12 +194,15 @@ var _event_next := 22.0
 var _event_tick := 0.0
 var _event_last := ""
 var _also := ""
+var _word_at := -9.0
 
 
 # ---------------------------------------------------------------- kuruluş ve kayıt
 
 func begin() -> void:
 	art.k = self
+	tasin.k = self
+	tasin.next *= rush()
 	if not sira.unpack(game.progress.yuk):
 		sira = Parca.new()
 	sira.mature(self)
@@ -413,7 +421,9 @@ func did(slot: int, t: int, value := 0.0, where := Vector2.INF) -> void:
 	part.beat = 1.0
 	if not what in part.done:
 		part.done.append(what)
-		if not quiet:
+		# İş adı ilk görüşte her zaman, sonra ancak sıra gelirse yazılır; yoksa yazılar üst üste biner.
+		if not quiet and (not sira.done[what] or clock - _word_at > 1.1):
+			_word_at = clock
 			fx.word(sc(pos + arm(slot) * 1.5), Parca.JOBS16[what].name, Parca.TINT[t], 11, 0.9)
 	if not sira.done[what]:
 		sira.done[what] = true
@@ -433,6 +443,9 @@ func ride(at_ang: float) -> float:
 
 func top_speed() -> float:
 	var speed := 78.0
+	if tasin.slow():
+		return 58.0
+	speed += minf(60.0, 14.0 * tasin.pull())
 	speed += minf(130.0, 46.0 * force(0, 0)) + minf(100.0, 36.0 * force(3, 0)) + minf(70.0, 26.0 * force(1, 0)) + minf(80.0, 22.0 * force(2, 3))
 	speed *= (1.0 + up("hiz")) * minf(1.25, swift()) * (0.9 if has_up("romork") else 1.0)
 	if not pit_at(pos.x).is_empty():
@@ -567,7 +580,7 @@ func _turned() -> void:
 			part.beat = 1.0
 			part.wait = minf(float(part.wait), 0.25)
 	play("kon", 0.7, 70, -3.0)
-	if not quiet and sira.runs < 40 and carried() > 0:
+	if not quiet and sira.runs < 12 and carried() > 0 and clock - _word_at > 0.6:
 		fx.word(sc(pos - Vector2(0, 70)), "YENİ İŞLER!", RetroUI.TEXT_LIGHT, 11)
 
 
@@ -850,8 +863,9 @@ func _step_things(delta: float) -> void:
 				if item.vel.y > 0.0 and item.at.y > land(item.at.x) - low and pit_at(item.at.x).is_empty():
 					item.at.y = land(item.at.x) - low
 					if item.kind == "engel":
-						_eat(item, 0.35)
-						_spill(item.at, 1)
+						if not tasin.take(item):
+							_eat(item, 0.35)
+							_spill(item.at, 1)
 					elif item.vel.y > 120.0:
 						item.vel = Vector2(item.vel.x * 0.6, -item.vel.y * 0.45)
 					else:
@@ -1010,7 +1024,7 @@ func _grab(where: Vector2) -> void:
 		if not truck[slot].is_empty() and where.distance_to(pos + arm(slot)) < best:
 			best = where.distance_to(pos + arm(slot))
 			from = slot
-	var loose: Dictionary = _near(["organ"], where, minf(best, 30.0) if from >= 0 else 34.0)
+	var loose := loose_at(where, minf(best, 30.0) if from >= 0 else 38.0)
 	if not loose.is_empty():
 		loose.state = 9
 		held = {"part": loose.part, "from": -1, "age": 0.0}
@@ -1025,6 +1039,20 @@ func _grab(where: Vector2) -> void:
 		play("tirnak", 0.8)
 		return
 	play("al", 1.2)
+
+
+## Yoldaki şey ekranda sola kayar: el, bir an önce durduğu yere de yetişmiş sayılır.
+func loose_at(where: Vector2, far: float) -> Dictionary:
+	var best: Dictionary = {}
+	var lag := Vector2(maxf(0.0, vel.x) * 0.16, 0)
+	for item in things:
+		if item.kind != "organ" or int(item.state) == 9:
+			continue
+		var off := where.distance_to(Geometry2D.get_closest_point_to_segment(where, item.at, item.at + lag))
+		if off < far:
+			far = off
+			best = item
+	return best
 
 
 ## En yakın yer; dolu olan da sayılır.
@@ -1058,6 +1086,10 @@ func _release(item: Dictionary, where: Vector2) -> void:
 			return
 		if wild() and not pile.is_empty() and absf(where.x - pos.x) < 60.0 and where.y < pos.y - 60.0:
 			_feed_pile(part)
+			return
+		var wagon := tasin.at(where)
+		if not wagon.is_empty() and where.distance_to(pos) > 46.0:
+			tasin.give(wagon, part)
 			return
 		var home := home_at(where)
 		if not home.is_empty() and where.distance_to(pos) > 62.0:
@@ -1310,6 +1342,8 @@ func honk(by_hand: bool, weak := 1.0) -> void:
 		done += 1
 		if by_hand and sira.sewn(self, kind):
 			_born(kind, pair.a, pair.b)
+	if by_hand:
+		tasin.honk()
 	if by_hand and done == 0 and carried() >= 2 and sira.runs < 20:
 		_say(pos, "İKİ ORGAN YAN YANA DURURSA KARIŞIR", RetroUI.TEXT_LIGHT)
 
@@ -1519,14 +1553,17 @@ func step(delta: float) -> void:
 	_work(pace)
 	_step_acts(pace)
 	_step_finale(pace)
+	if tasin.slow() and finale.is_empty():
+		vel.x = minf(vel.x, 78.0)
 	_step_things(pace)
 	_step_homes(pace)
+	tasin.step(pace)
 	_step_extras(pace)
 	_step_event(pace)
 	ghosts.append(pos)
 	if ghosts.size() > 32:
 		ghosts.pop_front()
-	var goal := Vector2(pos.x - 210.0 + clampf(vel.x * 0.1, 0.0, 30.0), clampf(lerpf(land(pos.x + 60.0) - 282.0, pos.y - 150.0, 0.45 if pos.y < land(pos.x) - 150.0 else 0.0), -400.0, 400.0))
+	var goal := Vector2(pos.x - 210.0 - tasin.room() + clampf(vel.x * 0.1, 0.0, 30.0), clampf(lerpf(land(pos.x + 60.0) - 282.0, pos.y - 150.0, 0.45 if pos.y < land(pos.x) - 150.0 else 0.0), -400.0, 400.0))
 	if not pile.is_empty():
 		# Kule sığsın diye kamera yukarı bakar.
 		goal.y -= 38.0
@@ -1552,6 +1589,11 @@ func _step_homes(delta: float) -> void:
 		home.joy = maxf(0.0, float(home.joy) - delta * 0.7)
 		if int(home.done) != 0:
 			continue
+		# Kaçırılan müşteri küsmez: kamyonda ya da elinde aradığı organ varsa bacaklanıp bir süre yanında koşar.
+		var run: float = home.get("run", 2.6)
+		if run > 0.0 and float(home.x) < pos.x - 96.0 and tasin.phase == 0 and _has(int(home.t)):
+			home.run = run - delta
+			home.x = maxf(float(home.x), pos.x - 96.5)
 		# Fırlatılan organ kapıya değdi mi?
 		var door := Rect2(float(home.x) - 48.0, land(home.x) - 108.0, 108.0, 108.0)
 		for item: Dictionary in things:
@@ -1566,6 +1608,10 @@ func _step_homes(delta: float) -> void:
 			giant.bye = float(giant.bye) - delta
 			if float(giant.bye) <= 0.0:
 				giant = {}
+
+
+func _has(t: int) -> bool:
+	return not held.is_empty() and int(held.part.kay) < 0 and int(held.part.t) == t or truck.any(func(part: Dictionary) -> bool: return not part.is_empty() and int(part.kay) < 0 and int(part.t) == t)
 
 
 func _step_extras(delta: float) -> void:
@@ -1640,6 +1686,8 @@ func _is(event: String) -> bool:
 
 func _step_event(delta: float) -> void:
 	if _event.is_empty():
+		if tasin.phase != 0 or tasin.next <= 0.0:
+			return
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and sira.runs >= 6:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
@@ -1752,13 +1800,14 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return (finale.is_empty() or bool(finale.get("wild", false))) and swing.is_empty()
+	return (finale.is_empty() or bool(finale.get("wild", false))) and swing.is_empty() and tasin.phase == 0
 
 
 func wild_start() -> void:
 	_wild_last = false
 	held = {}
 	_end_event()
+	tasin.stop()
 	pile.clear()
 	# Yoldaki evler ayaklanıp biner.
 	for home in homes:
@@ -1814,6 +1863,7 @@ func wild_skip() -> void:
 	_wild_last = false
 	finale = {}
 	swing = {}
+	tasin.stop()
 	sira.runs = maxi(sira.runs, Parca.OPEN_AT[3])
 	_opened_new()
 
@@ -1887,6 +1937,11 @@ func _bot_to() -> Vector2:
 			return sc(giant.at) if not giant.is_empty() else sc(pos + arm(_bot_slot))
 		"kule":
 			return sc(pos - Vector2(0, 76))
+		"vagon":
+			for wagon in tasin.wagons:
+				if int(wagon.uid) == _bot_id:
+					return sc(wagon.at + Vector2(0, -30))
+			return sc(pos + arm(_bot_slot))
 		"son":
 			return sc(pos + arm(_bot_id))
 	for home in homes:
@@ -1910,6 +1965,11 @@ func _bot_think() -> void:
 	if wild() and not pile.is_empty() and own.size() > 3:
 		_bot_go("kule", 0, best[0])
 		return
+	if tasin.on() and own.size() > 2:
+		for wagon in tasin.wagons:
+			if wagon.got.is_empty() and float(wagon.share) >= 1.0:
+				_bot_go("vagon", wagon.uid, best[0])
+				return
 	for home in homes:
 		var x := sc(Vector2(home.x, 0)).x
 		if int(home.done) == 0 and x > 120.0 and x < 560.0:
@@ -1950,6 +2010,8 @@ func demo(what: String) -> void:
 	horn = 0.0
 	var plan: Array = [0, 1, 0, 1, 3, -1, 3, -1, -1, 2, -1, -1]
 	match what:
+		"tasin":
+			plan = [0, -1, 3, 1, 0, -1, 2, 1, -1, 3, -1, 2]
 		"devril":
 			plan = [0, -1, 0, 2, -1, 2, 3, -1, 3, 1, -1, 1]
 			_flip = 1.0
@@ -1969,6 +2031,8 @@ func demo(what: String) -> void:
 		if int(plan[slot]) >= 0:
 			truck[slot] = _part(plan[slot])
 			truck[slot].km = 4.0
+	if what == "tasin":
+		tasin.start()
 	if what == "kay":
 		for i in 3:
 			sira.saved.append(i)

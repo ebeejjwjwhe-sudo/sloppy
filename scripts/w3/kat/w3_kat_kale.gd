@@ -5,9 +5,11 @@ extends W3Kat
 
 const Kadro := preload("res://scripts/w3/kat/w3_kale_kadro.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_kale_cizim.gd")
+const Rakip := preload("res://scripts/w3/kat/w3_kale_rakip.gd")
 const RECIPES := Kadro.RECIPES
 
 const DEMOS: Array[Dictionary] = [
+	{"id": "rakip", "name": "RAKİP KALE DE KAÇTI: ISIR, YUT, ŞUTLA"},
 	{"id": "dolu", "name": "DÖRT HUY SAHADA, FİLE YARI DOLU"},
 	{"id": "karisim", "name": "KARIŞIM HAZIR: BIRAK, KAFA GÖZ YARILSIN"},
 	{"id": "evrim", "name": "EVRİMLEŞMİŞ FUTBOLCULAR"},
@@ -62,6 +64,7 @@ const THINGS: Array[Dictionary] = [
 	{"id": "kart", "name": "KARTLI OYUNCU", "text": "Kart görünce fiyatı ikiye katlandı.", "rare": 1, "sheet": "kl_sey", "frame": 4},
 	{"id": "adam", "name": "ADAM GOL OLDU", "text": "Top yoktu. Adam girdi, saydılar.", "rare": 1, "sheet": "kl_oyuncu", "frame": 2},
 	{"id": "kaleci", "name": "KALECİ DE GOL", "text": "Tuttu. Tuttuğuyla birlikte içeri girdi.", "rare": 1, "sheet": "kl_oyuncu", "frame": 17},
+	{"id": "kalegol", "name": "KALEYE KALE ATTIN", "text": "Hakem kitaba baktı. Kitapta kale de yoktu.", "rare": 4, "sheet": "kl_simge", "frame": 26},
 	{"id": "verkac", "name": "KENDİNLE VER KAÇ", "text": "Duvara attın, kendin tuttun. Takım oyunu.", "rare": 2, "sheet": "kl_simge", "frame": 11},
 	{"id": "altintop", "name": "ALTIN TOP", "text": "Ödül törenini beklemeden aldın.", "rare": 2, "sheet": "kl_sey", "frame": 1},
 	{"id": "taraftar", "name": "ÜSTSÜZ TARAFTAR", "text": "Boyası terleyince forma aktı.", "rare": 1, "sheet": "kl_oyuncu", "frame": 19},
@@ -128,6 +131,8 @@ const RODS: Array[float] = [330.0, 200.0, 440.0, 262.0, 520.0]
 
 var kadro := Kadro.new()
 var art := Cizim.new()
+## Büyük olay: RAKİP KALE DE KAÇTI.
+var rakip := Rakip.new()
 var posts: Array[Vector2] = [Vector2(150, 184), Vector2(150, 242)]
 ## Tutulan direk (-1 yok).
 var grab := -1
@@ -180,6 +185,8 @@ var _also := ""
 
 func begin() -> void:
 	art.k = self
+	rakip.k = self
+	rakip.next *= rush()
 	if not kadro.unpack(game.progress.fikstur):
 		kadro = Kadro.new()
 	kadro.mature(self)
@@ -416,9 +423,9 @@ func _step_men(delta: float) -> void:
 		_spawn = 0.35
 		var count := men.filter(func(man: Dictionary) -> bool: return man.kind == "oyuncu").size()
 		if count < _want():
-			# Yedekler rakip kalenin yanından koşarak girer.
+			# Yedekler iki yandan, sahanın her yerinden koşarak girer; yoksa oyun hep rakip kalenin önünde kalırdı.
 			var top := randf() < 0.5
-			_man(Vector2(randf_range(430.0, 590.0), 96.0 if top else 338.0))
+			_man(Vector2(randf_range(50.0, 590.0), 96.0 if top else 338.0))
 		if balls < 2:
 			_ball(Vector2(randf_range(260.0, 460.0), 100.0), {"z": 90.0, "vz": 0.0, "state": 1, "vel": Vector2(randf_range(-40, 40), 60)})
 
@@ -544,6 +551,7 @@ func _hand(delta: float) -> void:
 			return
 		if not fly.is_empty():
 			_land()
+		_recoil = Vector2.ZERO
 		grab = 0 if pad.aim.distance_to(posts[0]) < pad.aim.distance_to(posts[1]) else 1
 		_held_for = 0.0
 		play("cirt", 1.2, 80, -4.0)
@@ -576,6 +584,8 @@ func _drag(to: Vector2, delta: float) -> void:
 			fx.dust(posts[other], 0.0, 1)
 
 
+## Topak çıkınca kale geri teper; golden sonra kaleci degaj yapar, sahanın ortasına döner.
+var _recoil := Vector2.ZERO
 ## PENALTI noktası (sıfır: yok).
 var spot_at := Vector2.ZERO
 
@@ -652,6 +662,9 @@ func _step_goal(delta: float) -> void:
 		var way := span.normalized() if span.length() > 1.0 else Vector2.DOWN
 		posts[0] += way * gap * minf(0.5, 5.0 * delta)
 		posts[1] -= way * gap * minf(0.5, 5.0 * delta)
+		for i in 2:
+			posts[i] += _recoil * delta
+		_recoil *= exp(-4.0 * delta)
 		_wander(delta)
 	for i in 2:
 		posts[i] = posts[i].clamp(OWN.position, OWN.end)
@@ -691,7 +704,7 @@ func _catch(line: Array[Vector2], into: Array[Dictionary], most: int) -> void:
 					net.append(one)
 			passes = int(shot.passes) + 1
 			note("verkac", shot.at)
-			_say(shot.at, "VER KAÇ x%d" % (passes + 1), RetroUI.ACCENT_GREEN, 13)
+			_say(shot.at, "BİZE ATTI, SAĞ OLSUN" if shot.has("theirs") else "VER KAÇ x%d" % (passes + 1), RetroUI.ACCENT_GREEN, 13)
 			play("dll_al", 1.0 + 0.1 * passes, 60)
 	shots = shots.filter(func(shot: Dictionary) -> bool: return not shot.has("gone"))
 
@@ -718,6 +731,7 @@ func _land() -> void:
 		fx.dust(posts[1], 0.0, 4)
 	if not net.is_empty():
 		_kick_off(mid(), way, net, strong, 1.0)
+		_recoil = -way * (130.0 + 130.0 * strong)
 		net = []
 		passes = 0
 	if not twin_net.is_empty():
@@ -780,7 +794,7 @@ func _kick_off(at: Vector2, way: Vector2, list: Array[Dictionary], strong: float
 	var shot := _shot(at + way * 16.0, helped(at, way) * speed, list, kind, share)
 	shot.big = big
 	shot.passes = passes
-	shot.size = _size_of(list) * big
+	shot.size = _size_of(list) * big + (13.0 if list.any(func(one: Dictionary) -> bool: return one.has("kale")) else 0.0)
 	play("firlat", 1.0, 60)
 	if kind >= 0:
 		var strong_mix := 1.0
@@ -868,7 +882,7 @@ func _walls(shot: Dictionary) -> void:
 	shot.at = _inside(shot.at)
 	if hit and not shot.home:
 		shot.bounce = int(shot.bounce) + 1
-		if int(shot.bounce) <= 3 + lv("sut") / 2:
+		if int(shot.bounce) <= 3 + lv("sut") / 2 and not shot.has("theirs"):
 			# Seken topak kaleye biraz daha döner.
 			shot.vel = helped(shot.at, shot.vel.normalized()) * maxf(shot.vel.length(), 240.0)
 		play("top", 0.9, 60)
@@ -952,6 +966,9 @@ func _shot_kind(shot: Dictionary, delta: float) -> void:
 
 ## Topak rakip kaleye vardı mı?
 func _at_gate(shot: Dictionary, before: Vector2) -> bool:
+	# Kaçan kaleye giren şutu w3_kale_rakip.gd sayar; onun topağı bize gol olmaz.
+	if rakip.phase in [1, 2] or shot.has("theirs"):
+		return false
 	if shot.home or _is("otobus") and not bus.is_empty() and int(bus.hp) > 0 and absf(shot.at.y - bus.at.y) < 40.0:
 		return false
 	var crossed: bool = before.x <= gate.x and shot.at.x >= gate.x - 6.0 or absf(shot.at.x - gate.x) < 9.0
@@ -1014,6 +1031,10 @@ func _goal(shot: Dictionary) -> void:
 		worth *= 2.0
 	_revenge = false
 	worth *= float(shot.weak)
+	if not shot.ghost and rakip.phase >= 3 and shot.men.any(func(one: Dictionary) -> bool: return one.has("kale")):
+		rakip.scored()
+	if grab < 0 and fly.is_empty() and not shot.ghost and not shot.auto and mid().x > 330.0:
+		_recoil = Vector2(-560, 0)
 	_earn(gate - Vector2(40, 0), worth, true)
 	if _is("var"):
 		acts.append({"kind": 300, "at": gate, "t": 0.0, "life": 1.1, "worth": worth, "n": n})
@@ -1034,7 +1055,9 @@ func _goal(shot: Dictionary) -> void:
 	play("dll_al", 0.9 + 0.06 * score_now)
 	jolt(3.0 + minf(4.0, n * 0.5), 0.2)
 	if not quiet:
-		_say(gate - Vector2(70, 34), "GOL!" if n < 2 else "%d KİŞİLİK GOL!" % n, RetroUI.ACCENT_AMBER, 18)
+		var rakip_in: bool = shot.men.any(func(one: Dictionary) -> bool: return one.has("kale"))
+		# Art arda goller üst üste yazılmaz.
+		_say(gate - Vector2(70, 34.0 - 24.0 * (score_now % 3)), "KALE KALEYE GİRDİ!" if rakip_in else ("GOL!" if n < 2 else "%d KİŞİLİK GOL!" % n), RetroUI.ACCENT_AMBER, 18)
 		fx.burst(gate, RetroUI.ACCENT_AMBER, 10 + n * 2, 220.0, Vector2(-1, 0))
 	# Gol olanlar bir daha oynamak için yandan geri gelir (yedekler zaten koşuyor).
 	if score_now >= GOALS:
@@ -1067,6 +1090,9 @@ func _scatter(shot: Dictionary) -> void:
 	if shot.auto:
 		return
 	for one: Dictionary in shot.men:
+		if one.has("kale"):
+			rakip.drop(shot.at)
+			continue
 		var push := Vector2.from_angle(randf() * TAU) * randf_range(40.0, 130.0)
 		var extra := {"state": 1, "vel": push + shot.vel * 0.25, "vz": randf_range(80.0, 160.0), "hurt": 0.5, "wait": 1.8, "gold": one.gold, "card": one.card}
 		if int(one.t) < 0:
@@ -1311,6 +1337,7 @@ func step(delta: float) -> void:
 	if finale.is_empty():
 		_step_goal(delta)
 		_step_kadro(delta)
+		rakip.step(delta)
 	_step_finale(delta)
 	_step_men(delta)
 	_step_rods(delta)
@@ -1326,6 +1353,9 @@ func step(delta: float) -> void:
 func _step_gate(delta: float) -> void:
 	keeper.out = maxf(0.0, float(keeper.out) - delta)
 	keeper.beat = maxf(0.0, float(keeper.beat) - delta * 2.0)
+	if rakip.phase in [1, 2]:
+		gate = rakip.mid()
+		return
 	var home := Vector2(604, 212)
 	if _is("kacti"):
 		home = Vector2(520.0 + 84.0 * cos(clock * 0.9), 212.0 + 78.0 * sin(clock * 1.3))
@@ -1417,6 +1447,8 @@ func _is(event: String) -> bool:
 
 func _step_event(delta: float) -> void:
 	if _event.is_empty():
+		if rakip.phase != 0 or rakip.next <= 0.0:
+			return
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and kadro.runs >= 5:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
@@ -1492,7 +1524,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return finale.is_empty() or bool(finale.get("wild", false))
+	return (finale.is_empty() or bool(finale.get("wild", false))) and rakip.phase == 0
 
 
 ## Kale de istilacıları patlatır: direkler ve filenin ortası.
@@ -1503,6 +1535,7 @@ func hands() -> PackedVector2Array:
 func wild_start() -> void:
 	_wild_last = false
 	_end_event()
+	rakip.stop()
 	rods.clear()
 	card = -1
 	play("kaydir", 0.6)
@@ -1548,6 +1581,7 @@ func wild_end() -> void:
 func wild_skip() -> void:
 	_wild_last = false
 	finale = {}
+	rakip.stop()
 	kadro.runs = maxi(kadro.runs, Kadro.OPEN_AT[3])
 	_opened_new()
 
@@ -1598,6 +1632,13 @@ func bot(delta: float) -> void:
 			if net.size() >= enough or _bot_time > 3.2:
 				_bot_mode = 2
 				_bot_time = 0.0
+				return
+			if rakip.phase == 3:
+				_bot_mode = 2
+				_bot_time = 0.0
+				return
+			if rakip.phase == 2 or rakip.phase == 1 and rakip.hurt <= 0.0 and net.size() >= 2:
+				pad.aim = pad.aim.move_toward(rakip.mid(), 430.0 * delta)
 				return
 			var best: Dictionary = {}
 			for man in men:
@@ -1652,6 +1693,9 @@ func demo(what: String) -> void:
 			kadro.mature(self)
 	for t: int in list:
 		net.append({"t": t, "gold": false, "card": false, "at": clock, "fan": false})
+	if what == "rakip":
+		net.resize(2)
+		rakip.start()
 	if what == "kay":
 		for i in 3:
 			kadro.saved.append(i)

@@ -4578,6 +4578,7 @@ func _test_nakliyat() -> void:
 		kat.swing = {}
 		kat._event_next = 999.0
 		kat._last_home = INF
+		kat.tasin.next = INF
 		kat.made = 1000000
 		kat.points.clear()
 		kat._clear_truck()
@@ -4811,6 +4812,109 @@ func _test_nakliyat() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feats.has("nakliyat") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+	_nakliyat_tasin(at)
+
+
+## EV TAŞINIYOR: kuyruk uzar, organ vagonda çalışır, korna kuyruğu karıştırır, hepsi üst üste boşalır.
+func _nakliyat_tasin(at: int) -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	kat.sira.runs = 3
+	kat.tasin.next = 0.0
+	tick.call(5)
+	check(kat.tasin.phase == 0, "ilk dört teslimden önce sokak taşınmaz")
+	kat.demo("tasin")
+	check(kat.tasin.on() and kat.tasin.wagons.size() == 1 and kat.tasin.wagons[0].ev and not kat.wild_ready(), "bir ev takılır, coşku bekler")
+	tick.call(90)
+	check(absf(kat.tasin.wagons[0].at.x - kat.tasin.place(0)) < 1.0, "ev kamyonun peşinde yerini alır")
+	# Uçan engel kuyruğa takılır.
+	var many: int = kat.tasin.wagons.size()
+	var cone: Dictionary = kat._thing("engel", 1, kat.pos + Vector2(-60, 0))
+	check(kat.tasin.take(cone) and int(cone.state) == 9 and kat.tasin.wagons.size() == many + 1 and not kat.tasin.wagons[-1].ev, "yoldaki şey de kuyruğa girer")
+	kat.homes.append({"uid": 9001, "x": kat.pos.x - 40.0, "t": 1, "body": 2, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+	tick.call(1)
+	check(kat.tasin.wagons[-1].ev and int(kat.tasin.wagons[-1].body) == 2 and not kat.homes.any(func(home: Dictionary) -> bool: return int(home.uid) == 9001), "geçilen ev küsmez, kuyruğa takılır")
+	# Elle ver: hangi organ olsa alır, kamyondan gider.
+	tick.call(60)
+	var wagon: Dictionary = kat.tasin.wagons[0]
+	var slot: int = range(12).filter(func(i: int) -> bool: return not kat.truck[i].is_empty() and int(kat.truck[i].t) != int(wagon.t))[0]
+	var held: Dictionary = {"part": kat.truck[slot], "from": slot, "age": 0.0}
+	kat.truck[slot] = {}
+	var before: float = kat.gained
+	var runs: int = kat.sira.runs
+	kat._release(held, wagon.at + Vector2(0, -30))
+	tick.call(20)
+	check(wagon.got == held.part and kat.sira.runs == runs + 1 and kat.gained > before, "vagon her organı alır ve öder")
+	check(kat.tasin.at(wagon.at + Vector2(0, -30)).get("uid", -1) != wagon.uid, "dolu vagon ikinci organı almaz")
+	# Dört organ dört iş.
+	for t in 4:
+		while kat.tasin.wagons.size() > 1:
+			kat.tasin.wagons.pop_back()
+		kat.things.clear()
+		wagon.got = kat._part(t)
+		wagon.wait = 0.0
+		wagon.work = 0.0
+		kat._clear_truck()
+		kat._thing("koli", 0, wagon.at + Vector2(-40, -60))
+		if t == 3:
+			kat._thing("engel", 2, wagon.at + Vector2(-90, -20))
+		kat.tasin._work(0, wagon, STEP)
+		var ok: bool = [kat.things[0].pull and kat.things[0].gold, int(kat.things[0].state) == 9, kat.things.size() > 1, kat.tasin.wagons.size() == 2][t]
+		check(ok and float(wagon.work) > 0.0, "%s vagonda çalışır" % kat.tasin.WORK[t])
+	check(kat.tasin.pull() > 0.0, "el kuyruğu iter")
+	# Korna: yan yana iki organlı vagon karışır, son dikiş kamyona kalır.
+	kat.tasin.wagons[0].got = kat._part(0)
+	kat.tasin.wagons[1].got = kat._part(1)
+	kat.sira.xp.assign([200, 200, 0, 0])
+	kat.sira.glue.fill(0)
+	for i in 12:
+		kat.acts.clear()
+		kat.honk(true)
+	check(p.dex.has("nakliyat:kar_0") and int(kat.sira.glue[0]) == 6 and kat.sira.saved.is_empty(), "kuyruk karışır, dikişe sayılır, son dikiş kamyonda atılır: %s" % [kat.sira.glue])
+	# Sınır ve bitiş.
+	for i in 12:
+		kat.tasin.take(kat._thing("engel", i % 6, kat.pos))
+	check(kat.tasin.wagons.size() == kat.tasin.MOST, "kuyruk sınırlı")
+	kat.tasin.left = 0.01
+	tick.call(3)
+	check(kat.tasin.phase == 2 and kat.tasin.wagons.is_empty() and kat.tasin.site.list.size() == kat.tasin.MOST, "süre bitince hepsi boşalır")
+	tick.call(180)
+	check(kat.tasin.phase == 0 and kat.tasin.site.get("full", false) and p.dex.has("nakliyat:tasin") and kat.tasin.next > 20.0, "yığın site olur, sıradaki taşınma beklenir")
+	# Dokunulmayan kuyruk organ parası ödemez.
+	kat._clear_truck()
+	kat.tasin.start()
+	runs = kat.sira.runs
+	tick.call(60 * 30)
+	check(kat.tasin.phase == 0 and kat.sira.runs == runs, "dokunmadan da biter, teslim saymaz")
+	kat.tasin.start()
+	kat.wild_start()
+	check(kat.tasin.phase == 0 and kat.tasin.wagons.is_empty(), "coşku kuyruk bırakmaz")
+	kat.wild_end()
+	# Kaçan müşteri: aradığı organ varsa bir süre yanında koşar, sonra kalır.
+	kat.homes.clear()
+	kat._last_home = INF
+	kat.tasin.next = 999.0
+	kat._event_next = 999.0
+	kat._clear_truck()
+	kat.truck[7] = kat._part(1)
+	kat.homes.append({"uid": 9002, "x": kat.pos.x - 90.0, "t": 1, "body": 2, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+	tick.call(90)
+	check(not kat.homes.is_empty() and kat.pos.x - float(kat.homes[0].x) < 100.0, "kaçan müşteri yetişir")
+	tick.call(200)
+	check(kat.homes.is_empty() or kat.pos.x - float(kat.homes[0].x) > 100.0, "sonsuza kadar koşmaz")
+	# Tutma: ekranda kayan organın az önceki yeri de tutulur.
+	kat.vel.x = 300.0
+	kat.things.clear()
+	var eye: Dictionary = kat._loose(kat._part(0), kat.pos + Vector2(200, 0))
+	check(kat.loose_at(eye.at + Vector2(60, 0), 38.0) == eye and kat.loose_at(eye.at - Vector2(60, 0), 38.0).is_empty(), "hızlı giderken organ rahat tutulur")
+	game.leave_kat()
 
 
 func _test_kale() -> void:
@@ -5102,6 +5206,126 @@ func _test_kale() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feats.has("kale") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+	_kale_rakip(at)
+
+
+## RAKİP KALE DE KAÇTI: avlanır, çalar, ısırılır, sersemler, bütünüyle yutulur ve kendi yerine şutlanır.
+func _kale_rakip(at: int) -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	var duel: RefCounted = kat.rakip
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	var alone := func() -> void:
+		kat.men.clear()
+		kat.shots.clear()
+		kat.net.clear()
+		kat.fly = {}
+		kat.grab = -1
+		kat._recoil = Vector2.ZERO
+		kat._idle = 0.0
+		kat._spawn = 999.0
+		kat._event_next = 999.0
+		kat.posts[0] = Vector2(120, 184)
+		kat.posts[1] = Vector2(120, 242)
+		kat._old_mid = kat.mid()
+	var man := func() -> Dictionary:
+		return {"t": 0, "gold": false, "card": false, "at": 0.0, "fan": false}
+	kat.kadro.runs = 4
+	duel.next = 0.0
+	tick.call(5)
+	check(duel.phase == 0, "beş golden önce rakip kale yerinde durur")
+	kat.demo("rakip")
+	check(duel.phase == 1 and not kat.wild_ready(), "kalkar, coşku bekler")
+	# Kendi avlanır, dolunca bize şut çeker, o topak para etmez ama fileye düşer.
+	alone.call()
+	for i in 5:
+		kat._man(Vector2(480 - i * 14, 170 + i * 18), {"calm": 99.0})
+	var before: float = kat.gained
+	var spat := false
+	# İlk buluş ödülü sayılmasın.
+	p.dex["kale:verkac"] = 1
+	for i in 600:
+		tick.call(1)
+		kat._idle = 0.0
+		if kat.shots.any(func(shot: Dictionary) -> bool: return shot.has("theirs")):
+			spat = true
+			break
+	check(spat and duel.net.is_empty(), "rakip kale adam yutar, dolunca bize atar")
+	tick.call(150)
+	kat.finish()
+	check(kat.net.size() == 5 and kat.passes >= 1, "attığı fileye düşerse hepsi bizimdir: %d" % kat.net.size())
+	check(kat.gained - before < 12.0 and kat.kadro.runs == 14, "dokunmadan gol sayılmaz: %.1f" % (kat.gained - before))
+	# Boş duran fileden çalar.
+	alone.call()
+	duel.net.clear()
+	duel.hurt = 0.0
+	duel._steal = 0.0
+	kat.net.append(man.call())
+	kat.net.append(man.call())
+	duel.posts[0] = kat.posts[0] + Vector2(6, 0)
+	duel.posts[1] = kat.posts[1] + Vector2(6, 0)
+	duel._meet(STEP)
+	check(kat.net.size() == 1 and duel.net.size() == 1, "boş duran fileden bir adam çalar")
+	# Fileyi üstünden çek: direk gevşer, yuttukları bize geçer.
+	kat.grab = 0
+	duel._meet(STEP)
+	check(duel.pips == duel.PIPS - 1 and kat.net.size() == 2 and duel.net.is_empty() and duel.hurt > 0.5, "üstünden geçen file ısırır, adamı geri alır")
+	duel._meet(STEP)
+	check(duel.pips == duel.PIPS - 1, "arka arkaya ısırılmaz")
+	# Şut: karışımlı topak iki direk sayılır, gol de sayılır.
+	kat.grab = -1
+	duel.hurt = 0.0
+	var goals: int = kat.kadro.runs
+	kat._shot(duel.mid(), Vector2(300, 0), [man.call(), man.call()], 6)
+	duel._meet(STEP)
+	check(duel.pips == duel.PIPS - 3 and kat.kadro.runs == goals + 1, "ağzına giren şut hem gol hem iki direktir")
+	duel.pips = 1
+	duel.bite(Vector2.ZERO, 1)
+	check(duel.phase == 2, "direkler bitince sersemler")
+	# Yut, şutla.
+	alone.call()
+	duel.hurt = 0.0
+	duel.posts[0] = Vector2(300, 190)
+	duel.posts[1] = Vector2(300, 230)
+	kat.posts[0] = Vector2(290, 184)
+	kat.posts[1] = Vector2(310, 242)
+	tick.call(1)
+	check(duel.phase == 3 and kat.net.size() == 1 and kat.net[0].has("kale"), "sersem kale bütünüyle fileye girer")
+	goals = kat.kadro.runs
+	kat.launch(Vector2.RIGHT, 1.0)
+	tick.call(200)
+	check(duel.phase == 0 and p.dex.has("kale:kalegol") and kat.kadro.runs == goals + 1 and kat.gate == duel.HOME and duel.next > 20.0, "kale kendi yerine gol olur, sahaya yeni kale gelir")
+	# Sersemken şutlamak da olur.
+	kat.demo("rakip")
+	alone.call()
+	duel.posts[0] = Vector2(300, 190)
+	duel.posts[1] = Vector2(300, 230)
+	duel._dizzy("DENEME")
+	duel.hurt = 0.0
+	var shot: Dictionary = kat._shot(duel.mid() - Vector2(40, 0), Vector2(320, 0), [man.call()])
+	tick.call(10)
+	check(duel.phase == 4 and shot.men.any(func(one: Dictionary) -> bool: return one.has("kale")), "şutlanan sersem kale topağa yapışır")
+	kat._scatter(shot)
+	check(duel.phase == 2, "topak dağılırsa kale oracıkta sersem kalır")
+	# Kendi haline bırakılınca da biter.
+	kat.demo("rakip")
+	for i in 60 * 50:
+		tick.call(1)
+		if duel.phase == 0:
+			break
+	check(duel.phase == 0 and kat.gate == duel.HOME and not kat.net.any(func(one: Dictionary) -> bool: return one.has("kale")), "dokunmadan da biter")
+	kat.demo("rakip")
+	duel.phase = 2
+	duel._swallowed()
+	kat.wild_start()
+	check(duel.phase == 0 and not kat.net.any(func(one: Dictionary) -> bool: return one.has("kale")), "coşku rakip kaleyi geride bırakmaz")
+	game.leave_kat()
 
 
 ## ADAMDAN DEV: kurulur, parçası çekilince kopar, zincire girer; hepsi kopunca dağılır; dokunulmazsa kendi iner ve ödemez.
