@@ -55,20 +55,8 @@ func _ticker() -> void:
 	k.box(Rect2(12, 32, 107, 26), R.PEN_RED)
 	k.draw_circle(Vector2(26, 45), 4, W if k.beat() else Y)
 	_say(Vector2(72, 50), "CANLI", W, 13)
-	k.box(Rect2(136, 31, 306, 29), R.HEADER_DARK)
-	_rect(139, 45, 299, 1, R.CHIP)
-	var bright: bool = k.beat()
-	for i in range(-1, 4):
-		var x: float = 239.0 + (i - k.phase() / k.PERIOD) * 83
-		if x > 162 and x < 417:
-			var n: int = k.act.b if k.holding else k.agiz.selected
-			_say(Vector2(x, 50), A.WORDS[n], W if absf(x - 239) < 15 else hues[n], 11)
-	var hue := G if bright else Y
-	for j in range(-5, 6):
-		var span := 5 - absi(j)
-		_rect(239 - span, 32 + j, 1 + span * 2, 1, hue)
-	_rect(226, 56, 26, 2, hue)
-	if not k._event.is_empty():
+	k.manset.draw_band()
+	if not k._event.is_empty() and k.manset.show.is_empty():
 		_say(Vector2(286, 77), "%s  %d" % [k._event.name, ceili(k.left)], Y, 10)
 		if k.event("tekrar"):
 			_say(Vector2(320, 90), k._event.text, W, 8)
@@ -145,6 +133,10 @@ func _live() -> void:
 			_pic("rozet", j, end + Vector2.from_angle(t * 5 + j * PI / 2) * 44, 0.65)
 	if k.holding:
 		_ring(end, k.radius(), G if k.beat() else W)
+		# Vuruş halkası: dışarıdan kapanır, avuca oturduğu an tam vuruştur.
+		var gap: float = fposmod(-k.phase(), k.PERIOD) / k.PERIOD
+		if not k.beat():
+			k.draw_arc(end, k.radius() + 34.0 * gap, 0.0, TAU, 28, Color(Y, 1.0 - gap * 0.7), 2.0)
 	else:
 		for h: Dictionary in k.caught:
 			var at: Vector2 = h.at
@@ -190,6 +182,7 @@ func _flood() -> void:
 func _stage() -> void:
 	if k.flood > 0.0:
 		_flood()
+	k.manset.draw_back()
 	for r: Dictionary in k.rails:
 		var color := W if r.time > 0.6 else R.TEXT_DIM
 		_band(r.end, 1, 15.0, -9, color)
@@ -207,6 +200,8 @@ func _stage() -> void:
 		_pic("av", k.frame(h), h.at, size, 0.08 * sin(t * 8 + h.n))
 		if h.glue or h.stuck:
 			_rect(h.at.x - 11, h.at.y + 14, 22, 4, hues[2])
+	k.manset.draw_show()
+	k.manset.draw_tags()
 	var pose := 1 if k.beat() else 0
 	if k.holding:
 		pose = 2 if sin(t * 14) < 0.6 else 1
@@ -291,7 +286,7 @@ func _desk() -> void:
 		elif plan.a < 0:
 			guide = "Nefes kalsın, birleştir"
 		_say(Vector2(543, 333), guide, W, 8)
-	var tip := "Elmas yeşilken bırak, prim kap!"
+	var tip := "Halka avuca oturunca bırak, prim kap!"
 	if count > 1:
 		tip = "1-%d veya sağ tıkla değiştir     /     Yeşil çizgi bitmeden birleştir" % count
 	if k.first:
