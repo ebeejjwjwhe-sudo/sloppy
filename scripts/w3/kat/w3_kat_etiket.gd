@@ -2,13 +2,15 @@ extends W3Kat
 ## KAT 8, ETİKET SÖKME: üst üste reklam yapıştırılmış eşyayı soyarsın. Etiketi KÖŞESİNDEN tutup çekersin; kopan etiketin arkası yapışkandır,
 ## fareyi bırakmadan öbür etiketlere sürersen onlar da YUMAĞA yapışır. Bırakınca yumak rafa uçar: çok etiket, çok para.
 ## Büyük etiketi yalnız büyük yumak kaldırır (ya da köşesinden kendin çekersin). Hızlı çekilen yırtılır, ceza yoktur, yumak küçük başlar.
-## Renkler, tepkimeler ve rulo rafı w3_etiket_rulo.gd'de, görünüş w3_etiket_cizim.gd'de.
+## Duvar da etikettir: w3_etiket_duvar.gd. Renkler, tepkimeler ve rulo rafı w3_etiket_rulo.gd'de, görünüş w3_etiket_cizim.gd'de.
 
 const Rulo := preload("res://scripts/w3/kat/w3_etiket_rulo.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_etiket_cizim.gd")
+const Duvar := preload("res://scripts/w3/kat/w3_etiket_duvar.gd")
 const RECIPES := Rulo.RECIPES
 ## F2'den tek tuşla kurulan hazır raflar (demo).
 const DEMOS: Array[Dictionary] = [
+	{"id": "duvar", "name": "BÜTÜN DUVARI SÖK"},
 	{"id": "ilk", "name": "DÖRT RULO"},
 	{"id": "evrim", "name": "EVRİMLER: DÖRT AĞDA"},
 	{"id": "kay_a", "name": "KAYNAŞMIŞ ÜÇ RULO"},
@@ -42,7 +44,7 @@ const BOARD: Array[Dictionary] = [
 	{"id": "yapis", "name": "KUVVETLİ TUTKAL", "text": "Yumak daha çok etiket kaldırır.", "cost": 8.0, "grow": 1.6, "most": 8, "value": 1.6, "unit": "+", "base": 4.0, "sheet": "leke", "frame": 0},
 	{"id": "tirnak", "name": "UZUN TIRNAK", "text": "Etiket daha çabuk kalkar, zor yırtılır.", "cost": 6.0, "grow": 1.55, "most": 6, "value": 0.2, "unit": "x", "sheet": "disket_el", "frame": 0},
 	{"id": "avuc", "name": "GENİŞ AVUÇ", "text": "Yumak daha uzaktaki etikete değer.", "cost": 9.0, "grow": 1.6, "most": 6, "value": 0.16, "unit": "x", "sheet": "miknatis", "frame": 0},
-	{"id": "kat", "name": "KAT KAT REKLAM", "text": "Eşyada daha çok etiket olur.", "cost": 11.0, "grow": 1.62, "most": 7, "value": 3.0, "unit": "+", "base": 12.0, "sheet": "cikti", "frame": 0},
+	{"id": "kat", "name": "KAT KAT REKLAM", "text": "Eşyada daha çok etiket olur.", "cost": 11.0, "grow": 1.62, "most": 7, "value": 3.0, "unit": "+", "base": 15.0, "sheet": "cikti", "frame": 0},
 	{"id": "boy", "name": "BÜYÜK PUNTO", "text": "Büyük ve pahalı etiketler çoğalır.", "cost": 13.0, "grow": 1.65, "most": 6, "value": 0.06, "unit": "%", "sheet": "yalniz", "frame": 0},
 	{"id": "rulo", "name": "RULO MİLİ", "text": "Rulolar daha çabuk dolar.", "cost": 15.0, "grow": 1.65, "most": 6, "value": 0.18, "unit": "x", "sheet": "hizlandirici", "frame": 0},
 	{"id": "raf", "name": "RULO RAFI", "text": "Rafa bir rulo daha sığar.", "cost": 30.0, "grow": 2.6, "most": 2, "value": 1.0, "unit": "+", "base": 2.0, "sheet": "tablo_raf", "frame": 0},
@@ -72,6 +74,10 @@ const DEX: Array[Dictionary] = [
 	{"id": "kedi", "name": "ÇIKARTMA KEDİ", "text": "Düz bir kedi. Yandan bakınca yok.", "rare": 2, "sheet": "etiket_ozel", "frame": 4},
 	{"id": "kosan", "name": "BACAKLI ETİKET", "text": "Kampanyadan kaçıyor. Haklı.", "rare": 2, "sheet": "korsan", "frame": 0},
 	{"id": "otuz", "name": "OTUZLUK YUMAK", "text": "Artık bir adı var: Süleyman.", "rare": 4, "sheet": "leke", "frame": 0},
+	{"id": "d_tepe", "name": "DUVAR KÂĞIDI", "text": "Duvar kâğıdının altından masaüstü duvar kâğıdı çıktı.", "rare": 2, "sheet": "etiket_duvar_1_k", "frame": 0},
+	{"id": "d_sari", "name": "SARI KORİDOR", "text": "Çıkış yok. Kapılar dürüst, üstünde yazıyor.", "rare": 2, "sheet": "etiket_duvar_2_k", "frame": 0},
+	{"id": "d_uzay", "name": "UZAY", "text": "Ay sandığımız şey sürücüden çıkmamış bir disk.", "rare": 3, "sheet": "etiket_duvar_3_k", "frame": 0},
+	{"id": "d_mavi", "name": "MAVİ EKRAN", "text": "Duvar çalışmayı durdurdu. Tuğlalar rapor gönderiyor.", "rare": 3, "sheet": "etiket_duvar_4_k", "frame": 0},
 	{"id": "tep_seker", "name": "ŞEKERLEME", "text": "Dişe yapışır, vicdana yapışmaz.", "rare": 1, "sheet": "etiket_tepki", "frame": 4},
 	{"id": "tep_balon", "name": "BALON PATLADI", "text": "Yüzüne yapıştı. O da sayılır.", "rare": 1, "sheet": "etiket_tepki", "frame": 5},
 	{"id": "tep_lastik", "name": "LASTİK", "text": "Çekince uzuyor, bırakınca anlatıyor.", "rare": 1, "sheet": "etiket_tepki", "frame": 6},
@@ -154,12 +160,17 @@ const PRICE := 0.05
 const GRIP := 4.0
 const FREE_AT := 0.7
 const TEAR_WAIT := 0.16
+## Temiz eşya bu kadar parlar, sonra sıradaki gelir.
+const GLEAM := 0.85
 
 var rulo := Rulo.new()
 var art := Cizim.new()
+var duvar := Duvar.new()
 
 ## Eşya: {n, x (kayma), state "gelir"/"durur"/"gider", total, torn, again, t, shine}
 var thing: Dictionary = {}
+## Tertemiz olup yana kayan eski eşya: {n, x, signed}
+var gone: Dictionary = {}
 ## Etiket: {d, g, size, at, poly, uv, z, worth, share, loose, walk, air, tag, left, grow, cov, vel}
 var labels: Array[Dictionary] = []
 ## Çekilen köşe: {of, corner, pull, late}
@@ -186,6 +197,7 @@ var _keep := 0.0
 var _laugh := 7.0
 var _giggle := 0.0
 var _nap := 3.0
+var _shrug := 0.0
 var _rule_wait := 1.0
 var _react_wait := 0.0
 var _done := 0
@@ -209,6 +221,7 @@ var _bot_goal: Dictionary = {}
 func begin() -> void:
 	rulo.k = self
 	art.k = self
+	duvar.k = self
 	rulo.unpack()
 	_event_next *= rush()
 	_done = int(game.progress.job_count(id, "temiz"))
@@ -243,12 +256,13 @@ func _bring(again := false) -> void:
 	labels.clear()
 	peel = {}
 	_bot_goal = {}
+	_shrug = 0.0
 	var n := randi() % ESYA.size()
 	if _done < ESYA.size() and not again:
 		n = _done % ESYA.size()
 	if again:
 		n = thing.n
-	var count := 9 if _done == 0 and game.progress.feat(id) < 12.0 else 12 + int(up("kat")) + mini(6, _done / 2)
+	var count := 9 if _done == 0 and game.progress.feat(id) < 12.0 else 15 + int(up("kat")) + mini(6, _done / 2)
 	if again:
 		count *= 2
 	thing = {"n": n, "x": 420.0, "state": "gelir", "total": 0, "torn": 0, "again": again, "t": 0.0, "shine": 0.0, "wobble": 0.0}
@@ -862,7 +876,7 @@ func _step_wad(delta: float) -> void:
 	_lift_wait -= delta
 	if rule("miknatis"):
 		pull(pad.aim, 120.0, 46.0 * delta)
-	if _lift_wait > 0.0 or (float(wad.stick) <= 0.0 and not wild()):
+	if thing.state == "gelir" or _lift_wait > 0.0 or (float(wad.stick) <= 0.0 and not wild()):
 		return
 	if _stale:
 		_sort_out()
@@ -903,8 +917,10 @@ func _throw() -> void:
 	if n == 0:
 		wad = {}
 		return
-	job("yumak", float(n))
-	if n >= 30:
+	# Duvarın topu hazır kalabalıktır, fişteki büyük yumaktan sayılmaz.
+	if not wad.has("wall"):
+		job("yumak", float(n))
+	if n >= 30 and not wad.has("wall"):
 		note("otuz", pad.aim)
 	told_wad(n, pad.aim)
 	if combo("zam") and n >= 10:
@@ -990,11 +1006,12 @@ func step(delta: float) -> void:
 		_word(pad.aim, "rulo doluyor", RetroUI.TEXT_DIM, 9)
 	if pad.fill:
 		rulo.fuse()
-	if pad.tap and wad.is_empty() and peel.is_empty():
+	duvar.step(delta)
+	if pad.tap and wad.is_empty() and peel.is_empty() and duvar.state in ["", "oda"]:
 		_click()
 	if not peel.is_empty():
 		_step_peel(delta)
-	elif not wad.is_empty():
+	elif not wad.is_empty() and duvar.hold.is_empty() and duvar.state != "soy":
 		_step_wad(delta)
 
 
@@ -1015,6 +1032,9 @@ func _click() -> void:
 			rulo.use(i, HOME + Vector2(randf_range(-60, 60), randf_range(-40, 40)))
 			return
 	if _hit_creature(pad.aim, 24.0):
+		return
+	if duvar.busy():
+		_start_wad(0)
 		return
 	if wild() or has_up("el") and body().grow(14.0).has_point(pad.aim) and not labels.any(func(label: Dictionary) -> bool: return int(label.size) == 3 and not _covered(label)):
 		_start_wad(0)
@@ -1039,23 +1059,54 @@ func _step_thing(delta: float) -> void:
 		"durur":
 			if labels.is_empty() and peel.is_empty() and not wild():
 				_clean()
+			elif labels.size() <= 2 and peel.is_empty() and wad.is_empty() and not wild() and int(thing.total) > 4 and labels.all(func(label: Dictionary) -> bool: return label.tag == "" and int(label.size) < 3):
+				_shrug_off(delta)
 		"gider":
-			if float(thing.t) > 1.15:
-				thing.x = float(thing.x) - delta * (300.0 + 900.0 * (float(thing.t) - 1.15))
-			if float(thing.x) < -420.0:
+			# Temiz eşya parlar, sonra yenisi onu yana iter: el boş beklemez.
+			if float(thing.t) > GLEAM:
+				gone = {"n": thing.n, "x": thing.x, "signed": thing.get("signed", false)}
 				if has_up("iade") and not bool(thing.again):
 					_word(HOME, "İADE", Color("ffb347"), 16)
 					_bring(true)
+				elif duvar.wants():
+					thing.state = "duvar"
+					_event = {}
+					_also = ""
+					_event_next = maxf(_event_next, 14.0)
+					duvar.start()
 				else:
 					_bring()
+		"duvar":
+			if not duvar.busy():
+				_bring()
+	if not gone.is_empty():
+		gone.x = float(gone.x) - delta * (260.0 + 5.0 * absf(float(gone.x)))
+		if float(gone.x) < -460.0:
+			gone = {}
+
+
+## Son bir iki etiketi kimse aramaz: eşya silkinir, kendiliğinden düşerler.
+func _shrug_off(delta: float) -> void:
+	_shrug += delta
+	thing.wobble = 0.1
+	if _shrug < 0.45:
+		return
+	_shrug = 0.0
+	_word(HOME - Vector2(0, 60), "SİLKELENDİ", RetroUI.ACCENT_GREEN, 13)
+	play("zipla", 1.2)
+	jolt(2.0, 0.15)
+	for label: Dictionary in labels.duplicate():
+		_drop(label)
 
 
 ## Eşya tertemiz: ödül, adı, varsa imza.
 func _clean() -> void:
 	thing.state = "gider"
 	thing.t = 0.0
-	thing.shine = 1.1
+	thing.shine = 0.7
 	_done += 1
+	duvar.cleaned.erase(int(thing.n))
+	duvar.cleaned.push_front(int(thing.n))
 	job("temiz")
 	var bonus := (3.0 + 0.35 * int(thing.total)) * (2.0 if bool(thing.again) else 1.0)
 	if baki("kibir") and int(thing.torn) == 0:
@@ -1064,7 +1115,7 @@ func _clean() -> void:
 	if not game.progress.imza.is_empty():
 		thing.signed = true
 		note("imzali", HOME)
-	pay(HOME, bonus * _rate() * 2.0, true)
+	pay(HOME, bonus * _rate() * 1.4, true)
 	note("e_" + ESYA[int(thing.n)], HOME)
 	play("gol_son", 1.2)
 	play("sandik", 1.3)
@@ -1284,7 +1335,8 @@ const WILD_PAIRS: Array = [["yagmur", "songun"], ["kedi", "yagmur"], ["basici", 
 
 func wild_ready() -> bool:
 	# Coşku başladıktan sonra saat durmaz: elde yumak hep vardır.
-	return wild() or (wad.is_empty() and peel.is_empty() and thing.state == "durur")
+	# Eşya değişirken de başlayabilir: el o sırada boştur.
+	return wild() or (wad.is_empty() and peel.is_empty() and not duvar.busy())
 
 
 func wild_start() -> void:
@@ -1326,6 +1378,7 @@ func wild_skip() -> void:
 	if not wad.is_empty():
 		_throw()
 	peel = {}
+	duvar.skip()
 	if thing.state != "durur":
 		_bring()
 		thing.x = 0.0
@@ -1343,6 +1396,9 @@ func bot(delta: float) -> void:
 	_bot_wait -= delta
 	if not rulo.plan().is_empty():
 		pad.fill = true
+	if duvar.busy():
+		duvar.bot(delta)
+		return
 	if thing.state != "durur" and wad.is_empty():
 		pad.fire = false
 		return
@@ -1428,6 +1484,7 @@ func demo(what: String) -> void:
 	wild_skip()
 	rulo.acts.clear()
 	var rows: Array = {
+		"duvar": [["sakiz", 3, true], ["sumuk", 2], ["bal+cirt", 2]],
 		"ilk": [["sakiz", 2], ["bal", 1], ["sumuk", 1], ["cirt", 2]],
 		"evrim": [["sakiz", 3, true], ["bal", 3, true], ["sumuk", 3, true], ["cirt", 3, true]],
 		"kay_a": [["sakiz+bal", 2], ["sakiz+sumuk", 2], ["sakiz+cirt", 2]],
@@ -1440,6 +1497,15 @@ func demo(what: String) -> void:
 		rulo.shelf.append(Rulo.make(row[0], row[1], row.size() > 2))
 		note(Rulo.entry_of(rulo.shelf[-1]), Vector2(560, 150))
 	rulo.pack()
+	if what == "duvar":
+		for n in 5:
+			if n not in duvar.cleaned:
+				duvar.cleaned.append(n)
+		thing.state = "duvar"
+		_event = {}
+		_event_next = 20.0
+		duvar.start()
+		return
 	while labels.size() < 34:
 		var size := randi() % 3
 		_stick(_spot(size), size)
@@ -1447,7 +1513,7 @@ func demo(what: String) -> void:
 
 ## W3_IZ=1 denemesinde: ne oluyor?
 func trace() -> String:
-	return "eşya %d  etiket %d  yumak %s  raf %s" % [_done, labels.size(), "-" if wad.is_empty() else str(wad.n), " ".join(PackedStringArray(rulo.shelf.map(func(roll: Dictionary) -> String: return "%s%s%d" % [roll.kind, "!" if roll.evo else "", roll.lv])))]
+	return duvar.state + " eşya %d  etiket %d  yumak %s  raf %s" % [_done, labels.size(), "-" if wad.is_empty() else str(wad.n), " ".join(PackedStringArray(rulo.shelf.map(func(roll: Dictionary) -> String: return "%s%s%d" % [roll.kind, "!" if roll.evo else "", roll.lv])))]
 
 
 func _draw() -> void:

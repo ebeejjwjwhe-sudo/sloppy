@@ -5,7 +5,6 @@ const Rulo := preload("res://scripts/w3/kat/w3_etiket_rulo.gd")
 const PAGES: Array[String] = ["etiket_s", "etiket_m", "etiket_l", "etiket_dev"]
 const FRAMES: Array[int] = [12, 12, 12, 3]
 const WALL := Color("3b3560")
-const WALL_DARK := Color("322c54")
 const TABLE := Color("8a5a3c")
 
 var k: Node2D
@@ -25,7 +24,15 @@ func draw() -> void:
 	var slide := Vector2(float(k.thing.x), 0)
 	if k._giggle > 0.0:
 		slide += Vector2(sin(k.clock * 46.0) * 4.0, cos(k.clock * 39.0) * 2.0)
-	_thing(slide + move)
+	if k.thing.wobble > 0.0:
+		slide += Vector2(sin(k.clock * 50.0) * 5.0, 0)
+	if not k.gone.is_empty():
+		_thing(Vector2(float(k.gone.x), 0) + move, k.gone)
+	if k.duvar.busy():
+		slide = Vector2.ZERO
+		k.duvar.draw_crowd()
+	else:
+		_thing(slide + move, k.thing)
 	k.draw_set_transform(slide + move)
 	for label: Dictionary in k.labels:
 		if not k.peel.is_empty() and is_same(k.peel.of, label):
@@ -33,6 +40,9 @@ func draw() -> void:
 		else:
 			_label(label)
 	k.draw_set_transform(move)
+	if k.duvar.busy():
+		k.duvar.draw_sheet()
+		_table()
 	_marks()
 	for cat: Dictionary in k.cats:
 		var hop := absf(sin(k.clock * 12.0)) * 4.0
@@ -63,11 +73,12 @@ func draw() -> void:
 
 func _room() -> void:
 	k.draw_rect(Rect2(-10, 0, 660, 370), WALL)
-	for i in 12:
-		if i % 2 == 0:
-			k.draw_rect(Rect2(i * 58 - 20, 20, 29, 280), WALL_DARK)
-	# Tavan lambasının ışığı.
-	k.draw_colored_polygon(PackedVector2Array([Vector2(190, 22), Vector2(310, 22), Vector2(470, 300), Vector2(30, 300)]), Color(1, 0.95, 0.7, 0.06))
+	k.duvar.draw_wall()
+	if not k.duvar.busy():
+		_table()
+
+
+func _table() -> void:
 	k.draw_rect(Rect2(-10, 292, 660, 80), TABLE.darkened(0.25))
 	k.draw_rect(Rect2(-10, 292, 660, 5), TABLE.lightened(0.2))
 	for i in 6:
@@ -84,20 +95,20 @@ func _room() -> void:
 	k.draw_set_transform(k.shift())
 
 
-func _thing(at: Vector2) -> void:
+func _thing(at: Vector2, thing: Dictionary) -> void:
 	var page := _page("etiket_esya")
 	if page == null:
 		return
-	var cell := W3Art.cell("etiket_esya", int(k.thing.n))
+	var cell := W3Art.cell("etiket_esya", int(thing.n))
 	var bounce := 1.0
-	if k.thing.state == "gider" and float(k.thing.t) < 0.5:
-		bounce = 1.0 + sin(float(k.thing.t) * 12.0) * 0.05
+	if thing.get("state", "") == "gider" and float(thing.t) < 0.5:
+		bounce = 1.0 + sin(float(thing.t) * 12.0) * 0.05
 	var center: Vector2 = k.HOME + at
 	k.draw_set_transform(center + Vector2(0, 112), 0.0, Vector2(1.0, 0.16))
 	k.draw_circle(Vector2.ZERO, 150.0, Color(0, 0, 0, 0.35))
 	k.draw_set_transform(center, 0.0, Vector2.ONE * W3Art.PX * bounce)
 	k.draw_texture_rect_region(page, Rect2(-cell.size * 0.5, cell.size), cell)
-	if bool(k.thing.get("signed", false)) and k.thing.state == "gider":
+	if bool(thing.get("signed", false)) and thing.get("state", "gider") == "gider":
 		for line: Array in k.game.progress.imza:
 			var path := PackedVector2Array()
 			for i in line.size() / 2:
@@ -106,8 +117,8 @@ func _thing(at: Vector2) -> void:
 				k.draw_polyline(path, RetroUI.INK_BLACK, 13.0)
 				k.draw_polyline(path, RetroUI.ACCENT_AMBER, 7.0)
 	# Tertemiz parlaması.
-	if float(k.thing.shine) > 0.0:
-		var x := lerpf(260.0, -300.0, float(k.thing.shine) / 1.1)
+	if float(thing.get("shine", 0.0)) > 0.0:
+		var x := lerpf(260.0, -300.0, float(thing.shine) / 0.7)
 		k.draw_colored_polygon(PackedVector2Array([Vector2(x, -170), Vector2(x + 46, -170), Vector2(x - 34, 170), Vector2(x - 80, 170)]), Color(1, 1, 1, 0.4))
 		k.draw_set_transform(k.shift())
 		k.text(Vector2(k.HOME.x, 74), k.ESYA_NAME[int(k.thing.n)], 18, RetroUI.ACCENT_AMBER)
@@ -253,7 +264,11 @@ func _wad() -> void:
 	var full: bool = float(wad.stick) <= 0.0 and not k.wild()
 	var glue: Color = Rulo.GLUES[wad.last].tint if wad.last != "" else RetroUI.TEXT_LIGHT
 	k.draw_arc(at, k.wad_reach(), 0.0, TAU, 28, Color(glue, 0.15 if full else 0.5), 1.5)
+	if wad.has("wall"):
+		k.duvar.draw_core(at, 20.0 + 3.0 * sqrt(float(wad.n)), k.clock * 0.8, int(wad.wall))
 	_ball(wad.bits, at, 1.0 + 0.12 * float(wad.big), sin(k.clock * 2.0) * 0.2, int(wad.n))
+	if wad.last != "" and not full:
+		_next_react(at)
 	# Kalan yapışkanlık: yumağın çevresindeki halka.
 	var share := clampf(float(wad.stick) / maxf(1.0, float(wad.full)), 0.0, 1.0)
 	var ring := 14.0 + 3.0 * sqrt(float(wad.n))
@@ -269,6 +284,27 @@ func _wad() -> void:
 	k.text(at + Vector2(0, 5), str(int(wad.n)), 13 + mini(9, int(wad.n) / 3), RetroUI.ACCENT_AMBER if full else Color.WHITE, true, 4)
 	if k._stuck > 0:
 		k.text(at - Vector2(0, 34), "ELİNE YAPIŞTI: TIKLA x%d" % k._stuck, 11, RetroUI.ACCENT_AMBER)
+
+
+## Sıradaki etiket ne yapacak: en yakın başka renkli etiketin üstünde doğacak tepkimenin simgesi durur.
+func _next_react(at: Vector2) -> void:
+	var best := {}
+	var least: float = k.wad_reach() + 46.0
+	for label: Dictionary in k.labels:
+		if label.g == k.wad.last or label.has("fly") or k._covered(label) or int(label.size) == 3:
+			continue
+		var gap: float = label.at.distance_to(at)
+		if gap < least:
+			least = gap
+			best = label
+	if best.is_empty():
+		return
+	var key := Rulo.pair(k.wad.last, best.g)
+	var spot: Vector2 = best.at - Vector2(0, 16.0 + sin(k.clock * 8.0) * 2.0)
+	k.draw_circle(spot, 11.0, RetroUI.INK_BLACK)
+	k.draw_circle(spot, 9.5, Rulo.REACTS[key].tint)
+	k.stamp("etiket_tepki", 4 + Rulo.REACTS.keys().find(key), spot + k.shift(), 0.6)
+	k.draw_set_transform(k.shift())
 
 
 func _hover() -> void:
@@ -517,6 +553,7 @@ func _desktop() -> void:
 # ---------------------------------------------------------------- yazılar
 
 func _front() -> void:
+	k.duvar.draw_front()
 	if not k._event.is_empty() and not k.wild():
 		var tint := Color(str(k._event.tint))
 		var wide := maxf(230.0, k.THIN.get_string_size(k._event.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 20.0)
@@ -541,7 +578,7 @@ func _front() -> void:
 
 ## İlk yumaklarda ne yapılacağını oynatarak söyler.
 func _lesson() -> String:
-	if k.wild() or k.game.progress.feat("etiket") > 26.0 or not k._event.is_empty():
+	if k.duvar.busy() or k.wild() or k.game.progress.feat("etiket") > 26.0 or not k._event.is_empty():
 		return ""
 	if not k.wad.is_empty():
 		if float(k.wad.stick) <= 0.0 or k.labels.is_empty():
