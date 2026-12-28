@@ -23,7 +23,7 @@ const HOW: Array[String] = [
 	"Yaratığı TUT: görüntüsü elinde.",
 	"Bir odaya BIRAK. Kendini gören ters yöne kaçar. Çok oda koşan çok öder.",
 	"Bir görüntüyü duran ekranın üstüne bırak: ikisi karışır.",
-	"Sağ tık: FLAŞ, herkes bir saniye donar.",
+	"Sağ tık: FLAŞ, herkes bir saniye donar. Ekrana çakarsan yönü döner.",
 ]
 const COUNT := "Kaçan yaratık"
 const JOBS: Array[Dictionary] = [
@@ -124,6 +124,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "tur", "name": "KORKU EVİ TURU", "text": "Sıra sıra geçiyorlar. Önlerine çık", "time": 13.0, "tint": "6fd8a0"},
 	{"id": "kilit", "name": "KAPILAR KİLİTLENDİ", "text": "Kaçan içeride döner, her oda sayılır. Sonra kapılar açılacak", "time": 10.0, "tint": "ff5a6a"},
 	{"id": "sinema", "name": "KORKU FİLMİ GECESİ", "text": "Ekranlar kendi kendine açılıyor. Yol göster", "time": 13.0, "tint": "b89aff"},
+	{"id": "ayna", "name": "AYNA KORİDORU", "text": "İki oda arasına dev ayna indi! Ekran yan odaya ters yansır", "time": 12.0, "tint": "9fe6ff"},
 ]
 
 const ORIGIN := Vector2(14, 30)
@@ -496,6 +497,15 @@ func _hand(delta: float) -> void:
 		_idle = 0.0
 		play("cit", 1.4)
 		jolt(2.0, 0.1)
+		# Flaş ekranın üstünde çakarsa ekran döner: gören bu kez öbür yana kaçar.
+		for show in shows:
+			if int(show.kind) < 0 and (show.at - Vector2(0, 14)).distance_to(pad.aim) < 44.0:
+				show.left = float(show.left) + 1.2
+				show.life = maxf(float(show.life), float(show.left))
+				show.turned = not show.turned
+				show.seen.clear()
+				_say(show.at, "TERS YÖN!", Color("9fe6ff"), 11)
+				break
 	if not finale.is_empty():
 		held = {}
 		return
@@ -570,7 +580,7 @@ func _drop(item: Dictionary, where: Vector2) -> void:
 func _show(t: int, who: int, where: Vector2, extra := {}) -> Dictionary:
 	_uid += 1
 	var life := life_of()
-	var show := {"uid": _uid, "parts": [t], "who": [who], "at": where, "left": life, "life": life, "age": 0.0, "boost": 1.0, "seen": {}, "kind": -1, "copy": false, "again": false}
+	var show := {"uid": _uid, "parts": [t], "who": [who], "at": where, "left": life, "life": life, "age": 0.0, "boost": 1.0, "seen": {}, "kind": -1, "copy": false, "again": false, "turned": false}
 	show.merge(extra, true)
 	show.left = show.life
 	shows.append(show)
@@ -578,6 +588,12 @@ func _show(t: int, who: int, where: Vector2, extra := {}) -> Dictionary:
 	if own.size() > most_shows():
 		own[0].left = 0.0
 	play("pencere", 1.0 + 0.1 * t, 60)
+	if mirror_col >= 0 and not show.copy:
+		var c := cell(where)
+		var wall_x := ORIGIN.x + ROOM.x * (mirror_col + 1)
+		if c.x == mirror_col or c.x == mirror_col + 1:
+			var refl := Vector2(clampf(wall_x * 2.0 - where.x, HOUSE.position.x + 18.0, HOUSE.end.x - 18.0), where.y)
+			_show(t, who, refl, {"copy": true, "life": life * 0.75})
 	if not quiet:
 		fx.ring(where, Huy.TINT[t], 80.0, 0.3)
 	return show
@@ -703,16 +719,17 @@ func _flee(j: Dictionary, way: Vector2i, by: Array, own := false, hop := 0) -> v
 func _react(j: Dictionary, show: Dictionary) -> void:
 	show.seen[int(j.uid)] = clock
 	j.boost = float(show.boost) * (0.8 if show.again and not combo("ayna") else 1.0)
-	var way := away(show.at, j.at)
+	var way := away(show.at, j.at) * (-1 if show.turned else 1)
 	match answer(j, show.parts[0], show.who):
 		"kac":
 			_flee(j, way, show.parts, int(j.n) in show.who or int(j.n) == MIMIC)
 		"gel":
-			_call(j, show.at + Vector2.from_angle(randf() * TAU) * randf_range(16.0, 32.0), float(show.left) + 0.05, Vector2i.ZERO, show.parts, show.at)
+			_call(j, show.at + Vector2.from_angle(randf() * TAU) * randf_range(16.0, 32.0), float(show.left) + 0.05, way if show.turned else Vector2i.ZERO, show.parts, show.at)
 		"vur":
 			j.state = 3
 			j.goal = show.at
 			j.left = 1.2
+			j.back = show.turned
 			j.by = show.parts.duplicate()
 		"saklan":
 			_hide(j, randf_range(0.8, 1.3), way, show.parts)
@@ -811,7 +828,7 @@ func _step_beasts(delta: float) -> void:
 					_flee(j, j.next if j.next != Vector2i.ZERO else away(j.heart, j.at), j.by, false, 1)
 			3:
 				j.left = float(j.left) - delta
-				var way := away(j.at, j.goal)
+				var way := away(j.at, j.goal) * (-1 if j.get("back", false) else 1)
 				if _walk(j, j.goal, 270.0, delta) or float(j.left) <= 0.0 or j.at.distance_to(j.goal) < 15.0:
 					# Yumruğu yedi: geldiği yönde öbür yana uçar.
 					j.state = 0
@@ -1233,7 +1250,12 @@ func _step_event(delta: float) -> void:
 		_end_event()
 
 
+## AYNA: bu sütun ile sağındaki arasında dev ayna var (-1 yok).
+var mirror_col := -1
+
+
 func _end_event() -> void:
+	mirror_col = -1
 	if locked:
 		locked = false
 		var stuck := beasts.filter(func(j: Dictionary) -> bool: return int(j.state) == 1).size()
@@ -1257,6 +1279,7 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
+	mirror_col = -1
 	shout(what.name, Color(str(what.tint)))
 	play("cakis_uyari")
 	match str(what.id):
@@ -1281,6 +1304,9 @@ func _start_event(what: Dictionary) -> void:
 		"kilit":
 			locked = true
 			play("kilit", 0.6)
+		"ayna":
+			mirror_col = randi() % 2
+			play("dll_takas", 1.1)
 
 
 # ---------------------------------------------------------------- coşku (w3_cosku.gd)

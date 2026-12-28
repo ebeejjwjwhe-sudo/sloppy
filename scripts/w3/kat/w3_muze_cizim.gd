@@ -553,6 +553,21 @@ func _panel() -> void:
 		k.text(k.BIG_AT + Vector2(0, -68), "BEKÇİYİ CAMA ÇARPTIR!", 11, Color(RetroUI.ACCENT_AMBER, a))
 	if not k._event.is_empty():
 		k.text(Vector2(320, 356), "%s  %d" % [k._event.name, ceili(k._event_left)], 11, Color(str(k._event.tint)))
+	if k._is("turist"):
+		_flash()
+
+
+## TURİST KAFİLESİ: halka daralınca flaş çakar. Parlayan yalnız turistlerin makineleridir, ekran beyaza boyanmaz.
+func _flash() -> void:
+	var fade: float = k.flash_t / 0.45
+	for man: Dictionary in k.men:
+		if man.has("tour") and fade > 0.0:
+			k.draw_circle(man.at + _shake - Vector2(0, 26), 12.0 + 16.0 * (1.0 - fade), Color(1.0, 0.98, 0.82, 0.5 * fade))
+	var left: float = clampf(k._turist_t / 2.4, 0.0, 1.0)
+	var near: bool = k._turist_t < 0.9
+	var tint: Color = RetroUI.ACCENT_GREEN if k.frozen else (RetroUI.ACCENT_AMBER if near else RetroUI.TEXT_LIGHT)
+	k.draw_arc(k.me.at + _shake - Vector2(0, 24), 26.0 + 34.0 * left, 0, TAU, 36, Color(tint, 0.9 if near else 0.45), 2.5)
+	k.text(Vector2(k.me.at.x, minf(k.me.at.y + 15.0, 342.0)), "FLAŞ: DON!" if near and not k.frozen else "FLAŞ %d" % ceili(k._turist_t), 9, tint)
 
 
 ## İlk ders: esere koş, bekçi gelince don, kapıya kaçır.

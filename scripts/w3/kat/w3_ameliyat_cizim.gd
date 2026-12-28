@@ -48,6 +48,12 @@ func draw() -> void:
 	_acts(shake, true)
 	_crew(shake)
 	_extras(shake)
+	if k.xray >= 0.0:
+		var band := Rect2(k.xray - 38.0 + shake.x, 56.0 + shake.y, 76.0, 276.0)
+		k.draw_rect(band, Color("7fe3ff", 0.3 if k.in_scan() else 0.16))
+		k.draw_line(Vector2(band.position.x, band.position.y), Vector2(band.position.x, band.end.y), Color("7fe3ff", 0.7), 2.0)
+		k.draw_line(Vector2(band.end.x, band.position.y), Vector2(band.end.x, band.end.y), Color("7fe3ff", 0.7), 2.0)
+		k.text(Vector2(k.xray + shake.x, 70.0 + shake.y), "GENİŞ ETKİ" if k.in_scan() else "BURADA KULLAN", 8, RetroUI.ACCENT_GREEN if k.in_scan() else RetroUI.TEXT_LIGHT)
 	if not k.finale.is_empty():
 		_finale(shake)
 	_teach()

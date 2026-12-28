@@ -38,6 +38,12 @@ func draw() -> void:
 	_critters(shake)
 	_acts(shake, true)
 	_extras(shake)
+	if not k.tray_win.is_empty():
+		var at: Vector2 = k.tray_win.at + shake
+		var box := Rect2(at - Vector2(38, 11), Vector2(76, 22))
+		k.box(box, Masa.TINT[int(k.tray_win.id) % 4], 2.0)
+		k.draw_rect(box.grow(2.5), Color("7fe3ff", 0.55 + 0.35 * sin(k.clock * 9.0)), false, 2.0)
+		k.text(at + Vector2(0, 4), "SİMGE: KAYDIR", 8, RetroUI.TEXT_LIGHT)
 	if not k.finale.is_empty():
 		_finale(shake)
 	_teach()

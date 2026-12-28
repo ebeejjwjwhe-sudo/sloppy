@@ -31,6 +31,10 @@ func draw() -> void:
 	if not k.finale.is_empty() and int(k.finale.kind) == 0:
 		_shake += Vector2(9.0 * sin(float(k.finale.t) / 0.45 * PI), -5.0 * absf(sin(float(k.finale.t) / 0.45 * PI)))
 	_house()
+	if k.mirror_col >= 0:
+		var mx: float = k.ORIGIN.x + k.ROOM.x * (k.mirror_col + 1) + _shake.x
+		k.draw_line(Vector2(mx, k.HOUSE.position.y), Vector2(mx, k.HOUSE.end.y), Color("9fe6ff", 0.8 + 0.15 * sin(k.clock * 10.0)), 5.0)
+		k.draw_line(Vector2(mx, k.HOUSE.position.y), Vector2(mx, k.HOUSE.end.y), Color.WHITE, 1.5)
 	_acts(false)
 	_screens()
 	_beasts()
@@ -178,6 +182,8 @@ func _screens() -> void:
 			k.draw_dashed_line(r.end, Vector2(r.position.x, r.end.y), Color("9fe6ff", 0.85), 2.0, 4.0)
 			k.draw_dashed_line(Vector2(r.position.x, r.end.y), r.position, Color("9fe6ff", 0.85), 2.0, 4.0)
 			k.text(at + Vector2(0, 26), "KOPYA", 7, Color("9fe6ff"))
+		if show.turned:
+			k.text(at + Vector2(0, -22), "TERS", 9, RetroUI.ACCENT_AMBER)
 
 
 func _beasts() -> void:

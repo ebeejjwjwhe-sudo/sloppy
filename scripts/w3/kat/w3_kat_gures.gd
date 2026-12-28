@@ -108,6 +108,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "seyirci", "name": "SEYİRCİ ATLADI", "text": "Bileti olan ringe giriyor, geri yolla", "time": 13.0, "tint": "8fe0a8"},
 	{"id": "kemer", "name": "KEMER UÇUYOR", "text": "Şampiyonluk kemeri sahipsiz, yakala", "time": 14.0, "tint": "ffd95a"},
 	{"id": "kola", "name": "REKLAM ARASI", "text": "Dev kutu yuvarlanıyor. Üç kez vur, patlasın", "time": 16.0, "tint": "ff7a7a"},
+	{"id": "kose", "name": "KÖŞE DİREĞİ", "text": "Parlayan köşeye zincirin ucunu değdir, bırak: yüksekten in!", "time": 12.0, "tint": "ffd95a"},
 ]
 
 const PAY := 0.05
@@ -126,6 +127,9 @@ const HOMES: Array[Vector2] = [Vector2(24, 268), Vector2(616, 268), Vector2(130,
 
 var ekip := Ekip.new()
 var art := Cizim.new()
+## KÖŞE DİREĞİ: hangi yan parlıyor (0 sol, 1 sağ, -1 yok), zincirin ucu şu an değiyor mu?
+var corner_side := -1
+var corner_ready := false
 ## Eldeki zincir: {men, pts (men + 1 nokta, ilki farede), vel, loop}
 var rope: Dictionary = {"men": [], "pts": [], "vel": [], "loop": false}
 var holding := false
@@ -645,6 +649,11 @@ func _swing(delta: float) -> void:
 	men = men.filter(func(man: Dictionary) -> bool: return not man.has("gone"))
 	var last: int = rope.pts.size() - 1
 	var tip: Vector2 = rope.pts[last]
+	# Değince hazır olur, uç sallanıp uzaklaşınca söner.
+	var touched := corner_side >= 0 and tip.distance_to(corner_at()) < (72.0 if corner_ready else 38.0)
+	if touched and not corner_ready:
+		play("kon", 1.3)
+	corner_ready = touched
 	# Uç kendi eline değerse çember olur.
 	if not rope.loop and rope.men.size() >= 4:
 		var gap := tip.distance_to(pad.aim)
@@ -706,6 +715,40 @@ func _beat_with(line: Dictionary, tip_too: bool) -> void:
 	men = men.filter(func(man: Dictionary) -> bool: return not man.has("gone"))
 
 
+func corner_at() -> Vector2:
+	return Vector2(LEFT if corner_side == 0 else RIGHT, FLOOR - 74.0)
+
+
+## Köşeden atlayış: zincir yükselir, bir saniyede minderin ortasına iner. Olay başına bir kez.
+func _dive() -> void:
+	var middle := Vector2.ZERO
+	for at: Vector2 in rope.pts:
+		middle += at / rope.pts.size()
+	var light := 0.6 if rope.men.any(func(man: Dictionary) -> bool: return int(man.t) == 2) else 1.0
+	var way := Vector2(320.0 - middle.x, FLOOR - 40.0 - middle.y - 0.5 * gravity() * light)
+	for i in rope.vel.size():
+		rope.vel[i] = way
+	rope.loop = false
+	var flock := _send(rope.men, rope.pts, way, 1.0)
+	flock.light = light
+	flock.dive = true
+	corner_side = -1
+	corner_ready = false
+	_event_left = minf(_event_left, 2.0)
+	shout("KÖŞEDEN ATLAYIŞ!", RetroUI.ACCENT_AMBER)
+	_drop_rope()
+
+
+func _dive_down(flock: Dictionary) -> void:
+	flock.erase("dive")
+	# Zincir minderde çözülür.
+	flock.age = 99.0
+	_shock(Vector2(320.0, FLOOR - 18.0), 230.0, 560.0, 0.5)
+	_earn(Vector2(320.0, FLOOR - 30.0), 4.0 + minf(6.0, flock.n), true)
+	play("cokus", 1.1)
+	jolt(8.0, 0.35)
+
+
 ## Bırakınca: hepsi son hızıyla birlikte uçar.
 func release() -> void:
 	var list: Array = rope.men
@@ -714,6 +757,9 @@ func release() -> void:
 		speed += vel / rope.vel.size()
 	var tip := tail_speed()
 	speed = speed.lerp(tip, 0.45)
+	if corner_ready and corner_side >= 0:
+		_dive()
+		return
 	if rope.loop:
 		_wheel(speed)
 		_drop_rope()
@@ -734,6 +780,7 @@ func release() -> void:
 
 func _drop_rope() -> void:
 	rope = {"men": [], "pts": [], "vel": [], "loop": false}
+	corner_ready = false
 	_catch_wait = 0.25
 
 
@@ -804,6 +851,8 @@ func _step_flocks(delta: float) -> void:
 		_bounce(flock)
 		if not flock.ghost:
 			_beat_with(flock, true)
+		if flock.has("dive") and float(flock.age) > 0.5 and (float(flock.age) > 1.4 or flock.pts.any(func(at: Vector2) -> bool: return at.y > land(at.x) - 14.0)):
+			_dive_down(flock)
 		var left := 0
 		var pace := 0.0
 		for i in flock.men.size():
@@ -1469,6 +1518,8 @@ func _step_event(delta: float) -> void:
 func _end_event() -> void:
 	belt = {}
 	can = {}
+	corner_side = -1
+	corner_ready = false
 	_event = {}
 	_also = ""
 	_event_next = randf_range(13.0, 19.0) * rush()
@@ -1484,6 +1535,9 @@ func _start_event(what: Dictionary) -> void:
 	match str(what.id):
 		"kemer": belt = {"at": Vector2(320, 110), "vel": Vector2(190, 60), "turn": 0.0}
 		"kola": can = {"at": Vector2(-30, 240), "vel": 230.0, "turn": 0.0, "hp": 3, "hurt": 0.0}
+		"kose":
+			corner_side = randi() % 2
+			corner_ready = false
 
 
 func _step_belt(delta: float) -> void:

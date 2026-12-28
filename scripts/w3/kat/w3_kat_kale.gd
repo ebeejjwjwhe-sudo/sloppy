@@ -108,6 +108,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "buz", "name": "SAHA BUZ TUTTU", "text": "Herkes kayıyor, topak durmuyor", "time": 12.0, "tint": "a8e8ff"},
 	{"id": "otobus", "name": "OTOBÜSÜ ÇEKTİLER", "text": "Kalenin önünde otobüs var. Dört kez vur, patlasın", "time": 18.0, "tint": "ffc93a"},
 	{"id": "altin", "name": "YÜZ MİLYONLUK TRANSFER", "text": "Altın yıldız sahada. Yut, golü üç kat öder", "time": 14.0, "tint": "ffd95a"},
+	{"id": "penalti", "name": "PENALTI NOKTASI", "text": "Parlayan noktadan dolu fileyle vur: kaleci ters köşeye yatar", "time": 13.0, "tint": "ffd95a"},
 ]
 
 const PAY := 0.048
@@ -575,16 +576,43 @@ func _drag(to: Vector2, delta: float) -> void:
 			fx.dust(posts[other], 0.0, 1)
 
 
+## PENALTI noktası (sıfır: yok).
+var spot_at := Vector2.ZERO
+
+
+## Direkler bilerek birleştirildi: el çırpar gibi yakındakileri ileri sektirir. Yerde yatan sayılmaz, yoksa durduğu yerde para basardı.
+func _clap() -> void:
+	var c := mid()
+	var near := men.filter(func(man: Dictionary) -> bool: return int(man.state) == 0 and int(man.rod) < 0 and man.at.distance_to(c) < 110.0)
+	for man: Dictionary in near:
+		knock(man, Vector2(320.0, (man.at.y - c.y) * 1.4), 0.15)
+	_say(c, "ALKIŞ!", RetroUI.SHIELD_BLUE, 13)
+	play("tokat", 1.2)
+	if not quiet:
+		fx.ring(c, RetroUI.SHIELD_BLUE, 110.0, 0.25)
+
+
 func _release() -> void:
 	var held := grab
 	grab = -1
 	var span := posts[1 - held] - posts[held]
 	var far := span.length()
 	if far < 34.0:
+		if _held_for > 0.3:
+			_clap()
 		# Kısa tık: kale fareye doğru zıplar.
 		span = pad.aim - mid()
 		far = 60.0
-	launch(span.normalized() if span.length() > 1.0 else Vector2.RIGHT, clampf(far / stretch(), 0.2, 1.0))
+	var strong := clampf(far / stretch(), 0.2, 1.0)
+	if spot_at != Vector2.ZERO and not net.is_empty() and mid().distance_to(spot_at) < 46.0:
+		strong = minf(1.6, strong * 1.6)
+		# Kaleci öbür köşeye yatar, şut bitene dek kalkamaz.
+		keeper.out = 2.4
+		keeper.y = gate.y + (half() - 12.0) * (-1.0 if mid().y > gate.y else 1.0)
+		_say(spot_at, "PENALTI!", RetroUI.ACCENT_AMBER, 15)
+		play("duduk", 1.3)
+		spot_at = Vector2(randf_range(220.0, 440.0), randf_range(140.0, 280.0))
+	launch(span.normalized() if span.length() > 1.0 else Vector2.RIGHT, strong)
 
 
 ## Kale fırlar: ağzı açık uçar, yolda da yutar.
@@ -1306,6 +1334,9 @@ func _step_gate(delta: float) -> void:
 	for shot in shots:
 		if shot.vel.x > 0.0 and shot.at.x > 380.0 and not shot.ghost:
 			goal = shot.at.y
+	# Penaltıda yatan kaleci köşesinde kalır.
+	if _is("penalti") and float(keeper.out) > 0.0:
+		return
 	keeper.y = move_toward(float(keeper.y), clampf(goal, gate.y - half() + 12.0, gate.y + half() - 12.0), (70.0 + 6.0 * mini(10, kadro.wins)) * delta)
 
 
@@ -1407,6 +1438,7 @@ func _step_event(delta: float) -> void:
 func _end_event() -> void:
 	if not bus.is_empty():
 		bus = {}
+	spot_at = Vector2.ZERO
 	_event = {}
 	_also = ""
 	_event_next = randf_range(13.0, 19.0) * rush()
@@ -1417,6 +1449,7 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
+	spot_at = Vector2.ZERO
 	shout(what.name, Color(str(what.tint)))
 	play("cakis_uyari")
 	match str(what.id):
@@ -1424,6 +1457,8 @@ func _start_event(what: Dictionary) -> void:
 			bus = {"at": Vector2(548, 212), "hp": 4, "beat": 0.0}
 		"altin":
 			_man(Vector2(480, 130), {"kind": "yildiz", "t": 1, "gold": true})
+		"penalti":
+			spot_at = Vector2(randf_range(240.0, 440.0), randf_range(145.0, 275.0))
 
 
 func _hit_bus() -> void:

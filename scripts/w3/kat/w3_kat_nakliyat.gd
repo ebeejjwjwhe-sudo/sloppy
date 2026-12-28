@@ -24,7 +24,7 @@ const HOW: Array[String] = [
 	"Organı TUT, kamyona TAK. Altta teker olur, önde far, arkada motor.",
 	"Yüzü eksik eve o organı ver. Uzun yol gelen çok öder, ama parça gider.",
 	"Sağ tık KORNA: hepsi çalışır, yan yana iki organ karışır.",
-	"Sandığa tıkla: devrilir, herkes yeni iş yapar. [A] [D] fren ve gaz.",
+	"Sandığa tıkla ya da [A] iki kez: devrilir, işler değişir. [A] [D] fren, gaz.",
 ]
 const COUNT := "Teslim edilen organ"
 const JOBS: Array[Dictionary] = [
@@ -115,6 +115,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "altin", "name": "ZENGİN MAHALLE", "text": "Evler üç kat ödüyor", "time": 14.0, "tint": "ffd95a"},
 	{"id": "bavul", "name": "BAVUL PATLADI", "text": "Gökten organ yağıyor. Tut, tak", "time": 11.0, "tint": "c79bff"},
 	{"id": "kantar", "name": "KANTAR VAR", "text": "Sonunda tartılacaksın. Doldurabildiğin kadar doldur", "time": 13.0, "tint": "d8e8ff"},
+	{"id": "gecit", "name": "ALÇAK ÜST GEÇİT", "text": "Üstteki organlar köprüye sürtüp öne fırlar, engelleri yıkar", "time": 13.0, "tint": "ffaa44"},
 ]
 
 const PAY := 0.05
@@ -444,8 +445,34 @@ func top_speed() -> float:
 	return minf(360.0, speed * (1.0 + 0.4 * clampf(pad.move.x, -1.0, 1.0)))
 
 
+## EL FRENİ: [A] iki kez kısa basılınca sandık çeyrek tur devrilir. Basılı tutmak yalnız frendir.
+var _brake_t := 0.0
+var _tap_left := 0.0
+## ALÇAK ÜST GEÇİT'in yeri (-1 yok).
+var bridge_x := -1.0
+
+
+func _hand_brake(delta: float) -> void:
+	_tap_left = maxf(0.0, _tap_left - delta)
+	if pad.move.x < -0.5:
+		_brake_t += delta
+		return
+	var quick := _brake_t > 0.0 and _brake_t < 0.22
+	_brake_t = 0.0
+	if not quick:
+		return
+	if _tap_left <= 0.0:
+		_tap_left = 0.35
+		return
+	_tap_left = 0.0
+	if grounded and finale.is_empty() and _kick <= 0.0 and swing.is_empty():
+		kick()
+		_say(pos, "EL FRENİ!", RetroUI.ACCENT_AMBER)
+
+
 func _drive(delta: float) -> void:
 	_kick = maxf(0.0, _kick - delta)
+	_hand_brake(delta)
 	if not swing.is_empty():
 		_swinging(delta)
 		return
@@ -1620,6 +1647,23 @@ func _step_event(delta: float) -> void:
 		return
 	_event_left -= delta
 	_event_tick -= delta
+	if _is("gecit") and bridge_x > 0.0 and absf(pos.x - bridge_x) < 28.0:
+		var swept := 0
+		for slot in 12:
+			if not truck[slot].is_empty() and facing(slot) == 2 and int(truck[slot].kay) < 0:
+				var part: Dictionary = truck[slot]
+				truck[slot] = {}
+				_loose(part, pos + arm(slot), {"state": 1, "vel": Vector2(vel.x + 340.0, -140.0), "spin": 10.0})
+				swept += 1
+		if swept > 0:
+			_blow(pos + Vector2(180, 0), 220.0, Vector2(460, -180), 1.4)
+			_earn(pos, 2.2 * swept * _rate() * (0.45 if wild() else 1.0), true)
+			_say(pos, "KÖPRÜ FIRLATTI!", Color("ffaa44"), 14)
+			play("patla", 1.1)
+			jolt(5.0, 0.25)
+		else:
+			_say(pos, "SIĞDI!", RetroUI.TEXT_LIGHT, 12)
+		bridge_x = _bridge(pos.x + 580.0) if _event_left > 3.0 else -1.0
 	if _is("kasirga"):
 		spin = clampf(spin + 13.0 * delta, -12.0, 12.0)
 		if grounded and randf() < delta * 1.6:
@@ -1649,6 +1693,7 @@ func _end_event() -> void:
 		play("dll_al", 0.8)
 	if not giant.has("bye"):
 		giant = {}
+	bridge_x = -1.0
 	_event = {}
 	_also = ""
 	_event_next = randf_range(14.0, 20.0) * rush()
@@ -1659,6 +1704,7 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
+	bridge_x = -1.0
 	shout(what.name, Color(str(what.tint)))
 	play("cakis_uyari")
 	match str(what.id):
@@ -1666,6 +1712,18 @@ func _start_event(what: Dictionary) -> void:
 			_remake()
 		"dev":
 			giant = {"got": [], "at": Vector2(cam.x + 700.0, land(cam.x + 700.0) - 74.0), "joy": 0.0}
+		"gecit":
+			bridge_x = _bridge(pos.x + 520.0)
+
+
+## Köprü çukura ve ev önüne kurulmaz; ardında yıkılacak iki engel durur.
+func _bridge(x: float) -> float:
+	while pits.any(func(pit: Dictionary) -> bool: return x > float(pit.x0) - 70.0 and x < float(pit.x1) + 70.0) or homes.any(func(home: Dictionary) -> bool: return absf(float(home.x) - x) < 110.0):
+		x += 40.0
+	for far: float in [150.0, 230.0]:
+		if pit_at(x + far).is_empty():
+			_thing("engel", randi() % 6, Vector2(x + far, land(x + far) - 20.0))
+	return x
 
 
 ## Olay yolu değiştirir: ekranın dışındaki bölümler yeniden kurulur.
