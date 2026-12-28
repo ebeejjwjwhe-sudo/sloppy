@@ -3875,6 +3875,8 @@ func _test_ameliyat() -> void:
 	var only := func(list: Array) -> Array:
 		kat.junk.clear()
 		kat.acts.clear()
+		kat._dry = -999.0
+		kat.cheer = 0.0
 		kat._event_next = 99.0
 		for i in 3:
 			kat._piece(0, Vector2(334, 90), {"mass": 5000.0, "born": 1.0, "hot": 0.8})
@@ -4014,6 +4016,9 @@ func _test_ameliyat() -> void:
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
 	# RÖNTGEN.
 	kat.wild_skip()
+	# Hemşireler ve içerideki organlar ölçüme karışmasın.
+	kat.crew.clear()
+	kat.slots.clear()
 	if not kat._event.is_empty():
 		kat._event_left = 0.0
 		kat.step(STEP)
@@ -4067,6 +4072,7 @@ func _test_ameliyat() -> void:
 		game.enter_kat(game.rooms[at])
 		check(game.kat.organ.pack() == clean, "bozuk ameliyat kaydı baştan kurulur: %s" % [bad])
 		game.leave_kat()
+	_ameliyat_ic(at)
 	for demo: Dictionary in W3Kats.fact("ameliyat", "DEMOS"):
 		fresh(W3Progress.COINS)
 		game.enter_kat(game.rooms[at])
@@ -4076,6 +4082,96 @@ func _test_ameliyat() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feat("ameliyat") > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+
+
+## HASTANIN İÇİNDEN HASTA ÇIKTI: çift tıkla dal, iki yer, bebek, hapşırık; kendi kendine de biter.
+func _ameliyat_ic(at: int) -> void:
+	const Organ := preload("res://scripts/w3/kat/w3_ameliyat_organ.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	kat.wild_skip()
+	kat._event_next = 9999.0
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	var press := func(where: Vector2, count: int) -> void:
+		for i in count + 1:
+			kat.pad.clear()
+			kat.pad.aim = where
+			kat.pad.tap = i == 0
+			kat.pad.fire = i < count
+			kat.clock += STEP
+			kat.step(STEP)
+	# Zamanı gelince karın boşalması iç içe hastayı açar.
+	kat.organ.runs = 80
+	kat.swap = 0.0
+	kat.layers = 0
+	kat._nest_in = 0.0
+	kat.hand.assign([1, 0])
+	kat.organ.xp.assign([Organ.XP[1], Organ.XP[1], 0, 0])
+	kat.junk.clear()
+	tick.call(1)
+	check(kat.nest.on and kat.nest.phase == "kapi" and not kat.wild_ready(), "karın boşalınca içinden hasta çıkar, coşku bekler")
+	press.call(kat.MID, 2)
+	press.call(kat.MID, 2)
+	check(kat.nest.phase == "dal" and kat.nest.busy(), "küçük hastaya çift tık içine daldırır")
+	tick.call(60)
+	check(kat.nest.level == 1 and kat.nest.place() >= 0 and kat.left_inside() >= 17 and kat.slots.size() == 2 and int(kat.slots[0].what) == 1, "içerisi başka bir yer, organı elindekinin eşi")
+	var wide: float = kat.reach_of()
+	kat.nest.level = 0
+	check(wide > kat.reach_of() * 1.1, "içeride organ daha uzağa yetişir")
+	kat.nest.level = 1
+	var first: int = kat.nest.place()
+	for j: Dictionary in kat.junk.duplicate():
+		kat._out(j)
+	check(kat.nest.cargo.size() >= 17, "çıkan parça hapşırığa saklanır")
+	tick.call(100)
+	check(kat.nest.phase == "kapi", "içi boşalınca bir küçüğü çıkar")
+	tick.call(int((kat.nest.KAPI_TIME + kat.nest.DIVE) / STEP))
+	check(kat.nest.level == 2 and kat.nest.place() != first, "dokunmasan da dalar, ikinci yer farklıdır")
+	tick.call(int((kat.nest.ROOM_TIME + kat.nest.KAPI_TIME + kat.nest.DIVE) / STEP) + 5)
+	check(kat.nest.level == 3 and kat.nest.phase == "oyna" and kat.junk.is_empty(), "dipte yalnız bebek var")
+	var glue: int = kat.organ.glue[0]
+	var jobs := p.job_count("ameliyat", "hasta")
+	var tries := 0
+	while kat.nest.phase == "oyna" and tries < 9:
+		press.call(kat.MID + Vector2(90, 0), 40)
+		tries += 1
+	check(kat.nest.phase == "hapsu" and tries in [2, 3, 4], "gıdıklanan bebek hapşırır: %d basış" % tries)
+	tick.call(int(kat.nest.BLAST / STEP) + 2)
+	check(not kat.nest.on and p.dex.has("ameliyat:matruska") and p.job_count("ameliyat", "hasta") == jobs + 4 and kat.organ.glue[0] == glue + tries + 1, "beş hasta taburcu olur, dikili karışım bir dikiş kazanır")
+	tick.call(60)
+	var gifts: Array = kat.slots.filter(func(one: Dictionary) -> bool: return one.gift)
+	check(gifts.size() == 1 and int(gifts[0].what) == 1 and kat._gift == -1, "sonraki hastada elindekinin kaçak eşi bekler")
+	check(kat._nest_in > 90.0 and kat.wild_ready(), "iç içe hasta uzun süre tekrar etmez")
+	# Boş oturan: üç dalış ve bebek kendiliğinden biter, para basmaz.
+	kat.hand.clear()
+	kat.nest.start()
+	var had: float = kat.gained
+	tick.call(int(60.0 / STEP))
+	check(not kat.nest.on and kat.gained - had < 60.0, "dokunmayan için de biter, para basmaz: %.1f" % (kat.gained - had))
+	# Dağınık kalan son parçalar bir yere toplanır.
+	kat._admit()
+	kat._nest_in = 999.0
+	kat.swap = 0.0
+	kat.layers = 0
+	kat.slots.clear()
+	kat.junk.clear()
+	kat.acts.clear()
+	for i in 6:
+		kat._piece(0, kat.rim(TAU * i / 6.0, 0.8), {"born": 1.0})
+	kat._dry = 0.0
+	tick.call(int(3.4 / STEP))
+	var far := 0.0
+	for j: Dictionary in kat.junk:
+		far = maxf(far, j.at.distance_to(kat.junk[0].at))
+	check(kat.junk.size() == 6 and far < 90.0, "son parçalar bir araya toplanır: %.0f" % far)
+	game.leave_kat()
+
 
 
 func _test_korku() -> void:
@@ -4120,6 +4216,7 @@ func _test_korku() -> void:
 		kat.held = {}
 		kat._spawn_wait = 999.0
 		kat._event_next = 999.0
+		kat._koca_in = 999.0
 		kat.night_out = 0
 		return list.map(func(one: Array) -> Dictionary: return kat._beast(one[0], one[1], {"wait": 99.0, "lane": 0.0}))
 	var mid := Vector2(320, 140)
@@ -4322,6 +4419,7 @@ func _test_korku() -> void:
 		game.enter_kat(game.rooms[at])
 		check(game.kat.huy.pack() == clean, "bozuk kamera kaydı baştan kurulur: %s" % [bad])
 		game.leave_kat()
+	_korku_koca(at)
 	for demo: Dictionary in W3Kats.fact("korku", "DEMOS"):
 		fresh(W3Progress.COINS)
 		game.enter_kat(game.rooms[at])
@@ -4331,6 +4429,110 @@ func _test_korku() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feat("korku") > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+
+
+## HİÇBİR ŞEYDEN KORKMAYAN: tek ekran yetmez, üç oda yeter; kamera ve karışım yardım eder; binayı sürükler, geri getirir. Boş oturana ödemez.
+func _korku_koca(at: int) -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	kat.wild_skip()
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	var calm := func() -> void:
+		kat.beasts.clear()
+		kat.shows.clear()
+		kat.acts.clear()
+		kat.crew.clear()
+		kat.held = {}
+		kat._event_next = 999.0
+		kat._spawn_wait = 999.0
+	# Ekrana bırak: elden geçer.
+	var put := func(room: Vector2i) -> void:
+		for i in 3:
+			kat.pad.clear()
+			kat.pad.aim = kat.koca.spot() if i == 0 else kat.ground(room).get_center()
+			kat.pad.tap = i == 0
+			kat.pad.fire = i < 2
+			kat.step(STEP)
+	# Tahmin: ok kadar oda sayısı da doğru.
+	calm.call()
+	var one: Dictionary = kat._beast(0, Vector2(320, 140), {"wait": 99.0, "lane": 0.0})
+	var guess: int = kat.forecast(one, 0, [0], Vector2(250, 140))
+	kat._show(0, 0, Vector2(250, 140))
+	tick.call(260)
+	check(guess == 2 and int(one.rooms) == guess, "oda tahmini tutar: %d, koştu %d" % [guess, int(one.rooms)])
+	calm.call()
+	one = kat._beast(0, Vector2(320, 140), {"wait": 99.0, "lane": 0.0})
+	kat._show(0, 0, Vector2(604, 134), {"life": 60.0, "copy": true, "age": -9.0})
+	check(kat.forecast(one, 0, [0], Vector2(250, 140)) >= 5, "tahmin yoldaki ekrandan dönüşü de sayar")
+	# Üçlü giriş.
+	calm.call()
+	kat.moon = kat.cast[0]
+	kat._enter()
+	check(kat.beasts.size() == 3 and kat.beasts.all(func(j: Dictionary) -> bool: return int(j.n) == kat.cast[0]), "aynı yüzden üçü birlikte girer")
+	kat.moon = -1
+	# Kendiliğinden gelir.
+	calm.call()
+	kat._koca_in = 0.0
+	tick.call(1)
+	check(kat.koca.on and kat.koca.need == 3 and not kat.wild_ready(), "zamanı gelince taşınır, üç göz ister, coşku bekler")
+	kat.koca.home = Vector2i(1, 0)
+	tick.call(30)
+	put.call(Vector2i(1, 0))
+	tick.call(2)
+	check(kat.shows.size() == 1 and kat.koca.lit == 0, "kendi odasındaki ekran umurunda değildir")
+	kat.shows.clear()
+	put.call(Vector2i(0, 0))
+	put.call(Vector2i(0, 0))
+	tick.call(2)
+	check(kat.koca.lit == 1, "aynı odaya iki ekran bir göz sayılır")
+	put.call(Vector2i(2, 0))
+	tick.call(2)
+	check(kat.koca.lit == 2 and kat.koca.phase == "otur" and kat.shows.size() == 3, "koca ekranları ekran sınırına takılmaz, iki oda yetmez")
+	# Koşan ona çarpınca geri seker.
+	one = kat._beast(9, Vector2(180, 134), {"wait": 99.0, "lane": 0.0})
+	kat._flee(one, Vector2i.RIGHT, [0])
+	var turned := false
+	for i in 90:
+		tick.call(1)
+		turned = turned or one.dir == Vector2i.LEFT
+	check(turned, "koşan Koca'ya çarpınca geri seker")
+	var nights: int = kat.nights
+	put.call(Vector2i(1, 1))
+	tick.call(2)
+	check(kat.koca.riding() and p.dex.has("korku:koca"), "üç odadan görünce kaçar")
+	var runs: int = kat.huy.runs
+	var xp: Array = kat.huy.xp.duplicate()
+	tick.call(int(3.0 / STEP))
+	var cars := range(6).map(func(i: int) -> Dictionary: return kat.koca.wagon(Vector2i(i % 3, i / 3)))
+	check(cars.all(func(car: Dictionary) -> bool: return car.s < 0.6 and car.at.is_finite()), "altı oda da vagon olur")
+	tick.call(int(3.0 / STEP))
+	check(not kat.koca.on and kat.nights == nights + 1 and kat.koca.wagon(Vector2i(2, 1)).s == 1.0, "bina başka bina olup yerine döner")
+	check(kat.huy.runs >= runs + 12 and range(4).all(func(i: int) -> bool: return kat.huy.xp[i] > xp[i]), "içindekiler dökülür, dört huy birden büyür: %d" % (kat.huy.runs - runs))
+	check(kat._koca_in > 90.0 and kat.wild_ready(), "uzun süre tekrar gelmez")
+	# Kamera bir, karışım iki göz.
+	calm.call()
+	kat.koca.start()
+	kat.koca.home = Vector2i(1, 0)
+	kat.koca.need = 4
+	kat._camera(0, kat.ground(Vector2i(0, 1)).get_center())
+	kat._show(1, kat.cast[0], kat.ground(Vector2i(2, 1)).get_center())
+	put.call(Vector2i(2, 1))
+	tick.call(2)
+	check(kat.koca.lit == 3 and kat.shows.any(func(show: Dictionary) -> bool: return int(show.kind) >= 0 and show.get("koca", false)), "kamera bir, karışım iki göz sayılır: %d" % kat.koca.lit)
+	# Boş oturan para kazanmaz, Koca gider.
+	calm.call()
+	kat.koca.start()
+	var had: float = kat.gained
+	tick.call(int(30.0 / STEP))
+	check(not kat.koca.on and is_equal_approx(kat.gained, had), "kimse uğraşmazsa sıkılıp gider, ödemez")
+	game.leave_kat()
+
 
 
 func _test_nakliyat() -> void:
