@@ -7,6 +7,9 @@ const KIDS := {"ziyaretci": [7, 9, 11], "cocuk": [12, 12, 12], "rakip": [13, 13,
 const MOODS: Array[String] = ["BAKIŞ", "DÜŞÜNCE", "BOŞLUK", "İHTİYAÇ"]
 const STEP := 13.0
 
+const Firca := preload("res://scripts/w3/kat/w3_muze_firca.gd")
+
+var brush := Firca.new()
 var k: Node2D
 var joy := 0.0
 var _shake := Vector2.ZERO
@@ -18,6 +21,10 @@ func tick(delta: float) -> void:
 
 func draw() -> void:
 	_shake = k.shift()
+	if k.tablo.on and k.tablo.phase == 1:
+		brush.world(k.tablo)
+		_panel()
+		return
 	k.draw_texture_rect_region(W3Art.texture("mz_salon"), Rect2(Vector2(0, 22) + _shake * 0.4, Vector2(640, 338)), W3Art.cell("mz_salon", k.theme()))
 	for slot: Dictionary in k.slots:
 		if slot.wall:
@@ -61,6 +68,11 @@ func draw() -> void:
 	_dark()
 	_finale()
 	_joy()
+	_next()
+	if k.tablo.on:
+		brush.world(k.tablo)
+		_panel()
+		return
 	_cursor()
 	_panel()
 	_teach()
@@ -81,6 +93,10 @@ func piece(art: Dictionary, at: Vector2, size: float, turn := 0.0, see := 1.0) -
 		k.stamp("mz_eser", 16 + int(art.big), at, size * 1.9, tint, turn)
 	elif art.man:
 		k.stamp("mz_bekci", 6, at, size * 1.1, tint, turn)
+	elif art.has("guards"):
+		brush.picture(art.ink, at, 62.0 * size, art.guards, false)
+	elif art.has("ink"):
+		brush.souvenir(art, at, size * 1.25)
 	else:
 		if art.gold:
 			tint = Color(1.0, 0.82, 0.25, see)
@@ -91,6 +107,9 @@ func piece(art: Dictionary, at: Vector2, size: float, turn := 0.0, see := 1.0) -
 func _slot(slot: Dictionary) -> void:
 	var home: Vector2 = slot.home + _shake
 	if slot.wall:
+		if is_same(slot, k.tablo.gate):
+			_gate(home)
+			return
 		if slot.art.is_empty():
 			# Yerinde yok: çivi, soluk iz ve küçük bir not.
 			k.draw_rect(Rect2(home - Vector2(17, 20), Vector2(34, 40)), Color(RetroUI.INK_BLACK, 0.22))
@@ -107,6 +126,35 @@ func _slot(slot: Dictionary) -> void:
 		if fall > 0.0:
 			k.draw_line(Vector2(home.x, 22), home - Vector2(0, 70 + 140.0 * fall), RetroUI.INK_BLACK, 2.0)
 		piece(slot.art, home - Vector2(0, 52 + 140.0 * fall), 0.86)
+
+
+## Canlanan tablo: içindeki dünya, kulenin en üstündeki eserle değişir.
+func _gate(home: Vector2) -> void:
+	var beat := 0.5 + 0.5 * sin(k.clock * 5.0)
+	var can: bool = k.worn.size() >= k.Tablo.NEED
+	var glow := RetroUI.ACCENT_GREEN if can else RetroUI.ACCENT_AMBER
+	k.draw_colored_polygon(PackedVector2Array([home + Vector2(-46, 30), home + Vector2(46, 30), home + Vector2(66, 104), home + Vector2(-66, 104)]), Color(glow, 0.16 + 0.14 * beat))
+	k.draw_rect(Rect2(home - Vector2(58 + beat * 3.0, 36 + beat * 3.0), Vector2(116, 72) + Vector2(6, 6) * beat), Color(glow, 0.9), false, 4.0)
+	brush.picture(k.tablo.style_now(), home, 98.0, 0, true)
+	k.text(home + Vector2(0, 52), "ATLA: " + k.Tablo.STYLES[k.tablo.style_now()] if can else "%d ESERLE İÇİNE ATLA" % k.Tablo.NEED, 10, glow)
+	if can:
+		k.draw_dashed_line(k.me.at + _shake, home + Vector2(0, 76), Color(glow, 0.7), 2.0, 6.0)
+
+
+## Yakındaki eser alınırsa hangi karışım olur: almadan önce yazar.
+func _next() -> void:
+	var next: Dictionary = k.next_mix()
+	if next.is_empty() or k.tablo.on or not k.finale.is_empty():
+		return
+	var kind: int = next.kind
+	var at: Vector2 = next.at + _shake
+	var a: Color = Depo.TINT[Depo.PAIRS[kind][0] if kind < 6 else kind - 6]
+	var b: Color = Depo.TINT[Depo.PAIRS[kind][1] if kind < 6 else kind - 6]
+	var r := 25.0 + 2.0 * sin(k.clock * 9.0)
+	k.draw_arc(at, r, PI * 0.5, PI * 1.5, 18, a, 3.0)
+	k.draw_arc(at, r, -PI * 0.5, PI * 0.5, 18, b, 3.0)
+	var known: bool = k.game.progress.dex.has("muze:" + Depo.entry_of(kind))
+	k.text(at + Vector2(0, 38), Depo.name_of(Depo.entry_of(kind)) if known else "YENİ KARIŞIM!", 9, a if known else RetroUI.ACCENT_GREEN)
 
 
 func _doors() -> void:
@@ -211,6 +259,8 @@ func _man(man: Dictionary) -> void:
 ## Başındaki kule: her parça bir öncekinin salınımını geriden izler.
 func _pile(list: Array, at: Vector2, sway: float, see := 1.0) -> float:
 	var top := at
+	# Uzun kule sıkışır, göstergenin altına girmez.
+	var gap := clampf((at.y - 84.0) / maxf(1.0, list.size()), 5.0, STEP)
 	for i in list.size():
 		var item: Dictionary = list[i]
 		var large := 0.55
@@ -221,7 +271,7 @@ func _pile(list: Array, at: Vector2, sway: float, see := 1.0) -> float:
 		var lean := sway * (i + 1)
 		var spot := top + Vector2(lean * 4.0 + lean * absf(lean) * 0.6, 0)
 		piece(item, spot - Vector2(0, 8), large, lean * 0.1, see)
-		top.y -= 22.0 if int(item.big) >= 0 else STEP
+		top.y -= 22.0 if int(item.big) >= 0 else gap
 	return top.y
 
 
@@ -230,6 +280,15 @@ func _thief() -> void:
 	var at: Vector2 = me.at + _shake
 	_shadow(at, 16.0, 0.36)
 	if k.frozen:
+		var fans: int = k.boo_count()
+		if fans > 0:
+			# Bırakınca kimlerin ödü kopacak?
+			var tired: bool = k._bored() or float(me.stone) > 2.4
+			var tint := RetroUI.ACCENT_GREEN if fans > 2 or tired else RetroUI.TEXT_LIGHT
+			k.draw_set_transform(at, 0.0, Vector2(1.0, 0.45))
+			k.draw_arc(Vector2.ZERO, 116.0 + 4.0 * sin(k.clock * 8.0), 0, TAU, 44, Color(tint, 0.75), 3.0)
+			k.draw_set_transform(Vector2.ZERO)
+			k.text(at + Vector2(0, 34), ("BIRAK! BÖÖ x%d" if fans > 2 or tired else "BÖÖ x%d") % fans, 10, tint)
 		_statue(at, me.pose, me.flip, k.worn, float(me.stone), 1.0)
 		if float(me.slid) > 0.0:
 			for i in 4:
@@ -251,10 +310,15 @@ func _thief() -> void:
 	# Hazır karışım: en üstteki iki eser ışıldar.
 	var kind: int = k.ready_pair()
 	if kind >= 0:
-		var top := at - Vector2(0, 52 + hop + STEP * (k.worn.size() - 1.5))
+		var top := at - Vector2(0, 52 + hop + clampf((at.y - 128.0) / maxf(1.0, k.worn.size()), 5.0, STEP) * (k.worn.size() - 1.5))
 		var glow: Color = Depo.TINT[Depo.PAIRS[kind][0] if kind < 6 else kind - 6]
 		k.draw_arc(top, 24.0 + 2.0 * sin(k.clock * 9.0), 0, TAU, 28, glow, 2.5)
-		k.text(Vector2(clampf(at.x, 90, 550), maxf(98.0, top.y - 28.0)), Depo.name_of(Depo.entry_of(kind)), 11, glow)
+		k.text(Vector2(clampf(at.x, 90, 550), maxf(98.0, top.y - 28.0)), "DON: " + Depo.name_of(Depo.entry_of(kind)), 11, glow)
+		if kind < 6 and not kind in k.depo.saved:
+			for g in Depo.GLUE:
+				var dot := Vector2(clampf(at.x, 90, 550) + (g - (Depo.GLUE - 1) * 0.5) * 8.0, maxf(98.0, top.y - 28.0) + 7.0)
+				k.draw_circle(dot, 2.3, RetroUI.INK_BLACK)
+				k.draw_circle(dot, 1.5, RetroUI.ACCENT_AMBER if g < int(k.depo.glue[kind]) else Color("5c5574"))
 	if not k.worn.is_empty():
 		k.text(at + Vector2(0, 15), "%d/%d" % [ceili(k.load_now()), int(k.room_for())], 11, RetroUI.ACCENT_AMBER if k.full() else RetroUI.TEXT_LIGHT)
 
@@ -531,23 +595,6 @@ func _panel() -> void:
 		k.box(Rect2(at - Vector2(17, 17), Vector2(34, 34)), RetroUI.ACCENT_AMBER if mate and sin(k.clock * 7.0) > 0.0 else RetroUI.HEADER_DARK, 2.0)
 		if k.card != int(k.depo.saved[i]):
 			k.stamp("mz_bekci", 15 + int(k.depo.saved[i]), at, 0.66)
-	# Kulede 2+ eser varken en üst ikilinin aktif karışım / patladı rozeti.
-	if k.worn.size() >= 2 and k.finale.is_empty():
-		var top_a: Dictionary = k.worn[k.worn.size() - 2]
-		var top_b: Dictionary = k.worn.back()
-		if int(top_a.big) < 0 and int(top_b.big) < 0:
-			var kind := Depo.pair(int(top_a.t), int(top_b.t))
-			var done := bool(top_b.fired)
-			var badge := Rect2(486, 28, 146, 36)
-			var tint: Color = Depo.TINT[Depo.PAIRS[kind][0] if kind < 6 else kind - 6]
-			k.box(badge, RetroUI.HEADER_DARK, 1.5)
-			k.text(badge.position + Vector2(73, 12), Depo.name_of(Depo.entry_of(kind)), 8, RetroUI.TEXT_DIM if done else tint, true, 1)
-			k.text(badge.position + Vector2(73, 24), "PATLADI" if done else "HEYKEL OL: PATLAT", 7, RetroUI.TEXT_DIM if done else RetroUI.ACCENT_AMBER, true, 1)
-			if kind < 6 and not kind in k.depo.saved:
-				for g in Depo.GLUE:
-					var dot := badge.position + Vector2(73.0 + (g - (Depo.GLUE - 1) * 0.5) * 8.0, 31.0)
-					k.draw_circle(dot, 2.1, RetroUI.INK_BLACK)
-					k.draw_circle(dot, 1.4, RetroUI.ACCENT_AMBER if g < int(k.depo.glue[kind]) else Color("5c5574"))
 	if not k.big.is_empty() and k.big_hint > 0.0:
 		var a := minf(1.0, k.big_hint * 1.5)
 		k.text(k.BIG_AT + Vector2(0, -68), "BEKÇİYİ CAMA ÇARPTIR!", 11, Color(RetroUI.ACCENT_AMBER, a))
