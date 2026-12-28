@@ -424,6 +424,8 @@ func _burst_out(i: int) -> void:
 	slots[i] = {}
 	if chosen == i:
 		chosen = -1
+	if drag == i:
+		drag = -1
 	var home: Vector2 = item.home
 	if home.distance_to(me) < 70.0:
 		home = me + (home - me).normalized() * 70.0 if home != me else me + Vector2(70, 0)
@@ -627,7 +629,7 @@ func _act(w: Dictionary, delta: float) -> void:
 			_bounce(w, delta)
 			_touch(w, true)
 		"esneme":
-			if safe <= 0.0 or _dash_left <= 0.0:
+			if safe <= 0.0 and _dash_left <= 0.0:
 				var way: Vector2 = w.at - me
 				me += way.normalized() * (72.0 + 16.0 * w.grow) * delta * clampf(1.25 - way.length() / 520.0, 0.3, 1.0)
 			_touch(w)
@@ -777,6 +779,10 @@ func _grab(w: Dictionary, delta: float, haste: float) -> void:
 		return
 	var item := slots[into]
 	slots[into] = {}
+	if chosen == into:
+		chosen = -1
+	if drag == into:
+		drag = -1
 	for n in mini(4, item.count):
 		_window(item.kind, at + Vector2((n - 1) * 30.0, 50), {"grow": item.grow, "angry": true, "warn": 0.8, "from": to})
 	w.dead = true
@@ -1307,7 +1313,7 @@ func _click_turn() -> void:
 func _next_form() -> void:
 	page += 1
 	hp = max_hp * page_top()
-	game.deep_page = page
+	game.set_deep_page(id, page)
 	_bag.clear()
 	_levels.clear()
 	_turns = 0
@@ -1343,12 +1349,17 @@ func _last(delta: float) -> void:
 		1:
 			if clock2 > 0.9:
 				at = at.move_toward(me, (74.0 + 16.0 * clock2) * delta)
-				if at.distance_to(me) < RADIUS + 6.0:
+				if safe <= 0.0 and at.distance_to(me) < RADIUS + 6.0:
 					# Son sahne öldürmez, geri iter.
-					hearts = maxi(hearts, 2)
-					_struck("HEP AÇIK", at)
+					if hearts > 1:
+						_struck("HEP AÇIK", at)
+					else:
+						safe = SAFE_TIME
+						me = (me + (me - at).normalized() * 34.0).clamp(FIELD.position + Vector2(14, 14), FIELD.end - Vector2(14, 14))
+						jolt(5.0, 0.25)
+						play("vur")
+						fx.burst(me, RetroUI.ACCENT_RED, 14, 180.0)
 					at = BUTTON
-					clock2 = 0.0
 			else:
 				at = BUTTON + Vector2(0, -60.0 * ease(clampf(clock2 / 0.9, 0.0, 1.0), 0.3))
 			if clock2 > 24.0:
@@ -1371,9 +1382,9 @@ func _last(delta: float) -> void:
 
 
 func _calm_slots(delta: float) -> void:
-	zaps = zaps.filter(func(zap: Dictionary) -> bool: return zap.left > 0.0)
 	for zap in zaps:
 		zap.left -= delta
+	zaps = zaps.filter(func(zap: Dictionary) -> bool: return zap.left > 0.0)
 	if move != Move.LAST or stage != 2 or slots[0].is_empty():
 		return
 	slots[0].grow = minf(GROW_MOST, slots[0].grow + delta * 0.36)

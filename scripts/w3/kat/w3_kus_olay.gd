@@ -39,7 +39,7 @@ var phone := {}
 var _wait := 7.0
 var _spin_wait := 12.0
 var _bag: Array[String] = []
-var _song := 0
+var _song := 0.0
 
 
 func _init(kat: Kus) -> void:
@@ -266,9 +266,9 @@ func _box(guest: Dictionary, delta: float) -> bool:
 			k.fx.burst(spot, Color("c86ae0"), 14, 160.0)
 			k.play("zincir_kop")
 			return false
-		_song -= 1
-		if _song <= 0:
-			_song = 26
+		_song -= delta
+		if _song <= 0.0:
+			_song = 0.43
 			var words := Soz.SONG
 			songs.append({"at": spot + Vector2(randf_range(-10, 10), -26), "age": 0.0, "text": words})
 			k.play("dovus_ol", 1.0 + 0.12 * (songs.size() % 5), 60, -10.0)

@@ -35,8 +35,22 @@ var arena: W3Arena
 var boss: W3Boss
 ## Oynanan kat (bütün ekran); yoksa null.
 var kat: W3Kat
-## Derin Boss'ta varılan form: yenilen aynı formun başından sürdürür (oturumluk).
-var deep_page := 0
+## Derin Boss'ta varılan form: her Boss ID'si kendi formunu ayrı tutar (oturumluk).
+var deep_pages: Dictionary = {}
+var _deep_id := ""
+## Son girilen/güncellenen derin Boss'un formu (F2 ve w3_deep_test.gd ile geriye uyumlu).
+var deep_page: int:
+	get:
+		return int(deep_pages.get(_deep_id, 0)) if not _deep_id.is_empty() else 0
+	set(value):
+		if value == 0 and kat == null:
+			deep_pages.clear()
+			_deep_id = ""
+			return
+		var target := kat.id if kat is W3KatBoss else _deep_id
+		if not target.is_empty():
+			deep_pages[target] = value
+			_deep_id = target
 ## [E] ile yapılabilecek iş: {title, text, coin, cost, act}; yoksa boş.
 var prompt := {}
 ## [E] basılı tutulunca basamaklar art arda gelir.
@@ -407,10 +421,20 @@ func enter_kat(room: W3Room) -> void:
 func enter_boss(id: String, page := -1) -> void:
 	if kat != null:
 		return
+	_deep_id = id
 	if page >= 0:
-		deep_page = page
+		deep_pages[id] = page
 	var row: Dictionary = W3Progress.DEEP.filter(func(item: Dictionary) -> bool: return item.id == id)[0]
 	_open_kat(id, rooms[row.room])
+
+
+func deep_page_of(boss_id: String) -> int:
+	return int(deep_pages.get(boss_id, 0))
+
+
+func set_deep_page(boss_id: String, value: int) -> void:
+	deep_pages[boss_id] = value
+	_deep_id = boss_id
 
 
 func _open_kat(id: String, room: W3Room) -> void:
@@ -450,7 +474,7 @@ func leave_kat() -> void:
 func beat_deep(foe: W3KatBoss) -> void:
 	var first := not progress.deep_wins.has(foe.id)
 	progress.deep_wins[foe.id] = int(progress.deep_wins.get(foe.id, 0)) + 1
-	deep_page = 0
+	set_deep_page(foe.id, 0)
 	earn(foe.index, 160.0 if first else 80.0)
 	leave_kat.call_deferred()
 	tell(&"deep_won", {"id": foe.id, "first": first})

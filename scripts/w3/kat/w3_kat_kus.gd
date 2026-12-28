@@ -300,7 +300,7 @@ func _hands(delta: float) -> void:
 		pull -= delta
 		if pull <= 0.0:
 			_drawn_sword()
-	elif robbed >= 0.0:
+	elif robbed >= 0.0 and move != Move.RAGE:
 		robbed += delta
 		if robbed >= ROB_TIME:
 			_reload()
@@ -310,7 +310,7 @@ func _hands(delta: float) -> void:
 		play("kilit", 1.7, 60, -8.0)
 	if (pad.tap or pad.fire) and _swing_wait <= 0.0:
 		if armed():
-			_swing()
+			_swing(pad.tap)
 		elif pad.tap:
 			_note("KILICIN ONDA", RetroUI.ACCENT_RED)
 			play("ret", 1.0, 200)
@@ -320,10 +320,10 @@ func reach_now() -> float:
 	return (REACH + (12.0 if slash.get("n", 0) == 2 else 0.0)) * (0.68 if debuff.get("kind", "") == "kisa" else 1.0)
 
 
-func _swing() -> void:
+func _swing(tapped := false) -> void:
 	_swing_wait = SLASH_WAIT
 	var angle := (pad.aim - me).angle()
-	slash = {"age": 0.0, "angle": angle, "n": combo_n, "hit": []}
+	slash = {"age": 0.0, "angle": angle, "n": combo_n, "hit": [], "tap": tapped}
 	if combo_n == 2:
 		_swing_wait += 0.16
 	combo_n = (combo_n + 1) % 3
@@ -385,11 +385,13 @@ func _slash_hits() -> void:
 					_learned()
 					return
 	for foe in foes:
+		if foe.kind == "tilki" and foe.age < 0.45 and not slash.get("tap", false):
+			continue
 		if in_slash(foe.at, 12.0) and _once(foe.id):
 			_hit_foe(foe)
 	guests.cut()
 	if mode == "minik":
-		if in_slash(at, 14.0):
+		if (clock2 > 0.45 or slash.get("tap", false)) and in_slash(at, 14.0):
 			_bensiz()
 		return
 	if mode == "ruya" and in_slash(bubble(), 20.0) and _once("bubble"):
@@ -565,7 +567,7 @@ func _move_shots(delta: float) -> void:
 		if shot.mine:
 			if (shot.at as Vector2).distance_to(at) < RADIUS:
 				shot.age = 99.0
-				if can_hurt() and mode == "ruya" and randf() < 0.3:
+				if can_hurt() and mode == "ruya" and not shot.get("pre_dream", false) and randf() < 0.3:
 					_dream_broken()
 					return
 				_hit(shot.power, shot.at)
@@ -768,6 +770,8 @@ func _learned() -> void:
 	play("al", 1.3)
 	if lesson > 3:
 		lesson = 0
+		if SEEN not in game.progress.seen:
+			game.progress.seen.append(SEEN)
 		_note("HAZIRSIN", RetroUI.ACCENT_GREEN)
 		_enter(Move.REST)
 
@@ -1055,11 +1059,16 @@ func _rush(delta: float) -> bool:
 func _start_special(what: String, lv: int) -> void:
 	mode = what
 	patience = 0.0
+	if not slash.is_empty():
+		slash.tap = false
 	match what:
 		"minik":
 			shots.clear()
 			foes.clear()
 			_puff(at, 16)
+		"ruya":
+			for shot in shots:
+				shot.pre_dream = true
 		"tilki":
 			_fox_hit = false
 			for i in 3 + lv + int(page == 2):
@@ -1153,6 +1162,9 @@ func _raging() -> void:
 	if clock2 > 1.7 and not rage.hit:
 		rage.hit = true
 		safe = 0.0
+		if pull > 0.0:
+			pull = 0.0
+			_drawn_sword()
 		jolt(12.0, 0.5)
 		play("patla", 0.7)
 		_struck("KAÇILMAZ", at)
@@ -1213,7 +1225,7 @@ func form_done() -> void:
 func _next_form() -> void:
 	page += 1
 	hp = max_hp * page_top()
-	game.deep_page = page
+	game.set_deep_page(id, page)
 	_bag.clear()
 	_enter(Move.OPEN)
 	speak("basla")

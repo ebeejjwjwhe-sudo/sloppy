@@ -63,7 +63,7 @@ func fact(key: String) -> Variant:
 func begin() -> void:
 	id = boss_id()
 	name = "Boss_" + id
-	page = clampi(game.deep_page, 0, (fact("FORMS") as Array).size() - 1)
+	page = clampi(game.deep_page_of(id), 0, (fact("FORMS") as Array).size() - 1)
 	max_hp = full_hp() * (1.0 + 0.5 * minf(6.0, game.progress.deep_wins.get(id, 0)))
 	hp = max_hp * page_top()
 	most_hearts = BASE_HEARTS + int(game.progress.total("can"))
@@ -147,8 +147,9 @@ func bite(who: String) -> bool:
 	if hearts <= 0:
 		lost = 0.0
 		# Yenilen, vardığı formun başından devam eder.
-		game.deep_page = page
+		game.set_deep_page(id, page)
 		play("ofke", 0.7)
+		game.tell(&"lost", {"left": hp / maxf(1.0, max_hp), "id": id})
 	return true
 
 

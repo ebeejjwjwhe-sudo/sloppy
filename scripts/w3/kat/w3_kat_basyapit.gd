@@ -433,8 +433,10 @@ func _make(stroke: Dictionary, gain: float) -> void:
 # Mızrak: aşağı yukarı ressama bakıyorsa ona döner.
 func _throw(item: Dictionary, way: Vector2) -> void:
 	var to: Vector2 = target_near(item.at) - item.at
+	if way.length_squared() < 0.001:
+		way = to.normalized() if to.length_squared() > 0.001 else Vector2.RIGHT
 	var turn := way.angle_to(to)
-	if absf(turn) < 0.75:
+	if absf(turn) < 0.75 and to.length_squared() > 0.001:
 		item.rot = turn
 		way = to.normalized()
 	item.vel = way * 560.0
@@ -1063,7 +1065,7 @@ func form_done() -> void:
 
 # Form arasında ressama değen her çizik çerçevesini kırar.
 func _crack(stroke: Dictionary) -> void:
-	if clock2 < 0.4 or stroke.long < 24.0 or W3Cizgi.gap(stroke.pts, at) > 52.0:
+	if clock2 < 0.4 or cracks <= 0 or stroke.long < 24.0 or W3Cizgi.gap(stroke.pts, at) > 52.0:
 		return
 	cracks -= 1
 	scars.append(W3Cizgi.moved(stroke.pts, -at))
@@ -1077,7 +1079,7 @@ func _crack(stroke: Dictionary) -> void:
 func _next_form() -> void:
 	page += 1
 	hp = max_hp * page_top()
-	game.deep_page = page
+	game.set_deep_page(id, page)
 	_bag.clear()
 	_levels.clear()
 	_turns = 0
@@ -1144,7 +1146,9 @@ func _teach(kind: String, crossed: int) -> void:
 			if not shield.is_empty():
 				lesson = 3
 				var middle := (me + at) * 0.5
-				var pts := W3Cizgi.slop(album.filter(func(item: Dictionary) -> bool: return item.kind == "cizgi")[0].pts, 0.5, _dice)
+				var lines := album.filter(func(item: Dictionary) -> bool: return item.kind == "cizgi")
+				var base_pts: PackedVector2Array = lines[0].pts if not lines.is_empty() else W3Cizgi.even(PackedVector2Array([Vector2(-30, 0), Vector2(30, 0)]))
+				var pts := W3Cizgi.slop(base_pts, 0.5, _dice)
 				_foe("cizgi", W3Cizgi.moved(pts, middle), 9999.0, "dur", {})
 				speak("saldiri")
 		3:

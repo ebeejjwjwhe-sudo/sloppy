@@ -38,6 +38,8 @@ static func even(points: PackedVector2Array, count := DOTS) -> PackedVector2Arra
 
 
 static func box(points: PackedVector2Array) -> Rect2:
+	if points.is_empty():
+		return Rect2()
 	var area := Rect2(points[0], Vector2.ZERO)
 	for point in points:
 		area = area.expand(point)
@@ -61,6 +63,8 @@ static func smooth(points: PackedVector2Array) -> PackedVector2Array:
 
 ## {kind, pts (DOTS nokta), at (ortası), size (yarıçapı), long (boyu), way (baştan sona yön)}
 static func read(points: PackedVector2Array) -> Dictionary:
+	if points.is_empty():
+		return {"kind": "nokta", "pts": PackedVector2Array(), "at": Vector2.ZERO, "size": 0.0, "long": 0.0, "way": Vector2.ZERO}
 	var long := length(points)
 	var pts := even(points)
 	var area := box(pts)
@@ -70,7 +74,7 @@ static func read(points: PackedVector2Array) -> Dictionary:
 		return result
 	# Elin titremesi boyu şişirir: tür, yumuşatılmış çizgiden okunur.
 	var soft := smooth(smooth(pts))
-	var straight := pts[0].distance_to(pts[-1]) / length(soft)
+	var straight := pts[0].distance_to(pts[-1]) / maxf(0.001, length(soft))
 	if straight > 0.9:
 		return result
 	# Titreyen el dönüş sayılmasın diye yön ikişer noktadan okunur.

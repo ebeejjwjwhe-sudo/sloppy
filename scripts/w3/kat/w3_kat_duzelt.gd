@@ -183,7 +183,7 @@ func banner() -> String:
 
 
 func can_hurt() -> bool:
-	return move in [Move.REST, Move.CAST, Move.DAZE]
+	return move in [Move.REST, Move.CAST, Move.DAZE] or (move == Move.LESSON and lesson == 3)
 
 
 func calm() -> bool:
@@ -265,9 +265,10 @@ func _walk(delta: float) -> void:
 				misket.vel[axis] = -misket.vel[axis]
 				play("top", 1.5, 80, -6.0)
 		if me.distance_to(at) < RADIUS + 10.0 and (misket.vel as Vector2).dot(at - me) > 0.0:
+			var impact := (misket.vel as Vector2).length()
 			misket.vel = (me - at).normalized() * 260.0
 			safe = maxf(safe, 0.4)
-			_hit((misket.vel as Vector2).length() * 0.04, "TOK!")
+			_hit(impact * 0.04, "TOK!")
 			play("tas", 1.4)
 		if misket.left <= 0.0:
 			_unmarble()
@@ -323,6 +324,9 @@ func _aim() -> void:
 			continue
 		var body: Vector2 = item.at - Vector2(0, item.z)
 		var near: float = pad.aim.distance_to(body) - 26.0 * item.big
+		if not item.mine and item.kind == "dalga":
+			for k in 3:
+				near = minf(near, pad.aim.distance_to(body + Vector2(0, (k - 1) * 40.0)) - 24.0 * item.big)
 		for i in str(item.word).length():
 			near = minf(near, pad.aim.distance_to(tile(item, i).get_center()) - 13.0)
 		if near > 12.0 or near >= best:
@@ -518,16 +522,29 @@ func _word(text: String, from: Vector2, kind := "", more := {}) -> Dictionary:
 func _pick(kinds: Array = []) -> String:
 	var fit: Array[String] = []
 	var rest: Array[String] = []
+	var all_fit: Array[String] = []
+	var all_rest: Array[String] = []
 	for text: String in Sozluk.WORDS:
-		if text == "CAN" or text in _last or not kinds.is_empty() and Sozluk.WORDS[text].bad not in kinds:
+		if text == "CAN" or not kinds.is_empty() and Sozluk.WORDS[text].bad not in kinds:
+			continue
+		var ok := Sozluk.turns(text).any(func(row: Dictionary) -> bool: return row.letter in pocket)
+		all_rest.append(text)
+		if ok:
+			all_fit.append(text)
+		if text in _last:
 			continue
 		rest.append(text)
-		if Sozluk.turns(text).any(func(row: Dictionary) -> bool: return row.letter in pocket):
+		if ok:
 			fit.append(text)
 	if rest.is_empty():
 		# Bu türün hepsi az önce geldi.
 		_last.clear()
-		return _pick(kinds)
+		fit = all_fit
+		rest = all_rest
+	if rest.is_empty():
+		for text: String in Sozluk.WORDS:
+			if text != "CAN":
+				rest.append(text)
 	var text: String = (fit if not fit.is_empty() else rest).pick_random()
 	_last.push_front(text)
 	_last.resize(mini(_last.size(), 5))
@@ -845,6 +862,8 @@ func _zone(kind: String, area: Rect2, warn: float, stay: float, late := 0.0, vel
 
 
 func _move_zones(delta: float) -> void:
+	if cold > 0.0:
+		return
 	for zone: Dictionary in zones.duplicate():
 		var before: float = zone.age
 		zone.age += delta
@@ -866,6 +885,8 @@ func _move_zones(delta: float) -> void:
 
 
 func _move_lines(delta: float) -> void:
+	if cold > 0.0:
+		return
 	for row: Dictionary in lines.duplicate():
 		var before: float = row.age
 		row.age += delta
@@ -1021,7 +1042,8 @@ func _cast(what: String, late := 0.0) -> void:
 				twins.append(_word(_pick(["at", "kovala"]), _mouth()))
 			for i in mini(3, twins.size()):
 				var item: Dictionary = twins[i]
-				_word(item.word, item.at + Vector2(34, -20), item.kind if item.kind != "dalga" else "at", {"late": late + 0.35})
+				var spot: Vector2 = ((item.at as Vector2) + Vector2(34, -20)).clamp(FIELD.position + Vector2(36, 32), FIELD.end - Vector2(36, 48))
+				_word(item.word, spot, item.kind if item.kind != "dalga" else "at", {"late": late + 0.35})
 		"unlem":
 			var wide := FIELD.size.x / 10.0
 			for wave in 1 + int(level > 0):
@@ -1121,7 +1143,7 @@ func _click_plate() -> void:
 func _next_form() -> void:
 	page += 1
 	hp = max_hp * page_top()
-	game.deep_page = page
+	game.set_deep_page(id, page)
 	_bag.clear()
 	_levels.clear()
 	_turns = 0

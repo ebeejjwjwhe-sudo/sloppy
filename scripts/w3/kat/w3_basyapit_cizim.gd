@@ -256,6 +256,8 @@ func _draw_mine(item: Dictionary) -> void:
 	if item.kind == "cizgi":
 		# Mızrağın ucu.
 		var way := (item.vel as Vector2).normalized()
+		if way.length_squared() < 0.001:
+			way = Vector2.RIGHT
 		var tip := pts[-1]
 		_paper.draw_colored_polygon(PackedVector2Array([tip + way * 11.0, tip + way.orthogonal() * 6.0, tip - way.orthogonal() * 6.0]), RetroUI.INK_BLACK)
 	if item.mix != "":
@@ -331,11 +333,13 @@ func _draw_one(at: Vector2, word: String) -> void:
 			_stamp("basyapit", frame, spot + off, 0.95, Color([Color("6fffe8"), Color("ff4f6a")][i], 0.45), turn, flip)
 	_stamp("basyapit", frame, spot, 0.95, tint, turn, flip)
 	if flip:
-		var from := W3Art.cell("basyapit", frame)
-		var middle := PLATES[frame] + PLATE * 0.5 - from.size * 0.5
-		_paper.draw_set_transform(spot, turn, Vector2.ONE * W3Art.PX * 0.95)
-		_paper.draw_texture_rect_region(W3Art.texture("basyapit"), Rect2(Vector2(-middle.x, middle.y) - PLATE * 0.5, PLATE), Rect2(from.position + PLATES[frame], PLATE), tint)
-		_paper.draw_set_transform(Vector2.ZERO)
+		var tex := W3Art.texture("basyapit")
+		if tex != null:
+			var from := W3Art.cell("basyapit", frame)
+			var middle := PLATES[frame] + PLATE * 0.5 - from.size * 0.5
+			_paper.draw_set_transform(spot, turn, Vector2.ONE * W3Art.PX * 0.95)
+			_paper.draw_texture_rect_region(tex, Rect2(Vector2(-middle.x, middle.y) - PLATE * 0.5, PLATE), Rect2(from.position + PLATES[frame], PLATE), tint)
+			_paper.draw_set_transform(Vector2.ZERO)
 	for scar in k.scars:
 		_line(W3Cizgi.moved(scar, spot), RetroUI.INK_BLACK, 5.0)
 		_line(W3Cizgi.moved(scar, spot), Color("ffe9b0"), 2.0)
