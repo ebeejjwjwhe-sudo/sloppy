@@ -2836,6 +2836,112 @@ func _test_civi() -> void:
 			game.kat.bot(STEP)
 			game.tick_kat(STEP)
 	panel.restore()
+	_taban_rules()
+
+
+## TABAN ÇÖKTÜ ve KOVA ZIPLAR: lambalar tabanı çökertir, şaplak topu fareye atar, kendi kendine biter, para kaybettirmez.
+func _taban_rules() -> void:
+	const El := preload("res://scripts/w3/kat/w3_piyango_el.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	var at := W3Progress.room_index("piyango")
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	var taban: RefCounted = kat.taban
+	kat._next_event = 1e9
+	var start_sum: float = p.earned[at]
+	for i in 60 * 40:
+		game.tick_kat(STEP)
+	check(taban.phase == "" and taban.share() == 0.0 and is_equal_approx(p.earned[at], start_sum), "taban: boş duran kat ne yanar ne kazanır (%s %s %s)" % [taban.phase, taban.share(), p.earned[at] - start_sum])
+	# Lamba: topun son kâğıdının rengi.
+	var plain: Array = kat._pins.filter(func(pin: Dictionary) -> bool: return pin.kind == kat.PLAIN)
+	var ball: Dictionary = kat._spawn(Vector2(320, 150), Vector2.ZERO, 0.1)
+	kat._touch(ball, plain[0])
+	ball.cards.append("kupa")
+	kat._touch(ball, plain[1])
+	kat._touch(ball, plain[0])
+	check(plain[0].lamp == "ak" and plain[1].lamp == "kupa", "taban: düz çivi topun son kâğıdının renginde yanar")
+	for pin: Dictionary in plain:
+		pin.lamp = "karo"
+	check(taban.share() >= 1.0, "taban: bütün lambalar yanınca dolar")
+	kat._start_event("altin")
+	for i in 30:
+		game.tick_kat(STEP)
+	check(taban.phase == "", "taban: olay sürerken çökmez")
+	kat._event = {}
+	kat._balls.clear()
+	kat._spawn(Vector2(320, 150), Vector2.ZERO, 0.1)
+	for i in 30:
+		game.tick_kat(STEP)
+	check(taban.phase == "cat" and p.dex.has("piyango:taban"), "taban: lambalar dolunca çatlar")
+	for i in 80:
+		game.tick_kat(STEP)
+	check(taban.phase == "oyun" and kat._pins.all(func(pin: Dictionary) -> bool: return pin.at.y < 250.0), "taban: çöker, çiviler yukarı sokulur")
+	# Şaplak: top fareye doğru uçar, patinin kâğıdını alır; bir şaplak bir kere vurur.
+	for side in 2:
+		kat._balls.clear()
+		kat._ammo = 0
+		taban.arms[side].age = 9.0
+		taban.arms[1 - side].age = 9.0
+		ball = kat._spawn(Vector2(215 if side == 0 else 425, 300), Vector2(0, 40), 0.1)
+		kat.pad.aim = Vector2(400 if side == 0 else 240, 120)
+		var before: int = taban.hits
+		kat.pad.tap = true
+		for i in 4:
+			game.tick_kat(STEP)
+		check(taban.hits == before + 1 and ball.vel.y < -200.0 and signf(ball.vel.x) == (1.0 if side == 0 else -1.0), "taban: şaplak topu fareye atar %d" % side)
+		check(ball.cards == [taban.arms[side].suit], "taban: pati kendi takımının kâğıdını takar %d" % side)
+	# Yanan lamba kâğıdını verir, söner.
+	ball.cards.clear()
+	plain[4].lamp = "maca"
+	kat._touch(ball, plain[4])
+	kat._touch(ball, plain[4])
+	check(ball.cards == ["maca"] and plain[4].lamp == "bos", "taban: lamba bir kere kâğıt verip söner")
+	# Düşen top da öder. Dokunmayan oyuncuda da kendi biter.
+	kat._balls.clear()
+	taban.left = 2.0
+	ball = kat._spawn(Vector2(252, 350), Vector2(0, 300), 1.0)
+	var had: float = p.earned[at]
+	kat._ammo = 0
+	for i in 20:
+		game.tick_kat(STEP)
+	check(p.earned[at] > had, "taban: deliğe düşen top da öder")
+	taban.stop()
+	kat.demo("taban")
+	var waited := 0
+	while taban.busy() and waited < 60 * 30:
+		game.tick_kat(STEP)
+		waited += 1
+	check(waited < 60 * 20 and taban.cool > 40.0 and kat._pins.all(func(pin: Dictionary) -> bool: return pin.lamp == ""), "taban: dokunmasan da 20 saniyede biter, lambalar söner")
+	for i in 60:
+		game.tick_kat(STEP)
+	check(kat._pins.all(func(pin: Dictionary) -> bool: return pin.life >= 0.0 or pin.kind == "koyun" or pin.at.distance_to(pin.home) < 12.0), "taban: çiviler yerine döner")
+	kat.demo("taban")
+	kat.wild_beat(0)
+	check(not taban.busy(), "taban: coşku dalgası gelince kapanır")
+	# KOVA ZIPLAR: top kalmayınca sol tık; aynı topa en çok iki kafa.
+	kat.wild_end()
+	kat._event = {}
+	kat._balls.clear()
+	kat._ammo = 0
+	kat._shot_left = -1.0
+	kat._flip = 0.0
+	kat.pad.aim = Vector2(kat._kova, 200)
+	ball = kat._spawn(Vector2(kat._kova, 296), Vector2(0, 60), 0.1)
+	kat.pad.tap = true
+	game.tick_kat(STEP)
+	for i in 8:
+		if ball.kick == 0:
+			game.tick_kat(STEP)
+	check(ball.kick == 1 and ball.vel.y < -200.0, "kova zıplar, topa kafa atar")
+	ball.kick = 2
+	ball.vel = Vector2(0, 60)
+	ball.at = Vector2(kat._kova, 285)
+	kat._step_leap(STEP)
+	check(ball.vel.y > 0.0, "kova aynı topa üçüncü kafayı atmaz")
+	game.leave_kat()
 
 
 ## Büfenin altındaki sistem: tat, lezzet, sıra, kargo, evrim, kaynaşma, son alet; hat kayda yazılır, F2 hazır hatları çalışır.

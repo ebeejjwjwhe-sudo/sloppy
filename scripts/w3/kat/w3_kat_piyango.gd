@@ -4,9 +4,11 @@ extends W3Kat
 ## Çivilerin altındaki sistem (KÂĞIT, EL, BAĞ, EVRİM, KAYNAŞMA) w3_piyango_el.gd'dedir; tarif oradan değişir.
 
 const El := preload("res://scripts/w3/kat/w3_piyango_el.gd")
+const Taban := preload("res://scripts/w3/kat/w3_piyango_taban.gd")
 const RECIPES := El.RECIPES
 ## F2'den tek tuşla kurulan hazır tahtalar (demo).
 const DEMOS: Array[Dictionary] = [
+	{"id": "taban", "name": "TABAN ÇÖKTÜ"},
 	{"id": "karo+kupa", "name": "YUMURTLAYAN KOYUN"},
 	{"id": "karo+sinek", "name": "ÇARKIFELEK"},
 	{"id": "karo+maca", "name": "KASA SOYGUNU"},
@@ -55,6 +57,8 @@ const BOARD: Array[Dictionary] = [
 	{"id": "dev", "name": "TUR TOPU", "text": "Tur bitince kazancın yarısı dev bir top olup yeniden düşer, cebi ne diyorsa bir daha öder.", "cost": 950.0, "grow": 1.0, "most": 1, "value": 1.0, "unit": "+", "sheet": "inek", "frame": 0, "kind": "u", "bad": "Çivileri yamultur. Düzelmeleri biraz sürer.", "need": 480.0},
 ]
 const DEX: Array[Dictionary] = [
+	{"id": "taban", "name": "TABAN ÇÖKTÜ", "text": "Yeterince çivi yandı, cepler düştü. Krupiyenin patileri artık senin.", "rare": 2, "sheet": "buldok_k", "frame": 2},
+	{"id": "hapsu", "name": "HAPŞU", "text": "Krupiyenin kafasına sekiz top çarptı. Çok yaşa.", "rare": 3, "sheet": "buldok_k", "frame": 3},
 	{"id": "el_per", "name": "PER", "text": "Topun değerine 0.2 kat ekler. Mütevazı başlangıç.", "rare": 0, "sheet": "piyango_kagit", "frame": 4},
 	{"id": "el_doper", "name": "DÖPER", "text": "0.3 kat ekler, makarayı bir kez çevirir.", "rare": 0, "sheet": "piyango_kagit", "frame": 5},
 	{"id": "el_uc", "name": "ÜÇ KÂĞIT", "text": "0.45 kat. KARO altınlar, KUPA iki yavru çağırır, SİNEK topu üçe bölüp fırlatır, MAÇA patlar.", "rare": 1, "sheet": "piyango_kagit", "frame": 6},
@@ -141,6 +145,7 @@ const MUZZLE := Vector2(320, 44)
 const POCKET_Y := 328.0
 const KOVA_Y := 309.0
 const PIN_R := 5.2
+const LEAP := 0.42
 const BALL_R := 5.6
 const FALL := 560.0
 const HIT := 0.0065
@@ -197,6 +202,12 @@ var _rolls := 1
 ## {at, home, kind, lv, evo, cool, flash, count, grow, way, off, copy, life, sulk, rest, beat, gild}
 var _pins: Array[Dictionary] = []
 ## {at, vel, r, worth, hits, kind, age, last, last_age, stuck, gold, ghost, flat, note, back, hot, cards, card_age, mute}
+var taban := Taban.new()
+## Kovanın zıplayışından kalan süre: atacak top kalmayınca sol tık.
+var _leap := 0.0
+## Farenin üstünde durduğu özel çivi (adı ve işi yazılır).
+var _look := {}
+var _look_age := 0.0
 var _balls: Array[Dictionary] = []
 var _grid: Array[Array] = []
 var _ammo := 3
@@ -254,6 +265,7 @@ var _sheet: ImageTexture
 var _off := Vector2.ZERO
 var _bot_left := 0.0
 var _bot_angle := PI * 0.5
+var _bot_aim := Vector2(320, 150)
 
 
 # ---------------------------------------------------------------- coşku (w3_cosku.gd)
@@ -266,7 +278,7 @@ func paused() -> bool:
 
 
 func wild_ready() -> bool:
-	return _offer.is_empty() and _hold.is_empty() and el.show_left <= 0.0
+	return _offer.is_empty() and _hold.is_empty() and el.show_left <= 0.0 and not taban.busy()
 
 
 func wild_step(delta: float) -> void:
@@ -297,6 +309,7 @@ func _free_ball() -> void:
 func begin() -> void:
 	_grid.resize(13 * 12)
 	el.k = self
+	taban.k = self
 	if not _unpack():
 		_lay()
 	_ammo = _ammo_max()
@@ -336,7 +349,7 @@ func _unpack() -> bool:
 
 
 func _new_pin(home: Vector2, kind := PLAIN, level := 1) -> Dictionary:
-	return {"at": home, "home": home, "kind": kind, "lv": level, "cool": 0.0, "flash": 0.0, "count": 0, "grow": 0.0, "way": 1.0 if randf() < 0.5 else -1.0, "off": Vector2.ZERO, "copy": 0.0, "life": -1.0, "sulk": 0.0, "strike": false, "evo": false, "rest": 0.0, "beat": 0.0, "gild": 0.0}
+	return {"at": home, "home": home, "kind": kind, "lv": level, "cool": 0.0, "flash": 0.0, "count": 0, "grow": 0.0, "way": 1.0 if randf() < 0.5 else -1.0, "off": Vector2.ZERO, "copy": 0.0, "life": -1.0, "sulk": 0.0, "strike": false, "evo": false, "rest": 0.0, "beat": 0.0, "gild": 0.0, "lamp": ""}
 
 
 func _lay() -> void:
@@ -478,17 +491,24 @@ func step(delta: float) -> void:
 	_quip_left -= delta
 	for n in 7:
 		_pocket_pop[n] = maxf(0.0, _pocket_pop[n] - delta * 4.0)
-	_step_event(delta)
+	if not taban.busy():
+		_step_event(delta)
 	_step_slot(delta)
 	_step_pins(delta)
 	el.step(delta)
-	if _offer.is_empty() and _hold.is_empty():
-		_step_shoot(delta)
+	taban.step(delta)
+	if taban.open():
+		_down = _down.lerp(Vector2(0, 1), 1.0 - exp(-delta * 7.0))
 	else:
-		_step_offer(delta)
+		if _offer.is_empty() and _hold.is_empty():
+			_step_shoot(delta)
+		else:
+			_step_offer(delta)
+		_step_kova(delta)
+		_step_leap(delta)
+		_step_down(delta)
 	_step_nudge()
-	_step_kova(delta)
-	_step_down(delta)
+	_step_look(delta)
 	_fill_grid()
 	for n in range(_balls.size() - 1, -1, -1):
 		if not _step_ball(_balls[n], delta):
@@ -505,7 +525,8 @@ func step(delta: float) -> void:
 		_bolts[n].left -= delta
 		if _bolts[n].left <= 0.0:
 			_bolts.remove_at(n)
-	_step_round(delta)
+	if not taban.busy():
+		_step_round(delta)
 
 
 func _step_shoot(delta: float) -> void:
@@ -545,12 +566,12 @@ func _shoot() -> void:
 
 
 func _spawn(at: Vector2, vel: Vector2, worth: float, kind := 0) -> Dictionary:
-	var ball := {"at": at, "vel": vel, "r": BALL_R, "worth": worth, "boost": 1.0, "hits": 0, "kind": kind, "age": 0.0, "last": {}, "last_age": 9.0, "stuck": 0.0, "gold": 1.0, "ghost": false, "flat": false, "note": -1, "back": false, "hot": 0, "eaten": {}, "sit": randf_range(1.0, 4.0), "cards": [], "card_age": 9.0, "mute": false}
+	var ball := {"at": at, "vel": vel, "r": BALL_R, "worth": worth, "boost": 1.0, "hits": 0, "kind": kind, "age": 0.0, "last": {}, "last_age": 9.0, "stuck": 0.0, "gold": 1.0, "ghost": false, "flat": false, "note": -1, "back": false, "hot": 0, "eaten": {}, "sit": randf_range(1.0, 4.0), "cards": [], "card_age": 9.0, "mute": false, "slap": -9.0, "saved": false, "kick": 0}
 	if has_up("not"):
 		ball.note = randi() % NOTES.size()
 		if kind == 1 and combo("posta"):
 			ball.note = randi() % 6
-	if _balls.size() < MOST_BALLS:
+	if _balls.size() < taban.most():
 		_balls.append(ball)
 	return ball
 
@@ -747,6 +768,45 @@ func _step_kova(delta: float) -> void:
 	_kova = clampf(_kova + way * speed * delta, BOX.position.x + half, BOX.end.x - half)
 
 
+## Atacak top yokken sol tık boşa gitmesin: kova zıplar, topa kafa atar. Aynı topa iki kere, sonra ağzı açık durur.
+func _step_leap(delta: float) -> void:
+	if _leap <= 0.0:
+		if pad.tap and _ammo == 0 and _shot_left <= 0.0 and _tilt <= 0.0 and _flip <= 0.0 and _offer.is_empty() and _hold.is_empty():
+			_leap = LEAP
+			play("zipla", 0.9, 60, -2.0)
+		return
+	_leap = maxf(0.0, _leap - delta)
+	var top := KOVA_Y - _leap_high()
+	for ball in _balls:
+		if ball.flat or ball.stuck > 0.0 or ball.kick >= 2 or ball.vel.y < -100.0 or ball.age >= 15.0:
+			continue
+		if absf(ball.at.x - _kova) < _kova_half() + 9.0 and absf(ball.at.y - top) < 17.0:
+			ball.kick += 1
+			ball.vel = Vector2(clampf((ball.at.x - _kova) / _kova_half(), -1.0, 1.0) * 130.0, -470.0)
+			ball.last = {}
+			_kova_pop = 0.7
+			fx.word(ball.at, ["KAFA!", "BİR DAHA!"][ball.kick - 1], RetroUI.SHIELD_BLUE, 12)
+			play("avuc", 1.1, 40)
+
+
+func _leap_high() -> float:
+	return 40.0 * sin(PI * (1.0 - _leap / LEAP)) if _leap > 0.0 else 0.0
+
+
+func _step_look(delta: float) -> void:
+	if quiet:
+		return
+	var near := {}
+	if _offer.is_empty() and _hold.is_empty() and not taban.busy():
+		for pin in _pins:
+			if pin.kind != PLAIN and pin.life < 0.0 and (pin.at as Vector2).distance_to(pad.aim) < 13.0:
+				near = pin
+	if near.is_empty() or not is_same(near, _look):
+		_look_age = 0.0
+	_look = near
+	_look_age += delta
+
+
 func _lowest() -> Vector2:
 	var pick := Vector2(-1, -1)
 	for ball in _balls:
@@ -882,11 +942,13 @@ func _step_ball(ball: Dictionary, delta: float) -> bool:
 						return true
 					at = ball.at
 					vel = ball.vel
-		if _down.y > 0.0 and before.y < KOVA_Y and at.y >= KOVA_Y and absf(at.x - _kova) < _kova_half() + 2.0 and vel.y > 0.0:
+		if _down.y > 0.0 and not taban.open() and before.y < KOVA_Y and at.y >= KOVA_Y and absf(at.x - _kova) < _kova_half() + 2.0 and vel.y > 0.0:
 			ball.at = at
 			return _catch(ball)
 	ball.at = at
 	ball.vel = vel
+	if taban.phase == "oyun":
+		return taban.drain(ball) if taban.collide(ball) else true
 	if at.y > POCKET_Y + 6.0:
 		return _land(ball)
 	return true
@@ -964,6 +1026,7 @@ func _touch(ball: Dictionary, pin: Dictionary) -> void:
 			_booms.append({"at": pin.at, "reach": 52.0, "power": 1.0, "left": 0.05})
 		return
 	if kind == PLAIN:
+		taban.touch(ball, pin)
 		if pin.gild > 0.0:
 			ball.gold = minf(2.5, float(ball.gold) + 0.12)
 		return
@@ -1294,14 +1357,14 @@ func _step_pins(delta: float) -> void:
 			if pin.life < 0.0:
 				_pins.remove_at(n)
 				continue
-		var at: Vector2 = pin.home
+		var at := taban.home(pin.home)
 		if pin.kind in ["koyun", "karo+kupa"]:
 			at = pin.at - pin.off * 0.0
 			at.x += pin.way * 24.0 * delta
 			if at.x < BOX.position.x + 14.0 or at.x > BOX.end.x - 14.0:
 				pin.way = -pin.way
 				at.x = clampf(at.x, BOX.position.x + 14.0, BOX.end.x - 14.0)
-			at.y = pin.home.y
+			at.y = taban.home(pin.home).y
 			pin.at = at
 		else:
 			pin.at = at + pin.off
@@ -1506,6 +1569,8 @@ func _step_event(delta: float) -> void:
 
 
 func _start_event(pick := "") -> void:
+	if taban.busy():
+		taban.stop()
 	if pick.is_empty():
 		pick = fresh(EVENTS.keys().filter(func(what: String) -> bool: return what != _last_event))
 	_last_event = pick
@@ -1541,6 +1606,9 @@ func _talk(words: String, face: int) -> void:
 func bot(delta: float) -> void:
 	pad.move = Vector2.ZERO
 	pad.fire = false
+	if taban.open():
+		taban.bot()
+		return
 	_bot_left -= delta
 	if not _offer.is_empty():
 		if _bot_left <= 0.0:
@@ -1569,6 +1637,8 @@ func bot(delta: float) -> void:
 		pad.fire = true
 	pad.aim = MUZZLE + Vector2.from_angle(_bot_angle) * 90.0
 	var low := _lowest()
+	if _ammo == 0 and low.y > 270.0 and absf(low.x - _kova) < 30.0 and randf() < 0.05:
+		pad.tap = true
 	if low.y > 180.0:
 		# Orta karar oyuncu: kovayı geç ve kabaca götürür.
 		pad.move.x = clampf((low.x + sin(clock * 1.7) * 26.0 - _kova) / 20.0, -1.0, 1.0) * 0.7 * (-1.0 if _flip > 0.0 else 1.0)
@@ -1681,17 +1751,26 @@ func _draw() -> void:
 		return
 	_off = shift()
 	_draw_back()
-	_draw_pockets()
+	if taban.open():
+		taban.draw_low(_off)
+	else:
+		_draw_pockets()
+		taban.draw_cracks(_off)
 	_draw_pins()
+	if taban.open():
+		taban.draw_high(_off)
 	_draw_balls()
 	el.draw_high(_off)
 	_draw_gun()
-	_draw_kova()
+	if not taban.open():
+		_draw_kova()
 	_draw_left()
 	_draw_right()
 	_draw_event()
 	if not _offer.is_empty() or not _hold.is_empty():
 		_draw_offer()
+	if _look_age > 0.2 and not _look.is_empty():
+		_draw_look()
 	if el.show_left > 0.0:
 		el.draw_show()
 
@@ -1796,6 +1875,8 @@ func _draw_pins() -> void:
 			tint = Color(0.5, 0.5, 0.8, 0.4)
 		elif kind != PLAIN and pin.cool > 0.0:
 			tint = Color(0.62, 0.58, 0.68)
+		if kind == PLAIN and pin.lamp != "":
+			taban.draw_lamp(pin, at)
 		draw_circle(at + Vector2(2, 3), r, Color(0, 0, 0, 0.3))
 		if flash > 0.0:
 			draw_circle(at, r + 5.0, Color(1.0, 0.95, 0.7, flash * 2.2))
@@ -1847,6 +1928,21 @@ func _draw_pins() -> void:
 		var middle := (from + to) * 0.5 + Vector2(randf_range(-7, 7), randf_range(-7, 7))
 		draw_polyline(PackedVector2Array([from, middle, to]), bolt.get("tint", Color("ffe95a")), 3.0)
 		draw_polyline(PackedVector2Array([from, middle, to]), Color.WHITE, 1.2)
+
+
+## Farenin üstünde durduğu özel çivi: adı, seviyesi, takımı, işi.
+func _draw_look() -> void:
+	var info: Dictionary = El.EVOLVES[_look.kind] if _look.evo else _info(_look.kind)
+	var name_line := "%s  Sv.%d" % [info.name, _look.lv]
+	var suits := El.suits_of(_look.kind) if not El.LASTS.has(_look.kind) else []
+	var wide := maxf(BOLD.get_string_size(name_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 14.0 * suits.size(), THIN.get_string_size(info.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x) + 12.0
+	var at: Vector2 = _look.at
+	var area := Rect2(clampf(at.x - wide * 0.5, BOX.position.x + 4.0, BOX.end.x - wide - 4.0), at.y + 16.0 if at.y < 250.0 else at.y - 46.0, wide, 28.0)
+	box(area, RetroUI.PANEL_BEIGE)
+	text(area.position + Vector2(6, 11), name_line, 9, RetroUI.TEXT_DARK, false, 0)
+	for n in suits.size():
+		el.card_at(suits[n], area.position + Vector2(wide - 10.0 - n * 13.0, 8), 13.0)
+	draw_string(THIN, area.position + Vector2(6, 23), info.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, RetroUI.TEXT_DARK)
 
 
 func _heart(at: Vector2, size: float) -> void:
@@ -1929,7 +2025,7 @@ func _draw_gun() -> void:
 
 
 func _draw_kova() -> void:
-	var at := Vector2(_kova, KOVA_Y) + _off
+	var at := Vector2(_kova, KOVA_Y - _leap_high()) + _off
 	var half := _kova_half() * (1.0 + 0.12 * _kova_pop)
 	var hue := Color("7fa8d8") if _tilt <= 0.0 else Color("8a8594")
 	if rule("miknatis") and _tilt <= 0.0:
@@ -2042,11 +2138,15 @@ func _draw_right() -> void:
 		draw_rect(Rect2(530 + k * wide, 289, wide - 2, 9), RetroUI.INK_BLACK)
 		draw_rect(Rect2(531 + k * wide, 290, wide - 4, 7), RetroUI.ACCENT_GREEN if k < _craft else Color("3b3452"))
 	text(Vector2(580, 306), "%d tur kaldı" % maxi(0, _craft_need - _craft), 7, RetroUI.TEXT_DIM, true, 0)
-	if _ammo > 0:
+	if taban.open():
+		text(Vector2(580, 330), "SOL TIK: ŞAPLAT", 10, RetroUI.ACCENT_AMBER)
+		text(Vector2(580, 345), "%d şaplak" % taban.hits, 9, RetroUI.TEXT_LIGHT)
+	elif _ammo > 0:
 		text(Vector2(580, 330), "SOL TIK: AT", 10, RetroUI.ACCENT_GREEN)
+		text(Vector2(580, 345), "SAĞ TIK: DÜRT", 9, Color("d79bff") if _nudges > 0 else RetroUI.TEXT_DIM)
 	else:
 		text(Vector2(580, 330), "A / D: KOVA", 10, RetroUI.ACCENT_AMBER)
-	text(Vector2(580, 345), "SAĞ TIK: DÜRT", 9, Color("d79bff") if _nudges > 0 else RetroUI.TEXT_DIM)
+		text(Vector2(580, 345), "SOL TIK: ZIPLA", 9, RetroUI.ACCENT_GREEN)
 
 
 func _symbol(what: String, at: Vector2) -> void:
@@ -2160,6 +2260,8 @@ func _draw_offer() -> void:
 
 
 func wild_skip() -> void:
+	if taban.busy():
+		taban.stop()
 	_offer.clear()
 	_hold = ""
 	el.show_left = 0.0
@@ -2182,6 +2284,15 @@ func demo(what: String) -> void:
 		pin.cool = 0.0
 		pin.beat = 0.0
 	match what:
+		"taban":
+			for item: Array in [["altin", 230, 150], ["sayan", 268, 150], ["kedi", 400, 150], ["zipzip", 320, 120], ["patlak", 320, 205], ["cogal", 230, 232], ["simsek", 410, 232]]:
+				put.call(item[0], Vector2(item[1], item[2]), 2)
+			_event = {}
+			for n in _pins.size():
+				if _pins[n].kind == PLAIN:
+					_pins[n].lamp = (El.ORDER + ["ak"])[n % 5]
+			taban.cool = 0.0
+			taban.start()
 		"kart":
 			for item: Array in [["altin", 240, 150], ["kedi", 330, 176], ["cogal", 400, 150], ["patlak", 280, 232], ["obur", 380, 232]]:
 				put.call(item[0], Vector2(item[1], item[2]), 2)
