@@ -160,6 +160,7 @@ var tricks := 0
 var specials := 0
 var last_trick := ""
 var last_special := ""
+var last_big := false
 
 var _rest: Dictionary[String, float] = {}
 var _gap := 0.0
@@ -176,6 +177,8 @@ var _sharing := false
 var _shot_no := 0
 var _swallowed := 0
 var _spark_wait := 0.0
+var _badge_at := -1.0
+var _badges := 0
 var _beam_on := 0.0
 ## Süren özel atışlar: {id, t, big, aim, ...}
 var _acts: Array[Dictionary] = []
@@ -350,7 +353,7 @@ func busy() -> bool:
 
 
 func can_open() -> bool:
-	return boxes > 0 and _box_age > BOX_REST and not busy() and not k.wild() and not k.duel_on and not k.boss_on and k.down <= 0.0 and k.wave_rest <= 0.5 and _acts.is_empty() and tour.is_empty()
+	return boxes > 0 and _box_age > BOX_REST and not busy() and not k.wild() and not k.duel_on and not k.boss_on and k.down <= 0.0 and k.wave_rest <= 0.5 and _acts.is_empty() and tour.is_empty() and not k.yol.active
 
 
 ## Açık balonlar kapanır, sıraya geri döner (F2, çıldırma).
@@ -839,9 +842,49 @@ func killed(foe: Object, head: bool, at: Vector2) -> void:
 		list.append("kafa")
 	if k._event_id() == "yonetmen" and k.dir_trick in list:
 		list.push_front(k.dir_trick)
+	if TRICKS.has(foe.give):
+		list.push_front(foe.give)
+	elif foe.give.begins_with("cins:"):
+		load_one(foe.give.trim_prefix("cins:"), at)
+		return
 	for id in list:
 		if trick(id, at):
 			return
+
+
+## HEDEF USTA'nın kenarından uzanan slop: cinsi şarjöre doğrudan girer.
+func load_one(cins: String, at: Vector2) -> void:
+	if mag.size() >= 2:
+		return
+	if mag.is_empty():
+		dir_big = false
+	mag.append(cins)
+	k.fx.word(at - Vector2(0, 26), CINS[cins].name, CINS[cins].tint, 12, 0.9)
+	k.fx.spores(at, _mag_at(mag.size() - 1), CINS[cins].tint)
+	k.play("dll_al", 1.2 + 0.25 * mag.size(), 60, -3.0)
+	if mag.size() == 2:
+		_ready_in = 0.35
+		k.play("kilit", 1.6, 60, -4.0)
+
+
+## Bu slop şimdi vurulsa şarjöre hangi cinsten mermi koyar? Boşsa sıradan.
+func promise(foe: Object) -> String:
+	if mag.size() >= 2 or foe.gone or foe.sunk > 0.5 or foe.kind == "varil" or not foe.held.is_empty():
+		return ""
+	if foe.give.begins_with("cins:"):
+		return foe.give.trim_prefix("cins:")
+	var id := ""
+	if TRICKS.has(foe.give):
+		id = foe.give
+	elif foe.fight > 0.0:
+		id = "kavga"
+	elif foe.mode == "uc" or foe.mode == "ray" and foe.y > 15.0:
+		id = "hava"
+	elif foe.z > 5.0:
+		id = "uzak"
+	if id.is_empty() or id == last_trick or _rest.get(id, 0.0) > 0.0:
+		return ""
+	return TRICKS[id].cins
 
 
 func _kills_first() -> void:
@@ -891,6 +934,7 @@ func release(at: Vector2) -> void:
 	var key := pair(mag[0], mag[1])
 	var big := dir_big or cins_of(tool().kind).any(func(cins: String) -> bool: return cins in mag)
 	dir_big = false
+	last_big = big
 	mag.clear()
 	_gap = 1.4
 	fire_special(key, at, big)
@@ -1150,6 +1194,19 @@ func draw_held(red: bool) -> void:
 
 ## Slop'un üstünde kalanlar: zımba teli, ip, mısır, altın.
 func draw_marks(foe: Object, area: Rect2) -> void:
+	# Şarjörü dolduracak slop'un başında cinsinin simgesi durur; bir anda en çok üçü.
+	if _badge_at != k.clock:
+		_badge_at = k.clock
+		_badges = 0
+	var cins := promise(foe) if _started and not k.duel_on else ""
+	if not cins.is_empty() and (_badges < 3 or foe.mode == "kenar"):
+		_badges += 1
+		var size := 20.0 if foe.mode == "kenar" else 13.0
+		var top := Vector2(area.get_center().x, maxf(58.0, area.position.y - size * 0.6 - 2.0 - absf(sin(k.clock * 5.0)) * 2.0))
+		k.draw_circle(top, size * 0.62 + 1.5, RetroUI.INK_BLACK)
+		k.draw_circle(top, size * 0.62, CINS[cins].tint)
+		k.draw_circle(top, size * 0.5, RetroUI.HEADER_DARK)
+		cins_icon(cins, top, size)
 	if foe.pin > 0.2 and foe.kind != "varil":
 		var tall := maxf(2.0, area.size.y * 0.08)
 		for side: float in [0.28, 0.72]:
@@ -1377,7 +1434,7 @@ func draw_hud() -> void:
 
 ## Daha hiç özel atış yapmamış oyuncuya sıradaki kolay numara.
 func _draw_tip() -> void:
-	if not _started or k.duel_on or SPECIALS.values().any(func(row: Dictionary) -> bool: return known("atis_" + str(row.id))):
+	if not _started or k.duel_on or k.yol.active or SPECIALS.values().any(func(row: Dictionary) -> bool: return known("atis_" + str(row.id))):
 		return
 	var easy: Array = ["hava", "cifte", "uzak", "kavga"].filter(func(id: String) -> bool: return id != last_trick)
 	var words := "NUMARA YAP: " + str(TRICKS[easy[int(k.clock / 4.0) % easy.size()]].short)

@@ -2,9 +2,11 @@ extends W3Kat
 ## Kat 3: SLOP POLİGONU. Arkadan görünüşlü nişancı. Derinlik z (1 = şövalyenin önü, 7 = salonun dibi), ekran ölçeği 1/z.
 ## Akış: _spawn() slop yollar -> _shoot() mermileri z boyunca ilerler -> _hurt()/_kill() öder. Kotası dolan dalganın sonunda mini boss gelir.
 ## Bir mermi ekranda hep nişan noktasına gider; o noktanın altında, sırası gelen (z) ilk şeye çarpar.
+## SALON YÜRÜYOR (halı yürür, üç koridor, sonunda HEDEF USTA) w3_poligon_yol.gd'dedir.
 ## Silahların sistemi (NUMARA, ŞARJÖR, evrim, KOLİ BANDI) w3_poligon_dolap.gd'dedir; tarif ve silah sayıları oradan değişir.
 
 const Dolap := preload("res://scripts/w3/kat/w3_poligon_dolap.gd")
+const Yol := preload("res://scripts/w3/kat/w3_poligon_yol.gd")
 const RECIPES := Dolap.RECIPES
 ## F2'den tek tuşla kurulan hazır kılıflar (demo).
 const DEMOS: Array[Dictionary] = [
@@ -15,6 +17,8 @@ const DEMOS: Array[Dictionary] = [
 	{"id": "kay_a", "name": "BANTLI ÜÇ SİLAH"},
 	{"id": "kay_b", "name": "BANTLI ÖBÜR ÜÇÜ"},
 	{"id": "son", "name": "ÜÇ SON SİLAH"},
+	{"id": "yuruyus", "name": "SALON YÜRÜYOR"},
+	{"id": "usta", "name": "SALON YÜRÜYOR: HEDEF USTA"},
 ]
 
 const NAME := "SLOP POLİGONU"
@@ -72,6 +76,7 @@ const DEX: Array[Dictionary] = [
 	{"id": "cifte", "name": "KAVGA GALİBİ", "text": "İki slop girdi, bir buçuk slop çıktı.", "rare": 2, "sheet": "dosya", "frame": 5},
 	{"id": "kasa", "name": "UÇAN KASA", "text": "Balonu patladı, içindeki senin oldu.", "rare": 2, "sheet": "paket", "frame": 0},
 	{"id": "duello", "name": "DÜELLOCU", "text": "Çok yavaş çekti. Bıyığı ağır geldi.", "rare": 4, "sheet": "taslak", "frame": 0},
+	{"id": "usta", "name": "HEDEF USTA", "text": "Hayatı boyunca hedef gösterildi. Sonunda biri tutturdu.", "rare": 3, "sheet": "poligon_atis", "frame": 0},
 	{"id": "boss0", "name": "ÇAKMA USTA", "text": "Tablosu bitmeden kendisi bitti.", "rare": 3, "sheet": "basyapit", "frame": 0},
 	{"id": "boss1", "name": "KÜBİK İNEK", "text": "Her açıdan aynı süt.", "rare": 3, "sheet": "inek", "frame": 0},
 	{"id": "boss2", "name": "BÜYÜK EL", "text": "El sıkışmak istemişti. Yanlış anlaşıldı.", "rare": 4, "sheet": "kapan_el", "frame": 0},
@@ -287,9 +292,19 @@ class Foe:
 	var thread := 0.0
 	var corn := 0
 	var gold := false
+	## SALON YÜRÜYOR: ne kadar uzandı, eğikliği, hangi derinlikte çıkar, vurulunca verdiği numara ("cins:keskin" = şarjöre doğrudan).
+	var out := 0.0
+	var tilt := 0.0
+	var peek_z := 0.0
+	var give := ""
+	## Yerdeki kapaktan çıkıyor (sn).
+	var hatch := 0.0
 
 ## Silah sistemi: w3_poligon_dolap.gd
 var dolap := Dolap.new()
+var yol := Yol.new()
+## Kaidelerin şu anki yeri; halı yürüyünce onlar da kayar.
+var stones: Array[Vector3] = PLINTHS.duplicate()
 var foes: Array[Foe] = []
 ## {aim, z, dmg, sheep, second, from, spin, seen} ve dolap.dress()in ekledikleri: {gun, evo, pierce, fade, hops, gold}
 var shots: Array[Dictionary] = []
@@ -375,7 +390,7 @@ const WILD_EVENTS: Array[String] = ["kagit", "varil", "tavan", "suru", "ikizler"
 
 
 func wild_ready() -> bool:
-	return down <= 0.0 and not duel_on and not dolap.busy()
+	return down <= 0.0 and not duel_on and not dolap.busy() and not yol.active
 
 
 func wild_start() -> void:
@@ -406,6 +421,7 @@ func wild_end() -> void:
 
 func wild_skip() -> void:
 	dolap.put_off()
+	yol.stop()
 
 
 ## F2'nin hazır kılıfları: "bant" (koli bandı balonda), "balon" (üç silah), "numara" (şarjör boş, ipucu açık), "ozel" (on özel atış sırayla), evrimler, bantlılar, sonlar.
@@ -427,6 +443,8 @@ func demo(what: String) -> void:
 		"kay_a": [["keskin+patlak", 2], ["seken+sipsak", 2], ["seken+patlak", 2]],
 		"kay_b": [["keskin+seken", 2], ["keskin+sipsak", 2], ["sipsak+patlak", 2]],
 		"son": [["projektor", 2], ["supurge", 2], ["ofis", 2]],
+		"yuruyus": [["zimba", 2], ["tost", 2], ["modem", 2]],
+		"usta": [["zimba", 2], ["tost", 2], ["modem", 2]],
 	}
 	for i in Dolap.SLOTS:
 		var row: Array = ready_belt[what][i]
@@ -444,6 +462,8 @@ func demo(what: String) -> void:
 	for i in 8:
 		var foe := _spawn(_pick_kind())
 		foe.z = minf(foe.z, randf_range(3.0, 6.0))
+	if what in ["yuruyus", "usta"]:
+		yol.start(0.0 if what == "yuruyus" else 46.0)
 	if what in ["bant", "balon"]:
 		dolap.boxes = 1
 		dolap.open()
@@ -456,6 +476,8 @@ func trace() -> String:
 
 func begin() -> void:
 	dolap.k = self
+	yol.k = self
+	yol.wait = Yol.FIRST_WAIT * rush()
 	dolap.unpack()
 	wave = 1 + lv("silah")
 	hearts = _most_hearts()
@@ -496,7 +518,7 @@ func _middle(foe: Foe) -> Vector2:
 
 
 func _fog(z: float) -> Color:
-	return Color.WHITE.lerp(C_FOG, clampf((z - 1.6) / 8.5, 0.0, 0.6))
+	return Color.WHITE.lerp(yol.fog(), clampf((z - 1.6) / 8.5, 0.0, 0.6))
 
 
 # ---------------------------------------------------------------- güçler
@@ -586,8 +608,15 @@ func step(delta: float) -> void:
 		return
 	var calm := delta * (0.3 if dolap.slow > 0.0 else 1.0)
 	_step_player(delta)
-	_step_event(delta)
-	_step_spawn(delta)
+	_step_purse(delta)
+	yol.step(calm)
+	if not yol.active:
+		_step_event(delta)
+		_step_spawn(delta)
+	elif gift >= 0:
+		gift_left -= delta
+		if gift_left <= 0.0:
+			gift = -1
 	_step_foes(calm)
 	dolap.direct = true
 	_step_shots(delta)
@@ -682,6 +711,8 @@ func _gun_way() -> Vector2:
 
 ## Siperin arkasında ve ateş etmiyor (ya da çömelik).
 func _cover_near() -> int:
+	if yol.active:
+		return -1
 	for i in 2:
 		if cover_hp[i] > 0.0 and absf(px - COVERS_AT[i]) < 62.0:
 			return i
@@ -938,6 +969,15 @@ func _step_spawn(delta: float) -> void:
 			foe.x = lead.x + (i % 3 - 1) * 175.0
 			foe.z = minf(FAR, lead.z + 0.45 * int(i / 3.0) + randf() * 0.3)
 			foe.goal = clampf(lead.goal + (i % 3 - 1) * 130.0, -420.0, 420.0)
+	# Bir kısmı halıdaki kapaklardan çıkar: salonun ortası boş kalmasın.
+	if lead.mode in ["yuru", "kos"] and not lead.roof and randf() < 0.45:
+		for i in pack:
+			var foe := foes[foes.size() - 1 - i]
+			foe.hatch = 0.6 + 0.12 * i
+			foe.sunk = 1.0
+			foe.y = 0.0
+			foe.z = randf_range(3.1, 4.9)
+			foe.x = randf_range(-1.0, 1.0) * (90.0 + 60.0 * foe.z)
 
 
 func _quota() -> int:
@@ -1096,7 +1136,7 @@ func _step_foes(delta: float) -> void:
 		foe.thread = maxf(0.0, foe.thread - delta)
 		if rule("buyume") and foe.kind != "varil" and foe.swell < 2.2:
 			foe.swell += 0.055 * delta * rule_power()
-		if rule("miknatis") and foe.boss < 0 and foe.mode != "duvar" and foe.mode != "cik":
+		if rule("miknatis") and foe.boss < 0 and foe.mode != "duvar" and foe.mode != "cik" and not yol.active:
 			var want := (aim_x - 320.0) * foe.z + cam
 			foe.x = move_toward(foe.x, want, 95.0 * delta * rule_power())
 			if foe.held.is_empty():
@@ -1108,6 +1148,10 @@ func _step_foes(delta: float) -> void:
 			foe.pin -= delta
 			continue
 		if frozen:
+			continue
+		if foe.hatch > 0.0:
+			foe.hatch -= delta
+			foe.sunk = clampf(foe.hatch / 0.35, 0.0, 1.0)
 			continue
 		if rule("yercekimsiz") and foe.mode in ["yuru", "kos"] and not foe.roof:
 			foe.y = 42.0 + sin(foe.age * 1.7) * 34.0
@@ -1156,6 +1200,8 @@ func _step_foes(delta: float) -> void:
 					foe.y = 90.0 + sin(foe.age * 2.0) * 50.0
 			"dur":
 				foe.y = maxf(0.0, foe.y - 620.0 * delta)
+			"gecer", "sark", "kabin", "kabar", "yuzer", "kenar":
+				yol.step_foe(foe, delta)
 		if foe.gone:
 			continue
 		if foe.shot > 0.0 and foe.sunk < 0.3 and foe.z > 1.9 and down <= 0.0:
@@ -1282,6 +1328,14 @@ func _reach_us(foe: Foe) -> void:
 func _struck(by: Foe) -> void:
 	if down > 0.0 or safe > 0.0 or roll > 0.0 or wild():
 		return
+	if yol.active:
+		# Halı yürürken kaybetmek yok: yalnız seri kısalır.
+		safe = 1.0
+		chain = floorf(chain * 0.6)
+		fx.word(_feet() + Vector2(0, -70), "AH!", RetroUI.ACCENT_RED, 13)
+		fx.burst(_feet() + Vector2(0, -30), RetroUI.ACCENT_RED, 8)
+		play("vur")
+		return
 	hearts -= 1
 	safe = 1.3
 	chain = floorf(chain * 0.5)
@@ -1309,6 +1363,37 @@ func _struck(by: Foe) -> void:
 
 
 # ---------------------------------------------------------------- vurma ve ödeme
+
+## Peş peşe gelen küçük ödemeler tek sayıda toplanır: hedefin üstü yazıyla kapanmasın.
+var _purse := 0.0
+var _purse_at := Vector2.ZERO
+var _purse_left := 0.0
+var _purse_loud := false
+
+
+func _give(at: Vector2, value: float, loud: bool, tint: Color) -> float:
+	if quiet or tint != room.data.coin_tint:
+		return super(at, value, loud, tint)
+	var amount := game.earn(index, value)
+	gained += amount
+	if _purse <= 0.0:
+		_purse_left = 0.32
+		_purse_loud = false
+	_purse += amount
+	_purse_at = at
+	_purse_loud = _purse_loud or loud
+	fx.pay(at, room.data.coin_sheet, clampi(int(1.0 + value), 1, 8))
+	return amount
+
+
+func _step_purse(delta: float) -> void:
+	if _purse <= 0.0:
+		return
+	_purse_left -= delta
+	if _purse_left <= 0.0:
+		fx.word(_purse_at - Vector2(0, 18), "+" + (W3Progress.short(_purse) if _purse >= 10.0 else "%.1f" % _purse), room.data.coin_tint, 15 if _purse_loud else 10)
+		_purse = 0.0
+
 
 func _hurt(foe: Foe, amount: float, head: bool, second := false, silent := false) -> void:
 	if foe.gone or (foe.kind == "duello" and draw_in > 0.0):
@@ -1577,7 +1662,9 @@ func _shot_hits(shot: Dictionary, before: float) -> bool:
 			continue
 		if _foe_rect(foe).grow(3.0).has_point(at):
 			best = foe
-	for plinth in PLINTHS:
+	if yol.blocks(at, before, after, best):
+		return true
+	for plinth in stones:
 		if plinth.y >= before and plinth.y <= after and (best == null or best.z > plinth.y):
 			var top := _at(plinth.x, PLINTH_TALL, plinth.y)
 			if absf(at.x - top.x) < plinth.z / plinth.y and at.y > top.y and at.y < _at(plinth.x, 0, plinth.y).y:
@@ -1972,9 +2059,13 @@ func bot(delta: float) -> void:
 # ---------------------------------------------------------------- çizim: salon
 
 func _draw() -> void:
-	_draw_hall()
+	if yol.inside():
+		yol.draw_hall()
+	else:
+		_draw_hall()
 	_draw_things()
-	_draw_covers()
+	if not yol.active:
+		_draw_covers()
 	_draw_pals()
 	_draw_knight()
 	_draw_shots()
@@ -1993,12 +2084,17 @@ func _draw() -> void:
 
 
 func _draw_hall() -> void:
+	# SALON YÜRÜYOR başlarken dip duvar bize doğru gelir.
+	var push: float = yol.push()
+	var far := FAR - push
 	var gold := _event_id() == "yaldiz"
 	draw_rect(Rect2(-12, -12, 664, 384), C_ROOF)
 	var page := W3Art.texture("oda_galeri_arka")
 	# Tavan kirişleri.
 	for i in 7:
-		var z := 1.5 + i * 0.85
+		var z := 1.5 + i * 0.85 - push
+		if z < 0.7:
+			continue
 		var a := _at(-WALL, ROOF, z)
 		var b := _at(WALL, ROOF, z)
 		var low := _at(0, ROOF - 34.0, z).y
@@ -2008,48 +2104,61 @@ func _draw_hall() -> void:
 	var edge := 1.0
 	for i in 13:
 		var next := minf(FAR, edge * 1.17)
+		var near_z := maxf(0.8, edge * 0.9 - push)
+		if next - push < near_z + 0.02:
+			edge = next
+			if edge >= FAR:
+				break
+			continue
 		var tint := (C_FLOOR_A if i % 2 == 0 else C_FLOOR_B).lerp(C_FOG, (edge - 1.0) / 14.0)
-		draw_colored_polygon(PackedVector2Array([_at(-WALL, 0, next), _at(WALL, 0, next), _at(WALL, 0, edge * 0.9), _at(-WALL, 0, edge * 0.9)]), tint)
+		draw_colored_polygon(PackedVector2Array([_at(-WALL, 0, next - push), _at(WALL, 0, next - push), _at(WALL, 0, near_z), _at(-WALL, 0, near_z)]), tint)
 		edge = next
 		if edge >= FAR:
 			break
-	for i in 11:
+	for i in 11 if far > 1.0 else 0:
 		var x := -WALL + i * WALL * 0.2
-		draw_line(_at(x, 0, FAR), _at(x, 0, 0.9), Color(0.12, 0.07, 0.12, 0.35), 1.0)
+		draw_line(_at(x, 0, far), _at(x, 0, 0.9), Color(0.12, 0.07, 0.12, 0.35), 1.0)
 	# Halı.
-	for side: float in [-1.0, 1.0]:
-		draw_colored_polygon(PackedVector2Array([_at(side * 268, 0, FAR), _at(side * 300, 0, FAR), _at(side * 300, 0, 0.88), _at(side * 268, 0, 0.88)]), C_CARPET_EDGE)
-	draw_colored_polygon(PackedVector2Array([_at(-270, 0, FAR), _at(270, 0, FAR), _at(270, 0, 0.88), _at(-270, 0, 0.88)]), C_CARPET)
+	for side: float in [-1.0, 1.0] if far > 1.0 else []:
+		draw_colored_polygon(PackedVector2Array([_at(side * 268, 0, far), _at(side * 300, 0, far), _at(side * 300, 0, 0.88), _at(side * 268, 0, 0.88)]), C_CARPET_EDGE)
+	if far > 1.0:
+		draw_colored_polygon(PackedVector2Array([_at(-270, 0, far), _at(270, 0, far), _at(270, 0, 0.88), _at(-270, 0, 0.88)]), C_CARPET)
 	for i in 8:
-		var z := 6.4 * pow(0.78, i)
+		var z := 6.4 * pow(0.78, i) - push
+		if z < 0.8:
+			continue
 		draw_colored_polygon(PackedVector2Array([_at(0, 0, z * 1.08), _at(70, 0, z), _at(0, 0, z * 0.93), _at(-70, 0, z)]), C_CARPET.lightened(0.16))
 	# Arka duvar.
-	var top := _at(-WALL, ROOF, FAR)
-	var end := _at(WALL, 0, FAR)
+	var top := _at(-WALL, ROOF, far)
+	var end := _at(WALL, 0, far)
 	if page != null:
 		draw_texture_rect_region(page, Rect2(top, end - top), Rect2(0, 66, 810, 218), Color(0.86, 0.8, 0.92) if not gold else Color(1.2, 1.05, 0.7))
 	# Slop girişi: karanlık kapı ve ışıklı tabela.
-	var door := _at(0, 330, FAR)
-	var foot := _at(0, 0, FAR).y
-	box(Rect2(door.x - 24, door.y, 48, foot - door.y), Color("0d0814"), 2.0)
-	draw_rect(Rect2(door.x - 28, door.y - 11, 56, 10), RetroUI.INK_BLACK)
-	draw_rect(Rect2(door.x - 27, door.y - 10, 54, 8), C_BAND if int(clock * 3.0) % 5 != 0 else C_BAND.darkened(0.4))
-	draw_string(THIN, Vector2(door.x - 25, door.y - 3), "SLOP GİRİŞİ", HORIZONTAL_ALIGNMENT_CENTER, 50, 7, C_PAPER)
+	var door := _at(0, 330, far)
+	var foot := _at(0, 0, far).y
+	var grow := FAR / far
+	box(Rect2(door.x - 24 * grow, door.y, 48 * grow, foot - door.y), Color("0d0814"), 2.0)
+	draw_rect(Rect2(door.x - 28 * grow, door.y - 11 * grow, 56 * grow, 10 * grow), RetroUI.INK_BLACK)
+	draw_rect(Rect2(door.x - 27 * grow, door.y - 10 * grow, 54 * grow, 8 * grow), C_BAND if int(clock * 3.0) % 5 != 0 else C_BAND.darkened(0.4))
+	draw_string(THIN, Vector2(door.x - 25 * grow, door.y - 3 * grow), "SLOP GİRİŞİ", HORIZONTAL_ALIGNMENT_CENTER, 50 * grow, mini(60, int(7 * grow)), C_PAPER)
 	for i in 3:
 		var eye := Vector2(door.x - 13 + i * 12, door.y + 18 + sin(clock * 1.3 + i * 2.0) * 3.0)
 		if sin(clock * 2.0 + i * 1.7) > -0.8:
 			draw_rect(Rect2(eye, Vector2(2, 2)), RetroUI.ACCENT_AMBER)
 			draw_rect(Rect2(eye + Vector2(4, 0), Vector2(2, 2)), RetroUI.ACCENT_AMBER)
-	_draw_side_wall(page, -1.0)
-	_draw_side_wall(page, 1.0)
+	if far > 1.1:
+		_draw_side_wall(page, -1.0)
+		_draw_side_wall(page, 1.0)
 	# Köşe çizgileri.
 	for side: float in [-1.0, 1.0]:
-		draw_line(_at(side * WALL, 0, FAR), _at(side * WALL, 0, 1.0), RetroUI.INK_BLACK, 2.0)
-		draw_line(_at(side * WALL, ROOF, FAR), _at(side * WALL, ROOF, 1.0), RetroUI.INK_BLACK, 2.0)
-		draw_line(_at(side * WALL, ROOF, FAR), _at(side * WALL, 0, FAR), RetroUI.INK_BLACK, 1.5)
+		draw_line(_at(side * WALL, 0, far), _at(side * WALL, 0, minf(1.0, far)), RetroUI.INK_BLACK, 2.0)
+		draw_line(_at(side * WALL, ROOF, far), _at(side * WALL, ROOF, minf(1.0, far)), RetroUI.INK_BLACK, 2.0)
+		draw_line(_at(side * WALL, ROOF, far), _at(side * WALL, 0, far), RetroUI.INK_BLACK, 1.5)
 	# Tavan lambaları ve ışık konileri.
 	for i in 3:
-		var z := 5.6 - i * 1.25
+		var z := 5.6 - i * 1.25 - push
+		if z < 1.2:
+			continue
 		var sway := sin(clock * 0.9 + i) * 16.0
 		var lamp := _at(sway + (0.0 if i != 1 else 0.0), ROOF - 110.0, z)
 		var glow := Color(1.0, 0.86, 0.55, 0.05 if not gold else 0.13)
@@ -2068,12 +2177,14 @@ func _draw_hall() -> void:
 
 
 func _draw_side_wall(page: Texture2D, side: float) -> void:
-	var z := FAR
+	var push: float = yol.push()
+	var far := FAR - push
+	var z := far
 	var parts := 11
 	for i in parts:
-		var next := FAR * pow(1.0 / FAR, (i + 1.0) / parts)
-		var u := (FAR - z) / (FAR - 1.0)
-		var v := (FAR - next) / (FAR - 1.0)
+		var next := far * pow(1.0 / far, (i + 1.0) / parts)
+		var u := (far - z) / (FAR - 1.0)
+		var v := (far - next) / (FAR - 1.0)
 		if side > 0.0:
 			u = 1.0 - u
 			v = 1.0 - v
@@ -2115,7 +2226,7 @@ func _draw_things() -> void:
 	for foe in foes:
 		if not foe.gone:
 			order.append({"z": foe.z, "what": 0, "item": foe})
-	for plinth in PLINTHS:
+	for plinth in stones:
 		order.append({"z": plinth.y, "what": 1, "item": plinth})
 	for body in corpses:
 		order.append({"z": body.z, "what": 2, "item": body})
@@ -2128,6 +2239,8 @@ func _draw_things() -> void:
 	for bullet in bullets:
 		if bullet.z > 1.7:
 			order.append({"z": bullet.z, "what": 6, "item": bullet})
+	if yol.inside():
+		order.append_array(yol.things())
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.z > b.z)
 	for entry in order:
 		match entry.what:
@@ -2169,6 +2282,14 @@ func _draw_things() -> void:
 				_stand("koyun", 6 if sheep.hurt > 0.0 else int(sheep.hop) % 6, _at(sheep.x, absf(sin(sheep.hop * 0.5)) * 16.0, sheep.z), 100.0 / sheep.z, _fog(sheep.z), 0.0, sheep.v < 0.0)
 			6:
 				_draw_bullet(entry.item)
+			7:
+				yol.draw_back(entry.item)
+			8:
+				yol.draw_front(entry.item)
+			9:
+				yol.draw_end()
+			10:
+				yol.draw_target()
 
 
 func _draw_plinth(plinth: Vector3) -> void:
@@ -2206,6 +2327,8 @@ func _draw_foe(foe: Foe) -> void:
 	if foe.kind == "varil":
 		_draw_barrel(foot, high, tint)
 		return
+	if foe.hatch > 0.0:
+		_draw_hatch(foe)
 	var frame := foe.first + int(foe.age * (7.0 + foe.speed * 3.0 if foe.mode in ["yuru", "kos"] else 6.0)) % foe.count
 	var squash := 1.0 + 0.05 * sin(foe.age * 11.0) if foe.mode in ["yuru", "kos"] else 1.0
 	var flip := foe.way < 0.0 if foe.mode == "ray" else (foe.x < 0.0) == (foe.mode != "duvar") and foe.boss < 0
@@ -2236,8 +2359,14 @@ func _draw_foe(foe: Foe) -> void:
 	if foe.roof:
 		_stand(foe.sheet, frame, foot, high, tint, PI, flip, 0.0, squash)
 	else:
-		_stand(foe.sheet, frame, foot - Vector2(0, 0), high, tint, sin(foe.age * 5.0) * 0.04 if foe.mode == "yuru" else 0.0, flip, foe.sunk, squash)
+		_stand(foe.sheet, frame, foot - Vector2(0, 0), high, tint, sin(foe.age * 5.0) * 0.04 if foe.mode == "yuru" else foe.tilt, flip, foe.sunk, squash)
 	var area := _foe_rect(foe)
+	if foe.mode == "kabar":
+		# Baloncuk.
+		var round_at := area.get_center()
+		draw_circle(round_at, high * 0.66, Color(0.6, 0.95, 1.0, 0.2))
+		draw_arc(round_at, high * 0.66, 0, TAU, 24, Color(0.8, 1.0, 1.0, 0.9), 1.5)
+		draw_arc(round_at, high * 0.52, -2.6, -1.7, 8, Color.WHITE, 2.0)
 	# Ateş edecek: ünlem.
 	if foe.shot > 0.0 and foe.wait < 0.55 and foe.sunk < 0.3:
 		text(Vector2(area.get_center().x, area.position.y - 2), "!", 14, RetroUI.ACCENT_RED)
@@ -2260,6 +2389,19 @@ func _draw_foe(foe: Foe) -> void:
 		draw_circle(spot, 2.5, RetroUI.ACCENT_RED)
 	elif foe.hp < foe.full and foe.full > 1.5:
 		gauge(Rect2(area.get_center().x - 11, area.position.y - 6, 22, 2), foe.hp / foe.full, RetroUI.ACCENT_RED)
+
+
+## Slop'un çıktığı yer kapağı.
+func _draw_hatch(foe: Foe) -> void:
+	var z := foe.z
+	var wide := 74.0
+	var hole := PackedVector2Array([_at(foe.x - wide, 0, z + 0.22), _at(foe.x + wide, 0, z + 0.22), _at(foe.x + wide, 0, z - 0.2), _at(foe.x - wide, 0, z - 0.2)])
+	draw_colored_polygon(hole, Color("0d0814"))
+	hole.append(hole[0])
+	draw_polyline(hole, C_CARPET_EDGE, 1.5)
+	var lid := _at(foe.x, 0, z + 0.22)
+	draw_rect(Rect2(lid.x - wide / z, lid.y - 70.0 / z, wide * 2.0 / z, 70.0 / z).grow(1.0), RetroUI.INK_BLACK)
+	draw_rect(Rect2(lid.x - wide / z, lid.y - 70.0 / z, wide * 2.0 / z, 70.0 / z), RetroUI.WOOD * _fog(z))
 
 
 func _draw_duelist(foot: Vector2, high: float) -> void:
@@ -2605,9 +2747,13 @@ func _draw_hud() -> void:
 	if boss != null:
 		gauge(Rect2(200, 40, 240, 6), boss.hp / boss.full, RetroUI.ACCENT_RED)
 		text(Vector2(320, 37), BOSSES[boss.boss].name, 10, RetroUI.ACCENT_RED)
+	elif yol.active:
+		yol.draw_hud()
 	else:
 		gauge(Rect2(260, 40, 120, 4), float(wave_kills) / _quota(), RetroUI.ACCENT_GREEN)
 		text(Vector2(320, 37), "DALGA %d" % wave, 10)
+	if yol.veil > 0.0:
+		draw_rect(Rect2(-12, 22, 664, 350), Color(Color("0d0814"), clampf(yol.veil, 0.0, 1.0)))
 	if event >= 0:
 		_draw_banner(EVENTS[event].name, EVENTS[event].text, event_left / EVENT_TIME, RetroUI.ACCENT_AMBER)
 	elif backwards > 0.0:
