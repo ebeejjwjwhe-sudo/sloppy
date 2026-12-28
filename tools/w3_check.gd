@@ -5004,6 +5004,126 @@ func _test_kale() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feats.has("kale") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+	_kale_rakip(at)
+
+
+## RAKİP KALE DE KAÇTI: avlanır, çalar, ısırılır, sersemler, bütünüyle yutulur ve kendi yerine şutlanır.
+func _kale_rakip(at: int) -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	var duel: RefCounted = kat.rakip
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	var alone := func() -> void:
+		kat.men.clear()
+		kat.shots.clear()
+		kat.net.clear()
+		kat.fly = {}
+		kat.grab = -1
+		kat._recoil = Vector2.ZERO
+		kat._idle = 0.0
+		kat._spawn = 999.0
+		kat._event_next = 999.0
+		kat.posts[0] = Vector2(120, 184)
+		kat.posts[1] = Vector2(120, 242)
+		kat._old_mid = kat.mid()
+	var man := func() -> Dictionary:
+		return {"t": 0, "gold": false, "card": false, "at": 0.0, "fan": false}
+	kat.kadro.runs = 4
+	duel.next = 0.0
+	tick.call(5)
+	check(duel.phase == 0, "beş golden önce rakip kale yerinde durur")
+	kat.demo("rakip")
+	check(duel.phase == 1 and not kat.wild_ready(), "kalkar, coşku bekler")
+	# Kendi avlanır, dolunca bize şut çeker, o topak para etmez ama fileye düşer.
+	alone.call()
+	for i in 5:
+		kat._man(Vector2(480 - i * 14, 170 + i * 18), {"calm": 99.0})
+	var before: float = kat.gained
+	var spat := false
+	# İlk buluş ödülü sayılmasın.
+	p.dex["kale:verkac"] = 1
+	for i in 600:
+		tick.call(1)
+		kat._idle = 0.0
+		if kat.shots.any(func(shot: Dictionary) -> bool: return shot.has("theirs")):
+			spat = true
+			break
+	check(spat and duel.net.is_empty(), "rakip kale adam yutar, dolunca bize atar")
+	tick.call(150)
+	kat.finish()
+	check(kat.net.size() == 5 and kat.passes >= 1, "attığı fileye düşerse hepsi bizimdir: %d" % kat.net.size())
+	check(kat.gained - before < 12.0 and kat.kadro.runs == 14, "dokunmadan gol sayılmaz: %.1f" % (kat.gained - before))
+	# Boş duran fileden çalar.
+	alone.call()
+	duel.net.clear()
+	duel.hurt = 0.0
+	duel._steal = 0.0
+	kat.net.append(man.call())
+	kat.net.append(man.call())
+	duel.posts[0] = kat.posts[0] + Vector2(6, 0)
+	duel.posts[1] = kat.posts[1] + Vector2(6, 0)
+	duel._meet(STEP)
+	check(kat.net.size() == 1 and duel.net.size() == 1, "boş duran fileden bir adam çalar")
+	# Fileyi üstünden çek: direk gevşer, yuttukları bize geçer.
+	kat.grab = 0
+	duel._meet(STEP)
+	check(duel.pips == duel.PIPS - 1 and kat.net.size() == 2 and duel.net.is_empty() and duel.hurt > 0.5, "üstünden geçen file ısırır, adamı geri alır")
+	duel._meet(STEP)
+	check(duel.pips == duel.PIPS - 1, "arka arkaya ısırılmaz")
+	# Şut: karışımlı topak iki direk sayılır, gol de sayılır.
+	kat.grab = -1
+	duel.hurt = 0.0
+	var goals: int = kat.kadro.runs
+	kat._shot(duel.mid(), Vector2(300, 0), [man.call(), man.call()], 6)
+	duel._meet(STEP)
+	check(duel.pips == duel.PIPS - 3 and kat.kadro.runs == goals + 1, "ağzına giren şut hem gol hem iki direktir")
+	duel.pips = 1
+	duel.bite(Vector2.ZERO, 1)
+	check(duel.phase == 2, "direkler bitince sersemler")
+	# Yut, şutla.
+	alone.call()
+	duel.hurt = 0.0
+	duel.posts[0] = Vector2(300, 190)
+	duel.posts[1] = Vector2(300, 230)
+	kat.posts[0] = Vector2(290, 184)
+	kat.posts[1] = Vector2(310, 242)
+	tick.call(1)
+	check(duel.phase == 3 and kat.net.size() == 1 and kat.net[0].has("kale"), "sersem kale bütünüyle fileye girer")
+	goals = kat.kadro.runs
+	kat.launch(Vector2.RIGHT, 1.0)
+	tick.call(200)
+	check(duel.phase == 0 and p.dex.has("kale:kalegol") and kat.kadro.runs == goals + 1 and kat.gate == duel.HOME and duel.next > 20.0, "kale kendi yerine gol olur, sahaya yeni kale gelir")
+	# Sersemken şutlamak da olur.
+	kat.demo("rakip")
+	alone.call()
+	duel.posts[0] = Vector2(300, 190)
+	duel.posts[1] = Vector2(300, 230)
+	duel._dizzy("DENEME")
+	duel.hurt = 0.0
+	var shot: Dictionary = kat._shot(duel.mid() - Vector2(40, 0), Vector2(320, 0), [man.call()])
+	tick.call(10)
+	check(duel.phase == 4 and shot.men.any(func(one: Dictionary) -> bool: return one.has("kale")), "şutlanan sersem kale topağa yapışır")
+	kat._scatter(shot)
+	check(duel.phase == 2, "topak dağılırsa kale oracıkta sersem kalır")
+	# Kendi haline bırakılınca da biter.
+	kat.demo("rakip")
+	for i in 60 * 50:
+		tick.call(1)
+		if duel.phase == 0:
+			break
+	check(duel.phase == 0 and kat.gate == duel.HOME and not kat.net.any(func(one: Dictionary) -> bool: return one.has("kale")), "dokunmadan da biter")
+	kat.demo("rakip")
+	duel.phase = 2
+	duel._swallowed()
+	kat.wild_start()
+	check(duel.phase == 0 and not kat.net.any(func(one: Dictionary) -> bool: return one.has("kale")), "coşku rakip kaleyi geride bırakmaz")
+	game.leave_kat()
 
 
 func _test_gures() -> void:
