@@ -4216,6 +4216,7 @@ func _test_korku() -> void:
 		kat.held = {}
 		kat._spawn_wait = 999.0
 		kat._event_next = 999.0
+		kat._koca_in = 999.0
 		kat.night_out = 0
 		return list.map(func(one: Array) -> Dictionary: return kat._beast(one[0], one[1], {"wait": 99.0, "lane": 0.0}))
 	var mid := Vector2(320, 140)
@@ -4418,6 +4419,7 @@ func _test_korku() -> void:
 		game.enter_kat(game.rooms[at])
 		check(game.kat.huy.pack() == clean, "bozuk kamera kaydı baştan kurulur: %s" % [bad])
 		game.leave_kat()
+	_korku_koca(at)
 	for demo: Dictionary in W3Kats.fact("korku", "DEMOS"):
 		fresh(W3Progress.COINS)
 		game.enter_kat(game.rooms[at])
@@ -4427,6 +4429,110 @@ func _test_korku() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feat("korku") > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+
+
+## HİÇBİR ŞEYDEN KORKMAYAN: tek ekran yetmez, üç oda yeter; kamera ve karışım yardım eder; binayı sürükler, geri getirir. Boş oturana ödemez.
+func _korku_koca(at: int) -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	kat.wild_skip()
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	var calm := func() -> void:
+		kat.beasts.clear()
+		kat.shows.clear()
+		kat.acts.clear()
+		kat.crew.clear()
+		kat.held = {}
+		kat._event_next = 999.0
+		kat._spawn_wait = 999.0
+	# Ekrana bırak: elden geçer.
+	var put := func(room: Vector2i) -> void:
+		for i in 3:
+			kat.pad.clear()
+			kat.pad.aim = kat.koca.spot() if i == 0 else kat.ground(room).get_center()
+			kat.pad.tap = i == 0
+			kat.pad.fire = i < 2
+			kat.step(STEP)
+	# Tahmin: ok kadar oda sayısı da doğru.
+	calm.call()
+	var one: Dictionary = kat._beast(0, Vector2(320, 140), {"wait": 99.0, "lane": 0.0})
+	var guess: int = kat.forecast(one, 0, [0], Vector2(250, 140))
+	kat._show(0, 0, Vector2(250, 140))
+	tick.call(260)
+	check(guess == 2 and int(one.rooms) == guess, "oda tahmini tutar: %d, koştu %d" % [guess, int(one.rooms)])
+	calm.call()
+	one = kat._beast(0, Vector2(320, 140), {"wait": 99.0, "lane": 0.0})
+	kat._show(0, 0, Vector2(604, 134), {"life": 60.0, "copy": true, "age": -9.0})
+	check(kat.forecast(one, 0, [0], Vector2(250, 140)) >= 5, "tahmin yoldaki ekrandan dönüşü de sayar")
+	# Üçlü giriş.
+	calm.call()
+	kat.moon = kat.cast[0]
+	kat._enter()
+	check(kat.beasts.size() == 3 and kat.beasts.all(func(j: Dictionary) -> bool: return int(j.n) == kat.cast[0]), "aynı yüzden üçü birlikte girer")
+	kat.moon = -1
+	# Kendiliğinden gelir.
+	calm.call()
+	kat._koca_in = 0.0
+	tick.call(1)
+	check(kat.koca.on and kat.koca.need == 3 and not kat.wild_ready(), "zamanı gelince taşınır, üç göz ister, coşku bekler")
+	kat.koca.home = Vector2i(1, 0)
+	tick.call(30)
+	put.call(Vector2i(1, 0))
+	tick.call(2)
+	check(kat.shows.size() == 1 and kat.koca.lit == 0, "kendi odasındaki ekran umurunda değildir")
+	kat.shows.clear()
+	put.call(Vector2i(0, 0))
+	put.call(Vector2i(0, 0))
+	tick.call(2)
+	check(kat.koca.lit == 1, "aynı odaya iki ekran bir göz sayılır")
+	put.call(Vector2i(2, 0))
+	tick.call(2)
+	check(kat.koca.lit == 2 and kat.koca.phase == "otur" and kat.shows.size() == 3, "koca ekranları ekran sınırına takılmaz, iki oda yetmez")
+	# Koşan ona çarpınca geri seker.
+	one = kat._beast(9, Vector2(180, 134), {"wait": 99.0, "lane": 0.0})
+	kat._flee(one, Vector2i.RIGHT, [0])
+	var turned := false
+	for i in 90:
+		tick.call(1)
+		turned = turned or one.dir == Vector2i.LEFT
+	check(turned, "koşan Koca'ya çarpınca geri seker")
+	var nights: int = kat.nights
+	put.call(Vector2i(1, 1))
+	tick.call(2)
+	check(kat.koca.riding() and p.dex.has("korku:koca"), "üç odadan görünce kaçar")
+	var runs: int = kat.huy.runs
+	var xp: Array = kat.huy.xp.duplicate()
+	tick.call(int(3.0 / STEP))
+	var cars := range(6).map(func(i: int) -> Dictionary: return kat.koca.wagon(Vector2i(i % 3, i / 3)))
+	check(cars.all(func(car: Dictionary) -> bool: return car.s < 0.6 and car.at.is_finite()), "altı oda da vagon olur")
+	tick.call(int(3.0 / STEP))
+	check(not kat.koca.on and kat.nights == nights + 1 and kat.koca.wagon(Vector2i(2, 1)).s == 1.0, "bina başka bina olup yerine döner")
+	check(kat.huy.runs >= runs + 12 and range(4).all(func(i: int) -> bool: return kat.huy.xp[i] > xp[i]), "içindekiler dökülür, dört huy birden büyür: %d" % (kat.huy.runs - runs))
+	check(kat._koca_in > 90.0 and kat.wild_ready(), "uzun süre tekrar gelmez")
+	# Kamera bir, karışım iki göz.
+	calm.call()
+	kat.koca.start()
+	kat.koca.home = Vector2i(1, 0)
+	kat.koca.need = 4
+	kat._camera(0, kat.ground(Vector2i(0, 1)).get_center())
+	kat._show(1, kat.cast[0], kat.ground(Vector2i(2, 1)).get_center())
+	put.call(Vector2i(2, 1))
+	tick.call(2)
+	check(kat.koca.lit == 3 and kat.shows.any(func(show: Dictionary) -> bool: return int(show.kind) >= 0 and show.get("koca", false)), "kamera bir, karışım iki göz sayılır: %d" % kat.koca.lit)
+	# Boş oturan para kazanmaz, Koca gider.
+	calm.call()
+	kat.koca.start()
+	var had: float = kat.gained
+	tick.call(int(30.0 / STEP))
+	check(not kat.koca.on and is_equal_approx(kat.gained, had), "kimse uğraşmazsa sıkılıp gider, ödemez")
+	game.leave_kat()
+
 
 
 func _test_nakliyat() -> void:

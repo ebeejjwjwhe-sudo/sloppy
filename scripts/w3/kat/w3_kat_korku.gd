@@ -5,8 +5,10 @@ extends W3Kat
 
 const Huy := preload("res://scripts/w3/kat/w3_korku_huy.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_korku_cizim.gd")
+const Koca := preload("res://scripts/w3/kat/w3_korku_koca.gd")
 const RECIPES := Huy.RECIPES
 const DEMOS: Array[Dictionary] = [
+	{"id": "koca", "name": "HİÇBİR ŞEYDEN KORKMAYAN"},
 	{"id": "acik", "name": "DÖRT HUY DA BİNADA"},
 	{"id": "dongu", "name": "KENDİNDEN KAÇAN DÖNÜYOR"},
 	{"id": "karisim", "name": "EKRAN HAZIR, ÜSTÜNE BIRAK"},
@@ -83,6 +85,7 @@ const DEX_REST: Array[Dictionary] = [
 	{"id": "tur", "name": "SEKİZ ODALIK KAÇIŞ", "text": "Altı odalı binada sekiz oda koştu.", "rare": 3, "sheet": "sb_sey", "frame": 15},
 	{"id": "kalabalik", "name": "YİRMİ KİŞİLİK PANİK", "text": "Bir ekran, yirmi terlik tek.", "rare": 4, "sheet": "sb_sey", "frame": 9},
 	{"id": "kilit", "name": "KAPIDA KALDILAR", "text": "Kilit açılınca hepsi aynı anda çıktı. Pervaz çıkmadı.", "rare": 3, "sheet": "sb_sey", "frame": 8},
+	{"id": "koca", "name": "HİÇBİR ŞEYDEN KORKMAYAN", "text": "Bir şeyden korkuyormuş. Çıkarken binayı da götürdü.", "rare": 4, "sheet": "sb_yaratik", "frame": 49},
 	{"id": "sabah", "name": "ALTI GECE NÖBET", "text": "Bir fincan kahve. Hâlâ bitmedi.", "rare": 2, "sheet": "sb_sey", "frame": 13},
 ]
 const DEX: Array[Dictionary] = THINGS + DEX_REST + Huy.DEX
@@ -146,6 +149,8 @@ const FAR := 14
 
 var huy := Huy.new()
 var art := Cizim.new()
+## HİÇBİR ŞEYDEN KORKMAYAN.
+var koca := Koca.new()
 ## Yaratık: state 0 gezer, 1 kaçar, 2 çağrıldı (goal), 3 saldırır (goal), 4 kutuda, 5 çıktı, 6 toz bulutunda.
 var beasts: Array[Dictionary] = []
 ## Odadaki ekranlar: {uid, parts, who, at, left, life, age, boost, seen, kind (-1 ya da karışım), copy}
@@ -183,12 +188,14 @@ var _event_next := 24.0
 var _event_tick := 0.0
 var _event_last := ""
 var _also := ""
+var _koca_in := 40.0
 
 
 # ---------------------------------------------------------------- kuruluş ve kayıt
 
 func begin() -> void:
 	art.k = self
+	koca.k = self
 	if not huy.unpack(game.progress.kamera):
 		huy = Huy.new()
 	huy.mature(self)
@@ -310,9 +317,19 @@ func _enter() -> void:
 	var way := Vector2i(0, -1 if at.y == 0 else 1)
 	if at.x != 1 and randf() < 0.6:
 		way = Vector2i(at.x - 1, 0)
-	var item := _beast(_pick(), door(at, way) - Vector2(way) * 4.0)
-	item.goal = _floor_spot(at)
-	item.wait = 0.0
+	# Aynı yüzden üçü birlikte gelir: tek görüntü üçüne de yeter, hedef uzaktan bellidir.
+	var who := _pick()
+	var count := 3 if who < 12 and not wild() else 1
+	var goal := _floor_spot(at)
+	for i in count:
+		var item := _beast(who, door(at, way) - Vector2(way) * 4.0)
+		var land := ground(at)
+		item.goal = (goal + Vector2.from_angle(TAU * i / 3.0) * 22.0).clamp(land.position, land.end) if count > 1 else goal
+		item.wait = 0.0
+		item.pace = 1.6
+		item.group = i
+	# Bina boşalınca yenileri iki kat çabuk gelir.
+	_spawn_wait *= count * (0.5 if beasts.size() < 7 else 1.0)
 
 
 ## Bir yere yürü; başka odadaysa kapıdan geçer. Vardıysa true.
@@ -425,7 +442,7 @@ func _out(j: Dictionary) -> void:
 	if has_up("ozcekim") and randf() < 0.07 and int(j.n) < 12 and shows.size() < 5:
 		_show(temper(j.n), int(j.n), _floor_spot(cell(j.at)), {"copy": true, "life": (2.0 + up("omur")) * (2.0 if combo("tripod") else 1.0)})
 	night_out += 1
-	if night_out >= NIGHT and not wild() and finale.is_empty():
+	if night_out >= NIGHT and not wild() and finale.is_empty() and not koca.on:
 		_sunrise()
 	_opened_new()
 
@@ -472,9 +489,12 @@ func step(delta: float) -> void:
 	_step_acts(delta)
 	_step_finale(delta)
 	_step_extras(delta)
-	_step_event(delta)
+	if koca.on:
+		koca.step(delta)
+	else:
+		_step_event(delta)
 	_spawn_wait -= delta
-	if _spawn_wait <= 0.0 and beasts.size() < _want() and not _is("tur"):
+	if _spawn_wait <= 0.0 and not koca.riding() and beasts.size() < _want() and not _is("tur"):
 		_spawn_wait = 0.1 if wild() else 0.28
 		_enter()
 	_pay_out(delta)
@@ -506,7 +526,7 @@ func _hand(delta: float) -> void:
 				show.seen.clear()
 				_say(show.at, "TERS YÖN!", Color("9fe6ff"), 11)
 				break
-	if not finale.is_empty():
+	if not finale.is_empty() or koca.riding():
 		held = {}
 		return
 	if pad.tap and held.is_empty():
@@ -536,6 +556,11 @@ func _grab(where: Vector2) -> void:
 			held = {"cam": int(one.kind), "uid": int(one.uid), "age": 0.0}
 			play("al", 0.8)
 			return
+	if koca.on and koca.phase == "otur" and where.distance_to(koca.spot()) < 66.0:
+		koca.hop = 0.6
+		held = {"t": temper(koca.n), "who": koca.n, "age": 0.0, "koca": true}
+		play("al", 0.7)
+		return
 	var best: Dictionary = {}
 	var gap := 34.0
 	for j in beasts:
@@ -566,10 +591,13 @@ func _drop(item: Dictionary, where: Vector2) -> void:
 		return
 	shot = {"hits": 0}
 	for old in shows:
-		if int(old.kind) < 0 and old.at.distance_to(spot) < 34.0 and not old.copy:
+		# Koca'nın görüntüsü kendi görüntüsüyle karışmaz: her oda ayrı sayılır.
+		if int(old.kind) < 0 and old.at.distance_to(spot) < 34.0 and not old.copy and not (old.get("koca", false) and item.get("koca", false)):
 			_join(old, item)
 			return
-	var show := _show(item.t, item.who, spot)
+	var show := _show(item.t, item.who, spot, {"koca": true, "life": Koca.LIFE + up("omur")} if item.get("koca", false) else {})
+	if show.get("koca", false) and cell(spot) == koca.home:
+		_say(spot, "UMURUMDA DEĞİL", RetroUI.TEXT_LIGHT, 12)
 	if baki("istif"):
 		show.boost = 1.0 + minf(0.5, float(item.age) * 0.3)
 	if _empty and baki("hinc"):
@@ -584,7 +612,7 @@ func _show(t: int, who: int, where: Vector2, extra := {}) -> Dictionary:
 	show.merge(extra, true)
 	show.left = show.life
 	shows.append(show)
-	var own := shows.filter(func(one: Dictionary) -> bool: return not one.copy)
+	var own := shows.filter(func(one: Dictionary) -> bool: return not one.copy and not one.get("koca", false))
 	if own.size() > most_shows():
 		own[0].left = 0.0
 	play("pencere", 1.0 + 0.1 * t, 60)
@@ -609,7 +637,11 @@ func _join(old: Dictionary, item: Dictionary) -> void:
 	old.kind = kind
 	old.age = 0.0
 	old.left = 2.2
-	old.life = 2.2
+	if koca.on and (old.get("koca", false) or item.get("koca", false)):
+		# Karışıma giren görüntüsü iki göz sayılır, uzun kalır.
+		old.koca = true
+		old.left = Koca.LIFE
+	old.life = old.left
 	old.seen = {}
 	_empty = false
 	play("yapis", 1.0)
@@ -767,6 +799,28 @@ func _boo(where: Vector2, far: float, by: Array, boost := 1.0) -> void:
 		fx.ring(where - Vector2(0, 14), Color("fff6c0"), far, 0.3)
 
 
+## Oklar yalnız ilk yönü gösteriyordu: buraya bırakılırsa bu yaratık kaç oda koşar? Yoldaki ekranlarda döndüğü de sayılır.
+func forecast(j: Dictionary, t: int, who: Array, where: Vector2) -> int:
+	if answer(j, t, who) != "kac" or int(j.hp) > 1:
+		return 0
+	var way := away(where, j.at)
+	var here := cell(j.at)
+	var rooms := 1
+	while rooms < 10:
+		here += way
+		if here.x < 0 or here.x > 2 or here.y < 0 or here.y > 1:
+			return rooms
+		rooms += 1
+		for show in shows:
+			if int(show.kind) < 0 and cell(show.at) == here and answer(j, show.parts[0], show.who) == "kac":
+				var middle := ground(here).get_center()
+				if show.at.distance_to(middle) > 24.0:
+					way = away(show.at, middle)
+				rooms += 1
+				break
+	return rooms
+
+
 func _near(where: Vector2, far: float, most: int) -> Array[Dictionary]:
 	var list := beasts.filter(func(j: Dictionary) -> bool: return int(j.state) in [0, 2, 3, 4] and j.at.distance_to(where) < far)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(where) < b.at.distance_to(where))
@@ -807,6 +861,7 @@ func _step_shows(delta: float) -> void:
 # ---------------------------------------------------------------- yaratığın hareketi
 
 func _step_beasts(delta: float) -> void:
+	var riding := koca.riding()
 	for j: Dictionary in beasts.duplicate():
 		j.age = float(j.age) + delta
 		j.shock = maxf(0.0, float(j.shock) - delta)
@@ -815,6 +870,11 @@ func _step_beasts(delta: float) -> void:
 			j.z = maxf(0.0, float(j.z) + float(j.vz) * delta)
 			if float(j.z) <= 0.0:
 				j.vz = 0.0
+		if riding and int(j.state) != 5:
+			# Oda sallanıyor: herkes zıplar, kimse yürüyemez.
+			if float(j.z) <= 0.0 and randf() < delta * 5.0:
+				j.vz = 150.0
+			continue
 		match int(j.state):
 			0:
 				_roam(j, delta)
@@ -917,6 +977,16 @@ func _run(j: Dictionary, delta: float) -> void:
 		return
 	j.cell = now
 	j.rooms = int(j.rooms) + 1
+	if koca.sits(now) and int(j.rooms) < 6:
+		# Koca'ya çarpan geri seker.
+		j.dir = -j.dir
+		j.at -= way * 12.0
+		j.cell = cell(j.at)
+		j.shock = 0.4
+		j.vz = 130.0
+		koca.hop = maxf(koca.hop, 0.5)
+		play("dll_takas", 1.5, 90)
+		return
 	if rule("buyume"):
 		j.size = minf(2.0, float(j.size) + 0.12)
 		j.worth = float(j.worth) * (1.0 + 0.12 * rule_power())
@@ -1229,8 +1299,21 @@ func _is(event: String) -> bool:
 	return not _event.is_empty() and (_event.id == event or _also == event)
 
 
+## Koca gitti (ya da binayı geri getirdi): kameralar hazır, düzen sürer.
+func koca_done() -> void:
+	_koca_in = randf_range(125.0, 155.0)
+	_event_next = maxf(_event_next, 8.0)
+	shows = shows.filter(func(show: Dictionary) -> bool: return not show.get("koca", false))
+	for one in crew:
+		one.wait = minf(float(one.wait), 0.6)
+
+
 func _step_event(delta: float) -> void:
+	_koca_in -= delta
 	if _event.is_empty():
+		if _koca_in <= 0.0 and not wild() and finale.is_empty() and huy.runs >= 24 and held.is_empty():
+			koca.start()
+			return
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and huy.runs >= 30:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
@@ -1318,7 +1401,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return finale.is_empty() or bool(finale.get("wild", false))
+	return not koca.on and (finale.is_empty() or bool(finale.get("wild", false)))
 
 
 func wild_start() -> void:
@@ -1353,6 +1436,7 @@ func wild_end() -> void:
 
 func wild_skip() -> void:
 	_wild_last = false
+	koca.stop()
 	finale = {}
 	huy.runs = maxi(huy.runs, 30)
 	_opened_new()
@@ -1372,7 +1456,7 @@ var _bot_drops := 0
 func bot(delta: float) -> void:
 	_bot_wait -= delta
 	pad.fire = _bot_mode == 2
-	if not finale.is_empty():
+	if not finale.is_empty() or koca.riding():
 		pad.fire = false
 		_bot_mode = 0
 		return
@@ -1398,6 +1482,13 @@ func bot(delta: float) -> void:
 
 
 func _bot_think() -> void:
+	if koca.on and koca.phase == "otur" and koca.t > 1.2:
+		var seen: Dictionary = koca.eyes()
+		for i in 6:
+			var room := Vector2i((i + koca.home.x + 1) % 3, (i / 3 + koca.home.y) % 2)
+			if room != koca.home and not seen.has(room):
+				_bot_go(-1, koca.spot(), ground(room).get_center())
+				return
 	for one in crew:
 		for other in crew:
 			if int(one.kind) + int(other.kind) == 5 and int(one.uid) != int(other.uid):
@@ -1454,6 +1545,9 @@ func demo(what: String) -> void:
 	for i in 20:
 		_beast(cast[i % 4], _floor_spot(Vector2i(i % 3, i / 3 % 2)))
 	match what:
+		"koca":
+			koca.times = 0
+			koca.start()
 		"dongu":
 			# İki uçta aynı yüz: ortadakiler arada gidip gelir.
 			beasts.clear()

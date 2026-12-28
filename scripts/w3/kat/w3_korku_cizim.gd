@@ -30,7 +30,10 @@ func draw() -> void:
 	_shake = k.shift()
 	if not k.finale.is_empty() and int(k.finale.kind) == 0:
 		_shake += Vector2(9.0 * sin(float(k.finale.t) / 0.45 * PI), -5.0 * absf(sin(float(k.finale.t) / 0.45 * PI)))
-	_house()
+	if k.koca.riding():
+		k.koca.draw_train(_shake)
+	else:
+		_house()
 	if k.mirror_col >= 0:
 		var mx: float = k.ORIGIN.x + k.ROOM.x * (k.mirror_col + 1) + _shake.x
 		k.draw_line(Vector2(mx, k.HOUSE.position.y), Vector2(mx, k.HOUSE.end.y), Color("9fe6ff", 0.8 + 0.15 * sin(k.clock * 10.0)), 5.0)
@@ -38,6 +41,9 @@ func draw() -> void:
 	_acts(false)
 	_screens()
 	_beasts()
+	if k.koca.on:
+		k.koca.draw_lines(_shake)
+		k.koca.draw_body(_shake)
 	_acts(true)
 	_crew()
 	if not k.finale.is_empty():
@@ -174,7 +180,20 @@ func _screens() -> void:
 				k.draw_circle(foot, 4.0, RetroUI.ACCENT_RED)
 		if float(show.age) < 0.35:
 			k.draw_arc(at, 210.0 * float(show.age), 0, TAU, 36, Color(Huy.TINT[show.parts[0]], 0.9 - 2.4 * float(show.age)), 4.0)
+		if show.get("koca", false):
+			k.draw_circle(at, 36.0, Color(k.koca.PALE, 0.22 + 0.1 * sin(k.clock * 8.0)))
 		_screen(show.parts, show.who, at, (0.78 if show.copy else 0.95) * (1.35 - 0.35 * born), clampf(float(show.left) / float(show.life), 0.0, 0.999))
+		if show.get("koca", false) and int(show.kind) < 0:
+			k.koca.shades(at + Vector2(0, -2), 0.55)
+		# Elinde görüntü varken: bu ekranla karışırsa ne olur? Yapmadığın karanlık görünür.
+		if k.held.has("t") and int(show.kind) < 0 and not show.copy and not (show.get("koca", false) and k.held.get("koca", false)) and show.at.distance_to(k.pad.aim) >= 34.0:
+			var kind := Huy.pair(show.parts[0], k.held.t)
+			var known: bool = k.game.progress.dex.has("korku:" + Huy.entry_of(kind))
+			var tag := at - Vector2(0, 40.0 + 2.0 * sin(k.clock * 5.0))
+			k.draw_arc(at, 34.0 + 3.0 * sin(k.clock * 7.0), 0, TAU, 30, Color(RetroUI.ACCENT_AMBER, 0.7), 2.5)
+			k.stamp("sb_simge", 4 + kind, tag, 0.5, Color.WHITE if known else Color(0.22, 0.18, 0.34))
+			if not known:
+				k.text(tag + Vector2(0, 5), "?", 14, RetroUI.ACCENT_AMBER)
 		if show.copy:
 			var r := Rect2(at - Vector2(22, 17), Vector2(44, 34))
 			k.draw_dashed_line(r.position, Vector2(r.end.x, r.position.y), Color("9fe6ff", 0.85), 2.0, 4.0)
@@ -190,13 +209,15 @@ func _beasts() -> void:
 	var list: Array = k.beasts.duplicate()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.y < b.at.y)
 	var fused: bool = k._is("sigorta")
+	var riding: bool = k.koca.riding()
 	for j: Dictionary in list:
 		var state := int(j.state)
 		if state == 6:
 			continue
-		var size: float = 0.62 * float(j.size)
-		var feet: Vector2 = j.at + _shake
-		var light := _bright(j.at)
+		var car: Dictionary = k.koca.ride(j.at)
+		var size: float = 0.62 * float(j.size) * (0.35 + 0.65 * float(car.s))
+		var feet: Vector2 = car.at + _shake
+		var light := 1.0 if riding else _bright(j.at)
 		var tint := NIGHT_TINT.lerp(Color.WHITE, light)
 		if fused and light < 0.5:
 			tint = Color(0.16, 0.18, 0.34)
@@ -243,7 +264,7 @@ func _crew() -> void:
 	for one: Dictionary in k.crew:
 		if not k.held.is_empty() and int(k.held.get("uid", -1)) == int(one.uid):
 			continue
-		var at: Vector2 = one.at + _shake
+		var at: Vector2 = k.koca.ride(one.at).at + _shake
 		var near: bool = k.pad.aim.distance_to(one.at) < 24.0 and k.held.is_empty()
 		if near:
 			k.draw_arc(at, 25.0, 0, TAU, 28, RetroUI.ACCENT_AMBER, 3.0)
@@ -353,7 +374,9 @@ func _aim() -> void:
 			if int(j.state) < 5 and off < gap:
 				gap = off
 				best = j
-		if not best.is_empty() and k.finale.is_empty():
+		if k.koca.on and k.koca.phase == "otur" and at.distance_to(k.koca.spot()) < 66.0:
+			k.draw_arc(k.koca.spot() + _shake, 74.0 + 3.0 * sin(k.clock * 8.0), 0, TAU, 44, k.koca.PALE, 4.0)
+		elif not best.is_empty() and k.finale.is_empty() and not k.koca.riding():
 			k.draw_arc(k.body(best) + _shake, 22.0 * float(best.size), 0, TAU, 28, Color(Huy.TINT[k.temper(best.n)], 0.95), 3.0)
 		k.stamp("sb_sey", 0, at + Vector2(5, 9), 0.42)
 		return
@@ -384,10 +407,12 @@ func _aim() -> void:
 		if not k.wild():
 			var room: Rect2 = k.space(k.cell(at))
 			k.draw_rect(Rect2(room.position + _shake, room.size).grow(-3), Color(Huy.TINT[t], 0.8), false, 3.0)
+		var sum := 0
 		for j: Dictionary in k.beasts:
 			if int(j.state) != 0 or not k.sees(at, j):
 				continue
 			var where: Vector2 = k.body(j) + _shake
+			sum += k.forecast(j, t, [k.held.who], at)
 			match k.answer(j, t, [k.held.who]):
 				"kac":
 					_arrow(where, Vector2(k.away(at, j.at)), RetroUI.TEXT_LIGHT if int(j.n) == int(k.held.who) else Huy.TINT[t])
@@ -397,7 +422,12 @@ func _aim() -> void:
 					k.stamp("sb_sey", 4, where - Vector2(0, 24), 0.34)
 				"saklan":
 					k.stamp("sb_sey", 2, where - Vector2(0, 24), 0.32)
+		# Kaç oda koşacaklar: en iyi yeri ararken sayı elinin üstünde değişir.
+		if sum > 0 and not k.wild():
+			k.text(at - Vector2(0, 32), "%d ODA" % sum, 11 + mini(9, sum / 2), RetroUI.ACCENT_AMBER)
 	_screen([t], [k.held.who], at, 0.85)
+	if k.held.get("koca", false):
+		k.koca.shades(at + Vector2(0, -2), 0.5)
 
 
 ## İlk derste bir el yaratığı tutar, yanına bırakır.
@@ -441,4 +471,4 @@ func _panel() -> void:
 	if not ready:
 		k.gauge(Rect2(606, 352, 28, 4), 1.0 - k.flash_wait / 5.0, Color("fff6c0"))
 	if int(k.shot.hits) > 2 and _halo > 0.0:
-		k.text(Vector2(320, 60), "%d KAÇTI" % int(k.shot.hits), 14 + int(5.0 * _hop), Color(RetroUI.ACCENT_AMBER, minf(1.0, _halo * 2.0)))
+		k.text(Vector2(320, 346), "%d KAÇTI" % int(k.shot.hits), 14 + int(5.0 * _hop), Color(RetroUI.ACCENT_AMBER, minf(1.0, _halo * 2.0)))
