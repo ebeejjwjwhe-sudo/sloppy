@@ -2494,7 +2494,7 @@ func _test_hece() -> void:
 		panel._event_page += 1
 		panel._sync()
 	panel._select(W3Progress.rooms()[-1].id)
-	check(seen.size() == 36 and panel._rows[-1][0].visible, "F2: 9 olay ve 27 hazır el üç sayfada, en son kat kendi sayfasında (%d)" % seen.size())
+	check(seen.size() == 37 and panel._rows[-1][0].visible, "F2: 9 olay ve 28 hazır el üç sayfada, en son kat kendi sayfasında (%d)" % seen.size())
 	for item: Dictionary in panel.demos_of("hece"):
 		panel.run("hece", item.run)
 		for i in 60 * 4:
@@ -2512,6 +2512,47 @@ func _test_hece() -> void:
 		check(str(item.id).begins_with("huy_") or game.progress.dex.has("hece:" + str(item.id)), "F2 hazır el sonucunu gösterir: " + str(item.id))
 	panel.restore()
 	check(game.progress.agiz.is_empty(), "KAYDIMA DÖN ağzı da geri koyar")
+
+
+## MANŞET: üç kelime kapılınca haber olur, her fiil av toplar, yeni haber eskisinden çok öder, kendi biter.
+func _test_hece_manset() -> void:
+	fresh(W3Progress.COINS)
+	game.enter_kat(game.rooms[W3Progress.room_index("hece")])
+	var kat: Node2D = game.kat
+	kat.first = false
+	kat.wait = 999.0
+	kat.agiz.age = 66.0
+	var m: RefCounted = kat.manset
+	m.wait = 0.0
+	m.tick(STEP)
+	for slot in 3:
+		var h: Dictionary = kat.herd.filter(func(one: Dictionary) -> bool: return one.news.get("slot", -1) == slot)[0]
+		kat._take(kat.herd.find(h))
+		check((slot < 2 and m.slots[slot] >= 0) or (slot == 2 and not m.show.is_empty()), "kelime yerine oturur: %d" % slot)
+	for did in 6:
+		for by in 4:
+			m.clear()
+			kat.herd.clear()
+			kat._refill()
+			var xp: int = kat.agiz.xp[by]
+			m.start(did, by, did, by)
+			check(m.show.new, "ilk kez atılan haber yenidir")
+			var most := 0
+			for i in 60 * 7:
+				kat._walk(STEP)
+				kat._refill()
+				m.tick(STEP)
+				most = maxi(most, m.show.get("hits", 0))
+				if m.show.is_empty():
+					break
+			check(m.show.is_empty() and most >= 3 and most <= m.MOST, "haber av toplar ve biter: %s %d, %d av" % [m.DID[did], by, most])
+			check(kat.agiz.xp[by] >= mini(30, xp + 2) and kat.agiz.half == by and m.wait > 20.0, "haberi getiren söz büyür, yarım söz kalır")
+	m.start(0, 0, 0, 0)
+	check(not m.show.new, "aynı haber ikinci kez bayattır")
+	kat.wild_start()
+	check(m.show.is_empty() and not kat.herd.any(func(h: Dictionary) -> bool: return h.line >= 0 or h.pull), "coşku gelince haber kesilir")
+	kat.wild_end()
+	game.leave_kat()
 
 
 ## Buldok Güllesi: tarifler, sapan, direkte tur, karışım ve kulübe, iki kaynaşma SON, kayıt, bozuk kayıt, kapı bekçisi, F2 hazır elleri.

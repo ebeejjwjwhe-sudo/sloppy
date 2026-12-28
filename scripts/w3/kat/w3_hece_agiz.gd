@@ -65,6 +65,7 @@ const RECIPES: Array[Dictionary] = [
 
 # F2'nin ilk sekiz boş yerinde her türden örnek ve üç son söz var.
 const DEMOS: Array[Dictionary] = [
+	{"id": "manset", "name": "MANŞET / SON DAKİKA"},
 	{"id": "son0", "name": "YAYIN KOPTU"},
 	{"id": "son1", "name": "ŞEKERLEME"},
 	{"id": "son2", "name": "SON LOKMA"},
@@ -182,6 +183,16 @@ func finish(k: W3Kat, act: Dictionary, hit: bool, air: bool, at: Vector2) -> voi
 				k.note("son" + str(last), at)
 	half = b if air and open_count() > 1 else -1
 	left = 2.8 + k.up("ara")
+
+
+## Manşet bitti: haberi getiren söz büyür ve yarım söz olarak ağızda bekler.
+func reward(n: int) -> void:
+	if n >= open_count():
+		return
+	xp[n] = mini(XP[1], xp[n] + 2)
+	if open_count() > 1:
+		half = n
+		left = 5.0
 
 
 func pack() -> Dictionary:

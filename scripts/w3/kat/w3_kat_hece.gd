@@ -2,11 +2,12 @@ extends W3Kat
 ## HECE HACZİ. Aynı eğriyi hem çizim hem temas kullanır.
 const Agiz := preload("res://scripts/w3/kat/w3_hece_agiz.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_hece_cizim.gd")
+const Manset := preload("res://scripts/w3/kat/w3_hece_manset.gd")
 const NAME := "HECE HACZİ"
 const ICON := ["hece_rozet", 0, 1.0, 1]
 const HOW: Array[String] = [
 	"Avı göster. Basılı tut, KOL uzasın. Değince bırak!",
-	"Elmas yeşilken bırakırsan prim alırsın. Nefesini de kolla.",
+	"Kelime taşıyan avları kap. Üçü tamamlanınca haber gerçek olur.",
 	"1-4 ya da sağ tıkla seç. Nefesin kalırsa iki söz birleşir.",
 	"İki Sv.2 kaynaşır. Kalan ikisini de söyle, SON SÖZ gelsin!",
 ]
@@ -24,7 +25,7 @@ const WILD := {"name": "ALTYAZI FIRLADI", "text": "Dilin üstündeki kelimeleri 
 const PEEK := {"sheet": "hece_av", "frame": 20, "frames": 4, "line": "Altyazıydım. Ayaklandım."}
 const RECIPES := Agiz.RECIPES
 const DEMOS := Agiz.DEMOS
-const DEX := Agiz.DEX + [
+const DEX := Agiz.DEX + Manset.DEX + [
 	{"id": "altin", "name": "YALDIZLI KONUK", "text": "Her lafı para.", "sheet": "hece_av", "frame": 0, "rare": 1},
 	{"id": "uzun", "name": "KAÇAK ALTYAZI", "text": "Spikerin dilinden düştü.", "sheet": "hece_av", "frame": 20, "rare": 4},
 ]
@@ -88,6 +89,7 @@ const PERIOD := 0.86
 const SNAP := 0.22
 var agiz := Agiz.new()
 var art := Cizim.new()
+var manset := Manset.new()
 var herd: Array[Dictionary] = []
 var rails: Array[Dictionary] = []
 var waves: Array[Dictionary] = []
@@ -123,6 +125,7 @@ var subtitles: Array[Dictionary] = []
 
 
 func begin() -> void:
+	manset.k = self
 	agiz_load(game.progress.agiz)
 	first = game.progress.feat(id) < 1
 	for i in 6:
@@ -186,7 +189,7 @@ func _spawn(at: Vector2, gold := false, fast := false, guest := false) -> void:
 	var speed := randf_range(21.0, 47.0) * (1.8 if fast else 1.0)
 	herd.append({"at": at, "base": at.y, "n": _serial, "speed": speed, "t": 0.0, "size": 1.0,
 		"gold": rich or (_serial > 6 and randf() < 0.065 * luck()), "balloon": balloon, "guest": guest,
-		"rail": -1, "slid": false, "glue": false, "stuck": false, "marked": false, "duel": 0, "worth": 1.0})
+		"rail": -1, "slid": false, "glue": false, "stuck": false, "marked": false, "duel": 0, "worth": 1.0, "news": {}, "line": -1, "pull": false})
 
 
 func _refill() -> void:
@@ -306,7 +309,7 @@ func _bridge(end: Vector2) -> void:
 		life *= 0.74
 	_rail_id += 1
 	rails.append({"end": end, "time": life, "id": _rail_id,
-		"wide": agiz.evolved(self, 1), "mix": act.mix, "glue": combo("pist") or act.mix == 3})
+		"wide": agiz.evolved(self, 1), "mix": act.get("mix", -1), "glue": combo("pist") or act.get("mix", -1) == 3})
 	if rails.size() > 4:
 		rails.pop_front()
 
@@ -420,6 +423,7 @@ func frame(h: Dictionary) -> int:
 func _take(i: int) -> float:
 	var h := herd[i]
 	herd.remove_at(i)
+	manset.got(h.news, h.at)
 	if _anger:
 		h.gold = true
 		_anger = false
@@ -493,6 +497,8 @@ func _walk(delta: float) -> void:
 	for i in range(herd.size() - 1, -1, -1):
 		var h := herd[i]
 		h.t += delta
+		if h.line >= 0 or h.pull:
+			continue
 		if h.stuck:
 			continue
 		if h.glue and h.rail < 0:
@@ -581,6 +587,7 @@ func step(delta: float) -> void:
 	if snap <= 0.0:
 		caught.clear()
 	_walk(delta)
+	manset.tick(delta)
 	_automate(delta)
 	_refill()
 	if not holding and (pad.tap or (pad.fire and snap <= 0.0)):
@@ -611,6 +618,7 @@ func wild_start() -> void:
 	wait = 12.0 * rush()
 	air = 1.0
 	flood = 0.0
+	manset.clear()
 	for i in 4:
 		_subtitle(i, 187 + i * 115)
 
@@ -664,6 +672,9 @@ func demo(key: String) -> void:
 	label_left = 0.0
 	agiz = Agiz.new()
 	agiz.demo(self, key)
+	manset.clear()
+	manset.slots.fill(-1)
+	manset.wait = 5.0
 	first = false
 	_demo = true
 	holding = false
@@ -674,6 +685,16 @@ func demo(key: String) -> void:
 	herd.clear()
 	for i in 7:
 		_spawn(Vector2(210 + i * 54, 207 + 24 * (i % 3)))
+	if key == "manset":
+		_demo = false
+		var shown := game.progress.shown
+		var picks: Array[int] = []
+		for slot in 3:
+			picks.append(int(fresh(range(6).map(func(n: int) -> String: return "kel_%d_%d" % [slot, n])).get_slice("_", 2)))
+		shown.erase("hece:son_%d_%d_%d" % picks)
+		manset.start(picks[0], picks[1], picks[2], _said % 4)
+		_said += 1
+		manset.wait = 0.0
 
 
 func bot(delta: float) -> void:
@@ -688,7 +709,10 @@ func bot(delta: float) -> void:
 		var n: int = agiz.selected if _demo else ORDER[_said % ORDER.size()] % agiz.open_count()
 		pad.digit = n + 1
 		_bot_target = herd[0] if first or _demo else herd.pick_random()
-		if n == 2 and not _demo:
+		var told := herd.filter(func(h: Dictionary) -> bool: return not h.news.is_empty())
+		if not told.is_empty() and randf() < 0.5:
+			_bot_target = told.pick_random()
+		elif n == 2 and not _demo:
 			for h in herd:
 				if h.at.y > 211:
 					_bot_target = h
@@ -703,6 +727,11 @@ func bot(delta: float) -> void:
 	pad.fire = _bot_hold > 0.0
 	if not pad.fire:
 		_bot_wait = randf_range(0.62, 1.06)
+
+
+## W3_IZ=1 denemesinde: ne oluyor?
+func trace() -> String:
+	return "söz %d  av %d  kelime %s  toplam %.1f" % [_said, herd.size(), str(agiz.xp), gained]
 
 
 func _draw() -> void:
