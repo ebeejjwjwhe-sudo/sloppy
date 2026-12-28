@@ -341,3 +341,102 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - BAŞ ESER: 14 eserde bir camda gelir, canı 5 + 3 x kaçırılan (en çok 26); koşan ya da uçan bekçi, fırlatılan eser ve karışım kırar. Kaçınca salon değişir (klasik, modern, kemik, çatı).
 - F2'de kat listesi üç sayfa oldu; düğme son sayfada "İLK KATLAR" yazar.
 - Test `w3_check test muze`; görüntü `w3_kat_test muze resim <klasör> tarif:son0 +2`. Adım 0,33-0,49 ms, %99 1,1 ms.
+
+## Büyük anlar (28.12.2026, sekiz işçiyle)
+
+Her kat kendi büyük anını (`tarif:<id>`) ve üç düzeltme aldı. Büfe (`takim/t2` dalında YARIM) ve Beyan yapılmadı.
+
+### poligon
+
+- Zayıftı: salonun ortası boş, slop uzak kapıda minicik ölüyor; para yazıları hedefi örtüyor; hangi slopun şarjöre ne koyacağı belli değil. Şimdi: yerden kapak açılıp yakından çıkıyorlar, para tek yazıda birleşiyor, işe yarayacak slopun başında cins rozeti var.
+- Büyük olay SALON YÜRÜYOR (`w3_poligon_yol.gd`: `start`, `step`, `_station`, `_crack`, `_leave`): üç ayrı salon (devrilen kasalar, "DOLU" kabinler, balıklı akvaryum), sonunda HEDEF USTA. Çemberi yalnız kılıftan çıkan özel atış kırar; 16 sn'de sıkılır, yol verir, kaybetmek yok.
+- İlham: Time Crisis ve The House of the Dead (rayda ilerleyen sahne). Kaçınılan şikayet: görülmeyen vuruştan can gitmesi; yürüyüşte can gitmez.
+- İlk geliş 46. sn'den sonra ilk boşlukta, sonra 135 sn ara. F2: `tarif:yuruyus`, `tarif:usta`.
+- Ölçüm (8 tohum, 360 sn): 357 -> 346 para/dk (-%3); yol açılışı 159 -> 179 sn. Adım ort. 0,18 ms boş, 0,20 ms dolu.
+
+### kuzu
+
+- Zayıftı: gecenin ilk yarım dakikası tek bıçak ve aynı beyaz koyunlar; silahın huyu havada görünmüyor; şövalye kalabalıkta kayboluyor. Şimdi: KARIŞIK SÜRÜ (`_gang`) tek bıçakla zincir tepkime çıkarır, huylu bıçak ve makine kendi renginde iz bırakır, şövalyenin ayağında ışıklı halka var.
+- Büyük olay HIRSIZ KOYUN (`w3_kuzu_hirsiz.gd`: `come`, `_steal`, `steer`, `_fire`, `hit`, `give_back`, `leave`): silahı kapar, huyuyla kullanır; dört ilmeği yalnız başka huyun tepkimesi söker. Yakalanınca silah 18 sn kudurur. 24 sn'de yorulup bırakır; gece bitse de silah döner.
+- İlham: Vampire Survivors türü (kendiliğinden vuran silahlar) ve Zelda'daki eşya çalan Like Like. Kaçınılan şikayet: çalınan eşyanın kaybolması; burada her zaman döner.
+- Tek silah çalınmaz, kovalarken kart açılmaz, birikir. F2: `tarif:hirsiz`.
+- Ölçüm (8 tohum, 360 sn): 574 -> 514 para/dk (-%10; son küçük ayardan önce ölçüldü). Adım ort. 0,33 ms boş, 0,36 ms dolu.
+
+### piyango
+
+- **Zayıf olan:** top bitince sol tık boşa gidiyordu (ölü bekleme); ilk dakika tahta hep aynı görünüyordu; özel çivinin ne yaptığı ancak seçerken yazıyordu.
+- **Düzelen:** top bitince sol tık KOVA ZIPLAR (`_step_leap`, aynı topa en çok iki kafa); düz çivi topun son kâğıdının renginde yanar (`taban.touch`); fare özel çivinin üstünde durunca adı ve işi yazılır (`_draw_look`).
+- **TABAN ÇÖKTÜ (`w3_piyango_taban.gd`):** düz çivilerin %74'ü yanınca cepler düşer, çiviler yukarı sokulup bağ kurar, krupiye delikten çıkar. 15 sn boyunca sol tık iki patiyle topu fareye atar. Pati, en çok çivin olan takımın kâğıdını takar; lamba bir kere kâğıt verip söner; 8. kafada HAPŞU. Kendi biter, 50 sn dinlenir, düşen top da öder. Olayda en çok 12 + 4 x CEP DOLUSU TOP kadar top olur (`most`).
+- **İlham:** langırt masaları (tokmak, tampon; delikten kayıp korkusu yok), Peglin (yanan çivi; yalnız izleme şikâyeti yok), Balatro (el zinciri).
+- **Ölçüm** (coşkusuz, dakika başına, olay kapalı/açık, robot): geliştirmesiz ort. 315/353 (ortanca 349/344, 14 tohum), üçte bir geliştirme ort. 1400/1303 (ortanca 1249/1247, 12 tohum). Tam dolu ölçüm süre aşımına uğradı, ÖLÇÜLMEDİ. Adım, yüklü makinede: boş 0,89 ms, dolu 2,26 ms (önce, daha az yükte 0,80 / 1,26); tek başına yeniden ölçülmeli.
+
+### etiket
+
+- Zayıf yerler: eşya değişirken 2,5 sn boş ekran, son bir iki etiketi tek tek aramak, arkadaki duvarın hiç değişmemesi. Artık yeni eşya eskisini iter (`GLEAM`), son iki etiketi eşya silker (`_shrug_off`), eldeki yumağın yanında sıradaki tepkimenin simgesi durur (`_next_react`).
+- DUVAR (`w3_etiket_duvar.gd`): girişten 38 sn sonra (sonra 95 sn'de bir) temizlenen eşyanın ardından köşe kalkar, oyuncu bütün duvarı çeker (`_step_corner`), elinde yumak olur, altındaki odada temizlenmiş eşyalar etiket fırlatır (`_throw_from`). Dört duvar: tepe, sarı koridor, uzay, mavi ekran; açılan duvar kalır. Tutulmazsa kendi düşer, para vermez.
+- Zincir: raftaki her rulo odaya kendi renginden 2 + seviye etiket çağırır, evrimli ve kaynaşmış olan dalar (`_rolls`); bitince rulolar yarım dolar. Bu yumak "18 etiket" işine sayılmaz.
+- İlham: PowerWash Simulator (temiz şerit alındı, son lekeyi arama şikâyetinden kaçınıldı), Katamari Damacy (büyüyen top).
+- Ölçüm: 8 dakikalık kazanç, 4 tohum toplamı 15.441 -> 16.380 (+%6). Katın süresi `denge` ile 3,0-4,3 dk'dan 2,0-2,7 dk'ya indi, çünkü coşku artık eşya değişirken de başlayabiliyor (`wild_ready`). Adım 0,14-0,17 ms.
+
+### asfalt
+
+- Zayıftı: (1) karışımı önceden görmek imkânsızdı, tarif şansa çıkıyordu; (2) uçan arabalar ufukta nokta gibi kalıyordu; (3) ekran dakikalarca aynı mor akşamdı. Çözüm: `_choice()` ikinci kattan önce her şeridin vereceği karışımı gösterir (bilinmeyende "?"), havadaki araba en az 19 piksel çizilir, `PLACES` ile her 450 metrede yer ve gök rengi değişir.
+- YOL AYAĞA KALKTI (`stand`, `_step_stand`, `STAND_TIME`): 18 kat birikince (ilk seferde ~30. sn), sonra 55 kat + 60 sn dinlenme. Dört adım: kalk, duvar, ters (tavan), in. Yaklaştığını gösterge değil ufkun yükselmesi söyler (`stand_near`). Olay, coşku, son gösteri ve dev tır sırasında başlamaz; coşku ya da son gelirse iner.
+- Duvar son katlanan 6 renkten örülür (`stand.paint`); her katlama `_tear()` ile o renkte parça koparır: pembe geri seker, buz ikiye bölünür, zift çeker, turbo durmaz. İniş dalgası koparılan son iki rengi taşır. Karışım, kasis ve kaynaşma duvarda da işler. Küvet deliği kendi atlar; duvarda çarpan araba para vermeden seker.
+- İlham: Trackmania (duvar ve ters yol, akış alındı; "tek hata turu bitirir" şikâyetine karşı ceza yok), OutRun (yer değiştikçe renk değişmesi).
+- Görüntü: `w3_asfalt_cizim.gd` `_look()` gözü, `put()` eğik kamerayı, `_xf()` tavandaki ters çizimi yapar. Yeni resim yok. Ölçüm: kat içi kazanç (6 tohum, `toplam` izi) 360 sn'de 869'dan 1033'e; coşkusu iki yanda da gelen 4 tohumda 1060'tan 1040'a. 180. sn'de yaklaşık %16 fazla (duvar erken geliyor). Çarpanlar `FALL_PAY` 0,2, `LAND_PAY` 0,25. Adım 0,30 ms boş, 0,57 ms dolu.
+
+### gulle
+
+- **Zayıftı:** oda bitmeye yakın son 3-4 eşyanın peşinde 20 sn boşa geçiyordu; her oda aynı direk dizilişiyle aynı resimdi; direğe bir an erken basınca köpek havada zınk diye duruyordu, gererken neyi kıracağın belli değildi.
+- **Düzeldi:** `_huddle()` kalan eşyayı en yakın direğin dibine toplar; `LAYOUTS` + `_slide()` direkleri her odada kaydırır; `_pole_soon()` erken basışı 0,3 sn tutar; germe yolundaki eşyalar köşeli işaret alır (`_aim`).
+- **DUVAR YIKILDI** (`w3_gulle_tur.gd`): kırdıkça yan duvar çatlar (`took`, `NEED`, `WAIT`), dolunca sert çarpan köpek deler (`start`, `_pass`), 4-9 komşu evden geçer (`reach()`: UZUN TASMA ve kaynaşma uzatır), sonda komşunun üç kafalı köpeği havlayıp geri yollar, tasma bütün deliklerden eve çeker (`_back`, `_land`). Komşu direkler evdeki kulübelerin işini yapar (`hut_of`), tur takılı uzuvları büyütür, kutu getirir; turda çıkan SON evde başlar (`last_kind`).
+- **İlham:** Katamari (kırık yapışır, köpek büyür; kamera derdi alınmadı, hep yandan düz akar), Angry Birds (tek atış, zincir yıkım; "ıskaladım baştan" yok), Super Ball & Chain. Kat artık `area`, `spots`, `cam` kullanır: turda kayarlar, evde AREA/SPOTS/0'dır.
+- **Ölçüm** (robot, 12 tohum, buluş ödülsüz, para/dk): önce 26 / 100 / 197 (geliştirme %0/%50/%100, 6 tohum), sonra 29 / 69 / 193; dalgalanma tohum başına ±%35, %50 satırında tek tohum 207 çıkmıştı. İlk tur çoğunlukla 50-85. sn'de, sonra ~2 dk'da bir. Adım 0,24 ms, %99 0,9 ms. Test: gulle 123.
+
+### ameliyat
+
+- Zayıftı: hasta değişirken yarım saniye simsiyah ekran (eski hasta şimdi soldan çıkar, `last_skin`); son 5-9 parça dağınık kalınca tek tek kovalanıyordu (`_gather`: 2,2 sn parça çıkmazsa hasta karnını içine çeker, hepsi bir yere toplanır); hangi organın hangisiyle ne olacağı görünmüyordu (elde tek organ varken öbürlerinin üstünde karışımın simgesi, yapılmadıysa karartılı ve soru işaretli).
+- HASTANIN İÇİNDEN HASTA ÇIKTI (`w3_ameliyat_ic.gd`, `nest`): kapi > dal > oyna > hapsu. İki dalışta dört yerden ikisi gelir (küvet, bekleme odası, buzdolabı, saatçi; her birinin sürtünmesi ve hareketi ayrı, bir önceki sefer görülmeyenler seçilir), üçüncüde bebek. Yakınlaşma tek sayıdır: `view`; n. hasta `ZOOM^(n - view)` ölçeğinde çizilir. Dokunulmazsa 45 sn içinde kendisi biter.
+- Tariflerle bağı: elindeki organ içeride eşiyle bekler, organlar her katta büyür (`GROW`), hapşırık elindeki dikili karışıma bir dikiş ekler (`nest_done`), sonraki hastaya tuttuğun organın KAÇAK EŞİ düşer (`_gift`), yani ÇİFT dikmek kolaylaşır. İlk kez 34. saniyeden sonra boşalan karında, sonra 115-145 sn'de bir.
+- İlham: Patrick's Parabox ve Cocoon (iç içe dünyaya kesintisiz dalma; bulmaca ağırlığı alınmadı), Trauma Center (ritim), Surgeon Simulator (sakar kontrol şikâyeti: hedef 84 piksel, çift tık).
+- Ölçüm: robotla 6 tohum, 4 dk: 670 > 691 HAP/dk (+%3). Adım 0,23-0,41 ms, %99 1,2-2,7 ms. Denetim: `_test_ameliyat` ve `_ameliyat_ic`.
+
+### korku
+
+- Zayıftı: yaratıklar tek tek girip dağınık geziyordu, bir ekran 1-2 kişiye yetiyordu (şimdi aynı yüzden üçü birlikte girer, bina boşalınca iki kat çabuk: `_enter`); ok yalnız ilk yönü gösteriyordu (`forecast`: yoldaki ekranlarda dönüş dahil kaç oda koşulacağı elin üstünde "14 ODA" diye yazar); karıştırılabileceği anlaşılmıyordu (elde görüntü varken duran ekran halkalanır, üstünde karışımın simgesi, yapılmadıysa karartılı ve soru işaretli). "N KAÇTI" sayacı haberlerin üstüne biniyordu, alta indi.
+- HİÇBİR ŞEYDEN KORKMAYAN (`w3_korku_koca.gd`, `koca`): otur > kac (ya da git). Bir odayı doldurur, koşan ona çarpınca geri seker. Kendini `need` (3-5) odadan görmeli; eksikler başının üstündeki halkalardan ve elde görüntüsü varken yanıp sönen odalardan okunur (`eyes`). 9 sn'de bir göz kendiliğinden yanar; hiç uğraşılmazsa 27 sn'de sıkılıp gider ve ödemez.
+- Tariflerle bağı: başka odadaki kamera bir göz, karışıma katılan görüntüsü iki göz; kaçışta dökülen herkes dört huyu birden büyütür, kameralar hemen çalışır, gece de biter. Kaçış: altı oda vagon olur (`wagon`, `ride`, `draw_train`), dönen bina sıradaki binadır. İlk kez 40. saniyeden sonraki ilk olaysız anda, sonra 125-155 sn'de bir.
+- İlham: Ghost Master (kurbanı evden kaçırma; hep aynı numara şikâyeti: tek ekran işe yaramaz), Five Nights at Freddy's 3 (kapalı kutu kural şikâyeti: eksik göz ve oda sayısı ekranda yazar), Katamari Damacy (her şeyi peşine takma).
+- Ölçüm: robotla 6 tohum, 4 dk: 757 > 763 PİL/dk (+%1). Adım 0,35-0,52 ms, %99 1,3-2,3 ms. Denetim: `_test_korku` ve `_korku_koca`. Testte `_koca_in` büyük tutulmalı, yoksa ölçümün ortasında taşınır.
+
+### nakliyat
+
+- Zayıf yanlar ve çözümleri: (1) hızlı giderken organ elden kaçıyordu, `loose_at` artık organın az önceki yerini de tutulmuş sayar; (2) geçilen ev boşa gidiyordu, aradığı organ sendeyse müşteri 2,6 sn yanında koşar (`home.run`, `_step_homes`); (3) kamyon hep solda, resim hep aynıydı ve iş adları üst üste biniyordu, kuyrukla kamyon sağa kayar, yazılar seyreltildi (`_word_at`).
+- Eski çizim hatası düzeldi: çukur ekranın sağında beklerken bütün yol kayboluyordu (`_road`).
+- EV TAŞINIYOR (`w3_nakliyat_tasin.gd`): 4 teslimden sonra ilk seferde yaklaşık 40 sn, sonra 48-80 sn'de bir, 26 sn sürer. En çok 8 vagon kamyonun izini sürer (`_trail`, `_lift`), zıplama dalga olup kuyrukta büyür. Vagon her organı alır (`give`), organ orada çalışır (`_work`), yan yana ikisi kornayla karışır (`pairs`, `honk`; dikişe sayılır, son dikiş kamyonda atılır). `_arrive` ve `_unload` hepsini YENİ SİTE diye üst üste boşaltır. Coşku kuyruk bitene kadar bekler.
+- İlham: Bad Piggies (yolda parça takma; baştan başlatma şikâyetinden kaçınıldı, hiçbir şey bozulmaz), Snake (uzayan kuyruk; kendine çarpıp ölmek yok).
+- Ölçüm (robot, 480 sn, 3 tohum): toplam para 3186 > 3384 (+%6). Adım boş 0,40, dolu 0,60 ms, %99 2,4 ms. Test: `w3_check test nakliyat` 161 denetim (`_nakliyat_tasin`).
+
+### kale
+
+- Zayıf yanlar ve çözümleri: (1) oyun hep rakip kalenin önünde geçiyor, sahanın solu boş duruyordu: yedekler artık her yerden girer, şut atan kale geri teper, golden sonra sahanın ortasına kayar (`_recoil`); (2) file dolunca elin nereye götürüleceği belli değildi: ok kaleyi tutmuyorsa yeşil halka "BURAYA ÇEK, BIRAK" gösterir (`_aim`); (3) ders ve gol yazıları üst üste biniyordu: ders alta indi, art arda goller kademeli yazılır.
+- RAKİP KALE DE KAÇTI (`w3_kale_rakip.gd`): 5 golden sonra ilk seferde yaklaşık 35 sn, sonra 48-80 sn'de bir. Karşı kale direk direk yürüyüp adam yutar (`_hunt`), boş duran fileden çalar (`_meet`), dolunca bize şut çeker (`_spit`, topak `theirs`, para etmez, fileye düşerse bizimdir). Üstünden çekilen file 1, şut 1, karışımlı şut 2 direk gevşetir (`bite`, `PIPS` 5); sersemleyince fileyle bütünüyle yutulur (`_swallowed`) ya da topağa yapışır (`_stuck`) ve terlikten direklerin arasına gol olur (`scored`, her huya 3 deneyim). 20 sn'de ısırılmasa da sersemler; dokunulmasa da biter. Coşku bitene kadar bekler.
+- İlham: Mario Strikers (kaotik futbol; içeriğin ince olması şikâyetine karşı rakip kale de oyuncu oldu), Rocket League (şutu yönlendirme; zor kumandasından kaçınıldı, yine tek el).
+- Ölçüm (robot, 480 sn, 3 tohum): toplam para 3101 > 3010 (-%3). Adım boş 0,26, dolu 0,38 ms, %99 1,4 ms. Test: `w3_check test kale` 142 denetim (`_kale_rakip`).
+
+### gures
+
+- Zayıf yanlar: ne zaman bırakılacağı belli değildi (şimdi `clear_side()` çıkacak yanın iplerini yeşil yakar, BIRAK! yazar); karışımlar ancak yapılınca öğreniliyordu (`next_mix()` ucun yanındaki güreşçinin üstüne karışımı yazar, bilinmiyorsa YENİ KARIŞIM!); şampiyon her on uçuşta aynı can torbasıydı (şimdi vurulunca `champ.push` ile kayar, ipe çarpınca ip de vurur; üç çağrının biri DEV'dir).
+- ADAMDAN DEV (`w3_gures_dev.gd`): ringdekiler tırmanır (`build`), kafa 1, kollar ve bacaklar ikişer güreşçidir; ikililer oyuncunun görmediği karışımlardan seçilir (`_plan`). Ucundan elle ya da zincirin eldiveniyle tutulur (`grab`), çekilince gerilir, kopar (`pull`, `_tear`), zincire girer. Vurdukça gevşer, parçası düşer (`hit`, `shake`). BİLEK GÜCÜ çabuk koparır, ZAMKLI FORMA zincirin gövdesiyle de tutar.
+- Eksilen parça yürüyüşü değiştirir (`_move`): iki bacak yürür, tek bacak zıplar, bacaksız sürünür, yalnız kafa yuvarlanır. Son kalan parça KATALOG'da DEV grubudur (kafa, kol, bacak). 26 sn'de kendi iner, dokunulmazsa ödemez. Coşku onu bekler, SON onu dağıtır.
+- İlham: Shadow of the Colossus (tek beden bir yer gibi), Gang Beasts (tut, çek; eleştirisi olan yumuşak kumandadan kaçınıldı: devin duruşu fizik değil hesaptır, tutulan uç hemen fareye gelir). `w3_check test gures` 154; F2 `tarif:adamdev`.
+- Ölçüm: robotla 4 dakikada uçan güreşçi ort. 790 (önce 833), üç tohumda net kazanç -%3, yol 2,8-2,9 dk (önce 2,8). Adım 0,30 / 0,54 ms, önce 0,30 / 0,53.
+
+### muze
+
+- Zayıf yanlar: karışım ancak eser alınınca belli oluyordu (şimdi `next_mix()` yakındaki eserin üstüne karışımı yazar, bilinmiyorsa YENİ KARIŞIM!); heykelken yapacak iş yoktu (şimdi halka bakanları sayar, `boo_count()`, kalabalıkta BÖÖ daha uzağa iter); sağ üstteki karışım kutusu haberlerle üst üste biniyordu, uzun kule göstergenin altına giriyordu (kutu kalktı, ad ve dikiş noktaları kulenin üstünde; kule sıkışır).
+- TABLONUN İÇİNE (`w3_muze_tablo.gd` kurallar, `w3_muze_firca.gd` boya): duvarda bir tablo canlanır (`open`), 3 eserle atlanır (`enter`). Dünyayı kulenin en üstündeki eser seçer: PORTRE kuru boya (çizgine takılırlar), BÜST mürekkep (donunca dökülür), VAZO kıvrım (donunca her şey döner, çizimler gelir), KLOZET küp (donunca bekçi bölünür). Donunca ağaç olunur.
+- Peşindeki bekçiler de girer. Toplanan çizim çıkınca kulede `ink` işaretli gerçek eserdir, yer tutmaz, karışım yapar; içeride kalan bekçiler duvardaki tabloda görünür (`guards`), o tablo çalınınca daha çok öder. 17 sn'de kendi biter, yakalayan yalnız son çizimi siler. Müze o sırada bekler. Ortadaki yuva seçilmez, baş eserin camı yolu keser.
+- Fırça: bütün şekiller `fill` ve `stroke`'tan geçer, dört tarz oradadır; `stamp` ve dönüşüm kullanılmaz ki resim çerçeveye küçülebilsin. Manzara üç kare saklanır (`scenery`). İlham: Super Mario 64 tabloları ve Okami'nin fırçası; kaçınılan eleştiri: ana oyundan kopuk yan oda (aynı el, aynı bekçiler, ganimet kuleye döner).
+- `w3_check test muze` 198; F2 `tarif:tablo0`-`tablo3`. Robotla 4 dk'da net kazanç ort. 3314 (önce 3088, +%7), kaçan eser 245 (önce 276). Kat hedefi 2,3-2,4 dk (önce 1,8-2,5). Adım 0,38 / 0,50 ms (önce 0,34 / 0,45). İlk tablo robotta 30-40. sn'de.
