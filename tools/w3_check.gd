@@ -1973,12 +1973,115 @@ func _test_huy() -> void:
 				break
 			game.tick_kat(STEP)
 			panel._process(STEP)
-		check(game.kat.arms.has(item.id) or item.id in ["kart", "tepki"] and game.kat.arms.size() == 4, "F2 hazır el: " + str(item.id))
+		check(game.kat.arms.has(item.id) or item.id in ["kart", "tepki"] and game.kat.arms.size() == 4 or item.id == "hirsiz" and game.kat.hirsiz.busy(), "F2 hazır el: " + str(item.id))
 		check(item.id != "kart" or game.kat.hand.any(func(card: Dictionary) -> bool: return card.what == "mix"), "F2: kaynaşma kartı masada")
 		for i in 60 * 6:
 			game.kat.bot(STEP)
 			game.tick_kat(STEP)
 	panel.restore()
+
+
+## HIRSIZ KOYUN: silah her yoldan geri döner, yalnız başka huyun tepkimesi ilmek söker, yakalanınca silah kudurur.
+func _test_huy_hirsiz() -> void:
+	const Huy := preload("res://scripts/w3/kat/w3_kuzu_huy.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	game.enter_kat(game.rooms[W3Progress.room_index("kuzu")])
+	var kat: Node2D = game.kat
+	kat.wild_skip()
+	var robber: Object = kat.hirsiz
+	# Kim çalınabilir: elde onu tepkitecek başka huy kalmalı.
+	kat.arms.assign({"bicak": 1})
+	check(robber.targets().is_empty(), "tek silah çalınmaz")
+	kat.arms.assign({"bicak": 2, "mayin": 2})
+	check(robber.targets().is_empty(), "geri alınamayacak silah çalınmaz")
+	kat.arms.assign({"ates+buz": 1})
+	check(robber.targets().size() == 1 and robber.targets()[0].copy, "tek kaynaşmış silahın kopyası çekilir")
+	for hold: Dictionary in [{"bicak": 1, "makas": 3}, {"kopek": 2, "yun": 1, "menu": 1}, {"ates+buz": 2}, {"son_dort": 1}, {"cereyan+virus": 1, "bicak": 4}]:
+		for how: String in ["yakala", "yorul", "gece", "cumbus", "f2", "kaybol"]:
+			kat.herd.clear()
+			kat.hand.clear()
+			kat.picks = 0
+			kat.rest = 0.0
+			kat.arms.assign(hold)
+			kat.evolved.assign(["bicak"] if hold.has("bicak") else [])
+			var evolved: Array = kat.evolved.duplicate()
+			robber.fever.clear()
+			robber.come()
+			robber.thief.at = kat.me
+			robber.step(STEP)
+			check(robber.on(), "hırsız kapar: " + str(hold))
+			check(kat.arms.size() == hold.size() - (0 if robber.loot.copy else 1), "çalınan silah elden gider: " + str(hold))
+			# Kovalarken kart açılmaz, birikir.
+			kat.picks = 1
+			kat._deal()
+			check(kat.hand.is_empty(), "kovalarken kart açılmaz")
+			var key: String = robber.loot.key
+			match how:
+				"yakala":
+					var other: String = robber.helpers()[0]
+					robber._rest = 0.0
+					kat._hurt(robber.thief, 9999.0, false, robber.huy)
+					check(robber.on() and robber.knots == robber.KNOTS, "kendi huyu ilmek sökmez, hasar işlemez")
+					for i in robber.KNOTS:
+						check(robber.on(), "ilmek bitmeden silah dönmez")
+						robber._rest = 0.0
+						kat.huy._budget = 5
+						var body: Object = robber.thief
+						kat._hurt(body, 1.0, false, other)
+						kat._hurt(body, 1.0, false, other)
+						check(not robber.on() or robber.knots == robber.KNOTS - 1 - i, "art arda vuruş tek ilmek söker")
+					check(not robber.on() and robber.fever.key == key, "yakalanınca silah kudurur")
+					var seen := {}
+					for i in 12:
+						seen[kat.huy.wake(key)] = true
+					check(seen.size() == 2 and seen.has(other), key + ": kudurmuş silah iki huy taşır")
+					for i in 60 * 3:
+						if kat.hand.is_empty():
+							robber.step(STEP)
+					check(not kat.hand.is_empty(), "biriken kart silah dönünce açılır")
+					kat.hand.clear()
+					for i in int(robber.FEVER * 60.0) + 5:
+						robber.step(STEP)
+						kat.hand.clear()
+						kat.picks = 0
+						robber.wait = 9.0
+					check(robber.fever.is_empty(), "kuduruk süresi biter")
+				"yorul":
+					for i in int(robber.PATIENCE * 60.0) + 5:
+						robber.step(STEP)
+						if not robber.on():
+							break
+					check(robber.fever.is_empty(), "yorulan hırsız ödül vermez")
+				"gece":
+					kat._end_night(false)
+				"cumbus":
+					kat.wild_start()
+				"f2":
+					robber.leave()
+				"kaybol":
+					kat.herd.erase(robber.thief)
+					robber.step(STEP)
+			check(kat.arms == hold and kat.evolved == evolved, "%s: silah olduğu gibi döner: %s" % [how, str(kat.arms)])
+			check(robber.thief == null and robber.loot.is_empty(), how + ": hırsız gider")
+	# Yeni gecede iz kalmaz.
+	kat.arms.assign({"bicak": 2, "makas": 2})
+	robber.come()
+	kat._start_night()
+	check(robber.thief == null and robber.fever.is_empty() and kat.arms == {"bicak": 1}, "yeni gece temiz başlar")
+	# KARIŞIK SÜRÜ: huysuz Sv.1 bıçakla biri ölünce komşusunda tepkime çıkar.
+	var many := 0
+	for i in 12:
+		kat.herd.clear()
+		kat._gang()
+		kat._make_grid()
+		kat.huy.reacts = 0
+		kat.huy._budget = 5
+		kat._kill(kat.herd[0])
+		many += int(kat.huy.reacts > 0)
+	check(many >= 11, "karışık sürü zincir tepkime çıkarır: %d/12" % many)
 
 
 ## Kat 8: rulo zinciri (doğma, seviye, evrim, kaynaşma, son), kayıt, F2 elleri; kendi dosyası olmayan oda; kapısını tutan Boss.
@@ -3458,6 +3561,110 @@ func _test_kilif() -> void:
 			game.kat.bot(STEP)
 			game.tick_kat(STEP)
 	panel.restore()
+
+
+## SALON YÜRÜYOR: seriyle başlar, üç koridordan geçer, can almaz, kendi kendine biter; çemberi yalnız özel atış kırar.
+func _test_kilif_yol() -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	p.hatch_open = true
+	p.boss_wins = 1
+	var room := W3Progress.room_index("poligon")
+	game.enter_kat(game.rooms[room])
+	var kat: Node2D = game.kat
+	var yol: RefCounted = kat.yol
+	# Robot sıradan oyunda 90 saniye içinde görür.
+	var seen := -1.0
+	for i in 60 * 90:
+		kat.bot(STEP)
+		game.tick_kat(STEP)
+		if yol.active:
+			seen = i * STEP
+			break
+	check(seen > 15.0, "salon ilk 90 saniyede yürür (%.0f. sn)" % seen)
+	yol.stop()
+	kat.dolap.put_off()
+	# Süre dolsa da seri yoksa başlamaz: boş duran kat yürümez.
+	kat.event = -1
+	kat.event_wait = 999.0
+	kat.boss_on = false
+	kat.wave_rest = 0.0
+	kat.down = 0.0
+	kat.chain = 0.0
+	kat.pad.fire = false
+	yol.wait = -99.0
+	yol.step(STEP)
+	check(not yol.active, "seri yokken salon yürümez")
+	kat.chain = yol.STREAK
+	yol.step(STEP)
+	check(yol.active and not kat.wild_ready(), "seri varken yürür, çılgınlık bekler")
+	# Hiç dokunmadan: üç koridor sırayla geçer, mermi can almaz, usta sıkılıp yol verir, para gelmez.
+	kat.hearts = 2
+	var earned: float = p.earned[room]
+	var halls: Array = []
+	var boxes: int = kat.dolap.boxes
+	var spent := 0.0
+	while yol.active and spent < 90.0:
+		if int(spent * 60.0) % 60 == 0:
+			kat.bullets.append({"x": kat.px, "y": 55.0, "z": 1.2, "vx": 0.0, "vy": 0.0, "vz": -2.0, "owner": null, "mine": false, "wool": false})
+		game.tick_kat(STEP)
+		spent += STEP
+		if yol.active and yol._hall >= 0 and yol._hall not in halls:
+			halls.append(yol._hall)
+	check(halls == [0, 1, 2, 3] and spent < 65.0, "üç koridor ve usta sırayla, kendi biter (%.0f sn)" % spent)
+	check(kat.hearts == 2, "halı yürürken can gitmez")
+	check(is_equal_approx(p.earned[room], earned) and kat.dolap.boxes == boxes, "boş durana para ve balon yok")
+	check(kat.stones == kat.PLINTHS and not yol.inside() and yol.wait > 20.0, "salon eski yerine döner")
+	# Kapalı kapı: ilk mermi açar, içerdeki VURMA YAZIYORDU sayılır.
+	kat.dolap.belt.assign([Dolap.make("zimba", 2), {}, {}])
+	kat.dolap.held = 0
+	yol.start(yol.HALLS[1].at + 0.5)
+	yol.props.clear()
+	kat.foes.clear()
+	var guest: Object = yol._add(yol.dist + 5.0, 330.0, "kabin")
+	guest.sunk = 1.0
+	guest.peek_z = 0.0
+	var cabin := {"kind": "kabin", "x": 330.0, "at": yol.dist + 4.92, "half": 100.0, "tall": 290.0, "open": 0.0, "shut": true, "foe": guest, "tone": 0}
+	yol.props.append(cabin)
+	check(yol.blocks(kat._at(330.0, 150.0, 4.92), 4.5, 5.2, null) and not cabin.shut and guest.sunk == 0.0, "kapalı kapı mermiyi durdurur ve açılır")
+	kat.dolap.mag.clear()
+	kat.dolap._gap = 0.0
+	kat.dolap._rest.clear()
+	kat.dolap.last_trick = ""
+	kat.dolap.direct = true
+	kat._hurt(guest, guest.hp + 1.0, false)
+	kat.dolap.direct = false
+	check(kat.dolap.last_trick == "varil" and kat.dolap.mag == ["patlak"], "kapıdan çıkan PATLAK verir")
+	# HEDEF USTA: sıradan mermi çember kırmaz, özel atış bir, BÜYÜK iki kırar.
+	for big: bool in [false, true]:
+		yol.start(yol.WALL_AT - yol.STAND)
+		check(yol.facing() and yol.rings == 3, "hedefin karşısında durulur")
+		check(yol.blocks(yol.center(), 3.0, 4.0, null) and yol.rings == 3, "sıradan mermi çember kırmaz")
+		for i in 90:
+			game.tick_kat(STEP)
+		var peeks: Array = kat.foes.filter(func(foe: Object) -> bool: return foe.mode == "kenar")
+		check(peeks.size() > 0 and peeks.all(func(foe: Object) -> bool: return foe.give.trim_prefix("cins:") in yol.pool()), "kenardan uzananın cinsi kılıftan gelir")
+		kat.dolap.mag.clear()
+		kat.dolap.direct = true
+		kat._hurt(peeks[0], 99999.0, false)
+		kat.dolap.direct = false
+		check(kat.dolap.mag.size() == 1 and "cins:" + kat.dolap.mag[0] == peeks[0].give, "uzananı vurunca cinsi şarjöre girer")
+		kat.dolap.mag.assign(["keskin", "keskin"] if big else ["patlak", "patlak"])
+		kat.dolap.release(Vector2(320, 150))
+		for i in 40:
+			game.tick_kat(STEP)
+		check(yol.rings == (1 if big else 2), "BÜYÜK iki çember kırar" if big else "özel atış bir çember kırar")
+		if big:
+			var had: int = kat.dolap.boxes
+			kat.dolap.mag.assign(["keskin", "keskin"])
+			kat.dolap.release(Vector2(320, 150))
+			for i in 40:
+				game.tick_kat(STEP)
+			check(yol.opened and kat.dolap.boxes == had + 1 and p.dex.has("poligon:usta"), "usta delinir, silah balonu verir")
+			for i in 60 * 4:
+				game.tick_kat(STEP)
+			check(not yol.active, "delikten geçip salona dönülür")
+		yol.stop()
 
 
 func _plain(words: String) -> String:

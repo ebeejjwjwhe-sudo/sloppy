@@ -150,9 +150,13 @@ func known(entry: String) -> bool:
 
 ## Silahın uyanmış huyu; uyumuyorsa boş. Kaynaşmış silah huylarını sırayla kullanır.
 func wake(key: String) -> String:
+	# Hırsızdan geri alınan silah kudurur: iki huyu birden taşır.
+	var mad: String = k.hirsiz.fever_huy(key)
+	if mad != "":
+		return mad
 	if OF_ARM.has(key):
-		# Paratoner olayında Sv.1 silahlar da huyludur.
-		return OF_ARM[key] if awake(key) or k._event_id() == "paratoner" else ""
+		# Paratoner olayında ve hırsız kovalarken Sv.1 silahlar da huyludur.
+		return OF_ARM[key] if awake(key) or k._event_id() == "paratoner" or k.hirsiz.on() else ""
 	var list := huys_of(key)
 	_flip += 1
 	return list[_flip % list.size()]
@@ -219,6 +223,7 @@ func fuse(a: String, b: String, key: String) -> void:
 		k.evolved.erase(part)
 		k.timers.erase(part)
 	k.arms[key] = rank
+	k.hirsiz.fused(a, b, key)
 	var entry := key if LASTS.has(key) else "kay_" + key
 	show = {"a": a, "b": b, "key": key, "first": not known(entry), "rank": rank}
 	show_left = SHOW if not k.quiet else 0.0
@@ -236,6 +241,9 @@ func fuse(a: String, b: String, key: String) -> void:
 
 func touch(sheep: Object, huy: String) -> void:
 	if huy.is_empty() or sheep.gone:
+		return
+	if sheep == k.hirsiz.thief:
+		k.hirsiz.hit(huy, true)
 		return
 	if sheep.mark != "" and sheep.mark != huy:
 		if sheep.react_rest <= 0.0 and _budget > 0:
@@ -306,7 +314,7 @@ func freeze(sheep: Object, seconds: float) -> void:
 
 ## Koyun süreli olarak bizim tarafa geçer: parası ödenir, kuyruğa katılır, süresi dolunca patlar.
 func turn(sheep: Object, seconds: float, hit: float) -> void:
-	if sheep == k.boss or k.loyal.size() >= LOYAL_MOST:
+	if sheep == k.boss or sheep == k.hirsiz.thief or k.loyal.size() >= LOYAL_MOST:
 		k._hurt(sheep, 6.0 * k._force(), true)
 		return
 	k.loyal.append({"at": sheep.at, "wait": 0.0, "sheet": sheep.sheet, "left": seconds, "hit": hit})
@@ -372,7 +380,7 @@ func step(delta: float) -> void:
 	if k.costume <= 0.0:
 		for key: String in k.arms.keys():
 			if not OF_ARM.has(key):
-				_step_arm(key, k.arms[key], delta)
+				_step_arm(key, k.arms[key], delta * k.hirsiz.pace(key))
 	_step_vents(delta)
 	_step_fires(delta)
 	_step_wall(delta)
