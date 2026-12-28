@@ -1816,6 +1816,10 @@ func _test_dene() -> void:
 			for i in 40:
 				game.tick_kat(STEP)
 			check(game.kat is W3KatBoss, "%s F2: %s" % [row.id, item.name])
+		var extra: Dictionary = panel.DEEP_EXTRA[row.id]
+		for key: String in extra:
+			panel.run(row.id, "saldiri:" + key)
+			check(game.kat.seen.has(key) or key == "snap", "%s F2: %s gerçekten başlar" % [row.id, extra[key]])
 		panel.run(row.id, "ders")
 		check(game.kat.lesson == 1, row.id + ": F2 dersi baştan açar")
 	panel.restore()

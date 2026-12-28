@@ -5,6 +5,34 @@ extends "res://scripts/menu_ui.gd"
 
 const Lock := preload("res://scripts/admin_lock_ui.gd")
 const NEWS: Array[Dictionary] = [
+	{"title": "2. BOSS: KATMAN GÖZÜ", "text": "Ressam çizimlerini soluklaştırır. Sağ üstteki gözün üstünü çiz: hepsi ona döner. Yerdeki boyadan başlayan çizim güçlenir.", "kat": "basyapit", "run": "saldiri:katman"},
+	{"title": "3. BOSS: CTRL+F", "text": "Üstte ARA kutusu çıkar. İkinci harfi tutan bir kelime yap: kutu patlar, Boss sersemler.", "kat": "duzelt", "run": "saldiri:arama"},
+	{"title": "4. BOSS: GÜNCELLEME VAR", "text": "Sağ alttaki kutuya sol tıkla: çubuktaki pencere hemen %300 olur. Bakmazsan kapanır.", "kat": "acik", "run": "saldiri:bildirim"},
+	{"title": "4. BOSS: SNAP", "text": "Bir pencereyi en solda, hemen ardından ötekini en sağda sağ tıkla aç. Ekran iki yandan sıkışır.", "kat": "acik", "run": "saldiri:snap"},
+	{"title": "5. BOSS: SAYGI DÜELLOSU", "text": "Kuş üç hızlı ateş atar. Üçünü de sağ tıkla karşıla, sersemlesin.", "kat": "kus", "run": "saldiri:duello"},
+	{"title": "5. BOSS: ALTIN NOTA", "text": "Dansta altın halkalı notayı sağ tıkla karşıla. Dans bitince zırhı 2 saniye kırık kalır.", "kat": "kus", "run": "saldiri:dans"},
+	{"title": "POLİGON: YÖNETMEN GELDİ", "text": "Yönetmenin istediği numarayı yap: şarjör dolar, özel atışın büyük çıkar.", "kat": "poligon", "run": "olay:yonetmen"},
+	{"title": "KUZU: HUY PARATONERİ", "text": "Direk yakınındaki koyunlara huy yükler. Silahınla vur, tepkime patlasın.", "kat": "kuzu", "run": "olay:paratoner"},
+	{"title": "PİYANGO: AÇIK EL", "text": "Attığın her top, tahtada en az olan takımın kâğıdıyla çıkar.", "kat": "piyango", "run": "olay:dagitici"},
+	{"title": "BÜFE: GURME TADIM", "text": "Gurmenin istediği iki tadı yan yana getir, kargo hızlansın.", "kat": "bufe", "run": "olay:gurme"},
+	{"title": "ETİKET: KARIŞIK KAMPANYA", "text": "Tek yumakta üç ayrı tepkime yap: rulolar yarı yarıya dolar.", "kat": "etiket", "run": "olay:kampanya"},
+	{"title": "BEYAN: MÜFETTİŞ EMSALİ", "text": "Müfettişin istediği parçayı yolcuya tak, emsal iki kat hızlı bassın.", "kat": "beyan", "run": "olay:mufettis"},
+	{"title": "ASFALT: BOYA KAMYONU", "text": "Üç şerit üç ayrı renk. Yolu katlarken şerit değiştir, renkler karışsın.", "kat": "asfalt", "run": "olay:boya"},
+	{"title": "HECE: TEKRAR HATTI", "text": "Yarım sözün seni bekler, nefesin yavaş biter. Rahatça söz birleştir.", "kat": "hece", "run": "olay:tekrar"},
+	{"title": "GÜLLE: AVİZE SALLANIYOR", "text": "Köpekle avizeye üç kez çarp, kırılınca kutu saçsın.", "kat": "gulle", "run": "olay:avize"},
+	{"title": "ÜST ÜSTE: SİMGELEŞTİ", "text": "Alttaki simgenin üstünden pencere kaydır, kesişim bütün ekranı kaplasın.", "kat": "ust", "run": "olay:simge"},
+	{"title": "AMELİYAT: RÖNTGEN IŞIĞI", "text": "Organını gezen ışıklı bandın içinde kullan, daha uzağa yetişsin.", "kat": "ameliyat", "run": "olay:rontgen"},
+	{"title": "KORKU: AYNA KORİDORU", "text": "Aynanın yanına ekran bırak, öbür yanda kopyası çıksın.", "kat": "korku", "run": "olay:ayna"},
+	{"title": "NAKLİYAT: ALÇAK ÜST GEÇİT", "text": "Köprünün altından geç: üstteki organlar öne uçar, engelleri yıkar.", "kat": "nakliyat", "run": "olay:gecit"},
+	{"title": "KALE: PENALTI NOKTASI", "text": "Fileyi doldur, parlayan noktaya gel, bırak. Kaleci ters köşeye yatar.", "kat": "kale", "run": "olay:penalti"},
+	{"title": "GÜREŞ: KÖŞE DİREĞİ", "text": "Zincirin ucunu parlayan köşeye değdir, bırak. Hepsi ringin ortasına atlar.", "kat": "gures", "run": "olay:kose"},
+	{"title": "MÜZE: TURİST KAFİLESİ", "text": "Halka daralınca heykel ol. Flaşta donarsan para gelir, bekçiler kör olur.", "kat": "muze", "run": "olay:turist"},
+	{"title": "GÜLLE: ÇİFT TUR", "text": "Direği bırak, hemen başka direğe dolan. Bu geçiş nefes harcamaz.", "kat": "gulle", "run": "oyna"},
+	{"title": "ÜST ÜSTE: KÖŞE", "text": "Kesişimi ekranın köşesine kur. Geç donar, yakındakileri çeker.", "kat": "ust", "run": "oyna"},
+	{"title": "KORKU: EKRANA FLAŞ", "text": "Kurduğun ekrana sağ tıkla. Uzun kalır, görenler ters yöne kaçar.", "kat": "korku", "run": "oyna"},
+	{"title": "NAKLİYAT: EL FRENİ", "text": "[A] tuşuna iki kez hızlı bas. Sandık devrilir, organlar yeni iş yapar.", "kat": "nakliyat", "run": "oyna"},
+	{"title": "KALE: ALKIŞ", "text": "İki direği birleştir, biraz tut, bırak. Yakındakiler ileri uçar.", "kat": "kale", "run": "oyna"},
+	{"title": "MÜZE: POZ ZİNCİRİ", "text": "Beş saniye içinde yine son anda don. Para artar, üstteki ikili bir daha patlar.", "kat": "muze", "run": "tarif:dolu"},
 	{"title": "5. BOSS: BENSİZ OYNAYIN (baştan, dersle)", "text": "Çatıdaki kuş. Sol tık kes, sağ tık karşıla, Boşluk atıl. Üç form; her form öncekinin saldırılarını da kullanır.", "kat": "kus", "run": "ders"},
 	{"title": "5. BOSS: YANINA GELMEK İSTİYOR", "text": "Minik kuş yaklaşır. Yanında dur: oynar, kalp verir. Kaçarsan ya da vurursan kaçılmaz darbe.", "kat": "kus", "run": "saldiri:minik"},
 	{"title": "5. BOSS: AKLINDAKİ KABARCIK", "text": "Kabarcığa kılıcını değdir: ekran boyu öfke. Dokunmazsan dalar gider, sersemler.", "kat": "kus", "run": "saldiri:ruya"},
@@ -107,6 +135,13 @@ const ROW := 24
 const KAT_ROW := 17.9
 const KATS_A_PAGE := 11
 const EVENT_SLOTS := 16
+## Derin Boss'ların saldırı listesinde olmayan ama F2'den denenen anları (demo adı > görünen ad).
+const DEEP_EXTRA: Dictionary[String, Dictionary] = {
+	"basyapit": {"katman": "KATMAN GÖZÜ"},
+	"duzelt": {"arama": "CTRL+F"},
+	"acik": {"bildirim": "GÜNCELLEME VAR", "snap": "SNAP"},
+	"kus": {"duello": "SAYGI DÜELLOSU"},
+}
 ## Hazır sayılan oynatarak öğreten dersler.
 const LESSONS: Array[String] = ["gol_ders", "maden_ders3", "boss_makas", "boss_basyapit", "boss_duzelt", "boss_acik", "boss_kus", "koku"]
 const GEAR: Array[String] = ["YOK", "YARI", "DOLU"]
@@ -296,6 +331,9 @@ static func events_of(id: String) -> Array[Dictionary]:
 		for key: String in acts:
 			if key != "imza2":
 				list.append({"id": key, "name": acts[key].name, "run": "saldiri:" + key})
+		var extra: Dictionary = DEEP_EXTRA.get(id, {})
+		for key: String in extra:
+			list.append({"id": key, "name": "+ " + str(extra[key]), "run": "saldiri:" + key})
 		var guests: Variant = W3Kats.fact(id, "GUEST_LIST")
 		if guests != null:
 			for key: String in guests:
