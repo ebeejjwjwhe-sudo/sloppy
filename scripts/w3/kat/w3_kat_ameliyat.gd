@@ -5,8 +5,10 @@ extends W3Kat
 
 const Organ := preload("res://scripts/w3/kat/w3_ameliyat_organ.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_ameliyat_cizim.gd")
+const Ic := preload("res://scripts/w3/kat/w3_ameliyat_ic.gd")
 const RECIPES := Organ.RECIPES
 const DEMOS: Array[Dictionary] = [
+	{"id": "matruska", "name": "HASTANIN İÇİNDEN HASTA ÇIKTI"},
 	{"id": "acik", "name": "DÖRT ORGAN DA İÇERİDE"},
 	{"id": "karisim", "name": "ELİNDE İKİ ORGAN DİKİLİ"},
 	{"id": "cift", "name": "KAÇAK KALP: ÇİFT DİK"},
@@ -85,6 +87,7 @@ const DEX_REST: Array[Dictionary] = [
 	{"id": "hirsiz", "name": "ORGAN HIRSIZI", "text": "Eli karnımızda yakaladık. Eli de bizde kaldı.", "rare": 3, "sheet": "am_esya", "frame": 22},
 	{"id": "sok", "name": "ÜÇ, İKİ, BİR, ÇEKİL", "text": "Çekilmeyen bir koltuk vardı. Şimdi daha dinç.", "rare": 3, "sheet": "am_esya", "frame": 23},
 	{"id": "yirmi", "name": "BOŞALAN KARIN", "text": "Yirmi parça tek nefeste. Hasta iki beden küçüldü.", "rare": 4, "sheet": "am_yuz", "frame": 14},
+	{"id": "matruska", "name": "BEŞ KİŞİLİK HASTA", "text": "Tek randevu almışlar. En içteki sadece nezleymiş.", "rare": 4, "sheet": "am_yuz", "frame": 13},
 	{"id": "altihasta", "name": "POLİKLİNİK", "text": "Altı hasta, sıfır randevu, bir sen.", "rare": 2, "sheet": "am_yuz", "frame": 9},
 ]
 const DEX: Array[Dictionary] = THINGS + DEX_REST + Organ.DEX
@@ -146,6 +149,8 @@ const DOUBLE_CLICK := 0.42
 
 var organ := Organ.new()
 var art := Cizim.new()
+## HASTANIN İÇİNDEN HASTA ÇIKTI.
+var nest := Ic.new()
 ## {uid, n, at, vel, z, vz, r, mass, worth, size, state (0 içeride, 1 uçuyor, 2 koşuyor), left, shy, love, turn, born, seen, guest, split}
 var junk: Array[Dictionary] = []
 ## Hastanın organları: {what (-1 boş), at, wait, beat}
@@ -160,6 +165,8 @@ var shot := {"hits": 0}
 var belly := 0
 var patients := 0
 var guest_skin := 0
+## Masadan kayıp giden önceki hasta.
+var last_skin := 0
 var swap := 0.0
 var cheer := 0.0
 ## Karnın altında kaç kat daha dolu: ilerleyen hastalar derin.
@@ -193,12 +200,19 @@ var _event_next := 24.0
 var _event_tick := 0.0
 var _event_last := ""
 var _also := ""
+## Bir sonraki iç içe hastaya kalan süre.
+var _nest_in := 34.0
+## Hapşırıkla sonraki hastaya kaçan organ (-1 yok).
+var _gift := -1
+## Son parçadan beri geçen süre; karın birkaç parçayla oyalanmasın.
+var _dry := 0.0
 
 
 # ---------------------------------------------------------------- kuruluş ve kayıt
 
 func begin() -> void:
 	art.k = self
+	nest.k = self
 	if not organ.unpack(game.progress.nakil):
 		organ = Organ.new()
 	organ.mature(self)
@@ -274,20 +288,25 @@ func _piece(n: int, where: Vector2, extra := {}) -> Dictionary:
 
 ## Yeni hasta: organların yeri yanlış çizilmiştir, her hastada karışır.
 func _admit() -> void:
+	last_skin = guest_skin
 	guest_skin = patients % 6
 	junk = junk.filter(func(j: Dictionary) -> bool: return int(j.state) == 1)
 	slots.clear()
 	var inside: Array[int] = []
 	for i in _open:
 		inside.append(i)
-	if has_up("koli") and inside.size() < 5:
+	var gift := _gift
+	_gift = -1
+	if gift >= 0:
+		inside.append(gift)
+	elif has_up("koli") and inside.size() < 5:
 		inside.append(hand[0] if combo("bagis") and not hand.is_empty() and hand[0] < 4 else randi() % _open)
 	var places := SPOTS.duplicate()
 	if organ.runs > 0:
 		places.shuffle()
 	places.append(MID + Vector2(0, -6))
 	for i in inside.size():
-		slots.append({"what": inside[i], "at": places[i], "wait": randf_range(1.0, 3.0), "beat": 0.0})
+		slots.append({"what": inside[i], "at": places[i], "wait": randf_range(1.0, 3.0), "beat": 0.0, "gift": gift >= 0 and i == inside.size() - 1})
 	for i in _want():
 		_piece(randi() % 14, _spot(), {"z": 60.0 + i * 5.0, "vz": -10.0})
 	if organ.runs >= 20:
@@ -332,6 +351,7 @@ func _discharge() -> void:
 			_out(j, true)
 	if patients == 6:
 		note("altihasta")
+	_dry = 0.0
 	cheer = 0.7
 	_keep()
 
@@ -383,6 +403,9 @@ func _out(j: Dictionary, free := false, eaten := false) -> void:
 	if free:
 		return
 	shot.hits = int(shot.hits) + 1
+	_dry = 0.0
+	if nest.on:
+		nest.took(int(j.n))
 	var hits: int = shot.hits
 	var worth: float = float(j.worth) * (1.0 + minf(2.5, hits * (0.05 + up("zincir"))))
 	if j.self and not combo("maas"):
@@ -446,6 +469,7 @@ func _opened_new() -> void:
 
 func step(delta: float) -> void:
 	_idle += delta
+	_dry += delta
 	laugh = maxf(0.0, laugh - delta)
 	puffed = maxf(0.0, puffed - 0.05 * delta) if rule("buyume") else 0.0
 	_hand(delta)
@@ -471,16 +495,57 @@ func _flow(delta: float) -> void:
 			for i in 2:
 				_piece(randi() % 14 if randf() < 0.9 else [GAS, GUM, ICE, GERM].pick_random(), _spot(), {"z": 130.0, "guest": true})
 		return
+	if nest.on:
+		nest.step(delta)
+		return
+	_nest_in -= delta
 	if cheer > 0.0:
 		cheer -= delta
 		if cheer <= 0.0:
 			swap = 1.0
 			_admit()
 	elif left_inside() <= 2 and finale.is_empty():
-		if layers > 0:
+		if _nest_in <= 0.0 and organ.runs >= 45 and _event.is_empty():
+			nest.start()
+		elif layers > 0:
 			_deeper()
 		else:
 			_discharge()
+	elif _dry > 2.2 and left_inside() <= 9 and organ.runs >= 30 and finale.is_empty():
+		_gather()
+
+
+## Son birkaç parça dağınık kalınca hasta karnını içine çeker: hepsi bir yere toplanır, tek basışa gelir.
+func _gather() -> void:
+	_dry = -1.5
+	var sum := Vector2.ZERO
+	for j in junk:
+		if int(j.state) == 0:
+			sum += j.at - MID
+	var goal := rim(sum.angle(), 0.66)
+	acts.append({"kind": "topla", "at": goal, "t": 0.0, "life": 0.9})
+	_say(goal, "KARNINI İÇİNE ÇEKTİ", RetroUI.TEXT_LIGHT, 11)
+	play("gol_yut", 1.4)
+
+
+## İç içe hastalar bitti: hepsi birden taburcu, dikili karışım bir kez daha işler, sonraki hastaya organ kaçar.
+func nest_done() -> void:
+	_nest_in = randf_range(115.0, 145.0)
+	note("matruska")
+	for i in 3:
+		job("hasta")
+	_discharge()
+	shout("BEŞ HASTA BİRDEN TABURCU", RetroUI.ACCENT_AMBER)
+	if hand.size() == 2:
+		var kind := Organ.pair(hand[0], hand[1])
+		if organ.sewn(self, kind):
+			_born(kind, MID)
+	_keep()
+
+
+## Hapşırık anı: ilk tuttuğun organın eşi kaçar.
+func nest_sneeze() -> void:
+	_gift = _parts()[0] if not hand.is_empty() else randi() % _open
 
 
 ## RÖNTGEN bandının yeri (-1 yok).
@@ -489,7 +554,7 @@ var xray := -1.0
 
 func reach_of() -> float:
 	var scan := 1.5 if in_scan() else 1.0
-	return (1.0 + up("alan") + puffed) * (0.7 + 0.3 * minf(1.7, reach())) * (1.4 if wild() else 1.0) * scan
+	return (0.5 + 0.5 * nest.grow()) * (1.0 + up("alan") + puffed) * (0.7 + 0.3 * minf(1.7, reach())) * (1.4 if wild() else 1.0) * scan
 
 
 func in_scan() -> bool:
@@ -506,6 +571,8 @@ func wall() -> float:
 
 
 func _target(where: Vector2) -> Dictionary:
+	if nest.on and nest.phase == "kapi" and where.distance_to(MID) < 84.0:
+		return {"key": "ic", "kind": "ic", "item": {"at": MID}}
 	for one in crew:
 		if where.distance_to(one.at) < 25.0:
 			return {"key": "c%d" % one.uid, "kind": "crew", "item": one}
@@ -524,7 +591,7 @@ var _alt_down := false
 func _hand(delta: float) -> void:
 	drift = drift.lerp((pad.aim - _aim) / maxf(delta, 0.001), 0.25)
 	_aim = pad.aim
-	if not finale.is_empty():
+	if not finale.is_empty() or nest.busy():
 		power = 0.0
 		_pressed = false
 		_wait_dbl = false
@@ -608,6 +675,9 @@ func _take(what: Dictionary) -> void:
 	var item: Dictionary = what.item
 	var where: Vector2 = item.at
 	power = 0.0
+	if what.kind == "ic":
+		nest.dive()
+		return
 	if what.kind == "crew":
 		var kind: int = item.kind
 		if hand.size() == 1 and hand[0] >= 10 and hand[0] - 10 == 5 - kind:
@@ -817,6 +887,8 @@ func _shame(j: Dictionary, amount: float) -> void:
 
 ## Bırakınca: her organ kendi işini, ikisi dikiliyse karışımın işini yapar.
 func _release(where: Vector2, strong: float) -> void:
+	if nest.on:
+		nest.tickle(where, strong, _parts())
 	var push := force_of() * strong
 	if _angry and baki("hinc"):
 		push *= 1.5
@@ -998,6 +1070,9 @@ func _step_organs(delta: float) -> void:
 
 func _step_junk(delta: float) -> void:
 	var drag := 0.25 if rule("yercekimsiz") or _is("kola") else (1.2 if rule("yuvarla") else 2.1)
+	var place := nest.place()
+	if place >= 0:
+		drag = minf(drag, float(Ic.INSIDES[place].drag))
 	var limit := wall()
 	for j: Dictionary in junk.duplicate():
 		j.born = float(j.born) + delta
@@ -1064,7 +1139,7 @@ func _bump(j: Dictionary, speed: float) -> void:
 		if gap.length_squared() < pow(float(j.r) + float(other.r) - 4.0, 2.0) and gap.dot(j.vel) > 0.0:
 			other.hot = 0.9
 			_shove(other, (gap.normalized() + j.vel / speed).normalized() * speed * 0.82 * float(j.mass))
-			if not rule("yuvarla"):
+			if not rule("yuvarla") and nest.place() != 1:
 				j.vel *= 0.8
 			return
 
@@ -1210,6 +1285,12 @@ func _step_act(act: Dictionary, delta: float) -> void:
 				play("boss_glitch", 1.4, 60)
 		"cek":
 			_pull(act.at, float(act.r), 420.0, delta)
+		"topla":
+			for j in junk:
+				if int(j.state) == 0:
+					j.vel = (act.at - j.at).limit_length(60.0) * 6.0 / sqrt(float(j.mass))
+					j.hot = 0.8
+					j.seen = true
 		"bosal":
 			# Tıkaç çıkınca herkes aynı delikten kaçar.
 			for j in junk:
@@ -1410,6 +1491,8 @@ func _is(event: String) -> bool:
 
 
 func _step_event(delta: float) -> void:
+	if nest.on:
+		return
 	if _event.is_empty():
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and organ.runs >= 30:
@@ -1495,7 +1578,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return finale.is_empty() or bool(finale.get("wild", false))
+	return not nest.on and (finale.is_empty() or bool(finale.get("wild", false)))
 
 
 func wild_start() -> void:
@@ -1533,10 +1616,12 @@ func wild_end() -> void:
 	pads = {}
 	swap = 1.0
 	_admit()
+	last_skin = 6
 
 
 func wild_skip() -> void:
 	_wild_last = false
+	nest.stop()
 	finale = {}
 	organ.runs = maxi(organ.runs, 30)
 	_opened_new()
@@ -1556,7 +1641,7 @@ var _bot_taps := 0
 func bot(delta: float) -> void:
 	_bot_wait -= delta
 	pad.fire = _bot_mode == 2
-	if not finale.is_empty() or swap > 0.3:
+	if not finale.is_empty() or swap > 0.3 or nest.busy():
 		pad.fire = false
 		_bot_mode = 0
 		return
@@ -1593,6 +1678,12 @@ func bot(delta: float) -> void:
 
 
 func _bot_think() -> void:
+	if nest.on and nest.phase == "kapi":
+		_bot_double(MID)
+		return
+	if nest.on and nest.level == Ic.DEEP:
+		_bot_go(MID + Vector2.from_angle(randf_range(-0.5, 0.5)) * 96.0, randf_range(0.45, 0.8))
+		return
 	if not pads.is_empty():
 		_bot_go(pads.at, 0.1)
 		return
@@ -1651,6 +1742,11 @@ func demo(what: String) -> void:
 		j.z = 0.0
 		j.born = 1.0
 	match what:
+		"matruska":
+			hand.assign([0, 1])
+			note(Organ.entry_of(0))
+			junk.clear()
+			nest.start()
 		"karisim":
 			hand.assign([0, 1])
 			note(Organ.entry_of(0))

@@ -41,12 +41,16 @@ func draw() -> void:
 	var shake: Vector2 = k.shift()
 	if k.laugh > 0.0:
 		shake += Vector2(sin(k.clock * 50.0), cos(k.clock * 43.0)) * 5.0 * k.laugh
-	_table(shake)
-	_acts(shake, false)
-	_slots(shake)
-	_junk(shake)
-	_acts(shake, true)
-	_crew(shake)
+	if k.nest.on:
+		k.nest.draw(shake)
+	else:
+		_table(shake)
+	if not k.nest.busy():
+		_acts(shake, false)
+		_slots(shake)
+		_junk(shake)
+		_acts(shake, true)
+		_crew(shake)
 	_extras(shake)
 	if k.xray >= 0.0:
 		var band := Rect2(k.xray - 38.0 + shake.x, 56.0 + shake.y, 76.0, 276.0)
@@ -69,6 +73,11 @@ func _table(shake: Vector2) -> void:
 	# Yeni hasta sağdan kayarak gelir.
 	var slide: float = 640.0 * k.swap * k.swap
 	var place := Rect2(Vector2(slide, 22) + shake, Vector2(640, 338))
+	if k.swap > 0.0:
+		# Eskisi soldan çıkar, masa hiç boş kalmaz.
+		var old: int = k.guest_skin if k.wild() else k.last_skin
+		k.draw_texture_rect_region(W3Art.texture("am_ic"), Rect2(place.position - Vector2(640, 0), place.size), W3Art.cell("am_ic", old))
+		k.stamp("am_yuz", old * 3 + 2, Vector2(slide - 595.0, 196.0) + shake)
 	k.draw_texture_rect_region(W3Art.texture("am_ic"), place, W3Art.cell("am_ic", skin))
 	for dent_now in dents:
 		var way: Vector2 = (dent_now.at - k.MID).normalized()
@@ -111,7 +120,20 @@ func _slots(shake: Vector2) -> void:
 		var pulse := 0.72 + 0.03 * sin(k.clock * 4.0 + at.x) + 0.16 * beat + (0.08 if near else 0.0)
 		if near:
 			k.draw_arc(at, 27.0, 0, TAU, 28, Color(Organ.TINT[one.what], 0.9), 3.0)
-		k.stamp("am_organ", int(one.what) * 3 + (2 if k.organ.evolved[one.what] else int(beat > 0.3)), at - Vector2(0, 2), pulse, Color.WHITE, sin(k.clock * 2.0 + at.y) * 0.08)
+		if one.get("gift", false):
+			k.draw_arc(at, 31.0 + 2.0 * sin(k.clock * 6.0), 0, TAU, 28, RetroUI.ACCENT_AMBER, 3.0)
+			k.text(at + Vector2(0, 44), "KAÇAK EŞ", 9, RetroUI.ACCENT_AMBER)
+		k.stamp("am_organ", int(one.what) * 3 + (2 if k.organ.evolved[one.what] else int(beat > 0.3)), at - Vector2(0, 2), pulse * (0.6 + 0.4 * k.nest.grow()), Color.WHITE, sin(k.clock * 2.0 + at.y) * 0.08)
+		# Elindekine dikersen ne olur: yapmadığın karanlık görünür.
+		if k.hand.size() == 1 and int(k.hand[0]) < 4 and k.swap <= 0.0:
+			var kind := Organ.pair(k.hand[0], one.what)
+			var known: bool = k.game.progress.dex.has("ameliyat:" + Organ.entry_of(kind))
+			var tag := at + Vector2(0, -38.0 + 2.0 * sin(k.clock * 4.0 + at.x))
+			k.stamp("am_simge", 4 + kind, tag, 0.42 if not near else 0.62, Color.WHITE if known else Color(0.22, 0.18, 0.34))
+			if not known:
+				k.text(tag + Vector2(0, 5), "?", 14, RetroUI.ACCENT_AMBER)
+			elif near:
+				k.text(tag + Vector2(0, -16), Organ.name_of(Organ.entry_of(kind)), 9)
 
 
 func _junk(shake: Vector2) -> void:
@@ -234,6 +256,10 @@ func _acts(shake: Vector2, front: bool) -> void:
 			"dusen":
 				if front:
 					k.stamp("am_organ", int(act.what) * 3 + 1, spot - Vector2(0, 250.0 * (1.0 - share) * (1.0 - share)), 0.95, Color.WHITE, t * 8.0)
+			"topla":
+				if not front:
+					for i in 3:
+						k.draw_arc(spot, maxf(3.0, 120.0 * fposmod(1.0 - share * 1.5 - i / 3.0, 1.0)), 0, TAU, 30, Color(1, 1, 1, 0.45 * (1.0 - share)), 3.0)
 			"bosal":
 				if not front:
 					k.draw_circle(spot, 21.0 * (1.0 - share) + 3.0, RetroUI.INK_BLACK)
@@ -349,7 +375,7 @@ func _hand() -> void:
 			3:
 				k.draw_circle(at, 88.0 * far, Color(0.5, 0.85, 1.0, 0.13 + 0.05 * sin(k.clock * 20.0)))
 				k.draw_arc(at, 88.0 * far, 0, TAU, 40, Color(Organ.TINT[3], 0.8), 2.0)
-	var big := 0.78 + 0.32 * power + 0.35 * _kick
+	var big: float = (0.78 + 0.32 * power + 0.35 * _kick) * k.nest.grow()
 	var jitter := sin(k.clock * 60.0) * 0.07 * power
 	if k.hand.is_empty():
 		k.stamp("am_sey", 0, at + Vector2(0, 6), 0.62 - 0.1 * minf(1.0, power))
@@ -400,7 +426,10 @@ func _panel() -> void:
 	var room := Rect2(8, 26, 104, 9)
 	var left: int = k.left_inside()
 	k.gauge(room, 1.0 - clampf(float(left - 2) / maxf(1.0, k._want()), 0.0, 1.0), Color("5fd86a"))
-	k.text(room.position + Vector2(52, 8), "HASTA %d   KALAN %d" % [k.patients + 1, maxi(0, left - 2)], 8, RetroUI.TEXT_LIGHT, true, 2)
+	if k.nest.on:
+		k.text(room.position + Vector2(52, 8), "%d. HASTANIN İÇİ" % (k.nest.level + 1), 8, RetroUI.TEXT_LIGHT, true, 2)
+	else:
+		k.text(room.position + Vector2(52, 8), "HASTA %d   KALAN %d" % [k.patients + 1, maxi(0, left - 2)], 8, RetroUI.TEXT_LIGHT, true, 2)
 	for i: int in k.layers:
 		k.box(Rect2(room.end.x + 5 + i * 9, 27, 7, 7), Color("ff9fb0"), 1.0)
 	# Dört organın seviyesi sol altta.

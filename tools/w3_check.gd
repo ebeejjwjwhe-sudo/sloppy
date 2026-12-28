@@ -3875,6 +3875,8 @@ func _test_ameliyat() -> void:
 	var only := func(list: Array) -> Array:
 		kat.junk.clear()
 		kat.acts.clear()
+		kat._dry = -999.0
+		kat.cheer = 0.0
 		kat._event_next = 99.0
 		for i in 3:
 			kat._piece(0, Vector2(334, 90), {"mass": 5000.0, "born": 1.0, "hot": 0.8})
@@ -4014,6 +4016,9 @@ func _test_ameliyat() -> void:
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
 	# RÖNTGEN.
 	kat.wild_skip()
+	# Hemşireler ve içerideki organlar ölçüme karışmasın.
+	kat.crew.clear()
+	kat.slots.clear()
 	if not kat._event.is_empty():
 		kat._event_left = 0.0
 		kat.step(STEP)
@@ -4067,6 +4072,7 @@ func _test_ameliyat() -> void:
 		game.enter_kat(game.rooms[at])
 		check(game.kat.organ.pack() == clean, "bozuk ameliyat kaydı baştan kurulur: %s" % [bad])
 		game.leave_kat()
+	_ameliyat_ic(at)
 	for demo: Dictionary in W3Kats.fact("ameliyat", "DEMOS"):
 		fresh(W3Progress.COINS)
 		game.enter_kat(game.rooms[at])
@@ -4076,6 +4082,96 @@ func _test_ameliyat() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feat("ameliyat") > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+
+
+## HASTANIN İÇİNDEN HASTA ÇIKTI: çift tıkla dal, iki yer, bebek, hapşırık; kendi kendine de biter.
+func _ameliyat_ic(at: int) -> void:
+	const Organ := preload("res://scripts/w3/kat/w3_ameliyat_organ.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	kat.wild_skip()
+	kat._event_next = 9999.0
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	var press := func(where: Vector2, count: int) -> void:
+		for i in count + 1:
+			kat.pad.clear()
+			kat.pad.aim = where
+			kat.pad.tap = i == 0
+			kat.pad.fire = i < count
+			kat.clock += STEP
+			kat.step(STEP)
+	# Zamanı gelince karın boşalması iç içe hastayı açar.
+	kat.organ.runs = 80
+	kat.swap = 0.0
+	kat.layers = 0
+	kat._nest_in = 0.0
+	kat.hand.assign([1, 0])
+	kat.organ.xp.assign([Organ.XP[1], Organ.XP[1], 0, 0])
+	kat.junk.clear()
+	tick.call(1)
+	check(kat.nest.on and kat.nest.phase == "kapi" and not kat.wild_ready(), "karın boşalınca içinden hasta çıkar, coşku bekler")
+	press.call(kat.MID, 2)
+	press.call(kat.MID, 2)
+	check(kat.nest.phase == "dal" and kat.nest.busy(), "küçük hastaya çift tık içine daldırır")
+	tick.call(60)
+	check(kat.nest.level == 1 and kat.nest.place() >= 0 and kat.left_inside() >= 17 and kat.slots.size() == 2 and int(kat.slots[0].what) == 1, "içerisi başka bir yer, organı elindekinin eşi")
+	var wide: float = kat.reach_of()
+	kat.nest.level = 0
+	check(wide > kat.reach_of() * 1.1, "içeride organ daha uzağa yetişir")
+	kat.nest.level = 1
+	var first: int = kat.nest.place()
+	for j: Dictionary in kat.junk.duplicate():
+		kat._out(j)
+	check(kat.nest.cargo.size() >= 17, "çıkan parça hapşırığa saklanır")
+	tick.call(100)
+	check(kat.nest.phase == "kapi", "içi boşalınca bir küçüğü çıkar")
+	tick.call(int((kat.nest.KAPI_TIME + kat.nest.DIVE) / STEP))
+	check(kat.nest.level == 2 and kat.nest.place() != first, "dokunmasan da dalar, ikinci yer farklıdır")
+	tick.call(int((kat.nest.ROOM_TIME + kat.nest.KAPI_TIME + kat.nest.DIVE) / STEP) + 5)
+	check(kat.nest.level == 3 and kat.nest.phase == "oyna" and kat.junk.is_empty(), "dipte yalnız bebek var")
+	var glue: int = kat.organ.glue[0]
+	var jobs := p.job_count("ameliyat", "hasta")
+	var tries := 0
+	while kat.nest.phase == "oyna" and tries < 9:
+		press.call(kat.MID + Vector2(90, 0), 40)
+		tries += 1
+	check(kat.nest.phase == "hapsu" and tries in [2, 3, 4], "gıdıklanan bebek hapşırır: %d basış" % tries)
+	tick.call(int(kat.nest.BLAST / STEP) + 2)
+	check(not kat.nest.on and p.dex.has("ameliyat:matruska") and p.job_count("ameliyat", "hasta") == jobs + 4 and kat.organ.glue[0] == glue + tries + 1, "beş hasta taburcu olur, dikili karışım bir dikiş kazanır")
+	tick.call(60)
+	var gifts: Array = kat.slots.filter(func(one: Dictionary) -> bool: return one.gift)
+	check(gifts.size() == 1 and int(gifts[0].what) == 1 and kat._gift == -1, "sonraki hastada elindekinin kaçak eşi bekler")
+	check(kat._nest_in > 90.0 and kat.wild_ready(), "iç içe hasta uzun süre tekrar etmez")
+	# Boş oturan: üç dalış ve bebek kendiliğinden biter, para basmaz.
+	kat.hand.clear()
+	kat.nest.start()
+	var had: float = kat.gained
+	tick.call(int(60.0 / STEP))
+	check(not kat.nest.on and kat.gained - had < 60.0, "dokunmayan için de biter, para basmaz: %.1f" % (kat.gained - had))
+	# Dağınık kalan son parçalar bir yere toplanır.
+	kat._admit()
+	kat._nest_in = 999.0
+	kat.swap = 0.0
+	kat.layers = 0
+	kat.slots.clear()
+	kat.junk.clear()
+	kat.acts.clear()
+	for i in 6:
+		kat._piece(0, kat.rim(TAU * i / 6.0, 0.8), {"born": 1.0})
+	kat._dry = 0.0
+	tick.call(int(3.4 / STEP))
+	var far := 0.0
+	for j: Dictionary in kat.junk:
+		far = maxf(far, j.at.distance_to(kat.junk[0].at))
+	check(kat.junk.size() == 6 and far < 90.0, "son parçalar bir araya toplanır: %.0f" % far)
+	game.leave_kat()
+
 
 
 func _test_korku() -> void:
