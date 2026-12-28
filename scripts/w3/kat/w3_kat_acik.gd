@@ -512,7 +512,7 @@ func _launch(i: int, to: Vector2) -> void:
 		_merge(Islem.pair(last_open.kin, kin), to, (last_open.grow + item.grow) * 0.5)
 		if snapped:
 			seen["snap"] = true
-			snap_fx = 0.45
+			snap_fx = 0.9
 			at.x = lerpf(at.x, 320.0, 0.5)
 			_hit(18.0 * (last_open.grow + item.grow) * 0.5, "SNAP!")
 			fx.ring(at, RetroUI.SHIELD_BLUE, 140.0, 0.4)
@@ -1665,6 +1665,16 @@ func demo(what: String) -> void:
 		_open_toast()
 		toast.left = 10.0
 		toast.max_left = 10.0
+		game._music()
+	elif what == "snap":
+		wins.clear()
+		_enter(Move.REST)
+		# Bir kere gösterir, sonra çubuğu doldurur: sen de dene.
+		for turn in 2:
+			slots = [{"kind": "kapak", "grow": 3.0, "age": 1.0, "home": Vector2(120, 150), "count": 1}, {"kind": "elektrik", "grow": 3.0, "age": 0.0, "home": Vector2(520, 150), "count": 1}]
+			if turn == 0:
+				_launch(0, Vector2(70, 190))
+				_launch(1, Vector2(570, 190))
 	elif what == "cift":
 		wins.clear()
 		_enter(Move.REST)

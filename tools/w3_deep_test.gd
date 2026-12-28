@@ -208,6 +208,7 @@ func _rules() -> void:
 	# Her saldırı bir formun torbasındadır.
 	var pooled: Array = foe.POOLS[0] + foe.POOLS[1] + foe.POOLS[2]
 	check(foe.ATTACKS.keys().all(func(id: String) -> bool: return id in pooled) and pooled.size() == foe.ATTACKS.size(), "her saldırı bir formda")
+	_rules_katman(foe)
 	foe = _new_game("basyapit", true)
 	foe.finish_page()
 	check(foe.move == foe.Move.TURN and is_equal_approx(foe.hp, foe.page_floor()), "form biter, çerçeve kırılmayı bekler")
@@ -255,6 +256,241 @@ func _rules() -> void:
 	check(_game.prompt.get("id", "") == "deep", "tuvalin yanında [E] kartı çıkar")
 	_game.use()
 	check(_game.kat is W3KatBoss, "[E] dövüşü açar")
+
+
+# F2'nin yolu (W3DeneUi.run): Boss'a girer, demo'yu çağırır, oyuncunun kaydına yazmaz.
+func _by_f2(id: String, what: String) -> Node:
+	_new_game(id, true)
+	_game.leave_kat()
+	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
+	panel.game = _game
+	_game.add_child(panel)
+	panel.run(id, "saldiri:" + what)
+	check(_game.kat is W3KatBoss and _game.kat.id == id and panel.trying(), "F2: saldiri:%s açılır" % what)
+	return _game.kat
+
+
+# Katman Gözü ve boya lekeleri.
+func _rules_katman(foe: Node) -> void:
+	var ghosts := func(form: int, late := 0.0) -> void:
+		_still(foe, form)
+		foe.move = foe.Move.REST
+		foe.me = Vector2(60, 320)
+		for i in 2:
+			foe._foe("daire", _shape("daire", 30.0, Vector2(200 + 140 * i, 150)), 0.1, "dur", {"left": 30.0, "late": late if i == 1 else 0.0})
+		foe._eye_wait = 0.05
+	ghosts.call(0)
+	_run(1.0, false)
+	check(foe.eye.is_empty(), "birinci formda göz yok")
+	ghosts.call(1)
+	foe.foes.clear()
+	_run(1.0, false)
+	check(foe.eye.is_empty(), "kopya yokken göz çıkmaz")
+	ghosts.call(1, 50.0)
+	_run(0.5, false)
+	check(not foe.eye.is_empty(), "kopya varken göz açılır")
+	foe._use_stroke(W3Cizgi.read(_shape("cizgi", 30.0, Vector2(300, 290))))
+	check(not foe.eye.is_empty() and foe.foes.size() == 2, "başka yere çizmek gözü açmaz")
+	foe.backs.clear()
+	foe._use_stroke(W3Cizgi.read(PackedVector2Array([foe.EYE_AT - Vector2(30, 0), foe.EYE_AT + Vector2(30, 0)])))
+	check(foe.eye.is_empty() and foe.backs.size() == 1 and foe.foes.size() == 1 and foe.foes[0].late > 0.0, "göz çizilince görünen kopya döner, çıkmamış saldırı kalır")
+	check(foe.move == foe.Move.DAZE, "göz açılınca sersemler")
+	_run(1.3, false)
+	check(foe.move == foe.Move.DAZE, "sersemlik hemen bitmez")
+	_run(0.4, false)
+	check(foe.move != foe.Move.DAZE, "sersemlik kısadır")
+	ghosts.call(2)
+	foe.fakes.assign([{"at": foe.at, "home": foe.at, "word": "A", "real": true, "wait": 9.0, "age": 0.0}, {"at": foe.at, "home": foe.at, "word": "B", "real": false, "wait": 9.0, "age": 0.0}])
+	foe._hide_layer()
+	foe._open_eye()
+	check(foe.move == foe.Move.REST and foe.eye.is_empty(), "üç ressam sürerken sersemlemez")
+	ghosts.call(1)
+	foe.clock2 = -9999.0
+	_run(0.5, false)
+	var hearts: int = foe.hearts
+	_run(8.0, false)
+	check(foe.eye.is_empty() and foe.hearts == hearts and foe.move == foe.Move.REST and foe.foes.size() == 2, "bakılmayan göz kendi kapanır, kopyalar kalır")
+	check(foe._eye_wait > 10.0, "göz hemen geri gelmez")
+	# Boya lekesi: akıntı bitince kalır, içinden başlayan çizim boyanır, sonra kurur.
+	for i in 12:
+		_still(foe, 1)
+		foe._cast("akinti")
+		_run(5.0, false)
+		if not foe.puddles.is_empty():
+			break
+	check(not foe.puddles.is_empty() and foe.puddles.size() <= 4 and foe.puddles.all(func(p: Dictionary) -> bool: return foe.FIELD.has_point(p.at)), "akıntı boya lekesi bırakır")
+	_run(7.0, false)
+	check(foe.puddles.is_empty(), "leke kurur")
+	var gains := {}
+	for kind: String in ["", "pembe", "turkuaz"]:
+		_still(foe, 1)
+		foe.recent.clear()
+		var stroke := W3Cizgi.read(_shape("ucgen", 34.0, Vector2(300, 200)))
+		if kind != "":
+			foe.puddles.append({"at": stroke.pts[0], "r": 26.0, "left": 5.0, "kind": kind})
+		foe._blob("damla", Vector2(300, 260), Vector2(100, 0))
+		foe._use_stroke(stroke)
+		gains[kind] = {"gain": foe.mine[0].gain, "left": foe.mine[0].left, "backs": foe.backs.size(), "slow": foe.blobs[0].vel.length()}
+	check(gains.pembe.gain > gains[""].gain * 1.3 and gains.pembe.backs == gains[""].backs + 3, "pembe boya güç verir, saçılır")
+	check(gains.turkuaz.left > gains[""].left + 1.9 and gains.turkuaz.slow < gains[""].slow * 0.7 and gains.turkuaz.gain == gains[""].gain, "turkuaz boya uzatır, damlaları yavaşlatır")
+	for how: String in ["form", "son"]:
+		ghosts.call(1 if how == "form" else 2)
+		foe._hide_layer()
+		foe.puddles.append({"at": Vector2(200, 200), "r": 26.0, "left": 5.0, "kind": "pembe"})
+		if how == "form":
+			foe.form_done()
+		else:
+			foe.dead()
+		check(foe.eye.is_empty() and foe.puddles.is_empty(), how + " bitince göz ve leke kalmaz")
+		_run(0.5, false)
+		check(foe.eye.is_empty(), how + " arasında göz açılmaz")
+	foe = _by_f2("basyapit", "katman")
+	check(foe.page == 1 and not foe.eye.is_empty() and foe.foes.size() == 2 and foe.puddles.size() == 2, "F2: göz, iki kopya, iki leke hazır")
+	foe.me = Vector2(60, 320)
+	_run(1.0, false)
+	foe._use_stroke(W3Cizgi.read(PackedVector2Array([foe.EYE_AT - Vector2(30, 0), foe.EYE_AT + Vector2(30, 0)])))
+	check(foe.eye.is_empty() and foe.backs.size() >= 2, "F2: göz açılır")
+
+
+# CTRL+F araması ve deyimin eşi.
+func _rules_arama(foe: Node) -> void:
+	var dict := W3Progress.SOZLUK
+	var near := {true: 0, false: 0}
+	for wanted: bool in near:
+		_calm(foe, 2)
+		foe.pocket.assign(["B", "K", "M", "P"])
+		for i in 300:
+			foe._last.clear()
+			foe.made.clear()
+			if wanted:
+				foe.made.append({"word": "KUŞ", "left": 5.0})
+			near[wanted] += int(dict.turns(foe._pick()).any(func(row: Dictionary) -> bool: return row.to == "BAŞ" and row.letter in foe.pocket))
+	check(near[true] > 180 and near[true] < 295 and near[true] > near[false] * 2, "deyimin eşi sık gelir (%d, normalde %d / 300)" % [near[true], near[false]])
+	_calm(foe, 1)
+	foe.lines.append({"a": Vector2(20, 60), "b": Vector2(600, 60), "age": 0.0, "warn": 9.0})
+	foe._pair("KUŞ", Vector2(300, 150))
+	check(foe.lines.size() == 1, "tek kelime çizgi silmez")
+	foe._pair("BAŞ", Vector2(300, 150))
+	check(foe.lines.is_empty(), "deyim kırmızı çizgileri siler")
+	# Arama yalnız üçüncü formda açılır.
+	for form in 3:
+		_calm(foe, form)
+		foe._search_wait = 0.2
+		_run(0.5, false)
+		check(foe.search.is_empty() == (form < 2), "form %d: arama %s" % [form, "açılır" if form == 2 else "yok"])
+	# Harf cepteki bir kelimeden gelir, uymayan kelime kutuyu bozmaz.
+	_calm(foe, 2)
+	foe.pocket.assign(["K", "M", "P", "F"])
+	var item: Dictionary = foe._word("TAŞ", Vector2(300, 150), "dur")
+	foe._open_search()
+	check(foe.search.letter == "A", "aranan harf eldeki kelimeden çıkar")
+	foe.move = foe.Move.REST
+	foe.hp = foe.max_hp * foe.page_top()
+	var before: float = foe.hp
+	foe._check_search("KUŞ", Vector2(300, 150))
+	check(not foe.search.is_empty() and foe.hp == before, "uymayan kelime aramayı bozmaz")
+	foe._fix(item, 0, 0)
+	check(item.word == "KAŞ" and foe.search.is_empty() and foe.hp < before - 10.0 and foe.move == foe.Move.DAZE, "uyan kelime kutuyu patlatır, sersemletir")
+	foe._feed_wait = 9999.0
+	_run(1.3, false)
+	check(foe.move == foe.Move.DAZE, "arama sersemliği hemen bitmez")
+	_run(0.4, false)
+	check(foe.move != foe.Move.DAZE, "arama sersemliği kısadır")
+	# Aynı kelime hem deyim hem arama olursa uzun sersemlik kısalmaz.
+	_calm(foe, 2)
+	foe.move = foe.Move.REST
+	foe.search = {"letter": "İ", "pos": 1, "left": 9.0, "max_left": 10.0}
+	foe._pair("KUŞ", Vector2(300, 150))
+	foe._pair("DİL", Vector2(300, 150))
+	foe._check_search("DİL", Vector2(300, 150))
+	check(foe.move == foe.Move.DAZE and foe._daze_time > 2.0 and foe.search.is_empty(), "deyimin sersemliğini arama kısaltmaz")
+	_calm(foe, 2)
+	foe._open_search()
+	before = foe.hp
+	_run(10.2, false)
+	check(foe.search.is_empty() and foe._search_wait > 10.0 and foe.hp == before, "bakılmayan arama kendi kapanır")
+	for how: String in ["form", "son"]:
+		_calm(foe, 1 if how == "form" else 2)
+		foe._open_search()
+		if how == "form":
+			foe.form_done()
+		else:
+			foe.dead()
+		check(foe.search.is_empty(), how + " bitince arama kalmaz")
+	foe = _by_f2("duzelt", "arama")
+	check(foe.page == 2 and not foe.search.is_empty() and foe.words.any(func(w: Dictionary) -> bool: return foe.options(w).any(func(row: Dictionary) -> bool: return str(row.to)[1] == foe.search.letter)), "F2: aranan kelime ekrandadır")
+
+
+# GÜNCELLEME VAR bildirimi ve SNAP.
+func _rules_bildirim(foe: Node) -> void:
+	for form in 3:
+		_still_acik(foe, form)
+		foe._toast_wait = 0.2
+		_run(0.5, false)
+		check(foe.toast.is_empty() == (form == 0), "form %d: bildirim %s" % [form, "çıkar" if form > 0 else "yok"])
+	var fill := func(a: float, b: float) -> void:
+		foe.slots.assign([{"kind": "yumruk", "grow": a, "age": 1.0, "home": Vector2(200, 200), "count": 1}, {"kind": "yastik", "grow": b, "age": 0.0, "home": Vector2(200, 200), "count": 1}])
+	var tap := func() -> void:
+		foe.pad.aim = foe.TOAST_AREA.get_center()
+		foe._aim()
+		foe._click()
+	_still_acik(foe, 1)
+	fill.call(2.0, 1.2)
+	foe._open_toast()
+	tap.call()
+	check(foe.toast.is_empty() and foe.slots[1].grow == 3.0 and foe.slots[0].grow == 2.0, "bildirime tık en küçük yuvayı %300 yapar")
+	fill.call(1.4, 1.2)
+	foe.locks.assign([0.0, 5.0])
+	foe._open_toast()
+	tap.call()
+	check(foe.slots[0].grow == 3.0 and foe.slots[1].grow == 1.2, "kilitli yuvaya işlemez")
+	foe.slots.assign([{}, {}])
+	foe._open_toast()
+	tap.call()
+	check(foe.toast.is_empty() and foe.slots[0].is_empty(), "çubuk boşsa yalnız kapanır")
+	_still_acik(foe, 1)
+	fill.call(1.0, 1.0)
+	foe._open_toast()
+	_run(2.0, false)
+	foe._open_toast()
+	var hearts: int = foe.hearts
+	_run(1.0, false)
+	check(foe.slots[0].grow < 2.5 and not foe.toast.is_empty(), "bakılmayan bildirim yuvaya dokunmaz")
+	foe.slots.assign([{}, {}])
+	_run(5.0, false)
+	check(foe.toast.is_empty() and foe._toast_wait > 9.0 and foe.hearts == hearts and foe.locks == [0.0, 0.0], "bakılmayan bildirim cezasız kapanır")
+	# SNAP: iki kenar, kısa ara.
+	for how: String in ["snap", "yan", "gec"]:
+		_still_acik(foe, 1)
+		foe.seen.erase("snap")
+		foe.hp = foe.max_hp * foe.page_top()
+		foe.at = Vector2(480, 140)
+		fill.call(3.0, 3.0)
+		foe._launch(0, Vector2(60, 280))
+		if how == "gec":
+			_run(foe.PAIR_TIME + 0.2, false)
+		var before: float = foe.hp
+		foe._launch(1, Vector2(90 if how == "yan" else 590, 280))
+		check(foe.seen.has("snap") == (how == "snap"), {"snap": "iki kenar SNAP yapar", "yan": "aynı kenar SNAP yapmaz", "gec": "geç açılan SNAP yapmaz"}[how])
+		if how == "snap":
+			check(foe.hp < before - 40.0 and foe.at.x < 480.0 and foe.snap_fx > 0.0, "SNAP vurur, ortaya iter (%.0f)" % (before - foe.hp))
+			_run(1.0, false)
+			check(foe.snap_fx == 0.0, "SNAP yazısı söner")
+	for how: String in ["form", "son"]:
+		_still_acik(foe, 1 if how == "form" else 2)
+		foe._open_toast()
+		foe.snap_fx = 0.4
+		if how == "form":
+			foe.form_done()
+		else:
+			foe.dead()
+		foe._toast_wait = 0.0
+		_run(0.5, false)
+		check(foe.toast.is_empty() and foe.snap_fx == 0.0, how + " arasında bildirim yok")
+	foe = _by_f2("acik", "bildirim")
+	check(foe.page == 1 and not foe.toast.is_empty() and foe.slots.all(func(item: Dictionary) -> bool: return item.grow < 2.0), "F2: bildirim ve iki küçük pencere hazır")
+	foe = _by_f2("acik", "snap")
+	check(foe.seen.has("snap") and foe.slots.all(func(item: Dictionary) -> bool: return not item.is_empty() and item.grow == 3.0), "F2: SNAP olur, çubuk yine dolu")
 
 
 # Harf değiştirme, cep, zincir, deyim, düello, misket, cümle, kayıt.
@@ -369,6 +605,7 @@ func _rules_duzelt() -> void:
 	foe.pad.aim = foe.me - Vector2(0, 20)
 	foe._click()
 	check(foe.misket.is_empty(), "adına tıklayınca MİSKET yine DİSKET olur")
+	_rules_arama(foe)
 	# Ders.
 	foe = _new_game("duzelt", true, 0, true)
 	check(foe.lesson == 1 and foe.words.size() == 1, "ders TAŞ ile başlar")
@@ -570,6 +807,7 @@ func _rules_acik() -> void:
 		if foe.gone != "":
 			outs[foe.gone] = true
 	check(outs.size() == 3, "ışık, ses ve zemin sırayla gider: %s" % [outs.keys()])
+	_rules_bildirim(foe)
 	# Ders.
 	foe = _new_game("acik", true, 0, true)
 	check(foe.lesson == 1 and foe.wins.size() == 1, "ders bir pencereyle başlar")
@@ -959,6 +1197,7 @@ func _rules_kus() -> void:
 		if foe.jack <= 0.0 and foe.move == foe.Move.DAZE:
 			break
 	check(foe.jack <= 0.0 and foe.move == foe.Move.DAZE, "şansı bitince sersemler")
+	_rules_duello(foe)
 	# Formlar, son jeton, son sahne, ödül.
 	foe = _new_game("kus", true)
 	foe.hearts = 99
@@ -1001,6 +1240,126 @@ func _rules_kus() -> void:
 	for item: Dictionary in W3Progress.job_list("muze").slice(0, W3Progress.NEED):
 		p.jobs["muze:" + item.id] = float(item.need)
 	check(p.deep_in(18) == "kus", "beş iş bitince merdiven iner")
+
+
+## Düello atışlarını bekler; parry ise tam değerken karşılar. Süreyi döner.
+func _fight_duel(foe: Node, parry: bool) -> float:
+	var spent := 0.0
+	while not foe.duel.is_empty() and spent < 15.0:
+		foe.pad.alt = parry and foe.shots.any(func(shot: Dictionary) -> bool: return not shot.mine and shot.late <= 0.0 and (shot.at as Vector2).distance_to(foe.me) < 40.0)
+		_run(STEP * 1.01, false)
+		foe.pad.alt = false
+		spent += STEP
+	return spent
+
+
+# Saygı düellosu ve altın nota.
+func _rules_duello(foe: Node) -> void:
+	# Kendiliğinden: saygıyla üçüncü forma gelene bir kez.
+	for row: Array in [[2, 0, true], [1, 0, false], [3, 1, false]]:
+		_perch(foe, 1)
+		foe.seen.erase("duello")
+		foe._duel_pending = false
+		foe.respect = row[0]
+		foe.anger = row[1]
+		foe._next_form()
+		foe.hearts = 99
+		_run(4.0, false)
+		check(foe.seen.has("duello") == row[2], "saygı %d öfke %d: düello %s" % [row[0], row[1], "başlar" if row[2] else "yok"])
+	# Uzaktan bile üçü de karşılanabilir; o sırada misafir gelmez.
+	for far: float in [90.0, 560.0]:
+		_perch(foe, 2)
+		foe.at = Vector2(60.0 + far, 200)
+		foe.goal = foe.at
+		foe.me = Vector2(40, 210)
+		foe._start_duel()
+		foe.guests._wait = 0.0
+		foe.guests.strikes = 999
+		foe.guests.counted()
+		check(foe.guests.here.is_empty(), "düelloda misafir çıkmaz")
+		var full: float = foe.hp
+		var spent := _fight_duel(foe, true)
+		check(foe.move == foe.Move.DAZE and foe.hearts == 99 and foe.hp < full - 20.0, "üç karşılama dengesini bozar (uzaklık %.0f, %.1f sn, %d kalp)" % [far, spent, foe.hearts])
+	# Dengesi dolmak üzereyken de düello yarıda kalmaz.
+	_perch(foe, 2)
+	foe.at = Vector2(300, 200)
+	foe.stagger = 0.94
+	foe._start_duel()
+	foe._tilt(0.09)
+	foe._tilt(0.09)
+	check(not foe.duel.is_empty() and foe.move == foe.Move.CAST, "düello yarıda kesilmez")
+	_fight_duel(foe, true)
+	check(foe.move == foe.Move.DAZE, "sonunda yine sersemler")
+	# Karşılamayan: en çok üç kalp, sonra dövüş sürer, düello bir daha gelmez.
+	_perch(foe, 2)
+	foe._start_duel()
+	var lasted := _fight_duel(foe, false)
+	check(lasted < 9.0 and foe.duel.is_empty() and foe.hearts < 99 and foe.hearts >= 96 and foe.stagger < 1.0, "karşılamayan kalp kaybeder, düello biter (%.1f sn, %d)" % [lasted, 99 - foe.hearts])
+	foe.seen.erase("duello")
+	foe.respect = 3
+	for i in 30:
+		_run(0.2, false)
+		foe.hearts = 99
+	check(foe.casting != "" or not foe._levels.is_empty() and foe.duel.is_empty(), "düellodan sonra saldırılar sürer")
+	check(not foe.seen.has("duello"), "düello bir kezdir")
+	# Kılıç çalınmışken başlamaz, gelince başlar.
+	_perch(foe, 2)
+	foe.respect = 2
+	foe._duel_pending = true
+	foe.rob()
+	foe._enter(foe.Move.REST)
+	_run(1.5, false)
+	check(foe.duel.is_empty() and foe._duel_pending, "kılıçsızken düello beklenir")
+	# Temizlik.
+	for how: String in ["form", "son"]:
+		_perch(foe, 1 if how == "form" else 2)
+		foe._start_duel()
+		foe.armor_break = 2.0
+		foe.haste_sword = 3.0
+		if how == "form":
+			foe.form_done()
+		else:
+			foe.dead()
+		check(foe.duel.is_empty() and foe.armor_break == 0.0 and foe.haste_sword == 0.0 and foe._plan.is_empty(), how + " bitince düello ve kırık zırh kalmaz")
+	# Altın nota.
+	_perch(foe, 1)
+	foe._start_jack()
+	foe._cast("dans")
+	foe.at = Vector2(320, 176)
+	foe.me = Vector2(40, 320)
+	var golds := 0
+	for i in 200:
+		_run(STEP * 1.01, false)
+		foe.hearts = 99
+		golds = maxi(golds, foe.shots.filter(func(shot: Dictionary) -> bool: return shot.has("gold")).size())
+		if not foe.dancing():
+			break
+	check(golds > 0 and golds <= 2, "dansta altın nota uçar (%d)" % golds)
+	for kind: String in ["düz", "altın"]:
+		_perch(foe, 1)
+		foe._start_jack()
+		foe._cast("dans")
+		foe._plan.clear()
+		foe._shoot("nota", foe.me + Vector2(50, 0), Vector2(-150, 0), {"gold": true} if kind == "altın" else {})
+		foe.pad.alt = true
+		_run(0.1, false)
+		foe.pad.alt = false
+		check((foe.armor_break == 2.0) == (kind == "altın"), kind + " nota: zırh %s" % ("kırılır" if kind == "altın" else "durur"))
+		foe._swing(true)
+		check((foe._swing_wait < foe.SLASH_WAIT * 0.9) == (kind == "altın"), kind + " nota: kılıç hızı")
+		_run(0.5, false)
+		foe._cast("simsek")
+		check(is_equal_approx(foe.gain(), 1.0 if kind == "altın" else foe.ARMOR), kind + " nota: dans bitince hasar x%.2f" % foe.gain())
+		foe.me = Vector2(40, 320)
+		foe.hearts = 99
+		_run(2.1, false)
+		foe.casting = "simsek"
+		foe.move = foe.Move.CAST
+		check(foe.jack > 0.0 and is_equal_approx(foe.gain(), foe.ARMOR), kind + " nota: iki saniye sonra zırh yerinde")
+	foe = _by_f2("kus", "duello")
+	check(foe.page == 2 and not foe.duel.is_empty() and foe.banner() != "", "F2: düello başlar")
+	foe = _by_f2("kus", "dans")
+	check(foe.dancing(), "F2: altın notalı dans başlar")
 
 
 func _perch(foe: Node, page := 0) -> void:

@@ -23,6 +23,9 @@ const HEALTH := 2600.0
 ## Oynanan kâğıt (ortak şerit ve alttaki tarif şeridi dışında).
 const FIELD := Rect2(8, 26, 624, 306)
 const EYE_AT := Vector2(584, 58)
+const DAZE_TIME := 2.6
+## Göz açılınca kısa sersemler.
+const EYE_DAZE := 1.5
 const RADIUS := 42.0
 const PACE := 142.0
 const DASH := 430.0
@@ -413,6 +416,7 @@ func _send(from: Vector2, pts: PackedVector2Array, amount: float, tint: Color) -
 
 func _make(stroke: Dictionary, gain: float) -> void:
 	var paint_kind := _puddle_at(stroke.pts[0]) if not stroke.pts.is_empty() else ""
+	var longer := 2.0 if paint_kind == "turkuaz" else 0.0
 	if paint_kind == "pembe":
 		gain *= 1.35
 		fx.word(stroke.at - Vector2(0, 14), "PEMBE BOYA!", Color("ff4f8f"), 10)
@@ -421,7 +425,7 @@ func _make(stroke: Dictionary, gain: float) -> void:
 		for blob in blobs:
 			if (blob.at as Vector2).distance_to(stroke.at) < 160.0:
 				blob.vel = (blob.vel as Vector2) * 0.65
-	var item := {"kind": stroke.kind, "pts": W3Cizgi.moved(stroke.pts, -stroke.at), "at": stroke.at, "vel": Vector2.ZERO, "age": 0.0, "rot": 0.0, "gain": gain, "size": stroke.size, "caught": 0, "mix": "", "wait": 0.3, "left": 6.0 + (2.0 if paint_kind == "turkuaz" else 0.0), "paint": paint_kind}
+	var item := {"kind": stroke.kind, "pts": W3Cizgi.moved(stroke.pts, -stroke.at), "at": stroke.at, "vel": Vector2.ZERO, "age": 0.0, "rot": 0.0, "gain": gain, "size": stroke.size, "caught": 0, "mix": "", "wait": 0.3, "left": 6.0 + longer}
 	if paint_kind == "pembe":
 		for i in 3:
 			_send(stroke.at, PackedVector2Array([Vector2(-6, 0), Vector2(6, 0)]), 3.2 * gain, Color("ff4f8f"))
@@ -431,7 +435,7 @@ func _make(stroke: Dictionary, gain: float) -> void:
 			_throw(item, stroke.way)
 		"daire":
 			if (stroke.at as Vector2).distance_to(me) < stroke.size * 0.8:
-				shield = {"left": 7.0, "pts": item.pts}
+				shield = {"left": 7.0 + longer, "pts": item.pts}
 				fx.ring(me, STROKES.daire.tint, stroke.size, 0.3)
 				play("siper")
 				_swallow(item)
@@ -449,7 +453,7 @@ func _make(stroke: Dictionary, gain: float) -> void:
 			_lightning(stroke, gain)
 			return
 		"sarmal":
-			item.left = 3.2
+			item.left = 3.2 + longer
 			play("kaydir", 0.7)
 	mine.append(item)
 
@@ -887,7 +891,7 @@ func _move_eye(delta: float) -> void:
 			eye = {}
 		return
 	_eye_wait -= delta
-	if _eye_wait <= 0.0 and not foes.is_empty():
+	if _eye_wait <= 0.0 and foes.any(func(foe: Dictionary) -> bool: return foe.late <= 0.0):
 		_hide_layer()
 
 
@@ -897,24 +901,27 @@ func _hide_layer() -> void:
 	seen["katman"] = true
 	play("kilit", 1.3)
 	fx.ring(EYE_AT, RetroUI.ACCENT_AMBER, 54.0, 0.35)
-	fx.word(EYE_AT + Vector2(-52, 22), "KATMAN GİZLENDİ!", RetroUI.ACCENT_AMBER, 10)
+	fx.word(EYE_AT + Vector2(-88, 0), "KATMAN GİZLENDİ!", RetroUI.ACCENT_AMBER, 10)
 
 
 func _open_eye() -> void:
 	eye = {}
 	var count := 0
 	for foe: Dictionary in foes.duplicate():
-		if foe.mode == "vur" and foe.age > foe.warn:
+		# Daha çıkmamış kopyalar yerinde kalır: göz yalnız görüneni geri verir.
+		if foe.late > 0.0 or foe.mode == "vur" and foe.age > foe.warn:
 			continue
 		count += 1
 		foes.erase(foe)
 		var middle := _middle(foe)
 		_send(middle, W3Cizgi.moved(foe.pts, -middle), CLAIM * 1.15, STROKES[foe.kind].tint if STROKES.has(foe.kind) else Color("3f7fe0"))
 	fx.ring(EYE_AT, RetroUI.ACCENT_GREEN, 96.0, 0.4)
-	fx.word(EYE_AT + Vector2(-46, 22), "KATMAN AÇILDI!" if count == 0 else "KATMAN AÇILDI x%d" % count, RetroUI.ACCENT_GREEN, 12)
+	fx.word(EYE_AT + Vector2(-96, 0), "KATMAN AÇILDI!" if count == 0 else "KATMAN AÇILDI x%d" % count, RetroUI.ACCENT_GREEN, 12)
 	play("sihir", 1.2)
-	if can_hurt() and move != Move.DAZE:
+	# Üç ressam varken sersemlemez, yoksa yeni saldırı onların üstüne biner.
+	if can_hurt() and move != Move.DAZE and fakes.is_empty():
 		_daze()
+		clock2 = DAZE_TIME - EYE_DAZE
 
 
 func _move_puddles(delta: float) -> void:
@@ -980,7 +987,7 @@ func _think(delta: float) -> void:
 				else:
 					_enter(Move.REST)
 		Move.DAZE:
-			if clock2 > 2.6:
+			if clock2 > DAZE_TIME:
 				_enter(Move.REST)
 		Move.TURN:
 			at = at.lerp(FIELD.get_center() + Vector2(60, -10), 1.0 - exp(-4.0 * delta))
@@ -1364,11 +1371,12 @@ func demo(what: String) -> void:
 		_enter(Move.REST)
 		for i in 2:
 			var pts := W3Cizgi.even(Transform2D(0.0, Vector2.ONE * 34.0, 0.0, Vector2.ZERO) * W3Cizgi.sample(["daire", "ucgen"][i]))
-			_foe(["daire", "ucgen"][i], W3Cizgi.moved(pts, Vector2(210 + i * 190, 170)), 14.0, "dur", {})
+			_foe(["daire", "ucgen"][i], W3Cizgi.moved(pts, Vector2(210 + i * 190, 170)), 0.8, "dur", {"left": 13.0})
 		_hide_layer()
 		eye.left = 11.0
 		puddles.append({"at": Vector2(210, 250), "r": 26.0, "left": 12.0, "kind": "pembe"})
 		puddles.append({"at": Vector2(410, 250), "r": 26.0, "left": 12.0, "kind": "turkuaz"})
+		game._music()
 	elif what == "son":
 		page = 2
 		lesson = 0

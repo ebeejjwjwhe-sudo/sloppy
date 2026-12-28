@@ -83,7 +83,7 @@ func find(kind: String) -> Dictionary:
 ## Kuşa inen her kılıç darbesi.
 func counted() -> void:
 	strikes += 1
-	if strikes >= BAIT_AT[k.page] and find("eubar").is_empty() and k.mode == "":
+	if strikes >= BAIT_AT[k.page] and find("eubar").is_empty() and k.mode == "" and k.duel.is_empty():
 		strikes = 0
 		invite("eubar")
 
@@ -117,7 +117,7 @@ func step(delta: float) -> void:
 	if k.lesson > 0 or k.move == k.Move.OPEN:
 		return
 	_wait -= delta
-	if _wait <= 0.0 and k.mode == "" and k.jack <= 0.0 and k.casting != "arama" and here.is_empty():
+	if _wait <= 0.0 and k.mode == "" and k.jack <= 0.0 and k.casting != "arama" and k.duel.is_empty() and here.is_empty():
 		_wait = WAITS[k.page]
 		if _bag.is_empty():
 			_bag.assign(GUESTS[k.page])

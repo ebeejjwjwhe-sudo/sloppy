@@ -120,7 +120,6 @@ var armor_break := 0.0
 var haste_sword := 0.0
 ## Form 3 Saygı Düellosu (respect >= 2, anger == 0): 3 hızlı karşılama.
 var duel := {}
-var _duel_done := false
 var _duel_pending := false
 ## Öfke yüzü: {kind (ruya, bensiz), hit}
 var rage := {}
@@ -209,6 +208,8 @@ func banner() -> String:
 		"minik": return "YANINA GİT, BEKLETME"
 		"ruya": return "KABARCIĞA DOKUNMA"
 		"tilki": return "TİLKİLERE VURMA, KAÇ"
+	if not duel.is_empty():
+		return "SAĞ TIK: ÜÇÜNÜ DE KARŞILA  %d/3" % int(duel.wins)
 	return guests.banner()
 
 
@@ -242,7 +243,9 @@ func pace() -> float:
 func fight(delta: float) -> void:
 	glint = maxf(0.0, glint - delta)
 	flap = maxf(0.0, flap - delta)
-	armor_break = maxf(0.0, armor_break - delta)
+	# Dansta zırh zaten açık: kırık zırhın süresi dans bitince akar.
+	if not dancing():
+		armor_break = maxf(0.0, armor_break - delta)
 	haste_sword = maxf(0.0, haste_sword - delta)
 	if not label.is_empty():
 		label.left -= delta
@@ -452,6 +455,9 @@ func _tilt(amount: float) -> void:
 	if move == Move.DAZE or calm() or lesson > 0 or mode != "":
 		return
 	stagger += amount * (0.6 if jack > 0.0 else 1.0)
+	# Düelloyu yarıda kesmesin: denge üçüncü karşılamada bozulur.
+	if not duel.is_empty():
+		stagger = minf(stagger, 0.95)
 	if stagger >= 1.0:
 		_daze(DAZE_TIME)
 
@@ -742,7 +748,7 @@ func _think(delta: float) -> void:
 			if jack > 0.0:
 				jack -= delta
 			if clock2 > WAIT[page] / pace() and not guests.asleep():
-				if _duel_pending and page == 2 and not _duel_done and respect >= 2 and anger == 0:
+				if _duel_pending and respect >= 2 and anger == 0 and armed() and guests.here.is_empty():
 					_start_duel()
 				else:
 					_begin()
@@ -881,7 +887,8 @@ func _run_plan(delta: float) -> void:
 		_float(delta * 0.7)
 	elif casting != "mumlar":
 		at = at.lerp(Vector2(320, 176), 1.0 - exp(-4.0 * delta))
-	if _plan.is_empty() and (casting == "" or _beat > ATTACKS[casting].time):
+	if _plan.is_empty() and (_beat > ATTACKS[casting].time if casting != "" else not _duel_flying()):
+		duel = {}
 		if jack > 0.0 and jack <= 0.02:
 			jack = 0.0
 		casting = ""
@@ -1176,6 +1183,7 @@ func _dream_broken() -> void:
 ## Kaçılmaz darbe: ekranı kaplar, atılmak da karşılamak da işlemez.
 func _rage(kind: String) -> void:
 	mode = ""
+	duel = {}
 	casting = ""
 	_plan.clear()
 	_shoot_nothing()
@@ -1206,6 +1214,7 @@ func _raging() -> void:
 
 func _daze(seconds: float) -> void:
 	casting = ""
+	duel = {}
 	mode = ""
 	_plan.clear()
 	rushes.clear()
@@ -1260,7 +1269,7 @@ func _next_form() -> void:
 	hp = max_hp * page_top()
 	game.set_deep_page(id, page)
 	_bag.clear()
-	if page == 2 and respect >= 2 and anger == 0 and not _duel_done:
+	if page == 2 and respect >= 2 and anger == 0:
 		_duel_pending = true
 	_enter(Move.OPEN)
 	speak("basla")
@@ -1340,25 +1349,28 @@ func finish_page() -> void:
 
 
 func _start_duel() -> void:
-	_duel_done = true
 	_duel_pending = false
 	seen["duello"] = true
 	casting = ""
 	_plan.clear()
 	rushes.clear()
+	_shoot_nothing()
+	foes.clear()
 	_beat = 0.0
 	duel = {"wins": 0}
 	_enter(Move.CAST)
-	say("Saygını kazandın. Üç hamlelik düello: sağ tıkla karşıla!", false)
+	say("Saygımı kazandın. Üç hamle. Karşıla!", false)
 	play("cakis_uyari", 1.2)
 	for i in 3:
-		_at(0.75 + i * 0.85, func() -> void:
+		_at(1.3 + i * 0.85, func() -> void:
 			flap = 0.25
 			play("boss_atil", 1.3 + 0.12 * i, 60)
 			_shoot("alev", at, (me - at).normalized() * 210.0, {"duel": true, "late": 0.35, "follow": true, "big": 1.35}))
-	_at(3.6, func() -> void:
-		duel = {}
-		_enter(Move.REST))
+
+
+## Düellonun karşılanmamış, hâlâ gelen atışı var mı.
+func _duel_flying() -> bool:
+	return shots.any(func(shot: Dictionary) -> bool: return shot.get("duel", false) and not shot.mine)
 
 
 ## F2: bir saldırıyı, misafiri ya da sahneyi hemen getirir.
@@ -1381,8 +1393,8 @@ func demo(what: String) -> void:
 		hp = max_hp * page_top()
 		respect = maxi(respect, 2)
 		anger = 0
-		_duel_done = false
 		_start_duel()
+		game._music()
 	elif what == "jackpot":
 		guests.jack_ready = true
 	elif what == "son":

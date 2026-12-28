@@ -234,8 +234,9 @@ func _draw_foe(foe: Dictionary) -> void:
 		var ghost: bool = not k.eye.is_empty()
 		if foe.age >= 0.12 and not ghost:
 			_line(pts, Color(RetroUI.ACCENT_GREEN, 0.35 + 0.2 * sin(_clock * 10.0)), 11.5)
-		_line(pts, Color(RetroUI.INK_BLACK, 0.28 if ghost else 1.0), 7.5)
-		_line(pts, Color(paint, 0.28 if ghost else 1.0), 4.0)
+		# Hayalet de ısırır: soluk ama kenarı kırmızı, görülmeden vurmaz.
+		_line(pts, Color(RetroUI.ACCENT_RED, 0.55) if ghost else RetroUI.INK_BLACK, 7.5)
+		_line(pts, Color(paint.lightened(0.6), 0.55) if ghost else paint, 4.0)
 	if foe.mode != "vur":
 		# Senin çizimin, onun imzası (üstü çizilerek geri alınabilir).
 		var area := W3Cizgi.box(pts)

@@ -337,6 +337,8 @@ func _draw_shot(shot: Dictionary) -> void:
 		at += Vector2(randf_range(-2, 2), randf_range(-2, 2))
 		_paper.draw_arc(at, shot.r + 6.0, 0.0, TAU, 20, RetroUI.ACCENT_RED, 1.5)
 	else:
+		if shot.get("gold", false):
+			_paper.draw_circle(at, shot.r + 5.0, Color("ffe85a", 0.55))
 		if shot.get("gold", false) or shot.get("duel", false):
 			_paper.draw_arc(at, shot.r + 5.0 + 1.5 * sin(_clock * 18.0), 0.0, TAU, 20, Color("ffe85a"), 2.6)
 		else:

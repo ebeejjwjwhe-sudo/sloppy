@@ -473,7 +473,7 @@ func _draw_hud() -> void:
 		_words(_hud, sbox.get_center() + Vector2(0, 3), "CTRL+F  ARA: [ _ %s _ ]" % str(k.search.letter), 10, RetroUI.ACCENT_AMBER, true, 0)
 	if k.move == Foe.Move.CAST and k.casting != "" and k.clock2 < 1.7:
 		var row: Dictionary = Foe.ATTACKS[k.casting]
-		_words(_hud, Vector2(320, 46), row.name, 14, Color(row.tint, clampf((1.7 - k.clock2) * 3.0, 0.0, 1.0)))
+		_words(_hud, Vector2(320, 46 if k.search.is_empty() else 66), row.name, 14, Color(row.tint, clampf((1.7 - k.clock2) * 3.0, 0.0, 1.0)))
 	var order: String = k.banner()
 	if order != "":
 		var wide := BOLD.get_string_size(order, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 26.0

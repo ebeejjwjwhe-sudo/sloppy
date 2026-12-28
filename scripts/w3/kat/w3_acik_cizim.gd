@@ -567,16 +567,18 @@ func _draw_hud() -> void:
 	_draw_hearts()
 	if k.snap_fx > 0.0:
 		var sf := clampf(k.snap_fx / 0.45, 0.0, 1.0)
-		_hud.draw_rect(Rect2(0, 24, 320.0 * (1.0 - sf * 0.6), 290), Color(RetroUI.SHIELD_BLUE, 0.16 * sf), false, 4.0)
-		_hud.draw_rect(Rect2(640.0 - 320.0 * (1.0 - sf * 0.6), 24, 320.0 * (1.0 - sf * 0.6), 290), Color(RetroUI.SHIELD_BLUE, 0.16 * sf), false, 4.0)
-		_words(_hud, Vector2(320, 74), "BÖLÜNMÜŞ EKRAN: SNAP!", 14, Color(RetroUI.SHIELD_BLUE, sf))
+		_hud.draw_rect(Rect2(0, 24, 320.0 * (1.0 - sf * 0.6), 290), Color(RetroUI.SHIELD_BLUE, 0.7 * sf), false, 4.0)
+		_hud.draw_rect(Rect2(640.0 - 320.0 * (1.0 - sf * 0.6), 24, 320.0 * (1.0 - sf * 0.6), 290), Color(RetroUI.SHIELD_BLUE, 0.7 * sf), false, 4.0)
+		_words(_hud, Vector2(320, 266), "BÖLÜNMÜŞ EKRAN: SNAP!", 16, Color(RetroUI.SHIELD_BLUE, sf))
 	if not k.toast.is_empty():
 		var tbox: Rect2 = Foe.TOAST_AREA
 		var tpart := clampf(float(k.toast.left) / float(k.toast.max_left), 0.0, 1.0)
 		var hover_t: bool = tbox.grow(4.0).has_point(k.pad.aim)
-		_hud.draw_rect(tbox.grow(2.0), RetroUI.INK_BLACK)
-		_hud.draw_rect(tbox, FACE.lightened(0.08 if hover_t else 0.0))
-		_hud.draw_rect(Rect2(tbox.position, Vector2(tbox.size.x, 14)), HIS[k.page])
+		# Disket altındayken saydamlaşır, üstüne geleni saklamaz.
+		var tfade := 0.35 if tbox.grow(16.0).has_point(k.me) else 1.0
+		_hud.draw_rect(tbox.grow(2.0), Color(RetroUI.INK_BLACK, tfade))
+		_hud.draw_rect(tbox, Color(FACE.lightened(0.08 if hover_t else 0.0), tfade))
+		_hud.draw_rect(Rect2(tbox.position, Vector2(tbox.size.x, 14)), Color(HIS[k.page], tfade))
 		_words(_hud, tbox.position + Vector2(6, 11), "GÜNCELLEME VAR", 8, Color.WHITE, false, 0)
 		_words(_hud, tbox.position + Vector2(6, 28), "SOL TIK: YUVA %300", 8, RetroUI.INK_BLACK, false, 0)
 		_hud.draw_rect(Rect2(tbox.position.x + 4, tbox.end.y - 6, (tbox.size.x - 8) * tpart, 3), RetroUI.ACCENT_GREEN if hover_t else RetroUI.ACCENT_AMBER)

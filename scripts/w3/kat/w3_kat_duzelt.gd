@@ -1151,8 +1151,9 @@ func _check_search(word: String, mark: Vector2) -> void:
 		fx.ring(mark, RetroUI.ACCENT_GREEN, 130.0, 0.4)
 		fx.word(at - Vector2(0, 68), "CTRL+F EŞLEŞTİ!", RetroUI.ACCENT_GREEN, 14)
 		play("patla", 1.2)
-		_hit(14.0, "CTRL+F!")
-		if can_hurt():
+		_hit(14.0, "")
+		# Deyimle zaten sersemlediyse süresi kısalmasın.
+		if can_hurt() and move != Move.DAZE:
 			_daze(1.5)
 
 
@@ -1407,6 +1408,7 @@ func demo(what: String) -> void:
 		_word(_pick(["at", "kovala"]), Vector2(220, 170), "at")
 		_word(_pick(["at", "kovala"]), Vector2(420, 170), "kovala")
 		_open_search()
+		game._music()
 	elif what == "son":
 		page = 2
 		_enter(Move.REST)
