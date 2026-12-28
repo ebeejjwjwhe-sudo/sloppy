@@ -5,6 +5,9 @@ extends "res://scripts/menu_ui.gd"
 
 const Lock := preload("res://scripts/admin_lock_ui.gd")
 const NEWS: Array[Dictionary] = [
+	{"title": "ÜST ÜSTE: EKRAN DELİNDİ", "text": "Ölü pikselin üstüne üç ayrı pencere yığ. Basılı tutup deliği gezdir: canlı, yazı, pencere, hepsini yutsun.", "kat": "ust", "run": "tarif:delik"},
+	{"title": "ÜST ÜSTE: KİM NE İSTİYOR", "text": "Pencere tutarken onu isteyenlerin balonu büyür, eş pencere sarı yanar.", "kat": "ust", "run": "tarif:acik"},
+	{"title": "HECE HACZİ: MANŞET", "text": "Sırtında kelime taşıyan avları kap. KİM, NEYİ, NE YAPTI dolunca haber stüdyoda gerçekten olur. 216 haber var.", "kat": "hece", "run": "tarif:manset"},
 	{"title": "POLİGON: SALON YÜRÜYOR", "text": "Salon raylara biner: depo, tuvalet, akvaryum. Sonda Hedef Usta bekler, çemberini yalnız özel atış kırar.", "kat": "poligon", "run": "tarif:yuruyus"},
 	{"title": "POLİGON: HEDEF USTA", "text": "Kenardan uzanan renkli slop'ları vur, şarjör dolsun. İki mermi yan yana gelince ateş et: çember kırılır.", "kat": "poligon", "run": "tarif:usta"},
 	{"title": "KUZULAR: HIRSIZ KOYUN", "text": "İri bir koyun silahını kapıp sana karşı kullanır. Yaklaş, başka huylu silahla dört ilmeğini söktür.", "kat": "kuzu", "run": "tarif:hirsiz"},

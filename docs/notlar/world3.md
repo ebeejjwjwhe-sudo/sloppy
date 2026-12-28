@@ -440,3 +440,23 @@ Her kat kendi büyük anını (`tarif:<id>`) ve üç düzeltme aldı. Büfe (`ta
 - Peşindeki bekçiler de girer. Toplanan çizim çıkınca kulede `ink` işaretli gerçek eserdir, yer tutmaz, karışım yapar; içeride kalan bekçiler duvardaki tabloda görünür (`guards`), o tablo çalınınca daha çok öder. 17 sn'de kendi biter, yakalayan yalnız son çizimi siler. Müze o sırada bekler. Ortadaki yuva seçilmez, baş eserin camı yolu keser.
 - Fırça: bütün şekiller `fill` ve `stroke`'tan geçer, dört tarz oradadır; `stamp` ve dönüşüm kullanılmaz ki resim çerçeveye küçülebilsin. Manzara üç kare saklanır (`scenery`). İlham: Super Mario 64 tabloları ve Okami'nin fırçası; kaçınılan eleştiri: ana oyundan kopuk yan oda (aynı el, aynı bekçiler, ganimet kuleye döner).
 - `w3_check test muze` 198; F2 `tarif:tablo0`-`tablo3`. Robotla 4 dk'da net kazanç ort. 3314 (önce 3088, +%7), kaçan eser 245 (önce 276). Kat hedefi 2,3-2,4 dk (önce 1,8-2,5). Adım 0,38 / 0,50 ms (önce 0,34 / 0,45). İlk tablo robotta 30-40. sn'de.
+
+
+### ust
+
+- **Zayıftı:** MASAÜSTÜ YANA YATTI herkesi kenara yığıyor, robot 15-20 sn para alamıyordu; kesişim adları üst üste binip okunmuyordu; tuttuğun pencereyi kimin istediği küçük balondan seçilmiyordu.
+- **Düzeldi:** olay artık MASAÜSTÜ SALLANIYOR, `tilt` 1,7 sn'de bir yön değiştirir; adlar `_names()` ile en üstte alt alta dizilir; `_partner()` ve `_wants()` eş pencereyi ve isteyenleri gösterir.
+- **EKRAN DELİNDİ** (`w3_ust_delik.gd`): ölü pikseli üç ayrı pencere örtünce (`covering`, `triple`) delik açılır, fareyle sürüklenir, yutup büyür (`_eat`), duvar kâğıdı ve çerçeve bükülür (`warp`, `draw_wall`). Sonra arkadaki masaüstü öne geçer (`_other_side`), yutulanlar fışkırır (`_spit`). Çıkanı üç pencerenin bilinen kesişimleri belirler (`lit`); yapışık çift iki kez patlar, evrim çekimi güçlendirir, üç pencere deneyim alır.
+- **İlham:** Donut County ve Hole.io (yutup büyüyen delik; süre baskısı ve kaybetme alınmadı), Windowkill (pencere oyuncudur), Gorogoa (deliğin içinden sıradaki resim görünür).
+- **Ölçüm** (robot, para/dk, geliştirme %0/%50/%100): önce 47 / 120 / 413 (6 tohum), sonra 43 / 124 / 393 (12 tohum). İlk delik 41-63. sn, 4 dk oyunda 3 delik. Adım süresi (hiz) ölçülmedi. Test: ust 112.
+
+### hece
+
+- Zayıftı: (1) ilk 30 sn tek kelimeyle boş geçiyordu; (2) tam vuruş anı ekranın tepesindeki elmastan okunuyordu; (3) stüdyo hep aynı boş sahneydi. Çözüm: ilk manşet ilk yarım dakikada tamamlanabilir; avucun çevresinde kapanan vuruş halkası; haberdeki eşya sahnede kalır (`props`, son 4).
+- MANŞET (`w3_hece_manset.gd`): bazı avlar kelime taşır (`_tag`), KİM + NEYİ + NE YAPTI dolunca haber 5,8 sn sahnede olur. 6 kahraman, 6 eşya, 6 fiil (`_swallow`, `_fly`, `_blast`, `_copy`, `_swell`, `_steal`) = 216. Haber başına en çok 9 av, sonra 26 sn ara; coşkuda durur.
+- Tarif bağı: üçüncü kelimeyi kapan söz habere huy verir (KOL ikinci muhabir, BURUN iki köprü, DİL yapışkan zemin, HAP büyük boy); bitince o söz 2 deneyim alır ve yarım söz kalır (`Agiz.reward`).
+- İlham: Scribblenauts (kelime gerçek olur). "Hep aynı birkaç kelime kazanır" şikâyetine karşı kelimeler en az görülenden gelir, yeni haber `PAY_NEW` 0,4, tekrar `PAY_OLD` 0,2 öder. Görülenler `progress.shown`'da, yalnız oturum boyunca.
+- Ölçüm (tohum 1-3, kat içi kazanç, 60/180/360 sn): önce 74/373/738; sonrası aşağıda. Adım 0,23 ms.
+  - hece 1  101.0  441.9  820.7  yol 195. sn
+  - hece 2  100.4  437.7  767.5  yol 188. sn
+  - hece 3  104.4  416.9  779.6  yol 198. sn
