@@ -8,9 +8,15 @@ const FOCUS := 300.0
 const BACK := 6.0
 const NEAR := -3.2
 const ASPHALT: Array[Color] = [Color("4b4666"), Color("433e5d")]
-const GROUND: Array[Color] = [Color("5b2f7e"), Color("522a74")]
+## Yolun geçtiği dört yer: ay ışığı, küf ve çöl araya girer, ufuk hep aynı kalmaz. {iki yer rengi, pus, gökyüzü boyası}
+const PLACES: Array[Array] = [
+	[Color("5b2f7e"), Color("522a74"), Color("e0607e"), Color(1, 1, 1)],
+	[Color("205070"), Color("1b4766"), Color("4fa8b8"), Color(0.5, 0.86, 1.15)],
+	[Color("9a5138"), Color("8b4832"), Color("f2a45c"), Color(1.25, 0.95, 0.6)],
+	[Color("2f6a4e"), Color("295f46"), Color("9ccf86"), Color(0.72, 1.1, 0.72)],
+]
+const PLACE_LONG := 450.0
 const KERB: Array[Color] = [Color("fff1dc"), Color("e8434f")]
-const HAZE := Color("e0607e")
 const LINE := Color("fff1c8")
 const CURL_AT := 15.0
 const LOOP_AT := 34.0
@@ -25,6 +31,17 @@ var eye := 0.0
 var turn := 0.0
 ## Küvetin altındaki tümseğin yüksekliği: göz de onunla kalkar, yolun önü açıkta kalmaz.
 var ground := 0.0
+var GROUND: Array[Color] = [Color("5b2f7e"), Color("522a74")]
+var HAZE := Color("e0607e")
+var _air := Color.WHITE
+## YOL AYAĞA KALKTI: duvarın dibine uzaklık, ne kadar kalktığı, gözün duvara dönüşü, tavana dönüş (1 yer, -1 tavan), göğün kayması.
+var wall := INF
+var bend_at := INF
+var rise := 0.0
+var cam := 0.0
+var flip := 1.0
+var sink := 0.0
+var _shake := Vector2.ZERO
 var _pts := PackedVector2Array()
 var _tints := PackedColorArray()
 var _index := PackedInt32Array()
@@ -42,6 +59,75 @@ func tick(delta: float) -> void:
 	turn = 0.9 * sin(k.s * TAU / 450.0) + 0.5 * sin(k.s * TAU / 300.0 + 1.0)
 	_sky_x = fposmod(_sky_x + turn * k.v * delta * 0.7, 960.0)
 	_lean = lerpf(_lean, k._bend_now * 0.05, minf(1.0, delta * 8.0))
+	_tint_place()
+	_look(delta)
+
+
+func _tint_place() -> void:
+	var at: float = fposmod(k.s / PLACE_LONG, PLACES.size())
+	var here: Array = PLACES[int(at)]
+	var next: Array = PLACES[(int(at) + 1) % PLACES.size()]
+	var mix := clampf((fposmod(at, 1.0) - 0.85) / 0.15, 0.0, 1.0)
+	GROUND[0] = here[0].lerp(next[0], mix)
+	GROUND[1] = here[1].lerp(next[1], mix)
+	HAZE = here[2].lerp(next[2], mix)
+	_air = here[3].lerp(next[3], mix)
+
+
+## Ayağa kalkan yola göre göz nerede durur.
+func _look(delta: float) -> void:
+	if k.stand.is_empty():
+		wall = INF
+		bend_at = INF
+		rise = 0.0
+		cam = move_toward(cam, 0.0, delta * 4.0)
+		flip = move_toward(flip, 1.0, delta * 5.0)
+		sink = lerpf(sink, 0.0, minf(1.0, delta * 5.0))
+		return
+	var t: float = k.stand.t
+	match str(k.stand.phase):
+		"kalk":
+			wall = maxf(0.0, float(k.stand.from) - k.s)
+			bend_at = wall
+			rise = ease(clampf(t / 1.0, 0.0, 1.0), -2.2)
+			cam = smoothstep(1.7, 2.8, t)
+		"duvar":
+			wall = -99.0
+			bend_at = 0.0
+			rise = 1.0
+			cam = 1.0
+			sink = 210.0 * pow(t / 8.5, 0.55)
+		"ters":
+			wall = -99.0
+			cam = 1.0 - smoothstep(0.0, 0.7, t)
+			flip = lerpf(1.0, -1.0, smoothstep(0.1, 0.8, t))
+			horizon = lerpf(150.0, 218.0, smoothstep(0.0, 0.7, t))
+			sink = lerpf(210.0, 176.0, minf(1.0, t))
+			# Tavanın sonu yere doğru kıvrılır: iniş yaklaşıyor.
+			rise = smoothstep(5.6, 7.0, t) if t > 0.8 else 0.0
+			bend_at = lerpf(80.0, 0.0, clampf((t - 5.6) / 1.9, 0.0, 1.0))
+		"in":
+			wall = -99.0
+			rise = 0.0
+			cam = 0.0
+			flip = lerpf(-1.0, 1.0, smoothstep(0.0, 0.7, t))
+			horizon = lerpf(218.0, 150.0, smoothstep(0.0, 0.7, t))
+			sink = 176.0 * (1.0 - t / 0.7)
+	if absf(flip) < 0.06:
+		flip = 0.06
+
+
+## Yol ve üstündekiler için dönüşüm: tavandayken resim ufuktan aşağı katlanır.
+func _xf(at: Vector2, spin := 0.0, size := Vector2.ONE) -> void:
+	if flip >= 0.999:
+		k.draw_set_transform(at, spin, size)
+		return
+	var base := Transform2D(Vector2(1, 0), Vector2(0, flip), Vector2(0, horizon * (1.0 - flip)))
+	k.draw_set_transform_matrix(Transform2D(0.0, _shake) * base * Transform2D(0.0, -_shake) * Transform2D(spin, size, 0.0, at))
+
+
+func _over(at: Vector2) -> Vector2:
+	return Vector2(at.x, horizon + (at.y - horizon) * flip) if flip < 0.999 else at
 
 
 func hill(at: float) -> float:
@@ -51,15 +137,24 @@ func hill(at: float) -> float:
 ## Gözün gördüğü uzaklık + yolun enindeki yer (-1..1) + yükseklik -> ekran.
 func spot(far: float, side: float, up: float) -> Vector2:
 	var at := put(far, side * HALF, up)
-	return Vector2(at.x, at.y)
+	return _over(Vector2(at.x, at.y))
 
 
 ## x, y ekran; z ölçek (metre başına piksel; 0 ise görünmez).
 func put(far: float, across: float, up: float) -> Vector3:
 	var base: float = ground + hill(k.s) + 0.4 * (hill(k.s + 8.0) - hill(k.s))
-	var high := (hill(k.s + far) - base + ground) * clampf(far / 30.0, 0.0, 1.0) - ground
+	var high := (hill(k.s + far) - base + ground) * clampf(far / 30.0, 0.0, 1.0) * (1.0 - cam) - ground
 	var deep := far
-	if k.loop > 0.0 and far > LOOP_AT:
+	var near: float = k.stand_near()
+	if near > 0.0 and far > 50.0:
+		high += near * near * 16.0 * pow((far - 50.0) / 60.0, 2.0)
+	if far > bend_at and rise > 0.0 and cam < 1.0:
+		var r := 7.0
+		var a := minf((far - bend_at) / r, PI * 0.5 * rise * (1.0 - cam))
+		var rest := far - bend_at - a * r
+		deep = bend_at + (r - up) * sin(a) + rest * cos(a)
+		high = high * (1.0 - rise) + (r - up) * (1.0 - cos(a)) + rest * sin(a)
+	elif k.loop > 0.0 and far > LOOP_AT:
 		var r: float = 9.5
 		var lap := (far - LOOP_AT) / r
 		if lap < TAU:
@@ -76,16 +171,21 @@ func put(far: float, across: float, up: float) -> Vector3:
 		var a := minf((far - CURL_AT) / r, 2.6)
 		deep = CURL_AT + (r - up) * sin(a)
 		high = high * (1.0 - k.curl) + (r - up) * (1.0 - cos(a))
-	var z := deep + BACK
+	var lean := 0.698 * cam
+	var back := lerpf(BACK, 5.73, cam)
+	var drop := lerpf(tall, 8.73, cam) - high - up
+	var z := (deep + back) * cos(lean) + drop * sin(lean)
 	if z < 1.2:
 		return Vector3(-900, -900, 0)
-	var bend: float = turn * far * far * 0.0035 * (1.0 - k.curl * 0.7)
+	var bend: float = turn * far * far * 0.0035 * (1.0 - k.curl * 0.7) * (1.0 - 0.7 * cam) * (1.0 - 0.8 * rise)
 	var scale := FOCUS / z
-	return Vector3(320.0 + (across + bend - eye) * scale, horizon + (tall - high - up) * scale, scale)
+	return Vector3(320.0 + (across + bend - eye) * scale, lerpf(horizon, 200.0, cam) + (drop * cos(lean) - (deep + back) * sin(lean)) * scale, scale)
 
 
 ## Yolun o yerdeki dikliği (radyan): araba yolla birlikte döner.
 func tilt(far: float) -> float:
+	if far > bend_at and rise > 0.0:
+		return minf((far - bend_at) / 7.0, PI * 0.5 * rise) * (1.0 - cam)
 	if k.curl > 0.02 and far > CURL_AT:
 		return minf((far - CURL_AT) * k.curl / 34.0, 2.6)
 	if k.loop > 0.0 and far > LOOP_AT and far < LOOP_AT + TAU * 9.5:
@@ -100,17 +200,20 @@ func at_car(car: Dictionary) -> Vector2:
 
 func me() -> Vector2:
 	var at := put(0.0, k.x * HALF, k.y + ground)
-	return Vector2(at.x, at.y - 40.0)
+	return _over(Vector2(at.x, at.y - 40.0))
 
 
 # ---------------------------------------------------------------- çizim
 
 func draw() -> void:
 	var shake: Vector2 = k.shift()
+	_shake = shake
 	k.draw_set_transform(shake)
 	_sky()
+	_xf(shake)
 	_road(shake)
 	_player(shake)
+	k.draw_set_transform(shake)
 	_front()
 	k.draw_set_transform(Vector2.ZERO)
 	_panel()
@@ -121,10 +224,23 @@ func _sky() -> void:
 	k.draw_rect(Rect2(-20, 0, 680, 380), Color("2a1a5e"))
 	if page == null:
 		return
-	var top := horizon - 188.0
+	var top := (150.0 if sink > 0.5 else horizon) - 188.0 + sink
+	k.draw_rect(Rect2(-20, 0, 680, 380), Color("2a1a5e") * _air)
+	if sink > 4.0:
+		for i in 46:
+			var at := Vector2(fposmod(i * 137.5 - _sky_x * 0.2, 650.0), fposmod(i * 61.7 + sink * (0.4 + 0.1 * (i % 5)), 360.0))
+			if at.y < top + 60.0:
+				k.draw_rect(Rect2(at, Vector2.ONE * (1 + i % 3)), Color(1, 1, 0.9, minf(1.0, sink / 80.0) * (0.45 + 0.4 * sin(k.clock * 3.0 + i))))
 	for i in 2:
-		k.draw_texture(page, Vector2(-_sky_x + i * 960.0, top))
-	k.draw_rect(Rect2(-20, horizon + 10.0, 680, 380 - horizon), GROUND[0].lerp(HAZE, 0.45))
+		k.draw_texture(page, Vector2(-_sky_x + i * 960.0, top), _air)
+	if cam > 0.5:
+		# Tırmanırken yanlardan aşağı akan pamuklar: hız ve yükseklik buradan okunur.
+		for i in 9:
+			var deep := 0.6 + 0.2 * (i % 3)
+			var at := Vector2((20.0 + 47.0 * (i / 2)) if i % 2 == 0 else (620.0 - 47.0 * (i / 2)), fposmod(i * 97.0 + k.s * 5.0 * deep, 460.0) - 50.0)
+			for j in 3:
+				k.draw_rect(Rect2(at + Vector2(-26 + 8 * j, -6 * j) * deep, Vector2(52 - 16 * j, 7) * deep), Color(HAZE.lightened(0.25 + 0.12 * j), 0.85))
+	k.draw_rect(Rect2(-20, top + 198.0, 680, maxf(1.0, 380.0 - top)), GROUND[0].lerp(HAZE, 0.45))
 
 
 func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, tint: Color) -> void:
@@ -167,7 +283,7 @@ func _road(shake: Vector2) -> void:
 			_item(items[next], shake)
 			next += 1
 	_flush()
-	k.draw_set_transform(shake)
+	_xf(shake)
 	while next < items.size():
 		_item(items[next], shake)
 		next += 1
@@ -215,7 +331,7 @@ func _slice(rel: float, rel_far: float, a: Vector3, b: Vector3) -> void:
 		light = lerpf(-0.42, 0.28, fposmod((rel - k.ZONE) / k.FOLD, 0.5) * 2.0) if rise >= 0.0 else -0.5
 		if up <= 0.02:
 			light = -0.55
-	if climbing < 0.06 and k.loop < 0.05 or k.geo(rel) < CURL_AT:
+	if k.geo(rel) < wall and (climbing < 0.06 and k.loop < 0.05 or k.geo(rel) < CURL_AT):
 		var y0 := maxf(a.y, b.y)
 		_quad(Vector2(-30, a.y + 1.0), Vector2(-30, b.y), Vector2(670, b.y), Vector2(670, a.y + 1.0), GROUND[int(floorf(at / 10.0)) % 2].lerp(HAZE, haze))
 		if y0 > a.y + 0.01:
@@ -225,6 +341,13 @@ func _slice(rel: float, rel_far: float, a: Vector3, b: Vector3) -> void:
 	var over_warn: bool = k.holding and not k.wild() and k._over > k.OVER - 0.4 and k.folds > 0.0 and rel >= k.ZONE and rel < k.ZONE + k.folds * k.FOLD
 	var over_mix := (0.35 + 0.35 * sin(k.clock * 38.0)) if over_warn else 0.0
 	var jitter := (sin(k.clock * 65.0 + rel) * 3.0) if over_warn else 0.0
+	for hole: Dictionary in k.holes:
+		if at > float(hole.from) and at < float(hole.to):
+			return
+	if k.geo(rel) >= wall:
+		# Ayaktaki yolun yanında kalınlığı ve demirleri görünür.
+		for side: float in [-1.0, 1.0]:
+			_quad(Vector2(a.x + side * wide_a * 1.1, a.y + 1.0), Vector2(b.x + side * wide_b * 1.1, b.y - 0.7), Vector2(b.x + side * (wide_b * 1.1 + b.z * 0.9), b.y - 0.7), Vector2(a.x + side * (wide_a * 1.1 + a.z * 0.9), a.y + 1.0), Color("2b2047") if odd else Color("6d5a94"))
 	var kerb: Color = KERB[odd].lerp(HAZE, haze)
 	if over_warn:
 		kerb = kerb.lerp(RetroUI.ACCENT_RED, over_mix)
@@ -295,6 +418,8 @@ func _items() -> Array[Dictionary]:
 		var rel := _ahead(bump)
 		if rel > 0.0 and rel < k.FAR:
 			out.append({"rel": rel, "bump": bump})
+	for slab: Dictionary in k.slabs:
+		out.append({"rel": float(slab.s) - k.s, "slab": slab})
 	for item: Dictionary in k.things:
 		out.append({"rel": float(item.s) - k.s, "thing": item})
 	if not k.truck.is_empty():
@@ -325,10 +450,10 @@ func _sprite(sheet: String, frame: int, rel: float, side: float, up: float, high
 	var lean := tilt(far)
 	var flip := 1.0 if lean < PI * 0.55 else -1.0
 	var haze := clampf((far - 30.0) / 150.0, 0.0, 0.5)
-	k.draw_set_transform(Vector2(at.x, at.y) + shake + Vector2(0, -high * at.z * 0.5 * flip if spin != 0.0 else 0.0), spin, Vector2(size * squash.x, size * squash.y * flip * maxf(0.6, absf(cos(lean)))))
+	_xf(Vector2(at.x, at.y) + shake + Vector2(0, -high * at.z * 0.5 * flip if spin != 0.0 else 0.0), spin, Vector2(size * squash.x, size * squash.y * flip * maxf(0.6, absf(cos(lean)))))
 	var place := Rect2(-from.size.x * 0.5, -from.size.y * (0.5 if spin != 0.0 else 1.0), from.size.x, from.size.y)
 	k.draw_texture_rect_region(page, place, from, tint * Color.WHITE.lerp(HAZE, haze))
-	k.draw_set_transform(shake)
+	_xf(shake)
 	return at
 
 
@@ -336,18 +461,20 @@ func _shadow(rel: float, side: float, wide: float, shake: Vector2) -> void:
 	var at := put(k.geo(rel), side * HALF, k.ridge(rel) + _bump_up(rel))
 	if at.z <= 0.0 or at.z * wide < 2.0:
 		return
-	k.draw_set_transform(Vector2(at.x, at.y) + shake, 0.0, Vector2(1.0, 0.22))
+	_xf(Vector2(at.x, at.y) + shake, 0.0, Vector2(1.0, 0.22))
 	k.draw_circle(Vector2.ZERO, wide * at.z * 0.5, Color(0.07, 0.04, 0.16, 0.5))
-	k.draw_set_transform(shake)
+	_xf(shake)
 
 
 func _item(item: Dictionary, shake: Vector2) -> void:
-	k.draw_set_transform(shake)
+	_xf(shake)
 	var rel: float = item.rel
 	if item.has("car"):
 		_car(item.car, rel, shake)
+	elif item.has("slab"):
+		_slab(item.slab, rel)
 	elif item.has("deco"):
-		if k.geo(rel) < CURL_AT or k.curl < 0.05 and k.loop < 0.05:
+		if k.geo(rel) < wall and (k.geo(rel) < CURL_AT or k.curl < 0.05 and k.loop < 0.05):
 			var n: int = item.deco
 			var frame := [0, 1, 0, 3, 5, 0, 4, 2, 5][n] as int
 			_sprite("asfalt_sey", frame, rel, float(item.side) * (1.45 + 0.12 * (n % 3)), 0.0, 5.2 if frame == 0 else 2.6, shake)
@@ -384,8 +511,37 @@ func _item(item: Dictionary, shake: Vector2) -> void:
 		_sprite("asfalt_kuvet", 0, rel, -k.x, 0.0, 3.6, shake)
 
 
+## Yoldan kopan parça: kendi renginde, dönerek uçan levha.
+func _slab(slab: Dictionary, rel: float) -> void:
+	var half := 2.3 * float(slab.size)
+	var far: float = k.geo(rel)
+	var turn: float = slab.turn
+	var step := Vector2(cos(turn), sin(turn)) * half
+	var mid: float = float(slab.x) * HALF
+	var foot: float = float(slab.y) + 0.8
+	var corners: Array[Vector3] = [put(far - step.x, mid - half, foot - step.y), put(far + step.x, mid - half, foot + step.y), put(far + step.x, mid + half, foot + step.y), put(far - step.x, mid + half, foot - step.y)]
+	if corners.any(func(at: Vector3) -> bool: return at.z <= 0.0):
+		return
+	var tint: Color = Yol.TINT[int(slab.m)]
+	var thick := Vector2(0, corners[0].z * 0.5)
+	var p: Array[Vector2] = []
+	for at in corners:
+		p.append(Vector2(at.x, at.y))
+	_quad(p[0] + thick, p[1] + thick, p[2] + thick, p[3] + thick, RetroUI.INK_BLACK)
+	_quad(p[0], p[0] + thick, p[3] + thick, p[3], tint.darkened(0.5))
+	_quad(p[0], p[1], p[2], p[3], tint.lightened(0.12 + 0.12 * sin(turn)))
+	_quad(p[0].lerp(p[3], 0.46), p[1].lerp(p[2], 0.46), p[1].lerp(p[2], 0.54), p[0].lerp(p[3], 0.54), LINE)
+	_flush()
+	for i in 4:
+		k.draw_line(p[i], p[(i + 1) % 4], RetroUI.INK_BLACK, 2.0)
+
+
 func _car(car: Dictionary, rel: float, shake: Vector2) -> void:
 	var high := 2.5 * float(car.size) * (1.0 + float(car.grow) * 0.7)
+	# Uzaktaki uçuş nokta gibi kalmasın: havadaki araba en az avuç içi kadar görünür.
+	var scale_here := put(k.geo(rel), 0.0, 0.0).z
+	if scale_here > 0.0:
+		high = maxf(high * 1.15, 19.0 / scale_here) if car.air else maxf(high, 8.0 / scale_here)
 	var flat := float(car.flat) > 0.0
 	if flat and rel < 1.0:
 		return
@@ -439,7 +595,7 @@ func _roll(rel: float, shake: Vector2) -> void:
 	var r := 3.6 * at.z
 	var wide := HALF * 1.12 * at.z
 	var mid := Vector2(at.x, at.y - r) + shake
-	k.draw_set_transform(Vector2.ZERO)
+	_xf(Vector2.ZERO)
 	k.draw_rect(Rect2(mid.x - wide - 2, mid.y - r - 2, wide * 2 + 4, r * 2 + 4), RetroUI.INK_BLACK)
 	for i in 8:
 		var a := fposmod(k.clock * 5.0 + i * TAU / 8.0, TAU)
@@ -453,7 +609,7 @@ func _roll(rel: float, shake: Vector2) -> void:
 	for side: float in [-1.0, 1.0]:
 		for i in 4:
 			k.draw_arc(Vector2(mid.x + side * wide, mid.y), r * (0.9 - i * 0.22), k.clock * -5.0, k.clock * -5.0 + 5.4, 18, Yol.TINT[i], maxf(1.0, r * 0.1))
-	k.draw_set_transform(shake)
+	_xf(shake)
 
 
 func _player(shake: Vector2) -> void:
@@ -470,9 +626,9 @@ func _player(shake: Vector2) -> void:
 	var bob := absf(sin(k.clock * 16.0)) * (1.5 if k.y <= 0.0 else 0.0)
 	var page := W3Art.texture("asfalt_kuvet")
 	var from := W3Art.cell("asfalt_kuvet", frame)
-	k.draw_set_transform(Vector2(at.x, at.y - bob + 4.0).round() + shake, clampf(_lean, -0.16, 0.16))
+	_xf(Vector2(at.x, at.y - bob + 4.0).round() + shake, clampf(_lean, -0.16, 0.16), Vector2.ONE * (at.z / (FOCUS / BACK) if cam > 0.0 else 1.0))
 	k.draw_texture_rect_region(page, Rect2(-from.size.x * 0.5, -from.size.y, from.size.x, from.size.y), from)
-	k.draw_set_transform(shake)
+	_xf(shake)
 
 
 ## Yolun önündeki gösteriler: hız çizgileri, halkalar, ilk ders.
@@ -485,10 +641,40 @@ func _front() -> void:
 			k.draw_line(from, from + way * 60.0, Color(1, 1, 1, 0.45), 2.0)
 	if k.finale.get("kind", -1) == 2 and float(k.finale.t) < 0.7:
 		k.text(Vector2(320, 150), "HAAA...", 26 + int(float(k.finale.t) * 20.0), Color("ff9a86"))
+	if not k.stand.is_empty() and k.stand.phase == "duvar" and float(k.stand.t) < 2.6:
+		k.text(Vector2(320, 206), "KATLA, YOLDAN PARÇA KOPAR", 16, RetroUI.ACCENT_AMBER)
+	_choice()
 	if k.yol.runs < 3 and not k.wild():
 		var words := "FREN: BASILI TUT, YOL KATLANSIN" if not k.holding else "BIRAK!" if k.folds >= 1.0 else "TUT..."
 		var beat := 0.5 + 0.5 * sin(k.clock * 8.0)
 		k.text(Vector2(320, 196), words, 16, RetroUI.ACCENT_AMBER.lerp(RetroUI.TEXT_LIGHT, beat))
+
+
+## Kat sürerken üç şeridin her birinde, oraya geçersen çıkacak karışım durur: direksiyon tarifi seçer.
+func _choice() -> void:
+	if not k.holding or k.mats.is_empty() or k.full() < 1 or k.full() >= k.most_folds():
+		return
+	var last: int = k.mats[-1]
+	if last < 0:
+		return
+	var late: float = (1.0 - fposmod(k.folds, 1.0)) * k.FOLD_TIME * k.v
+	var here: int = k.lane_of(k.x)
+	for lane in 3:
+		var kind := Yol.pair(last, k.mat_at(k.s + late + k.ZONE + 5.0, lane))
+		if kind < 0:
+			continue
+		var entry := Yol.entry_of(kind)
+		var known: bool = k.game.progress.dex.has("asfalt:" + entry)
+		var at := spot(k.ZONE + 6.0, k.LANES[lane], 3.4)
+		at.y += 3.0 * sin(k.clock * 7.0 + lane)
+		var picked := lane == here
+		k.draw_circle(at, 17.0 if picked else 12.0, RetroUI.INK_BLACK)
+		k.draw_circle(at, 15.0 if picked else 10.5, Yol.tints(kind)[1] if picked else RetroUI.HEADER_DARK)
+		k.stamp("asfalt_yol", Yol.frame_of(kind), at, 0.95 if picked else 0.62)
+		if not known:
+			k.text(at + Vector2(11, -7), "?", 13, RetroUI.ACCENT_AMBER)
+		if picked:
+			k.text(at + Vector2(0, -23), Yol.name_of(entry) if known else "YENİ KARIŞIM", 10, Yol.tints(kind)[0].lightened(0.3) if known else RetroUI.ACCENT_AMBER)
 
 
 func _arrow(at: Vector2, tint: Color) -> void:
