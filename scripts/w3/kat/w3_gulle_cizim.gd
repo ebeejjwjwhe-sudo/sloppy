@@ -28,7 +28,7 @@ func tick(delta: float) -> void:
 	if int(k.shot.hits) != _seen_hits:
 		_seen_hits = int(k.shot.hits)
 		bump = 1.0
-	if k.mode >= k.FLY or not k.finale.is_empty():
+	if k.mode >= k.FLY or k.tur.on() or not k.finale.is_empty():
 		trail.append(k.at)
 		if trail.size() > 9:
 			trail.pop_front()
@@ -43,7 +43,7 @@ func tick(delta: float) -> void:
 			chunks.remove_at(i)
 			if scraps.size() >= MOST_SCRAPS:
 				scraps.pop_front()
-			bit.at = (bit.at as Vector2).clamp(k.AREA.position, k.AREA.end + Vector2(0, 8))
+			bit.at = (bit.at as Vector2).clamp(k.area.position, k.area.end + Vector2(0, 8))
 			scraps.append(bit)
 
 
@@ -72,18 +72,21 @@ func new_room() -> void:
 # ---------------------------------------------------------------- çizim
 
 func draw() -> void:
-	var shake: Vector2 = k.shift()
+	var shake: Vector2 = k.shift() - Vector2(k.cam, 0)
 	_floor(shake)
 	for bit in scraps:
 		k.draw_rect(Rect2(bit.at + shake - bit.size * 0.5 + Vector2(0, 1), bit.size), Color(RetroUI.INK_BLACK, 0.35))
 		k.draw_rect(Rect2(bit.at + shake - bit.size * 0.5, bit.size), bit.tint)
+	k.tur.draw_walls(shake)
 	_ground(shake)
+	k.tur.draw_giant(shake)
 	_standing(shake)
 	for bit in chunks:
 		k.draw_rect(Rect2(bit.at + shake - bit.size * 0.5 - Vector2(0, bit.z) - Vector2.ONE, bit.size + Vector2.ONE * 2.0), RetroUI.INK_BLACK)
 		k.draw_rect(Rect2(bit.at + shake - bit.size * 0.5 - Vector2(0, bit.z), bit.size), bit.tint)
 	_above(shake)
-	if not k.avize.is_empty():
+	k.tur.draw_talk(shake)
+	if not k.tur.on() and not k.avize.is_empty():
 		var av: Vector2 = k.avize.at + shake
 		var flash := float(k.avize.hurt) > 0.0
 		k.draw_line(Vector2(320, 22) + shake, av - Vector2(0, 16), RetroUI.ACCENT_AMBER, 2.5)
@@ -112,6 +115,7 @@ func _page(room: int, at: Vector2, half := 0) -> void:
 func _floor(shake: Vector2) -> void:
 	k.draw_rect(Rect2(0, 0, 640, 360), RetroUI.INK_BLACK)
 	_page(k.rooms, Vector2(0, 22) + shake)
+	k.tur.draw_floors(shake)
 	if _swap > 0.0 and k.rooms > 0:
 		var gone := (1.0 - _swap) * (1.0 - _swap) * 340.0
 		_page(k.rooms - 1, Vector2(-gone, 22) + shake, -1)
@@ -134,7 +138,7 @@ func _floor(shake: Vector2) -> void:
 ## Yerde duranlar: gölgeler, ateş, kemik, kutu, tasmanın yetiştiği yer.
 func _ground(shake: Vector2) -> void:
 	if k.mode == k.ORBIT:
-		var mid: Vector2 = k.SPOTS[k.orbit.pole] + shake
+		var mid: Vector2 = k.spots[k.orbit.pole] + shake
 		k.draw_arc(mid, k.orbit.r, 0, TAU, 40, Color(1, 1, 1, 0.16), 2.0)
 	for fire: Dictionary in k.fires:
 		var high := minf(1.0, float(fire.left)) * (12.0 + 4.0 * sin(k.clock * 17.0 + fire.at.x))
@@ -176,7 +180,9 @@ func _standing(shake: Vector2) -> void:
 		if float(thing.born) >= 0.0:
 			_list.append([thing.at.y, 0, thing])
 	for i: int in k.poles():
-		_list.append([k.SPOTS[i].y + 4.0, 1, i])
+		if absf(k.spots[i].x - k.cam - 320.0) > 380.0 or k.tur.on() and i >= k.home_poles() and i < k.SPOTS.size():
+			continue
+		_list.append([k.spots[i].y + 4.0, 1, i])
 	_list.append([k.at.y, 2, 0])
 	_list.append([k.me.y, 3, 0])
 	for item: Dictionary in k.shots:
@@ -219,8 +225,8 @@ func _thing(thing: Dictionary, shake: Vector2) -> void:
 
 
 func _pole(i: int, shake: Vector2) -> void:
-	var at: Vector2 = k.SPOTS[i] + shake
-	var hut: Dictionary = k.tasma.huts[i]
+	var at: Vector2 = k.spots[i] + shake
+	var hut: Dictionary = k.tasma.huts[k.hut_of(i)]
 	var near: bool = k.mode == k.FLY and k.near_pole() == i or k.mode == k.ORBIT and int(k.orbit.pole) == i
 	_shadow(at + Vector2(0, 2), 14.0)
 	if int(hut.kind) >= 0:
@@ -251,6 +257,9 @@ func _pole(i: int, shake: Vector2) -> void:
 
 
 func _leash(shake: Vector2) -> void:
+	if k.tur.on():
+		k.tur.draw_leash(shake)
+		return
 	if not k.finale.is_empty() or k.chase > 0.0:
 		return
 	var from: Vector2 = k.at + shake + Vector2(0, -8)
@@ -274,15 +283,19 @@ func _dog(shake: Vector2) -> void:
 			_tornado(at)
 		return
 	_shadow(at + Vector2(0, 2), 14.0 * big)
-	if k.mode >= k.FLY:
+	if k.mode >= k.FLY or k.tur.on():
 		var mid := at - Vector2(0, 11.0 * big)
 		var way: Vector2 = k.vel.normalized()
 		for i in trail.size():
 			var a := float(i) / trail.size()
 			k.draw_circle(trail[i] + shake - Vector2(0, 10.0 * big), 11.0 * big * a, Color("d69af0", 0.25 * a))
+		if way == Vector2.ZERO:
+			way = Vector2(k.tur.side, 0)
+		k.tur.draw_ball(mid, false)
 		_limbs(mid, way, big, false)
-		k.stamp("gulle_kopek", 7 if int(k.shot.hits) >= 6 or k.chase > 0.0 else 6, mid, 0.78 * big, Color.WHITE, k.spin, left)
+		k.stamp("gulle_kopek", 7 if int(k.shot.hits) >= 6 or k.chase > 0.0 else 6, mid, (0.78 + 0.22 * k.tur.fat) * big, Color.WHITE, k.spin, left)
 		_limbs(mid, way, big, true)
+		k.tur.draw_ball(mid, true)
 		if gulp > 0.0:
 			k.stamp("gulle_uzuv", 3, mid + way * 12.0 * big, 1.0 + gulp * 2.0)
 		var br: float = k.breath()
@@ -361,6 +374,8 @@ func _worn(mid: Vector2, big: float, left: bool, front: bool) -> void:
 
 
 func _me(shake: Vector2) -> void:
+	if k.tur.on() and absf(k.me.x - k.cam - 320.0) > 380.0:
+		return
 	var at: Vector2 = k.me + shake
 	_shadow(at + Vector2(0, 2), 9.0)
 	var gap: Vector2 = k.at - k.me
@@ -479,8 +494,9 @@ func _aim(shake: Vector2) -> void:
 		var at: Vector2 = k.at
 		var way: Vector2 = -k.pull.normalized()
 		var steps := int(6 + 22 * k.power())
+		var marked: Array = []
 		var tint := RetroUI.TEXT_LIGHT.lerp(RetroUI.ACCENT_AMBER, k.power())
-		var area: Rect2 = k.AREA.grow(-8.0)
+		var area: Rect2 = k.area.grow(-8.0)
 		for i in steps:
 			at += way * 15.0
 			if at.x < area.position.x or at.x > area.end.x:
@@ -492,6 +508,17 @@ func _aim(shake: Vector2) -> void:
 			var r := 3.6 - 2.0 * i / steps
 			k.draw_circle(at + shake, r + 1.4, Color(RetroUI.INK_BLACK, 0.8))
 			k.draw_circle(at + shake, r, tint)
+			for thing: Dictionary in k.things:
+				if marked.size() < 7 and not thing.gone and thing not in marked and thing.at.distance_to(at) < float(thing.r) + 10.0:
+					marked.append(thing)
+		# Yolun üstündekiler: neyi kıracağın bırakmadan görünür.
+		for thing: Dictionary in marked:
+			var spot: Vector2 = thing.at + shake - Vector2(0, float(thing.r) * 0.6)
+			var far := float(thing.r) + 5.0 + sin(k.clock * 12.0) * 1.5
+			for n in 4:
+				var a := PI * 0.25 + n * PI * 0.5
+				k.draw_arc(spot, far, a - 0.32, a + 0.32, 5, RetroUI.INK_BLACK, 5.0)
+				k.draw_arc(spot, far, a - 0.26, a + 0.26, 5, tint, 2.5)
 		k.draw_line(k._from + shake, k.pad.aim + shake, Color(1, 1, 1, 0.35), 2.0)
 	elif k.mode == k.ORBIT:
 		# Şimdi bırakırsan bu yöne gider.
@@ -550,6 +577,11 @@ func _panel() -> void:
 	if k.bone_wait > 0.0:
 		k.gauge(Rect2(464, 348, 24, 3), 1.0 - k.bone_wait / 5.0, RetroUI.TEXT_LIGHT)
 	k.stamp("gulle_sey", 2, Vector2(476, 338), 0.62, Color.WHITE if k.bone_wait <= 0.0 else Color(0.5, 0.5, 0.6))
+	if k.tur.on():
+		k.tur.draw_panel()
+		if k.tur.taken > 0:
+			k.text(Vector2(590, 62), "x%d" % k.tur.taken, 20 + int(12.0 * bump), RetroUI.ACCENT_AMBER)
+		return
 	# Sol üst: hangi oda, ne kadarı yıkıldı.
 	var left: int = k.things.filter(func(thing: Dictionary) -> bool: return not thing.guest).size()
 	k.box(Rect2(10, 28, 118, 22), Color(RetroUI.HEADER_DARK, 0.88))

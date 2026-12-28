@@ -4,9 +4,11 @@ extends W3Kat
 ## Yıkılan odanın yerine sıradaki oda iner. Görünüş: w3_gulle_cizim.gd. Ölçüler ekran pikseli; z yerden yükseklik.
 
 const Tasma := preload("res://scripts/w3/kat/w3_gulle_tasma.gd")
+const Tur := preload("res://scripts/w3/kat/w3_gulle_tur.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_gulle_cizim.gd")
 const RECIPES := Tasma.RECIPES
 const DEMOS: Array[Dictionary] = [
+	{"id": "duvar", "name": "DUVAR YIKILDI"},
 	{"id": "kulube", "name": "BEŞ DİREK, BEŞ KULÜBE"},
 	{"id": "evrim", "name": "EVRİMLEŞMİŞ UZUVLAR"},
 	{"id": "kay", "name": "KAYNAŞMIŞ KULÜBELER"},
@@ -88,6 +90,8 @@ const DEX_OWN: Array[Dictionary] = [
 	{"id": "e_29", "name": "KOLİ", "text": "Üstünde 'kırılır' yazıyordu. Doğruymuş.", "rare": 0, "sheet": "gulle_esya", "frame": 29},
 	{"id": "kopar", "name": "TASMA KOPTU", "text": "On yıl garantiliydi. Köpek için değil.", "rare": 1, "sheet": "gulle_sey", "frame": 1},
 	{"id": "yirmi", "name": "YİRMİLİK ATIŞ", "text": "Ekspertiz raporuna 'köpek' yazıldı.", "rare": 4, "sheet": "gulle_kopek", "frame": 7},
+	{"id": "duvar", "name": "KAPISIZ KOMŞU", "text": "Kapı vardı. Köpek duvarı daha samimi buldu.", "rare": 2, "sheet": "gulle_sey", "frame": 6},
+	{"id": "devkomsu", "name": "KOMŞUNUN KÖPEĞİ", "text": "Üç kafası var, üçü de uyuyordu. Artık uyumuyor.", "rare": 4, "sheet": "gulle_kopek", "frame": 11},
 	{"id": "altioda", "name": "KOMPLE DAİRE", "text": "Altı oda gitti. Manzara açıldı.", "rare": 3, "sheet": "gulle_sey", "frame": 6},
 ]
 const DEX: Array[Dictionary] = DEX_OWN + Tasma.DEX
@@ -151,6 +155,13 @@ const GUEST := 27
 const VASE := 28
 const CRATE := 29
 const SPOTS: Array[Vector2] = [Vector2(320, 192), Vector2(158, 138), Vector2(484, 248), Vector2(482, 134), Vector2(156, 252)]
+## Yeni odada direkler bu yerlere kayar; ilk oda SPOTS'tur.
+const LAYOUTS: Array = [
+	SPOTS,
+	[Vector2(200, 196), Vector2(440, 196), Vector2(320, 122), Vector2(84, 262), Vector2(556, 262)],
+	[Vector2(320, 236), Vector2(130, 150), Vector2(510, 150), Vector2(320, 110), Vector2(130, 268)],
+	[Vector2(140, 122), Vector2(320, 190), Vector2(500, 258), Vector2(500, 120), Vector2(140, 260)],
+]
 const AREA := Rect2(18, 66, 604, 246)
 
 const PAY := 0.04
@@ -166,6 +177,11 @@ enum {REST, STRETCH, FLY, ORBIT}
 
 var tasma := Tasma.new()
 var art := Cizim.new()
+var tur := Tur.new()
+## Oyun alanı, direkler ve kamera: evde AREA, SPOTS ve 0; DUVAR YIKILDI turunda komşulara doğru kayar.
+var area := AREA
+var spots: Array[Vector2] = SPOTS.duplicate()
+var cam := 0.0
 
 var mode := REST
 var at := Vector2(320, 252)
@@ -230,6 +246,7 @@ var _also := ""
 
 func begin() -> void:
 	art.k = self
+	tur.k = self
 	if not tasma.unpack(game.progress.tasma):
 		tasma = Tasma.new()
 	tasma.mature(self)
@@ -247,7 +264,17 @@ func finish() -> void:
 	_keep()
 
 
+## Turda komşuların direkleri de sayılır.
 func poles() -> int:
+	return spots.size() if tur.on() else home_poles()
+
+
+## Direk i hangi kulübenin yerini tutar: komşu direkler evdekilerin işini yapar.
+func hut_of(i: int) -> int:
+	return i if i < SPOTS.size() else (i - SPOTS.size()) % home_poles()
+
+
+func home_poles() -> int:
 	return mini(SPOTS.size(), 3 + int(up("direk")))
 
 
@@ -256,7 +283,7 @@ func leash() -> float:
 
 
 func size() -> float:
-	return 1.0 + fluff + (0.75 if roller > 0.0 else 0.0) + (0.45 if wild() else 0.0)
+	return 1.0 + fluff + (0.75 if roller > 0.0 else 0.0) + (0.45 if wild() else 0.0) + tur.fat
 
 
 func radius() -> float:
@@ -277,7 +304,7 @@ func _thing(n: int, where: Vector2, extra := {}) -> Dictionary:
 	var facts := THINGS[n]
 	var tough := TOUGH * (1.0 + 0.035 * mini(rooms, 40))
 	var thing := {
-		"n": n, "at": where.clamp(AREA.position + Vector2.ONE * 12.0, AREA.end - Vector2.ONE * 8.0), "vel": Vector2.ZERO, "r": facts.r, "hp": float(facts.hp) * tough, "full": float(facts.hp) * tough, "worth": facts.worth,
+		"n": n, "at": where.clamp(area.position + Vector2.ONE * 12.0, area.end - Vector2.ONE * 8.0), "vel": Vector2.ZERO, "r": facts.r, "hp": float(facts.hp) * tough, "full": float(facts.hp) * tough, "worth": facts.worth,
 		"hurt": 0.0, "shake": 0.0, "z": 0.0, "vz": 0.0, "slam": 0.0, "grow": 0.0, "turn": 0.0, "born": 0.0, "gone": false, "guest": false, "shot": shot, "walk": Vector2.ZERO, "wait": 0.0, "face": 1.0 if randf() < 0.5 else -1.0,
 	}
 	thing.merge(extra, true)
@@ -286,10 +313,10 @@ func _thing(n: int, where: Vector2, extra := {}) -> Dictionary:
 
 
 func _free_at(where: Vector2, r: float) -> bool:
-	if not AREA.grow(-r * 0.7).has_point(where) or where.distance_to(at) < r + 34.0:
+	if not area.grow(-r * 0.7).has_point(where) or where.distance_to(at) < r + 34.0:
 		return false
 	for i in poles():
-		if where.distance_to(SPOTS[i]) < r + 12.0:
+		if where.distance_to(spots[i]) < r + 12.0:
 			return false
 	for thing in things:
 		if where.distance_to(thing.at) < (r + float(thing.r)) * 0.86:
@@ -300,24 +327,25 @@ func _free_at(where: Vector2, r: float) -> bool:
 ## Yeni oda. Dört dizilişten biri: direk halkası, bovling sırası, duvar dibi, öbek.
 func _furnish() -> void:
 	var first := (rooms % ROOMS.size()) * 4
+	var home: Array = LAYOUTS[rooms % LAYOUTS.size()]
 	var plan := rooms % 4
 	var want := _want()
 	for i in want:
 		var n: int = first + [0, 1, 2, 3, 2, 3, 1, 3][i % 8]
 		var r: float = THINGS[n].r
 		for turn in 14:
-			var where := Vector2(randf_range(AREA.position.x + 20, AREA.end.x - 20), randf_range(AREA.position.y + 14, AREA.end.y - 14))
+			var where := Vector2(randf_range(area.position.x + 20, area.end.x - 20), randf_range(area.position.y + 14, area.end.y - 14))
 			if turn < 9:
 				match plan:
 					0:
-						where = SPOTS[i % poles()] + Vector2.from_angle(randf() * TAU) * randf_range(42.0, 74.0) * Vector2(1.1, 0.95)
+						where = home[i % home_poles()] + Vector2.from_angle(randf() * TAU) * randf_range(42.0, 74.0) * Vector2(1.1, 0.95)
 					1:
 						where = Vector2(96.0 + 112.0 * (i % 5) + randf_range(-9, 9), 92.0 + 50.0 * ((i / 5) % 4) + turn * randf_range(-5, 5))
 					2:
 						where = [Vector2(randf_range(40, 600), 88), Vector2(randf_range(40, 600), 290), Vector2(48, randf_range(90, 290)), Vector2(592, randf_range(90, 290))][i % 4]
 					_:
 						where = [Vector2(236, 232), Vector2(410, 158), Vector2(80, 190), Vector2(560, 180)][i % 4] + Vector2.from_angle(randf() * TAU) * randf_range(10.0, 62.0)
-			if _free_at(where, r):
+			if _free_at(where, r) and not home.slice(0, home_poles()).any(func(spot: Vector2) -> bool: return where.distance_to(spot) < r + 12.0):
 				_thing(n, where, {"born": -0.03 * i, "z": 90.0 if rooms > 0 else 0.0})
 				break
 	_started = maxi(1, things.filter(func(thing: Dictionary) -> bool: return not thing.guest).size())
@@ -326,6 +354,7 @@ func _furnish() -> void:
 
 func _step_room() -> void:
 	var left := things.filter(func(thing: Dictionary) -> bool: return not thing.guest)
+	_huddle(left)
 	if left.size() > maxi(1, int(_started * 0.14)) or not finale.is_empty():
 		return
 	for thing: Dictionary in left:
@@ -347,6 +376,31 @@ func _step_room() -> void:
 		var y := randf_range(110.0, 280.0)
 		_fire("araba", Vector2(-30, y), Vector2(430, 0), {"r": 24.0, "dmg": 4.0, "life": 2.2, "frame": [0, 2, 4, 8][randi() % 4]})
 		play("duduk", 1.0)
+
+
+## Oda boşalınca kalanlar korkup köpeğe en yakın direğin dibine zıplaya zıplaya toplanır: son üç eşyanın peşinde koşulmaz.
+func _huddle(left: Array) -> void:
+	_dry += 1.0 / 60.0
+	if _dry < 2.6 or left.size() > _started * 0.55 or tasma.runs < 2 or mode == STRETCH:
+		return
+	if _huddle_at < 0:
+		var far := INF
+		for i in home_poles():
+			if spots[i].distance_to(at) < far:
+				far = spots[i].distance_to(at)
+				_huddle_at = i
+		_say(spots[_huddle_at] - Vector2(0, 30), "KORKTULAR, TOPLANDILAR", RetroUI.TEXT_LIGHT, 11)
+	for i in left.size():
+		var thing: Dictionary = left[i]
+		var goal := spots[_huddle_at] + Vector2.from_angle(TAU * i / left.size()) * 54.0
+		if float(thing.z) <= 0.0 and float(thing.born) > 0.5 and thing.at.distance_to(goal) > 12.0:
+			thing.vz = 120.0
+		if float(thing.z) > 0.0:
+			thing.at = thing.at.move_toward(goal, 2.4)
+
+
+var _dry := 0.0
+var _huddle_at := -1
 
 
 func _rate() -> float:
@@ -384,7 +438,7 @@ func _say(where: Vector2, words: String, tint: Color, size_now := 11) -> void:
 	if quiet or clock < float(_said.get(words, 0.0)):
 		return
 	_said[words] = clock + 0.45
-	fx.word((where - Vector2(0, 24)).clamp(Vector2(40, 46), Vector2(600, 300)), words, tint, size_now, 0.9)
+	fx.word((where - Vector2(0, 24)).clamp(Vector2(40.0 + cam, 46), Vector2(600.0 + cam, 300)), words, tint, size_now, 0.9)
 
 
 ## Eşyaya vurur; kırıldıysa true. push onu iter, itilen eşya öbürlerine çarpar.
@@ -413,6 +467,9 @@ func _break(thing: Dictionary, by: Dictionary, eaten := false) -> void:
 	if thing.gone:
 		return
 	thing.gone = true
+	_dry = 0.0
+	_huddle_at = -1
+	tur.took(thing)
 	by.hits = int(by.get("hits", 0)) + 1
 	var hits: int = by.hits
 	var value := float(thing.worth) * (1.0 + float(thing.grow)) * _rate()
@@ -423,6 +480,8 @@ func _break(thing: Dictionary, by: Dictionary, eaten := false) -> void:
 		value *= 0.5
 	if eaten:
 		value *= 1.35
+	if tur.on():
+		value *= Tur.PAY
 	if baki("kibir") and hits > 10:
 		value *= 1.34
 	_eaten += 1
@@ -442,7 +501,7 @@ func _break(thing: Dictionary, by: Dictionary, eaten := false) -> void:
 		fluff += 0.035
 	if has_up("tavan") and float(thing.r) >= 16.0 and not by.get("roof", false):
 		for i in 2 if combo("apartman") else 1:
-			acts.append({"kind": "dus", "at": (thing.at + Vector2(randf_range(-60, 60), randf_range(-40, 40))).clamp(AREA.position, AREA.end), "t": 0.0, "life": 0.9, "n": [0, 4, 6, 8, 16, 21][randi() % 6], "roof": true, "shot": {"hits": 0, "roof": true}})
+			acts.append({"kind": "dus", "at": (thing.at + Vector2(randf_range(-60, 60), randf_range(-40, 40))).clamp(area.position, area.end), "t": 0.0, "life": 0.9, "n": [0, 4, 6, 8, 16, 21][randi() % 6], "roof": true, "shot": {"hits": 0, "roof": true}})
 	if rule("bulasma"):
 		var near := _nearest(thing.at, 70.0)
 		if not near.is_empty():
@@ -533,12 +592,12 @@ func _step_things(delta: float) -> void:
 func _keep_in(thing: Dictionary, speed: float) -> void:
 	var r: float = float(thing.r) * 0.7
 	var hit := false
-	if thing.at.x < AREA.position.x + r or thing.at.x > AREA.end.x - r:
-		thing.at.x = clampf(thing.at.x, AREA.position.x + r, AREA.end.x - r)
+	if thing.at.x < area.position.x + r or thing.at.x > area.end.x - r:
+		thing.at.x = clampf(thing.at.x, area.position.x + r, area.end.x - r)
 		thing.vel.x *= -0.7
 		hit = true
-	if thing.at.y < AREA.position.y + r * 0.6 or thing.at.y > AREA.end.y - r * 0.5:
-		thing.at.y = clampf(thing.at.y, AREA.position.y + r * 0.6, AREA.end.y - r * 0.5)
+	if thing.at.y < area.position.y + r * 0.6 or thing.at.y > area.end.y - r * 0.5:
+		thing.at.y = clampf(thing.at.y, area.position.y + r * 0.6, area.end.y - r * 0.5)
 		thing.vel.y *= -0.7
 		hit = true
 	if hit and speed > 150.0 and float(thing.hurt) <= 0.0:
@@ -577,9 +636,9 @@ func _walk(thing: Dictionary, delta: float) -> void:
 		thing.at += thing.walk * delta
 		if absf(thing.walk.x) > 4.0:
 			thing.face = signf(thing.walk.x)
-		if not AREA.grow(-14.0).has_point(thing.at):
-			thing.walk = (SPOTS[0] - thing.at).normalized() * pace
-			thing.at = thing.at.clamp(AREA.position + Vector2.ONE * 10.0, AREA.end - Vector2.ONE * 10.0)
+		if not area.grow(-14.0).has_point(thing.at):
+			thing.walk = (spots[0] - thing.at).normalized() * pace
+			thing.at = thing.at.clamp(area.position + Vector2.ONE * 10.0, area.end - Vector2.ONE * 10.0)
 
 
 # ---------------------------------------------------------------- köpek
@@ -598,16 +657,21 @@ func step(delta: float) -> void:
 	var slow := delta * (0.3 if teaching() else 1.0)
 	_move(slow)
 	_step_things(slow)
-	_step_boxes(delta)
+	if not tur.on():
+		_slide(delta)
+		_step_boxes(delta)
 	_step_shots(delta)
 	_step_acts(delta)
 	_step_finale(delta)
 	_step_extras(delta)
-	_step_event(delta)
+	tur.step(delta)
+	if not tur.on():
+		_step_event(delta)
 	for i in range(things.size() - 1, -1, -1):
 		if things[i].gone:
 			things.remove_at(i)
-	_step_room()
+	if not tur.on():
+		_step_room()
 	_pay_out(delta)
 	roller = maxf(0.0, roller - delta)
 	dazed = maxf(0.0, dazed - delta)
@@ -616,8 +680,18 @@ func step(delta: float) -> void:
 	fresh_room = maxf(0.0, fresh_room - delta)
 	swirl = move_toward(swirl, 1.0 if wild() else 0.0, delta)
 	_step_me(delta)
+	_early = maxf(0.0, _early - delta)
 	if not quiet:
+		fx.position.x = -cam
+		fx.goal.x = 18.0 + cam
 		art.tick(delta)
+
+
+## Direkler yeni odanın yerlerine kayar.
+func _slide(delta: float) -> void:
+	var home: Array = LAYOUTS[rooms % LAYOUTS.size()]
+	for i in SPOTS.size():
+		spots[i] = spots[i].move_toward(home[i], 460.0 * delta)
 
 
 func teaching() -> bool:
@@ -629,7 +703,9 @@ func near_pole() -> int:
 	var best := -1
 	var far := leash()
 	for i in poles():
-		var gap := at.distance_to(SPOTS[i])
+		if tur.on() and (i < SPOTS.size() or i == _last_pole):
+			continue
+		var gap := at.distance_to(spots[i])
 		if gap < far:
 			far = gap
 			best = i
@@ -637,6 +713,17 @@ func near_pole() -> int:
 
 
 var _stretch_t := 0.0
+## Direğe varmadan bir an önce basıldı: köpek durmaz, menzile girince dolanır.
+var _early := 0.0
+
+
+func _pole_soon() -> bool:
+	for i in range(1, 6):
+		var spot := at + vel * 0.045 * i
+		for n in poles():
+			if spot.distance_to(spots[n]) < leash():
+				return true
+	return false
 
 
 func _hand() -> void:
@@ -645,13 +732,28 @@ func _hand() -> void:
 			mode = REST
 		return
 	if pad.alt and bone_wait <= 0.0:
-		bone = {"at": pad.aim.clamp(AREA.position, AREA.end), "left": 3.0}
+		bone = {"at": (pad.aim + Vector2(cam, 0)).clamp(area.position, area.end), "left": 3.0}
 		bone_wait = 5.0
 		play("firlat", 1.5)
 	var press := pad.fire or pad.jump
+	if tur.on():
+		# Turda basılı tutmak yeter: menzile giren yeni direğe kendiliğinden dolanır.
+		if tur.mode == Tur.GO:
+			if mode == FLY and press and lock <= 0.0 and near_pole() >= 0:
+				_hook(near_pole())
+			elif mode == ORBIT and not press:
+				_let_go(false)
+		return
+	if _early > 0.0 and mode == FLY and near_pole() >= 0 and lock <= 0.0:
+		_early = 0.0
+		if press:
+			_hook(near_pole())
+			return
 	if pad.tap or pad.hop:
 		if mode == FLY and vel.length() > 120.0 and lock <= 0.0 and near_pole() >= 0:
 			_hook(near_pole())
+		elif mode == FLY and vel.length() > 220.0 and lock <= 0.0 and _pole_soon():
+			_early = 0.3
 		elif mode != ORBIT and pad.tap and dazed <= 0.0:
 			mode = STRETCH
 			vel = Vector2.ZERO
@@ -726,7 +828,7 @@ var avize: Dictionary = {}
 
 
 func _hook(pole: int) -> void:
-	var out := at - SPOTS[pole]
+	var out := at - spots[pole]
 	var r := clampf(out.length(), 26.0, leash())
 	var relay := _pole_left > 0.0 and _last_pole != pole and not _relayed
 	orbit = {"pole": pole, "r": r, "from": r, "a": out.angle(), "way": 1.0 if out.cross(vel) >= 0.0 else -1.0, "sum": 0.0, "turns": 0, "speed": clampf(vel.length(), 210.0 + 130.0 * breath(), 760.0)}
@@ -735,10 +837,10 @@ func _hook(pole: int) -> void:
 	_pole_left = 0.0
 	if relay:
 		_relayed = true
-		_say(SPOTS[pole], "ÇİFT TUR!", RetroUI.ACCENT_AMBER, 13)
+		_say(spots[pole], "ÇİFT TUR!", RetroUI.ACCENT_AMBER, 13)
 		play("gol_isin", 1.3)
 		if not quiet:
-			fx.ring(SPOTS[pole], RetroUI.ACCENT_AMBER, 44.0, 0.25)
+			fx.ring(spots[pole], RetroUI.ACCENT_AMBER, 44.0, 0.25)
 	else:
 		chain += 1
 	tasma.runs += 1
@@ -750,7 +852,7 @@ func _hook(pole: int) -> void:
 		orbit.sum = TAU * 0.98
 	play("zincir", 1.1)
 	if not quiet:
-		fx.ring(SPOTS[pole], Color("ffc93a"), 26.0, 0.25)
+		fx.ring(spots[pole], Color("ffc93a"), 26.0, 0.25)
 
 
 func _let_go(snapped: bool) -> void:
@@ -759,12 +861,15 @@ func _let_go(snapped: bool) -> void:
 	var out := Vector2.from_angle(orbit.a)
 	vel = Vector2(-out.y, out.x) * float(orbit.way) * float(orbit.speed) * (0.86 + (0.42 if snapped else 0.24) * breath())
 	mode = FLY
+	if tur.on():
+		vel = tur.release(vel)
+		lock = 0.12
 	if not snapped:
 		if baki("istif") and int(orbit.turns) > 0:
 			_saved_turn = true
 		play("atil", 1.0)
 	elif not quiet:
-		fx.burst(SPOTS[orbit.pole], RetroUI.ACCENT_RED, 14, 220.0)
+		fx.burst(spots[orbit.pole], RetroUI.ACCENT_RED, 14, 220.0)
 	if tasma.runs > 0:
 		_keep()
 
@@ -777,13 +882,13 @@ func _snap() -> void:
 	jolt(3.0, 0.16)
 	_let_go(true)
 	if has_up("patlak"):
-		_blast(SPOTS[orbit.pole], 160.0 if combo("dinamit") else 86.0, 3.0, shot, 420.0)
+		_blast(spots[orbit.pole], 160.0 if combo("dinamit") else 86.0, 3.0, shot, 420.0)
 		lock = 0.7
 		play("patla", 0.9)
 
 
 func _move(delta: float) -> void:
-	if not finale.is_empty():
+	if not finale.is_empty() or tur.on() and tur.mode != Tur.GO:
 		return
 	if chase > 0.0:
 		_chase(delta)
@@ -842,7 +947,7 @@ func _idle(delta: float) -> void:
 		face = signf(way.x)
 	if small.is_empty() or way.length() > float(small.r) + 10.0:
 		at += way.normalized() * minf(way.length(), (190.0 if not bone.is_empty() else 50.0) * delta)
-		at = at.clamp(AREA.position + Vector2.ONE * 8.0, AREA.end - Vector2.ONE * 6.0)
+		at = at.clamp(area.position + Vector2.ONE * 8.0, area.end - Vector2.ONE * 6.0)
 		_gather()
 		return
 	_gnaw -= delta
@@ -853,6 +958,7 @@ func _idle(delta: float) -> void:
 
 func _fly(delta: float) -> void:
 	var speed := vel.length()
+	var was_fast := speed
 	var easy := tasma.has(0)
 	speed = maxf(0.0, speed - (speed * (0.28 if easy else 0.5) + (40.0 if easy else 80.0)) * delta)
 	if chase > 0.0:
@@ -862,6 +968,10 @@ func _fly(delta: float) -> void:
 		vel = Vector2.from_angle(rotate_toward(vel.angle(), (Vector2(bone.at) - at).angle(), 6.5 * delta))
 		speed = maxf(speed, 300.0)
 	vel = vel.normalized() * speed
+	if tur.on():
+		vel = vel.normalized() * was_fast
+		tur.steer(delta)
+		speed = vel.length()
 	if absf(vel.x) > 12.0:
 		face = signf(vel.x)
 	at += vel * delta
@@ -879,17 +989,20 @@ func _fly(delta: float) -> void:
 func _wall(speed: float) -> void:
 	var r := minf(radius(), 26.0) * 0.7
 	var side := Vector2.ZERO
-	if at.x < AREA.position.x + r:
+	if at.x < area.position.x + r:
 		side.x = 1.0
-	elif at.x > AREA.end.x - r:
+	elif at.x > area.end.x - r:
 		side.x = -1.0
-	if at.y < AREA.position.y + r * 0.5:
+	if at.y < area.position.y + r * 0.5:
 		side.y = 1.0
-	elif at.y > AREA.end.y - r * 0.4:
+	elif at.y > area.end.y - r * 0.4:
 		side.y = -1.0
 	if side == Vector2.ZERO:
 		return
-	at = at.clamp(AREA.position + Vector2(r, r * 0.5), AREA.end - Vector2(r, r * 0.4))
+	if side.x == -float(tur.side) and speed > 230.0 and _can_tour():
+		tur.start()
+		return
+	at = at.clamp(area.position + Vector2(r, r * 0.5), area.end - Vector2(r, r * 0.4))
 	if side.x != 0.0:
 		vel.x = absf(vel.x) * side.x
 	if side.y != 0.0:
@@ -918,8 +1031,13 @@ func _wall(speed: float) -> void:
 				vel = pick.normalized() * orig.length()
 
 
+## Çatlak doldu mu, köpek şimdi duvarı delebilir mi?
+func _can_tour() -> bool:
+	return tur.ready() and not tur.on() and not wild() and chase <= 0.0 and finale.is_empty()
+
+
 func _damage(speed: float) -> float:
-	return speed / 300.0 * (1.0 + up("mama")) * (0.6 + 0.4 * size())
+	return (2.4 if tur.on() else 1.0) * speed / 300.0 * (1.0 + up("mama")) * (0.6 + 0.4 * size())
 
 
 ## Uçan ya da dönen köpek önüne geleni vurur.
@@ -947,7 +1065,10 @@ func _ram(speed: float) -> void:
 			continue
 		if tasma.has(0) and tasma.evolved[0]:
 			continue
-		if broke:
+		if tur.on():
+			# Komşuda sekmez, süpürür geçer.
+			vel *= (0.995 if tasma.has(0) else 0.986) if broke else 0.96
+		elif broke:
 			vel *= 0.985 if tasma.has(0) else 0.955
 		else:
 			# Kırılmayan eşyadan seker.
@@ -968,19 +1089,19 @@ func _turn(delta: float) -> void:
 	var most := most_turns()
 	orbit.r = maxf(24.0, lerpf(float(orbit.from), 26.0, minf(1.0, float(orbit.sum) / (TAU * (most + 0.5)))))
 	var out := Vector2.from_angle(orbit.a)
-	at = SPOTS[orbit.pole] + out * float(orbit.r)
+	at = spots[orbit.pole] + out * float(orbit.r)
 	vel = Vector2(-out.y, out.x) * float(orbit.way) * speed
 	if absf(vel.x) > 40.0:
 		face = signf(vel.x)
-	if not AREA.has_point(at):
-		at = at.clamp(AREA.position, AREA.end)
+	if not area.has_point(at):
+		at = at.clamp(area.position, area.end)
 		if not quiet and randf() < 0.3:
 			fx.burst(at, Color("ffe27a"), 2, 120.0)
 	_gather()
 	_ram(speed)
 	if has_up("tel"):
 		for thing in things:
-			if not thing.gone and float(thing.hurt) <= 0.0 and Geometry2D.get_closest_point_to_segment(thing.at, SPOTS[orbit.pole], at).distance_to(thing.at) < float(thing.r) * 0.7:
+			if not thing.gone and float(thing.hurt) <= 0.0 and Geometry2D.get_closest_point_to_segment(thing.at, spots[orbit.pole], at).distance_to(thing.at) < float(thing.r) * 0.7:
 				_hit(thing, 1.8 if combo("testere") else 0.9, vel.normalized() * 120.0, shot)
 	if float(orbit.sum) >= TAU * (int(orbit.turns) + 1):
 		orbit.turns = int(orbit.turns) + 1
@@ -993,16 +1114,19 @@ func _whole_turn() -> void:
 	var pole: int = orbit.pole
 	job("tur")
 	play("ileri", 0.9 + 0.12 * int(orbit.turns), 30)
-	var row := tasma.turned(self, pole, int(orbit.turns) == 1)
+	var row := tasma.turned(self, hut_of(pole), int(orbit.turns) == 1)
 	job("karisim", float(found()))
 	for i in 4:
 		job("uzuv", float(tasma.rank(i)))
 	if int(row.kind) >= 0:
-		_effect(int(row.kind), SPOTS[pole], mini(3, maxi(1, int(row.lv))), bool(row.fused), int(orbit.turns) == 1)
+		_effect(int(row.kind), spots[pole], mini(3, maxi(1, int(row.lv))), bool(row.fused), int(orbit.turns) == 1)
 	else:
-		_blast(SPOTS[pole], 40.0, 0.6, shot, 120.0)
-	if int(row.last) >= 0:
-		_last(int(row.last), SPOTS[pole])
+		_blast(spots[pole], 40.0, 0.6, shot, 120.0)
+	if tur.on() and int(row.last) >= 0:
+		# Son gösteri eve dönünce başlar.
+		tur.last_kind = int(row.last)
+	elif int(row.last) >= 0:
+		_last(int(row.last), spots[pole])
 
 
 ## Bulunan çift ve karışım sayısı.
@@ -1064,9 +1188,9 @@ func _step_boxes(delta: float) -> void:
 	# Yeni açılan uzuv hemen gelir.
 	var limb: int = open - 1 if tasma.xp[open - 1] == 0 and open - 1 in picks else picks.pick_random()
 	for i in 20:
-		var spot := SPOTS[randi() % poles()] + Vector2.from_angle(randf() * TAU) * randf_range(46.0, 96.0)
+		var spot := spots[randi() % poles()] + Vector2.from_angle(randf() * TAU) * randf_range(46.0, 96.0)
 		if _free_at(spot, 12.0) or i == 19:
-			boxes.append({"limb": limb, "at": spot.clamp(AREA.position + Vector2.ONE * 16.0, AREA.end - Vector2.ONE * 14.0), "age": 0.0})
+			boxes.append({"limb": limb, "at": spot.clamp(area.position + Vector2.ONE * 16.0, area.end - Vector2.ONE * 14.0), "age": 0.0})
 			play("kon", 1.3)
 			return
 
@@ -1076,13 +1200,13 @@ func _step_me(delta: float) -> void:
 	if mode == STRETCH:
 		me = me.lerp(at + pull * 0.8 + pull.normalized() * 22.0, minf(1.0, delta * 16.0))
 	elif mode == ORBIT:
-		me = me.lerp(SPOTS[orbit.pole] + Vector2(0, 4), minf(1.0, delta * 18.0))
+		me = me.lerp(spots[orbit.pole] + Vector2(0, 4), minf(1.0, delta * 18.0))
 	else:
 		var gap := me - at
 		var far := 58.0 if mode == FLY else 40.0
 		if gap.length() > far:
 			me = at + gap.normalized() * lerpf(gap.length(), far, minf(1.0, delta * (18.0 if mode == FLY else 4.0)))
-	me = me.clamp(AREA.position + Vector2(4, 0), AREA.end - Vector2(4, 0))
+	me = me.clamp(area.position + Vector2(4, 0), area.end - Vector2(4, 0))
 
 
 # ---------------------------------------------------------------- karışımların işi
@@ -1115,8 +1239,8 @@ func _effect(kind: int, where: Vector2, level: int, big: bool, loud := true) -> 
 		2:
 			for i in 3 if big else 1:
 				var left := randf() < 0.5
-				var y := clampf(where.y + (i - (1 if big else 0)) * 62.0, AREA.position.y + 22.0, AREA.end.y - 20.0)
-				_fire("kamyon", Vector2(-40.0 if left else 680.0, y), Vector2(400.0 if left else -400.0, 0), {"r": 24.0 + 3.0 * level, "dmg": hard * 2.0, "life": 2.2, "big": big})
+				var y := clampf(where.y + (i - (1 if big else 0)) * 62.0, area.position.y + 22.0, area.end.y - 20.0)
+				_fire("kamyon", Vector2(cam + (-40.0 if left else 680.0), y), Vector2(400.0 if left else -400.0, 0), {"r": 24.0 + 3.0 * level, "dmg": hard * 2.0, "life": 2.2, "big": big})
 			play("duduk", 0.7)
 		3:
 			var fall := {"hits": 0}
@@ -1124,7 +1248,7 @@ func _effect(kind: int, where: Vector2, level: int, big: bool, loud := true) -> 
 				var goal := where + Vector2.from_angle(randf() * TAU) * randf_range(30.0, 190.0)
 				if not things.is_empty() and randf() < 0.8:
 					goal = things.pick_random().at
-				acts.append({"kind": "dus", "at": goal.clamp(AREA.position, AREA.end), "t": -0.12 * i, "life": 0.6, "n": -1, "dmg": hard * 1.5, "shot": fall if i > 0 else by, "roof": false})
+				acts.append({"kind": "dus", "at": goal.clamp(area.position, area.end), "t": -0.12 * i, "life": 0.6, "n": -1, "dmg": hard * 1.5, "shot": fall if i > 0 else by, "roof": false})
 			play("gol_dalis", 1.2)
 		4:
 			var near := things.filter(func(thing: Dictionary) -> bool: return not thing.gone and float(thing.born) >= 0.0)
@@ -1168,10 +1292,10 @@ func _step_shots(delta: float) -> void:
 		var free: bool = item.kind in ["kamyon", "araba", "suru"]
 		if not free:
 			var r: float = float(item.r) * 0.6
-			if item.at.x < AREA.position.x + r and item.vel.x < 0.0 or item.at.x > AREA.end.x - r and item.vel.x > 0.0:
+			if item.at.x < area.position.x + r and item.vel.x < 0.0 or item.at.x > area.end.x - r and item.vel.x > 0.0:
 				item.vel.x = -item.vel.x
 				item.left = int(item.left) - 1
-			if item.at.y < AREA.position.y + r and item.vel.y < 0.0 or item.at.y > AREA.end.y - r and item.vel.y > 0.0:
+			if item.at.y < area.position.y + r and item.vel.y < 0.0 or item.at.y > area.end.y - r and item.vel.y > 0.0:
 				item.vel.y = -item.vel.y
 				item.left = int(item.left) - 1
 		if float(item.life) <= 0.0 or int(item.left) < 0:
@@ -1317,8 +1441,8 @@ func _step_finale(delta: float) -> void:
 					var spot: Vector2 = [Vector2(130, 200), Vector2(320, 180), Vector2(510, 200), Vector2(320, 200)][i]
 					_blast(spot, 118.0 if i < 3 else 320.0, 7.0 if i < 3 else 4.0, by, 380.0)
 					for hut in poles():
-						if SPOTS[hut].distance_to(spot) < 120.0:
-							_effect(5, SPOTS[hut], 2, true, false)
+						if spots[hut].distance_to(spot) < 120.0:
+							_effect(5, spots[hut], 2, true, false)
 					play("cokus", 0.8)
 					jolt(7.0, 0.35)
 			if t > 2.9:
@@ -1328,7 +1452,7 @@ func _step_finale(delta: float) -> void:
 			if int(t / 0.055) > int(finale.beat) and t < 2.4:
 				finale.beat = int(t / 0.055)
 				var left := t < 1.2
-				_fire("suru", Vector2(-24.0 if left else 664.0, randf_range(AREA.position.y + 6.0, AREA.end.y)), Vector2(520.0 if left else -520.0, randf_range(-30, 30)), {"r": 13.0, "dmg": 2.2, "life": 1.6, "frame": randi() % 4, "shot": by})
+				_fire("suru", Vector2(-24.0 if left else 664.0, randf_range(area.position.y + 6.0, area.end.y)), Vector2(520.0 if left else -520.0, randf_range(-30, 30)), {"r": 13.0, "dmg": 2.2, "life": 1.6, "frame": randi() % 4, "shot": by})
 				play("hav", randf_range(0.8, 1.7), 90, -4.0)
 			if t > 3.4:
 				_end_finale()
@@ -1336,7 +1460,7 @@ func _step_finale(delta: float) -> void:
 
 func _end_finale() -> void:
 	finale = {}
-	at = at.clamp(AREA.position + Vector2.ONE * 10.0, AREA.end - Vector2.ONE * 10.0)
+	at = at.clamp(area.position + Vector2.ONE * 10.0, area.end - Vector2.ONE * 10.0)
 	dazed = 0.5
 
 
@@ -1373,7 +1497,7 @@ func _step_extras(delta: float) -> void:
 		fluff = 0.0
 		play("hapsu", 1.0)
 		jolt(5.0, 0.25)
-	if has_up("kedi") and finale.is_empty() and chase <= 0.0:
+	if has_up("kedi") and not tur.on() and finale.is_empty() and chase <= 0.0:
 		_cat_wait -= delta
 		if _cat_wait <= 0.0 and mode <= REST and not wild():
 			_cat_wait = 9.0 if combo("tazi") else 18.0
@@ -1425,7 +1549,7 @@ func _step_event(delta: float) -> void:
 				var limbs := range(tasma.opened())
 				limbs.shuffle()
 				for i in mini(2, limbs.size()):
-					boxes.append({"limb": limbs[i], "at": (spot + Vector2((i * 2 - 1) * 44.0, 22.0)).clamp(AREA.position + Vector2.ONE * 16.0, AREA.end - Vector2.ONE * 14.0), "age": 0.0})
+					boxes.append({"limb": limbs[i], "at": (spot + Vector2((i * 2 - 1) * 44.0, 22.0)).clamp(area.position + Vector2.ONE * 16.0, area.end - Vector2.ONE * 14.0), "age": 0.0})
 				_event_left = minf(_event_left, 1.5)
 				shout("AVİZE İNDİ!", Color("a8f0ff"))
 				play("patla", 1.2)
@@ -1503,7 +1627,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return (finale.is_empty() or bool(finale.get("wild", false))) and chase <= 0.0
+	return not tur.on() and (finale.is_empty() or bool(finale.get("wild", false))) and chase <= 0.0
 
 
 func wild_start() -> void:
@@ -1518,12 +1642,12 @@ func wild_beat(n: int) -> void:
 		_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 	_also = both[0]
 	for i in 3 + n:
-		_fire("kopya", SPOTS[0], Vector2.from_angle(TAU * i / (3 + n) + n) * 380.0, {"shot": {"hits": 0}, "r": 13.0, "dmg": 2.0, "left": 4, "life": 3.6, "frame": 2})
+		_fire("kopya", spots[0], Vector2.from_angle(TAU * i / (3 + n) + n) * 380.0, {"shot": {"hits": 0}, "r": 13.0, "dmg": 2.0, "left": 4, "life": 3.6, "frame": 2})
 	if n >= 5 and not _wild_last:
 		_wild_last = true
 		if mode == ORBIT:
 			_let_go(false)
-		_last(2, SPOTS[0])
+		_last(2, spots[0])
 	play("hav", 0.7 - 0.05 * n)
 	jolt(2.0 + n, 0.3)
 
@@ -1540,6 +1664,7 @@ func wild_end() -> void:
 
 func wild_skip() -> void:
 	_wild_last = false
+	tur.stop()
 	finale = {}
 	chase = 0.0
 	hooks = maxi(1, hooks)
@@ -1547,7 +1672,7 @@ func wild_skip() -> void:
 
 
 func hands() -> PackedVector2Array:
-	return PackedVector2Array([pad.aim, at])
+	return PackedVector2Array([pad.aim, at - Vector2(cam, 0)])
 
 
 # ---------------------------------------------------------------- robot
@@ -1571,6 +1696,8 @@ func bot(delta: float) -> void:
 						var gap: Vector2 = box.at - at
 						if gap.dot(way) > 0.0 and absf(gap.cross(way)) < 20.0:
 							sum += 6.0
+					if tur.ready() and way.x * tur.side > 0.9:
+						sum += 25.0
 					if sum > best:
 						best = sum
 						_bot_way = way
@@ -1586,11 +1713,21 @@ func bot(delta: float) -> void:
 			if _bot_wait <= 0.0 and pull.length() > 60.0:
 				pad.fire = false
 				_bot_wait = randf_range(0.15, 0.4)
+		FLY when tur.on():
+			# Komşularda: önündeki eşyaya süzül, nefes varken direğe dolan.
+			var next: Dictionary = {}
+			for thing in things:
+				if not thing.gone and (thing.at.x - at.x) * tur.side > 20.0 and (next.is_empty() or absf(thing.at.x - at.x) < absf(next.at.x - at.x)):
+					next = thing
+			if not next.is_empty():
+				pad.aim = Vector2(320, next.at.y)
+			pad.fire = breath() > 0.4 and vel.length() < 520.0
+			_bot_turns = randi_range(1, 2)
 		FLY:
 			pad.fire = false
 			if _bot_wait <= 0.0:
 				_bot_wait = 0.16
-				if near_pole() >= 0 and at.distance_to(SPOTS[near_pole()]) < 90.0 and randf() < 0.55:
+				if near_pole() >= 0 and at.distance_to(spots[near_pole()]) < 90.0 and randf() < 0.55:
 					pad.fire = true
 					pad.tap = true
 					_bot_turns = randi_range(1, 5)
@@ -1598,7 +1735,7 @@ func bot(delta: float) -> void:
 					# Yavaşladı: beklemeden yeniden ger.
 					pad.fire = false
 		ORBIT:
-			pad.fire = true
+			pad.fire = not tur.on() or int(orbit.turns) < _bot_turns
 			if int(orbit.turns) >= _bot_turns:
 				for thing in things:
 					var gap: Vector2 = thing.at - at
@@ -1625,6 +1762,12 @@ func demo(what: String) -> void:
 	acts.clear()
 	shots.clear()
 	match what:
+		"duvar":
+			tur.crack = 1.0
+			tur.due = 1.0
+			tur.side = 1
+			at = Vector2(330, 214)
+			tasma.limbs.assign([1, 3])
 		"kulube", "kay":
 			game.progress.boards["gulle:direk"] = 2
 			for i in 5:
