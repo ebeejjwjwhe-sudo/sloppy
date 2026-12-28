@@ -25,6 +25,12 @@ func tick(delta: float) -> void:
 		_halo = 1.6
 
 
+## Delikten geçince yeni masaüstü zaten öndedir; kayma gösterisi olmaz.
+func skip_slide() -> void:
+	_seen_desk = k.desks
+	_slide = 0.0
+
+
 func draw() -> void:
 	var shake: Vector2 = k.shift()
 	_wall(shake)
@@ -34,11 +40,15 @@ func draw() -> void:
 		_window(item, shake)
 	for zone: Dictionary in k.zones:
 		_zone(zone, shake)
+	_partner(shake)
 	_acts(shake, false)
-	_critters(shake)
+	if k.delik.mode != k.Delik.TURN:
+		_critters(shake)
 	_acts(shake, true)
 	_extras(shake)
-	if not k.tray_win.is_empty():
+	_names(shake)
+	k.delik.draw(shake)
+	if not k.tray_win.is_empty() and not k.delik.on():
 		var at: Vector2 = k.tray_win.at + shake
 		var box := Rect2(at - Vector2(38, 11), Vector2(76, 22))
 		k.box(box, Masa.TINT[int(k.tray_win.id) % 4], 2.0)
@@ -47,13 +57,17 @@ func draw() -> void:
 	if not k.finale.is_empty():
 		_finale(shake)
 	_teach()
-	_panel()
+	if not k.delik.on():
+		_panel()
+	k.delik.draw_panel()
 
 
 # ---------------------------------------------------------------- duvar ve pencere
 
 func _wall(shake: Vector2) -> void:
 	k.draw_rect(Rect2(0, 0, 640, 360), RetroUI.INK_BLACK)
+	if k.delik.draw_wall(shake):
+		return
 	var page := W3Art.texture("ust_masa")
 	k.draw_texture_rect_region(page, Rect2(Vector2(0, 22) + shake, Vector2(640, 338)), W3Art.cell("ust_masa", k.desks % 4))
 	if _slide > 0.0 and k.desks > 0:
@@ -188,9 +202,6 @@ func _zone(zone: Dictionary, shake: Vector2) -> void:
 	k.draw_rect(space, (Color("ff8a3c") if wide_now else Color("7fe3ff")) if dragging else Color("fff6e4"), false, edge + (1.0 if dragging else 0.0))
 	if dragging and int(zone.a.id) < 10 and int(zone.b.id) < 10:
 		k.text(Vector2(clampf(mid.x, 40, 600), clampf(mid.y + 3.0, 34, 348)), "GENİŞ" if wide_now else "ŞERİT", 9, Color("ff8a3c") if wide_now else Color("7fe3ff"))
-	if float(zone.age) < 1.5 and int(zone.a.id) < 10 and not zone.a.copy and not zone.b.copy:
-		var rise := minf(1.0, float(zone.age) * 6.0)
-		k.text(Vector2(clampf(mid.x, 60, 580), space.position.y - 6.0 * rise), Masa.name_of("kes_%d" % kind), 12, Color(RetroUI.TEXT_LIGHT, minf(1.0, (1.5 - float(zone.age)) * 3.0)))
 	if int(zone.a.id) < 10 and int(zone.b.id) < 10 and k.masa.glue[kind / 2] > 0 and not kind / 2 in k.masa.saved:
 		# Yapışma: bant dolunca iki pencere tek olur.
 		var tape := Rect2(mid.x - 22, space.end.y - 7, 44, 4)
@@ -202,6 +213,45 @@ func _zone(zone: Dictionary, shake: Vector2) -> void:
 	# Donmaya yakın uyarı: kenar soğur.
 	if float(zone.left) < 0.4 and k.masa.runs > 6 and int(zone.a.id) < 10:
 		k.draw_rect(space, Color(0.66, 0.88, 1.0, 0.45 * (1.0 - float(zone.left) / 0.4)))
+
+
+## Yeni doğan kesişimlerin adı, en üstte; yan yana gelenler alt alta dizilir, üst üste binmez.
+func _names(shake: Vector2) -> void:
+	var used: Array[Vector2] = []
+	for zone: Dictionary in k.zones:
+		if zone.soup or zone.frozen or float(zone.age) >= 1.5 or int(zone.a.id) >= 10 or zone.a.copy or zone.b.copy:
+			continue
+		var at: Vector2 = Vector2(clampf(zone.area.get_center().x, 70, 570), maxf(70.0, zone.area.position.y - 6.0 * minf(1.0, float(zone.age) * 6.0)))
+		for turn in used.size():
+			for old in used:
+				if absf(old.x - at.x) < 130.0 and absf(old.y - at.y) < 15.0:
+					at.y = old.y - 15.0 if old.y > 100.0 else old.y + 15.0
+		used.append(at)
+		k.text(at + shake, Masa.name_of("kes_%d" % int(zone.kind)), 13, Color(RetroUI.TEXT_LIGHT, minf(1.0, (1.5 - float(zone.age)) * 3.0)))
+
+
+## Tutulan pencereyi hangi pencere bekliyor? En çok istenen eş, çerçevesiyle yanıp söner.
+func _partner(shake: Vector2) -> void:
+	if k.held.is_empty() or int(k.held.id) >= 10:
+		return
+	var votes: Array[int] = [0, 0, 0, 0]
+	for c: Dictionary in k.critters:
+		if int(c.state) == 0 and _wants(c, int(k.held.id)):
+			var both: Array = Masa.PAIRS[int(c.wish) / 2]
+			votes[both[1] if int(both[0]) == int(k.held.id) else both[0]] += 1
+	var best := votes.find(votes.max())
+	if votes[best] == 0:
+		return
+	for item: Dictionary in k.windows:
+		if int(item.id) == best and not item.copy:
+			var space: Rect2 = k.rect_of(item).grow_individual(0, k.BAR, 0, 0).grow(4.0 + 2.0 * sin(k.clock * 9.0))
+			space.position += shake
+			k.draw_rect(space, RetroUI.INK_BLACK, false, 5.0)
+			k.draw_rect(space, RetroUI.ACCENT_AMBER, false, 2.5)
+
+
+func _wants(c: Dictionary, what: int) -> bool:
+	return what in Masa.PAIRS[int(c.wish) / 2]
 
 
 ## Kesişimin içinde kıpırdayan şeyler.
@@ -248,7 +298,7 @@ func _critters(shake: Vector2) -> void:
 	for c: Dictionary in list:
 		_critter(c, shake)
 	for c: Dictionary in list:
-		if int(c.state) == 0 and float(c.z) < 60.0:
+		if int(c.state) == 0 and float(c.z) < 60.0 and k.delik.mode != k.Delik.OPEN:
 			_bubble(c, shake)
 
 
@@ -257,6 +307,8 @@ func _critter(c: Dictionary, shake: Vector2) -> void:
 	var size: float = float(c.size) * 0.62
 	if happy and float(c.left) < 0.2:
 		size *= maxf(0.1, float(c.left) / 0.2)
+	if k.delik.mode == k.Delik.OPEN:
+		size *= clampf(c.at.distance_to(k.delik.at) / (k.delik.r + 46.0), 0.35, 1.0)
 	var hop := 0.0
 	var turn := 0.0
 	if not happy:
@@ -282,6 +334,9 @@ func _bubble(c: Dictionary, shake: Vector2) -> void:
 	var spot: Vector2 = c.at + shake - Vector2(0, 41.0 * float(c.size) + float(c.z) * 0.6)
 	spot.y = maxf(spot.y, 36.0)
 	var likes: bool = c.get("likes", false)
+	# Pencere tutarken onu isteyenlerin balonu büyür, ilgisizler küçülür.
+	if not likes and not k.held.is_empty() and int(k.held.id) < 10:
+		big *= 1.22 if _wants(c, int(k.held.id)) else 0.62
 	var r := 11.0 * big
 	k.draw_circle(spot, r + 1.5, RetroUI.INK_BLACK)
 	k.draw_circle(spot, r, Color("fff6e4") if not likes else Color("c8f5a8"))

@@ -3956,6 +3956,7 @@ func _test_ust() -> void:
 		game.enter_kat(game.rooms[at])
 		check(game.kat.masa.pack() == clean, "bozuk masa kaydı baştan kurulur: %s" % [bad])
 		game.leave_kat()
+	_ust_delik()
 	for demo: Dictionary in W3Kats.fact("ust", "DEMOS"):
 		fresh(W3Progress.COINS)
 		game.enter_kat(game.rooms[at])
@@ -3965,6 +3966,100 @@ func _test_ust() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feat("ust") > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+
+
+## EKRAN DELİNDİ: ölü piksel, üç pencere, yutma, öbür masaüstü, fışkıranlar; sallanan masa ve tutulanı isteyenler.
+func _ust_delik() -> void:
+	const Masa := preload("res://scripts/w3/kat/w3_ust_masa.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	var room: W3Room = game.rooms[W3Progress.room_index("ust")]
+	game.enter_kat(room)
+	var kat: Node2D = game.kat
+	var hole: RefCounted = kat.delik
+	kat._event_next = 9999.0
+	hole.played = 999.0
+	hole.step(STEP)
+	check(hole.mode == hole.OFF, "üçüncü pencere açılmadan ölü piksel çıkmaz")
+	kat.masa.runs = Masa.OPEN_AT[3]
+	kat._opened_new()
+	hole.played = 0.0
+	kat._idle = 20.0
+	for i in 60 * 60:
+		hole.step(STEP)
+	check(hole.mode == hole.OFF and hole.played == 0.0, "oynanmadan geçen süre sayılmaz")
+	kat._idle = 0.0
+	for i in 60 * 36:
+		hole.step(STEP)
+		if hole.mode == hole.READY:
+			break
+	check(hole.mode == hole.READY, "ilk ölü piksel 36 saniyede çıkar")
+	# İki pencere ve bir kopya yetmez, üç ayrı pencere ister.
+	for i in 4:
+		kat._base(i).at = Vector2(90 if i % 2 == 0 else 550, 90 if i < 2 else 280)
+	hole.spot = Vector2(320, 180)
+	kat._base(0).at = Vector2(300, 170)
+	kat._base(1).at = Vector2(340, 170)
+	kat._window(0, Vector2(320, 190), {"copy": true, "left": 9.0})
+	hole.step(STEP)
+	check(hole.mode == hole.READY and hole.covering().size() == 2, "aynı pencerenin kopyası üçüncü sayılmaz")
+	kat.windows.pop_back()
+	p.dex.erase("ust:kes_7")
+	for kind: int in [0, 1, 3, 5, 6]:
+		p.dex["ust:kes_%d" % kind] = 1
+	kat.masa.xp.fill(0)
+	kat._base(2).at = Vector2(320, 200)
+	hole.step(STEP)
+	check(hole.on() and hole.trio == [0, 1, 2], "üç ayrı pencere pikseli örtünce ekran delinir")
+	check(hole.lit == [0, 1, 3, 6], "yalnız bu üç pencerenin bilinen kesişimleri yanar: %s" % [hole.lit])
+	check(not kat.wild_ready() and kat.windows.size() == 1, "coşku bekler, üç pencere deliğe girer")
+	# Basılı tutunca delik fareye gider, yuttukça büyür.
+	kat.critters.clear()
+	kat._spawn_wait = 99.0
+	for i in 12:
+		kat._critter(0, Vector2(500 + i * 4, 250), {"born": 1.0, "z": 0.0})
+	var small: float = hole.r
+	for i in 60 * 3:
+		kat.pad.clear()
+		kat.pad.fire = true
+		kat.pad.aim = Vector2(520, 250)
+		kat._spawn_wait = 99.0
+		if hole.mode == hole.OPEN:
+			kat.step(STEP)
+	check(hole.eaten == 12 and hole.r > small + 20.0 and hole.at.distance_to(Vector2(520, 250)) < 130.0, "delik sürüklenir, canlıları yutar, büyür: %d, %.0f" % [hole.eaten, hole.r])
+	var desk: int = kat.desks
+	var paid := p.earned[room.index]
+	var steps := 0
+	while hole.on() and steps < 60 * 20:
+		steps += 1
+		kat.pad.clear()
+		game.tick_kat(STEP)
+	check(not hole.on() and steps < 60 * 13 and hole.holes == 1, "delik kendi kapanır: %.1f sn" % (steps / 60.0))
+	check(kat.desks == desk + 1 and p.earned[room.index] > paid, "arkadaki masaüstü öne geçer ve öder")
+	check(range(4).all(func(n: int) -> bool: return not kat._base(n).is_empty()) and kat.windows.size() == 4, "bütün pencereler geri gelir")
+	check(range(3).all(func(n: int) -> bool: return kat.masa.xp[n] >= 5) and kat.menu.all(func(kind: int) -> bool: return kind in [0, 1, 3, 6]), "yığılan pencereler büyür, istekler bildiklerinden olur: %s" % [kat.masa.xp])
+	check(p.dex.has("ust:delik") and not p.dex.has("ust:kes_7"), "delik bilinmeyen tarifi kendiliğinden yazmaz")
+	# Hemen yeniden delinmez.
+	hole.step(STEP)
+	check(hole.mode == hole.OFF and hole.played < 1.0, "sıradaki ölü piksel için yeniden oynamak gerekir")
+	# Yarıda kesilirse masa bozulmaz.
+	hole.appear(Vector2(320, 180))
+	for n in 3:
+		kat._base(n).at = Vector2(300 + n * 20, 180)
+	hole.step(STEP)
+	check(hole.on(), "ikinci delik de açılır")
+	kat.wild_skip()
+	check(not hole.on() and range(4).all(func(n: int) -> bool: return not kat._base(n).is_empty()), "yarıda kesilen delik pencereleri geri verir")
+	# SALLANIYOR: eğim yön değiştirir.
+	kat._event = {}
+	kat.tilt = Vector2.ZERO
+	kat._start_event(W3Kats.fact("ust", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "egik")[0])
+	var ways := {}
+	for i in 60 * 8:
+		kat._step_event(STEP)
+		ways[signf(kat.tilt.x)] = true
+	check(ways.has(1.0) and ways.has(-1.0), "masaüstü iki yana sallanır, kimse kenarda kalmaz")
+	game.leave_kat()
 
 
 func _test_ameliyat() -> void:
