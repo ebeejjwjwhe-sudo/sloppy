@@ -4,9 +4,11 @@ extends W3Kat
 ## Hiç oynamayan kesişim DONAR; pencereyi oynatınca çözülür. Görünüş: w3_ust_cizim.gd. Ölçüler ekran pikseli; z yerden yükseklik.
 
 const Masa := preload("res://scripts/w3/kat/w3_ust_masa.gd")
+const Delik := preload("res://scripts/w3/kat/w3_ust_delik.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_ust_cizim.gd")
 const RECIPES := Masa.RECIPES
 const DEMOS: Array[Dictionary] = [
+	{"id": "delik", "name": "EKRAN DELİNDİ"},
 	{"id": "acik", "name": "DÖRT PENCERE AÇIK"},
 	{"id": "cift", "name": "KOPYA, ASLININ ÜSTÜNE"},
 	{"id": "evrim", "name": "EVRİMLEŞMİŞ PENCERELER"},
@@ -75,6 +77,8 @@ const DEX_OWN: Array[Dictionary] = [
 	{"id": "altin", "name": "ALTIN İMLEÇ", "text": "Herkese tıkladı, kimse ona tıklamadı.", "rare": 3, "sheet": "ust_sey", "frame": 3},
 	{"id": "logo", "name": "SEKEN LOGO", "text": "Köşeye tam girdi. Tek şahidi sensin.", "rare": 3, "sheet": "ust_sey", "frame": 4},
 	{"id": "dev", "name": "KARARSIZ DEV", "text": "Üç şey istedi, üçünü de aldı. Şimdi düşünüyor.", "rare": 3, "sheet": "ust_canli", "frame": 12},
+	{"id": "delik", "name": "EKRANIN ARKASI", "text": "Arkada bir masaüstü daha varmış. Onun da arkası var.", "rare": 3, "sheet": "ust_simge", "frame": 11},
+	{"id": "dipsiz", "name": "DİPSİZ KLASÖR", "text": "Otuz canlı yuttu, yer kalmadı demedi.", "rare": 4, "sheet": "ust_simge", "frame": 18},
 	{"id": "yirmi", "name": "TOPLU SEVİNÇ", "text": "Yirmi canlı aynı anda sevindi. Masaüstü sallandı.", "rare": 4, "sheet": "ust_canli", "frame": 17},
 	{"id": "dortmasa", "name": "DÖRT MEVSİM", "text": "Dört duvar kâğıdı gördün. Hiçbiri duvarda değil.", "rare": 2, "sheet": "ust_simge", "frame": 0},
 ]
@@ -113,7 +117,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "dev", "name": "KARARSIZ DEV GELDİ", "text": "Üç şey isteyecek. Hepsini ver, çok öder", "time": 26.0, "tint": "ff9f5a"},
 	{"id": "logo", "name": "EKRAN KORUYUCU KAÇTI", "text": "Seken logoyu kesişimden geçir", "time": 15.0, "tint": "ff5fb0"},
 	{"id": "altin", "name": "ALTIN İMLEÇ", "text": "Kaçıyor. Üstüne pencere kapat", "time": 14.0, "tint": "ffd95a"},
-	{"id": "egik", "name": "MASAÜSTÜ YANA YATTI", "text": "Herkes bir köşeye kayıyor. Pencereleri oraya götür", "time": 13.0, "tint": "ff7a7a"},
+	{"id": "egik", "name": "MASAÜSTÜ SALLANIYOR", "text": "Herkes bir o yana bir bu yana kayıyor. Kesişimi ortaya koy", "time": 13.0, "tint": "ff7a7a"},
 	{"id": "klon", "name": "KOPYALA YAPIŞTIR", "text": "Bütün canlılardan birer tane daha", "time": 9.0, "tint": "8fe0ff"},
 	{"id": "tek", "name": "ORTAK DİLEK", "text": "Herkes aynı şeyi istiyor", "time": 14.0, "tint": "c8a8ff"},
 	{"id": "reklam", "name": "REKLAM BASKINI", "text": "Reklamların üstünden pencere geçir", "time": 14.0, "tint": "ffb060"},
@@ -131,6 +135,7 @@ const BAR := 11.0
 
 var masa := Masa.new()
 var art := Cizim.new()
+var delik := Delik.new()
 ## Sonuncusu en üstte: {uid, id 0-3 ya da 10 + çift, at, vel, size, copy, left, still, off, age, puff}
 var windows: Array[Dictionary] = []
 ## Bu karedeki canlı kesişimler: {key, kind, also, area, along, age, frozen, soup, a, b}
@@ -186,6 +191,7 @@ var _also := ""
 
 func begin() -> void:
 	art.k = self
+	delik.k = self
 	if not masa.unpack(game.progress.pencere):
 		masa = Masa.new()
 	masa.mature(self)
@@ -503,7 +509,7 @@ func _cheer(c: Dictionary, kind: int, fits: bool, zone: Dictionary) -> void:
 	_opened_new()
 	if not c.guest:
 		done += 1
-	if done >= DESK and finale.is_empty():
+	if done >= DESK and finale.is_empty() and not delik.on():
 		_next_desk()
 
 
@@ -549,7 +555,8 @@ func _next_desk() -> void:
 	desks += 1
 	job("masa")
 	_earn(Vector2(320, 150), 6.0 * _rate(), true)
-	shout("MASAÜSTÜ TERTEMİZ", RetroUI.ACCENT_AMBER)
+	if not delik.on():
+		shout("MASAÜSTÜ TERTEMİZ", RetroUI.ACCENT_AMBER)
 	play("ileri", 1.1)
 	fresh_desk = 1.0
 	if desks == 4:
@@ -582,7 +589,9 @@ func step(delta: float) -> void:
 	_step_acts(delta)
 	_step_finale(delta)
 	_step_extras(delta)
-	_step_event(delta)
+	delik.step(delta)
+	if not delik.on():
+		_step_event(delta)
 	_spawn(delta)
 	_pay_out(delta)
 	if not quiet:
@@ -600,8 +609,10 @@ func window_at(where: Vector2) -> Dictionary:
 
 
 func _hand(delta: float) -> void:
-	if not finale.is_empty():
+	if not finale.is_empty() or delik.on():
 		held = {}
+		if delik.on():
+			_idle = 0.0
 		return
 	if pad.alt and copy_wait <= 0.0:
 		var from := window_at(pad.aim)
@@ -732,6 +743,8 @@ func freeze_time() -> float:
 
 func _find_zones(delta: float) -> void:
 	zones.clear()
+	if delik.on() and delik.mode != Delik.SPIT:
+		return
 	var next := {}
 	var meet := {}
 	for i in windows.size():
@@ -753,7 +766,7 @@ func _find_zones(delta: float) -> void:
 			var a := int(one.id)
 			var b := int(two.id)
 			if a >= 10 and b >= 10:
-				if a + b == 25 and cross.get_area() > 0.3 * rect_of(one).get_area() and finale.is_empty():
+				if a + b == 25 and cross.get_area() > 0.3 * rect_of(one).get_area() and finale.is_empty() and not delik.on():
 					meet = {"a": one, "b": two, "kind": mini(a, b) - 10, "at": cross.get_center()}
 			elif a == b:
 				if cross.get_area() > 0.42 * rect_of(one).get_area() and (one.copy or two.copy) and float(one.age) > 0.25 and float(two.age) > 0.25:
@@ -1291,8 +1304,9 @@ func _step_event(delta: float) -> void:
 	_event_tick -= delta
 	if _event_tick <= 0.0:
 		if _is("egik"):
-			_event_tick = 3.4
-			tilt = Vector2.from_angle([0.3, PI - 0.3, -0.4, PI + 0.4][randi() % 4]) * 330.0
+			# Beşik gibi sallanır: kimse kenarda yığılıp kalmaz, hepsi ortadan geçer.
+			_event_tick = 1.7
+			tilt = Vector2.from_angle(randf_range(-0.3, 0.3)) * (-430.0 if tilt.x > 0.0 else 430.0)
 			play("tas", 0.6)
 			jolt(3.0, 0.3)
 		if _is("reklam") and ads.size() < 6:
@@ -1359,7 +1373,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return finale.is_empty() or bool(finale.get("wild", false))
+	return not delik.on() and (finale.is_empty() or bool(finale.get("wild", false)))
 
 
 func wild_start() -> void:
@@ -1394,6 +1408,7 @@ func wild_end() -> void:
 
 func wild_skip() -> void:
 	_wild_last = false
+	delik.stop()
 	finale = {}
 	held = {}
 	masa.runs = maxi(masa.runs, 20)
@@ -1405,6 +1420,15 @@ func wild_skip() -> void:
 ## Orta karar oyuncu: en kalabalık isteği seçer, iki pencereyi oraya taşır, sonra ikincisini gezdirir.
 func bot(delta: float) -> void:
 	_bot_wait -= delta
+	if delik.on():
+		# Deliği en yakın canlıya sürükler.
+		_bot_plan.clear()
+		_bot_step = 0
+		var near := delik._nearest()
+		pad.fire = delik.mode == Delik.OPEN and near != Vector2.INF
+		if near != Vector2.INF:
+			pad.aim = pad.aim.move_toward(near, 420.0 * delta)
+		return
 	pad.fire = _bot_step == 1
 	if _bot_wait > 0.0 or not finale.is_empty():
 		if not finale.is_empty():
@@ -1478,6 +1502,15 @@ func _base(what: int) -> Dictionary:
 
 func _bot_think() -> void:
 	_bot_wait = randf_range(0.15, 0.4)
+	if delik.mode == Delik.READY and randf() < 0.4:
+		var ids := range(_open)
+		ids.shuffle()
+		var places: Array[Vector2] = [Vector2(-32, -14), Vector2(32, -14), Vector2(0, 20)]
+		for i in 3:
+			var one := _base(ids[i])
+			if not one.is_empty():
+				_bot_plan.append({"uid": one.uid, "to": _inside(delik.spot + places[i], one.size)})
+		return
 	for item in windows:
 		var other := _base(25 - int(item.id))
 		if int(item.id) in [10, 11, 12] and not other.is_empty():
@@ -1548,6 +1581,15 @@ func demo(what: String) -> void:
 	for i in _want():
 		_critter(menu.pick_random(), _free_spot(), {"born": 0.4, "z": 0.0})
 	match what:
+		"delik":
+			# Üç pencere hazır, ikisi pikselin üstünde: üçüncüyü oyuncu sürükler.
+			for kind in 12:
+				game.progress.dex["ust:kes_%d" % kind] = maxi(1, int(game.progress.dex.get("ust:kes_%d" % kind, 0)))
+			delik.appear(Vector2(320, 184))
+			_base(0).at = Vector2(286, 168)
+			_base(1).at = Vector2(356, 168)
+			_base(2).at = Vector2(250, 262)
+			_event_next = maxf(_event_next, 20.0)
 		"cift":
 			masa.glue.fill(0)
 			_copy(_base(3))
