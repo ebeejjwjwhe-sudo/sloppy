@@ -347,7 +347,14 @@ func _draw_boss() -> void:
 		_draw_pieces()
 		for i in 2:
 			_stamp("acik_boss", _boss_frame(), spot + Vector2(randf_range(3.0, 7.0) * (1.0 if i == 0 else -1.0), 0), size, Color([Color("6fffe8"), Color("ff4f6a")][i], 0.35))
+	var warn: float = k.stare_warn()
+	if warn > 0.0:
+		spot.x += randf_range(-2.5, 2.5) * warn
 	_stamp("acik_boss", _boss_frame(), spot, size, tint, 0.03 * sin(_clock * 1.9))
+	if warn > 0.0:
+		var dir := 1.0 if k.at.x < 320.0 else -1.0
+		_paper.draw_arc(spot, 52.0 + 6.0 * (1.0 - warn), 0.0, TAU, 28, Color(RetroUI.ACCENT_AMBER, 0.55 + 0.4 * warn), 2.5)
+		_words(_paper, spot + Vector2(dir * 56.0, -8), ">>" if dir > 0.0 else "<<", 14, RetroUI.ACCENT_AMBER)
 	if k.page == 0 and k.move != Foe.Move.TURN:
 		for i in 3:
 			var rise := fmod(_clock * 0.5 + i * 0.33, 1.0)
@@ -420,8 +427,12 @@ func _draw_dark() -> void:
 		y += step
 	for w in k.wins:
 		if w.late <= 0.0:
-			var tint: Color = MINE if w.mine else ANGRY
-			_paper.draw_rect(k.area(w), Color(tint.lightened(0.3), on), false, 2.0)
+			var box: Rect2 = k.area(w)
+			var kin: Dictionary = Islem.AILE[Islem.family(w.kind)]
+			var tint: Color = MINE if w.mine else (kin.tint as Color)
+			_paper.draw_rect(box, Color(tint.lightened(0.25), 0.85 * on), false, 2.0)
+			_paper.draw_rect(Rect2(box.position, Vector2(box.size.x, minf(11.0, box.size.y))), Color(tint, 0.32 * on))
+			_stamp("acik_esya", Islem.frame(w.kind), w.at + Vector2(0, 4), 0.55 * float(w.big), Color(tint.lightened(0.4), 0.55 * on))
 	for wave in k.waves:
 		if wave.age >= 0.0:
 			_draw_wave(wave)
@@ -623,6 +634,11 @@ func _draw_taskbar() -> void:
 			under = "İKİNCİYİ AÇ: BİRLEŞSİN"
 		_words(_hud, Vector2(458, 333), note, 9, RetroUI.TEXT_LIGHT if k.last_open.is_empty() else RetroUI.ACCENT_AMBER, false, 0)
 		_words(_hud, Vector2(458, 348), under, 9, RetroUI.TEXT_LIGHT if k.last_open.is_empty() else RetroUI.ACCENT_AMBER, false, 0)
+		if not k.last_open.is_empty():
+			var pair_share := clampf(float(k.last_open.left) / Foe.PAIR_TIME, 0.0, 1.0)
+			var bar := Rect2(458, 353, 120, 4)
+			_hud.draw_rect(bar, RetroUI.INK_BLACK)
+			_hud.draw_rect(Rect2(bar.position, Vector2(bar.size.x * pair_share, bar.size.y)), (Islem.AILE[k.last_open.kin].tint as Color).lerp(RetroUI.ACCENT_AMBER, 0.45))
 	_words(_hud, Vector2(588, 333), "İŞLEM", 8, RetroUI.TEXT_DIM, false, 0)
 	_words(_hud, Vector2(588, 348), "%d/%d" % [k.game.progress.islem.size(), Islem.PAIRS.size()], 11, RetroUI.ACCENT_GREEN, false, 0)
 

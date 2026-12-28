@@ -210,14 +210,18 @@ func _draw_foe(foe: Dictionary) -> void:
 		if foe.mode == "vur":
 			_line(pts, Color(paint, 0.1 + 0.25 * foe.age / foe.full), 12.0)
 	elif foe.mode == "vur":
+		# Aktif 'vur' çizgisi geri alınamaz: koyu kırmızı tehlike halesiyle ayrılır.
+		_line(pts, Color(RetroUI.ACCENT_RED, 0.35), 21.0)
 		_line(pts, RetroUI.INK_BLACK, 15.0)
 		_line(pts, paint, 10.0)
 		_line(pts, Color.WHITE, 3.0)
 	else:
+		if foe.age >= 0.12:
+			_line(pts, Color(RetroUI.ACCENT_GREEN, 0.35 + 0.2 * sin(_clock * 10.0)), 11.5)
 		_line(pts, RetroUI.INK_BLACK, 7.5)
 		_line(pts, paint, 4.0)
 	if foe.mode != "vur":
-		# Senin çizimin, onun imzası.
+		# Senin çizimin, onun imzası (üstü çizilerek geri alınabilir).
 		var area := W3Cizgi.box(pts)
 		_words(_paper, Vector2(area.get_center().x, area.end.y + 11.0), "SON(3)", 8, Color(RetroUI.ACCENT_AMBER, 0.95), true, 3)
 
@@ -302,8 +306,13 @@ func _painter_frame() -> int:
 
 func _draw_painter() -> void:
 	if not k.fakes.is_empty():
+		var left_share := clampf(1.0 - float(k.fakes[0].age) / 9.0, 0.0, 1.0)
 		for fake in k.fakes:
 			_draw_one(fake.at, fake.word)
+			var bar := Rect2((fake.at as Vector2) + Vector2(-22, 83), Vector2(44, 4))
+			_paper.draw_rect(bar.grow(1.0), RetroUI.INK_BLACK)
+			_paper.draw_rect(bar, RetroUI.HEADER_DARK)
+			_paper.draw_rect(Rect2(bar.position, Vector2(bar.size.x * left_share, bar.size.y)), RetroUI.ACCENT_AMBER if left_share > 0.3 else RetroUI.ACCENT_RED)
 		return
 	if k.move == Boss.Move.DYING:
 		var gone := clampf((k.clock2 - 0.6) / 1.4, 0.0, 1.0)
@@ -395,13 +404,28 @@ func _draw_pencil() -> void:
 		if Boss.STROKES.has(stroke.kind) and not k.calm():
 			var gain: float = k.gain_of(stroke.kind)
 			_words(_paper, tip + Vector2(0, -18), Boss.STROKES[stroke.kind].name, 9, RetroUI.ACCENT_RED if gain < 1.0 else RetroUI.TEXT_LIGHT)
-	# Kalem ve etrafında kalan mürekkep.
-	_paper.draw_line(tip, tip + Vector2(9, -13), RetroUI.INK_BLACK, 6.0)
-	_paper.draw_line(tip + Vector2(2, -3), tip + Vector2(9, -13), Color("ffb13c"), 3.0)
-	_paper.draw_circle(tip, 1.8, RetroUI.INK_BLACK)
-	_paper.draw_arc(tip, 15.0, -PI * 0.5, -PI * 0.5 + TAU, 28, Color(RetroUI.INK_BLACK, 0.35), 4.0)
+			for item: Dictionary in k.mine:
+				var key := "%s|%s" % [item.kind, stroke.kind]
+				if item.mix != "" or not Boss.MIXES.has(key):
+					continue
+				if W3Cizgi.crosses(stroke.pts, W3Cizgi.moved(item.pts, item.at), 10.0) or (item.at as Vector2).distance_to(stroke.at) <= item.size:
+					var r: float = maxf(16.0, float(item.size) * 0.85) + 3.0 * sin(_clock * 14.0)
+					_paper.draw_arc(item.at, r, 0.0, TAU, 28, RetroUI.ACCENT_AMBER, 2.5)
+					for s in 4:
+						var ang := _clock * 7.0 + s * PI * 0.5
+						_paper.draw_line(item.at + Vector2.from_angle(ang) * (r - 2.0), item.at + Vector2.from_angle(ang) * (r + 5.0), Color.WHITE, 2.0)
+					_words(_paper, (item.at as Vector2) + Vector2(0, -float(item.size) * 0.85 - 10.0), "KARIŞIR: " + Boss.MIXES[key], 9, RetroUI.ACCENT_AMBER)
+					break
+	# Kalem ve etrafında kalan mürekkep (azalınca titrer ve kızarır).
+	var low_ink: bool = k.ink < Boss.LEAST * 1.6 and (not k.line.is_empty() or k.ink < Boss.LEAST)
+	var draw_tip := tip + (Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6)) if low_ink else Vector2.ZERO)
+	_paper.draw_line(draw_tip, draw_tip + Vector2(9, -13), RetroUI.INK_BLACK, 6.0)
+	_paper.draw_line(draw_tip + Vector2(2, -3), draw_tip + Vector2(9, -13), RetroUI.ACCENT_RED if k.ink < Boss.LEAST else Color("ffb13c"), 3.0)
+	_paper.draw_circle(draw_tip, 1.8, RetroUI.INK_BLACK)
+	_paper.draw_arc(draw_tip, 15.0, -PI * 0.5, -PI * 0.5 + TAU, 28, Color(RetroUI.INK_BLACK, 0.35), 4.0)
 	if k.ink > 0.01:
-		_paper.draw_arc(tip, 15.0, -PI * 0.5, -PI * 0.5 + TAU * k.ink, 28, RetroUI.SHIELD_BLUE if k.ink >= Boss.LEAST else RetroUI.ACCENT_RED, 2.4)
+		var arc_tint := RetroUI.ACCENT_RED if k.ink < Boss.LEAST else (RetroUI.ACCENT_AMBER if low_ink and fmod(_clock, 0.2) < 0.1 else RetroUI.SHIELD_BLUE)
+		_paper.draw_arc(draw_tip, 15.0, -PI * 0.5, -PI * 0.5 + TAU * k.ink, 28, arc_tint, 2.4)
 
 
 # Oyuncunun imzası: ressam eriyince altın çerçeveye girer.

@@ -228,6 +228,8 @@ func _draw_word(item: Dictionary) -> void:
 	if item.mine:
 		var part: float = clampf(1.0 - item.age / Foe.HOLD, 0.0, 1.0)
 		if item.pen > 0.0:
+			var pen_part: float = clampf(item.pen / 0.95, 0.0, 1.0)
+			_paper.draw_arc(spot, 25.0 * big, -PI * 0.5, -PI * 0.5 + TAU * pen_part, 26, GRIP, 3.0)
 			_draw_pen(item)
 		else:
 			_paper.draw_arc(spot, 25.0 * big, -PI * 0.5, -PI * 0.5 + TAU * part, 26, MINE, 3.0)
@@ -504,12 +506,18 @@ func _draw_pocket() -> void:
 	_hud.draw_rect(Rect2(0, 336, 640, 24), RetroUI.INK_BLACK)
 	_words(_hud, Vector2(196, 352), "CEBİN", 9, RetroUI.TEXT_DIM, false, 0)
 	var used: int = k.hover.slot if not k.hover.is_empty() else k.chosen
+	var useful := {}
+	for item: Dictionary in k.words:
+		for row: Dictionary in item.opts:
+			useful[row.slot] = true
 	for i in k.pocket.size():
 		var area := Rect2(238 + i * 34.0, 339, 22, 19)
 		_words(_hud, area.position + Vector2(-8, 13), str(i + 1), 7, RetroUI.TEXT_DIM, false, 0)
 		if i == used:
 			_hud.draw_rect(area.grow(2.5), Color.WHITE)
-		_cap(area, k.pocket[i], RetroUI.ACCENT_AMBER if i == used else Color("d8c8a8"), 13, _hud)
+		elif useful.has(i):
+			_hud.draw_rect(area.grow(2.0), Color(RetroUI.ACCENT_GREEN, 0.55 + 0.35 * sin(_clock * 8.0 + i)), false, 1.5)
+		_cap(area, k.pocket[i], RetroUI.ACCENT_AMBER if i == used else (Color("e8f4cc") if useful.has(i) else Color("d8c8a8")), 13, _hud)
 	var note := "SAĞ TIK: SONRAKİ HARF"
 	var tint := RetroUI.TEXT_DIM
 	if k.yeast:

@@ -116,6 +116,7 @@ var _daze_wait := 6.0
 var _gone_wait := 7.0
 var _gone_at := 0
 var _stare := 0.0
+var _stare_warned := false
 var _slip := 0.0
 var _plead := 0
 var _bag: Array[String] = []
@@ -1116,12 +1117,23 @@ func _float(delta: float) -> void:
 	# Yönetici fareyi izler: üstünde uzun bekleyen dolu fareden kaçar.
 	_slip = maxf(0.0, _slip - delta)
 	_stare = _stare + delta if page == 1 and pad.aim.distance_to(at) < 62.0 and next_slot() >= 0 else 0.0
+	if _stare <= 0.0:
+		_stare_warned = false
+	elif _stare > 0.55 and _slip <= 0.0 and not _stare_warned:
+		_stare_warned = true
+		play("odak", 1.6, 120, -4.0)
 	if _stare > 0.9 and _slip <= 0.0:
 		_slip = 5.0
+		_stare_warned = false
 		goal = Vector2(at.x + (190.0 if at.x < 320.0 else -190.0), randf_range(104, 200))
 		speak("kacti")
 		play("boss_atil", 1.4)
 	at = at.move_toward(goal, (300.0 if _slip > 4.3 else 40.0 + 18.0 * fury()) * delta)
+
+
+## Form 2 kaçış telgrafı (0..1): kaçmadan ~0.35 sn önce yükselir.
+func stare_warn() -> float:
+	return clampf((_stare - 0.55) / 0.35, 0.0, 1.0) if page == 1 and _slip <= 0.0 and _stare > 0.55 else 0.0
 
 
 func _begin() -> void:

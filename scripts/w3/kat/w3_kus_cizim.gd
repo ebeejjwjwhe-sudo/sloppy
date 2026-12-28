@@ -220,8 +220,8 @@ func _draw_bird() -> void:
 			_yan(Y.yildiz, spot + Vector2(cos(angle) * 26.0, -48.0 + sin(angle) * 7.0), 0.2)
 	elif k.jack > 0.0 and not k.dancing():
 		_words(_paper, spot + Vector2(0, -66), "ZIRH: %35", 10, JACKPOT)
-	elif k.veiled() and k.can_hurt() and k.speech.is_empty() and k.casting != "busenin" and k.mode == "":
-		_words(_paper, spot + Vector2(0, -66), "DAHA GÖSTERECEKLERİ VAR", 9, RetroUI.TEXT_LIGHT)
+	elif k.veiled() and k.can_hurt() and k.casting != "busenin" and k.mode == "":
+		_words(_paper, spot + Vector2(0, -66 if k.speech.is_empty() else 62), "DAHA GÖSTERECEKLERİ VAR", 9, RetroUI.ACCENT_AMBER)
 	if k.mode == "ruya":
 		_draw_dream()
 	if k.casting == "busenin" and k.gift_count > 0:
@@ -336,6 +336,14 @@ func _draw_shot(shot: Dictionary) -> void:
 	elif shot.late > 0.0:
 		at += Vector2(randf_range(-2, 2), randf_range(-2, 2))
 		_paper.draw_arc(at, shot.r + 6.0, 0.0, TAU, 20, RetroUI.ACCENT_RED, 1.5)
+	else:
+		match int(row.cut):
+			2:
+				_paper.draw_arc(at, shot.r + 3.0, 0.0, TAU, 18, Color(RetroUI.SHIELD_BLUE, 0.75), 1.8)
+			1:
+				_paper.draw_arc(at, shot.r + 2.0, 0.0, TAU, 14, Color(RetroUI.TEXT_LIGHT, 0.35), 1.0)
+			0:
+				_paper.draw_arc(at, shot.r + 3.5 + sin(_clock * 16.0), 0.0, TAU, 18, Color(RetroUI.ACCENT_RED, 0.85), 2.0)
 	match int(row.frame):
 		-1:
 			var fly: Vector2 = shot.vel if shot.vel != Vector2.ZERO else Vector2.UP
@@ -538,6 +546,11 @@ func _draw_top() -> void:
 	for i in 2:
 		edge -= Kus.SHARES[i]
 		_hud.draw_rect(Rect2(bar.position.x + bar.size.x * edge - 1.0, 2, 2, 14), RetroUI.INK_BLACK)
+	if k.veiled():
+		var lock_x := bar.position.x + bar.size.x * clampf(k.hp / k.max_hp, 0.02, 0.98)
+		_hud.draw_arc(Vector2(lock_x, 6.0), 3.0, PI, TAU, 10, RetroUI.ACCENT_AMBER, 1.6)
+		_hud.draw_rect(Rect2(lock_x - 4.0, 6.0, 8.0, 7.0), RetroUI.INK_BLACK)
+		_hud.draw_rect(Rect2(lock_x - 3.0, 7.0, 6.0, 5.0), RetroUI.ACCENT_AMBER)
 	# Denge: karşıladıkça dolar, dolunca sersemler.
 	_hud.draw_rect(Rect2(146, 17, 320, 3), RetroUI.HEADER_DARK)
 	_hud.draw_rect(Rect2(146, 17, 320.0 * clampf(k.stagger, 0.0, 1.0), 3), RetroUI.ACCENT_AMBER)
