@@ -2759,6 +2759,7 @@ func _test_gulle() -> void:
 	kat.wild_end()
 	check(kat.avize.is_empty(), "coşku avizeyi geride bırakmaz")
 	game.leave_kat()
+	_gulle_tur()
 	var back := W3Progress.new()
 	back.on_disk = false
 	back.restore(kept)
@@ -2822,6 +2823,142 @@ func _test_gulle() -> void:
 		check(want.is_empty() or game.progress.dex.has("gulle:" + want), "F2 hazır el sonucunu gösterir: " + str(item.id))
 	panel.restore()
 	check(game.progress.tasma.is_empty(), "KAYDIMA DÖN tasmayı da geri koyar")
+
+
+## DUVAR YIKILDI: çatlak, delme, komşular, dönüş; toplanan eşya, erken basış, kayan direkler.
+func _gulle_tur() -> void:
+	var kept := game.progress
+	fresh(W3Progress.COINS)
+	var room: W3Room = game.rooms[W3Progress.room_index("gulle")]
+	game.enter_kat(room)
+	var kat: Node2D = game.kat
+	var tur: RefCounted = kat.tur
+	kat._event_next = 9999.0
+	kat._box_wait = 999.0
+	# Çatlak kırdıkça ve oynadıkça dolar, boş duran kata dolmaz.
+	for i in 60 * 20:
+		kat.pad.clear()
+		tur.step(STEP)
+	check(tur.crack == 0.0, "hiç oynanmadan duvar çatlamaz")
+	kat.tasma.runs = 9
+	tur.due = 1.0
+	for i in 60 * 20:
+		tur.step(STEP)
+	check(tur.crack > 0.2 and tur.crack < 0.9 and not tur.ready(), "çatlak eşyadan hızlı koşmaz: %.2f" % tur.crack)
+	var hit_wall := func(way: float, speed: float) -> void:
+		kat.mode = kat.FLY
+		kat.at = Vector2(610.0 if way > 0.0 else 30.0, 200)
+		kat.vel = Vector2(way * speed, 0)
+		for i in 6:
+			kat.pad.clear()
+			kat.pad.aim = Vector2(320, 200)
+			if not tur.on():
+				kat._fly(STEP)
+	hit_wall.call(1.0, 600.0)
+	check(not tur.on(), "çatlak dolmadan duvar inmez")
+	tur.crack = 1.0
+	hit_wall.call(-1.0, 600.0)
+	check(not tur.on(), "çatlamamış duvar inmez")
+	hit_wall.call(1.0, 200.0)
+	check(not tur.on(), "yavaş çarpma duvarı indirmez")
+	kat._thing(0, Vector2(100, 100), {"hp": 77.0})
+	var money := game.progress.earned[room.index]
+	kat.tasma.limbs.assign([0, 2])
+	kat.tasma.xp.fill(0)
+	hit_wall.call(1.0, 500.0)
+	check(tur.on() and tur.house == 1 and tur.most == 4 and tur.crack == 0.0 and kat.vel.x >= 600.0, "dolan çatlağa sert çarpınca duvar iner")
+	check(not kat.wild_ready(), "tur sırasında coşkunun saati durur")
+	check(kat.near_pole() < 0 or kat.near_pole() >= kat.SPOTS.size(), "turda evdeki direğe dolanılmaz")
+	# Basılı tutmak yeter; bırakınca hep ileri gider; komşu direk evdeki kulübenin işini yapar.
+	var pole: int = kat.SPOTS.size()
+	check(kat.hut_of(pole) == 0 and kat.hut_of(pole + 1) == 1 and kat.hut_of(pole + 3) == 0, "komşu direkler evdeki kulübeleri sırayla taşır")
+	kat.things.clear()
+	kat.at = kat.spots[pole] - Vector2(60, 0)
+	kat.lock = 0.0
+	kat.pad.clear()
+	kat.pad.fire = true
+	kat._hand()
+	check(kat.mode == kat.ORBIT and int(kat.orbit.pole) == pole, "turda basılı tutunca menzile giren direğe dolanır")
+	kat.orbit.a = -PI * 0.5
+	kat.orbit.way = -1.0
+	kat._let_go(false)
+	check(kat.vel.x > 0.0 and kat.near_pole() != pole, "direkten bırakınca hep ileri gider, aynı direğe yapışmaz")
+	# Kırılan eşya yapışır, köpeği büyütür.
+	var small: float = kat.radius()
+	for i in 12:
+		kat._break(kat._thing(2, kat.at, {"guest": true}), kat.shot)
+	check(tur.stuck.size() == 12 and tur.taken == 12 and kat.radius() > small * 1.3, "kırdığı eşya üstüne yapışır, köpek büyür")
+	# SON turda gelirse eve dönünce başlar.
+	tur.last_kind = 1
+	var steps := 0
+	while tur.on() and steps < 60 * 40:
+		steps += 1
+		game.kat.bot(STEP)
+		game.tick_kat(STEP)
+	check(not tur.on() and steps < 60 * 24, "tur kendi kendine biter: %.1f sn, %d ev" % [steps / 60.0, tur.house])
+	check(kat.cam == 0.0 and kat.area == kat.AREA and kat.spots.size() == kat.SPOTS.size() and kat.things.any(func(thing: Dictionary) -> bool: return float(thing.hp) > 40.0) and kat.AREA.has_point(kat.at), "ev, kamera ve direkler geri gelir")
+	check(tur.side == -1 and tur.tours == 1 and tur.crack < 0.05, "sıradaki çatlak öbür duvarda açılır")
+	check(not kat.finale.is_empty() and int(kat.finale.kind) == 1, "turda kazanılan SON evde başlar")
+	check(mini(kat.tasma.xp[0], kat.tasma.xp[2]) >= 1 and not kat.boxes.is_empty() and game.progress.earned[room.index] > money and game.progress.dex.has("gulle:duvar"), "tur uzuvları büyütür, kutu ve para getirir")
+	kat.wild_skip()
+	# Tasma uzadıkça ve kaynaştıkça ev sayısı artar.
+	game.progress.boards["gulle:uzun"] = 5
+	kat.tasma.glue.fill(2)
+	check(tur.reach() == 9, "uzun tasma ve kaynaşmalar yolu uzatır: %d" % tur.reach())
+	# Tur yarıda kesilirse ev bozulmaz.
+	kat.mode = kat.FLY
+	tur.crack = 1.0
+	hit_wall.call(-1.0, 600.0)
+	check(tur.on() and tur.left_of(1) == -640.0 and tur.wall_of(1) == 0.0, "sol duvar da delinir")
+	kat.at.x = tur.giant.x
+	kat.at.y = tur.giant.y
+	tur.house = tur.most
+	tur._go(STEP)
+	check(tur.awake >= 0.0 and tur.mode == tur.SNAG and game.progress.dex.has("gulle:devkomsu"), "son evdeki dev köpek uyanıp geri yollar")
+	kat.wild_skip()
+	check(not tur.on() and kat.cam == 0.0 and kat.area == kat.AREA, "coşku ve F2 turu temiz kapatır")
+	# Oda boşalınca kalanlar toplanır; idman: aynı yerde kalmazlar.
+	kat.things.clear()
+	kat._started = 12
+	for i in 4:
+		kat._thing(2, Vector2(60 + i * 160, 290 if i % 2 == 0 else 90), {"born": 1.0, "hp": 50.0})
+	kat.mode = kat.REST
+	kat.dazed = 99.0
+	kat.at = kat.spots[0] + Vector2(0, 30)
+	kat._dry = 2.5
+	for i in 60 * 6:
+		kat.pad.clear()
+		kat.step(STEP)
+	check(kat.things.all(func(thing: Dictionary) -> bool: return range(kat.home_poles()).any(func(n: int) -> bool: return thing.at.distance_to(kat.spots[n]) < 80.0)), "kalan eşyalar bir direğin dibine toplanır")
+	# Erken basış köpeği durdurmaz.
+	kat.dazed = 0.0
+	kat.things.clear()
+	kat._thing(2, Vector2(600, 300), {"hp": 99.0})
+	kat._started = 1
+	kat.mode = kat.FLY
+	kat.lock = 0.0
+	kat.at = kat.spots[0] + Vector2(0, 0)
+	var way := Vector2.RIGHT
+	for turn in 64:
+		var try := Vector2.from_angle(TAU * turn / 64.0)
+		var spot: Vector2 = kat.spots[0] + try * (kat.leash() + 14.0)
+		if range(kat.home_poles()).all(func(n: int) -> bool: return spot.distance_to(kat.spots[n]) > kat.leash() + 4.0) and kat.AREA.has_point(spot):
+			kat.at = spot
+			way = -try
+	kat.vel = way * 420.0
+	for i in 12:
+		kat.pad.clear()
+		kat.pad.fire = true
+		kat.pad.tap = i == 0
+		kat._hand()
+		if kat.mode == kat.FLY:
+			kat._fly(STEP)
+	check(kat.mode == kat.ORBIT, "direğe bir an erken basmak köpeği durdurmaz, dolanır: %d" % kat.mode)
+	# Direkler yeni odada kayar, eşyanın içine girmez.
+	for layout: Array in kat.LAYOUTS:
+		check(layout.size() == kat.SPOTS.size() and layout.all(func(spot: Vector2) -> bool: return kat.AREA.grow(-20.0).has_point(spot)), "her odanın direkleri salonun içinde")
+	game.leave_kat()
+	game.progress = kept
 
 
 ## Piyangonun altındaki sistem: eller, bağ, evrim, kaynaşma, son çivi; tahta kayda yazılır, F2 hazır tahtaları çalışır.
