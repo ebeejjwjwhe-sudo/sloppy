@@ -1,13 +1,16 @@
 extends W3Kat
 ## 18. kat ALTI PARMAK SERBEST: güreş, ama rakibi rakiple tutarsın. Birinin elini tut; onun boşta kalan eli kırmızı eldivenin olur, değdiğini yakalar.
 ## Zincir fareden sallanır, savruldukça etrafı tokatlar. Bırakınca bütün zincir uçar, el ele duran ikililer sırayla patlar; ringin dışına giden öder. Sağ tık yalnız uçtakini atar.
+## Arada bir ringdekiler üst üste çıkıp ADAMDAN DEV olur (w3_gures_dev.gd): parçaları tek tek koparılır, zincire takılır.
 ## Tarifler ve deneyim w3_gures_ekip.gd, görünüş w3_gures_cizim.gd, resimler tools/build_gures.py.
 
 const Ekip := preload("res://scripts/w3/kat/w3_gures_ekip.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_gures_cizim.gd")
+const Dev := preload("res://scripts/w3/kat/w3_gures_dev.gd")
 const RECIPES := Ekip.RECIPES
 
 const DEMOS: Array[Dictionary] = [
+	{"id": "adamdev", "name": "ADAMDAN DEV: ÇEK, KOPAR"},
 	{"id": "dolu", "name": "DÖRT HUY YAN YANA DİZİLİ"},
 	{"id": "evrim", "name": "EVRİMLEŞMİŞ GÜREŞÇİLER"},
 	{"id": "kay", "name": "ÜÇ ORTAK KÖŞEDE"},
@@ -67,6 +70,7 @@ const THINGS: Array[Dictionary] = [
 	{"id": "seyirci", "name": "BİLETİ YANMADI", "text": "Ön sıradan aldı, ringe kadar girdi.", "rare": 1, "sheet": "gr_guresci", "frame": 23},
 	{"id": "kola", "name": "REKLAM ARASI", "text": "Kutu yuvarlandı, sponsor memnun.", "rare": 2, "sheet": "gr_sey", "frame": 7},
 	{"id": "kemer", "name": "UÇAN KEMER", "text": "Sahibini bulamadı, eline kondu.", "rare": 3, "sheet": "gr_sey", "frame": 5},
+	{"id": "dev", "name": "BEŞ PARÇALIK ADAM", "text": "Üst üste çıktılar, tek adam oldular. Dağılınca kimse kiminle geldiğini bilemedi.", "rare": 3, "sheet": "gr_simge", "frame": 25},
 	{"id": "sampiyon", "name": "ESKİ ŞAMPİYON", "text": "Bir dakika öncesine kadar yenisiydi.", "rare": 3, "sheet": "gr_guresci", "frame": 22},
 ]
 const DEX: Array[Dictionary] = THINGS + Ekip.DEX
@@ -127,6 +131,7 @@ const HOMES: Array[Vector2] = [Vector2(24, 268), Vector2(616, 268), Vector2(130,
 
 var ekip := Ekip.new()
 var art := Cizim.new()
+var dev := Dev.new()
 ## KÖŞE DİREĞİ: hangi yan parlıyor (0 sol, 1 sağ, -1 yok), zincirin ucu şu an değiyor mu?
 var corner_side := -1
 var corner_ready := false
@@ -158,6 +163,8 @@ var _came := 0
 var _slaps := 0
 var _back := 0
 var _to_champ := 9
+## Ringe kaç kez şampiyon ya da dev çağrıldı.
+var _calls := 0
 var _revenge := false
 var _gong := 9.0
 var _auto: Array[float] = [3.0, 5.0, 7.0]
@@ -174,6 +181,7 @@ var _also := ""
 
 func begin() -> void:
 	art.k = self
+	dev.k = self
 	if not ekip.unpack(game.progress.ring):
 		ekip = Ekip.new()
 	ekip.mature(self)
@@ -208,7 +216,7 @@ func land(x: float) -> float:
 
 
 func room_for() -> int:
-	return 5 + int(up("kol")) + (2 if combo("zincir") else 0) + (4 if wild() else 0)
+	return 5 + int(up("kol")) + (2 if combo("zincir") else 0) + (4 if wild() else 0) + (6 if dev.on else 0)
 
 
 func theme() -> int:
@@ -417,7 +425,7 @@ func _step_men(delta: float) -> void:
 		_walk(man, delta, ground, tip, slip)
 	men = men.filter(func(man: Dictionary) -> bool: return not man.has("gone"))
 	_spawn -= delta
-	if _spawn <= 0.0:
+	if _spawn <= 0.0 and not dev.on:
 		_spawn = 0.3
 		if men.filter(func(man: Dictionary) -> bool: return man.kind == "guresci").size() < _want():
 			_enter()
@@ -569,7 +577,8 @@ func _hand(delta: float) -> void:
 		if seat >= 0:
 			card = ekip.saved[seat]
 			return
-		_grab(84.0)
+		if not dev.grab(pad.aim, 62.0):
+			_grab(84.0)
 	if (pad.alt or pad.hop) and throw_wait <= 0.0:
 		_idle = 0.0
 		if rope.men.is_empty():
@@ -579,11 +588,22 @@ func _hand(delta: float) -> void:
 	holding = pad.fire
 	if holding:
 		_idle = 0.0
-		if rope.men.is_empty():
-			_grab(36.0)
-		else:
+		if not rope.men.is_empty():
 			_swing(delta)
-	elif not rope.men.is_empty():
+			# Zincirin ucundaki eldiven de devin parçasını tutar.
+			if dev.grip < 0 and not rope.men.is_empty() and not rope.loop and _catch_wait <= 0.0 and load_of(rope.men) < room_for():
+				if not dev.grab(tail(), 34.0) and has_up("zamk"):
+					for i in range(1, rope.pts.size() - 1):
+						if dev.grip < 0:
+							dev.grab(rope.pts[i], 24.0)
+			dev.pull(tail(), delta)
+		elif dev.grip >= 0:
+			dev.pull(pad.aim, delta)
+		elif not dev.grab(pad.aim, 40.0):
+			_grab(36.0)
+		return
+	dev.let_go()
+	if not rope.men.is_empty():
 		release()
 	else:
 		_idle += delta
@@ -655,7 +675,7 @@ func _swing(delta: float) -> void:
 		play("kon", 1.3)
 	corner_ready = touched
 	# Uç kendi eline değerse çember olur.
-	if not rope.loop and rope.men.size() >= 4:
+	if not rope.loop and rope.men.size() >= 4 and dev.grip < 0:
 		var gap := tip.distance_to(pad.aim)
 		if gap < 58.0 and gap >= 34.0:
 			rope.pts[last] = tip.move_toward(pad.aim, 140.0 * delta)
@@ -666,7 +686,7 @@ func _swing(delta: float) -> void:
 			_say(tip, "ÇEMBER! BIRAK, YUVARLANSIN", RetroUI.ACCENT_GREEN, 13)
 			play("zincir_kop", 1.3)
 	var full := load_of(rope.men) >= room_for()
-	if not rope.loop and _catch_wait <= 0.0 and not full:
+	if not rope.loop and _catch_wait <= 0.0 and not full and dev.grip < 0:
 		var far := 25.0 + 14.0 * up("tokat") * 0.5
 		for man in men:
 			if man.at.distance_to(tip) < far + 14.0 * (float(man.size) - 1.0):
@@ -687,6 +707,7 @@ func _beat_with(line: Dictionary, tip_too: bool) -> void:
 		var at: Vector2 = (line.pts[i] + line.pts[i + 1]) * 0.5
 		var vel: Vector2 = (line.vel[i] + line.vel[i + 1]) * 0.5
 		_hit_champ(at, vel, line)
+		dev.hit(at, vel, (1.0 if line == rope else 2.0) * (1.5 if int(man.t) == 0 else 1.0) * weak)
 		_hit_can(at, vel)
 		if vel.length() < 170.0:
 			continue
@@ -747,6 +768,42 @@ func _dive_down(flock: Dictionary) -> void:
 	_earn(Vector2(320.0, FLOOR - 30.0), 4.0 + minf(6.0, flock.n), true)
 	play("cokus", 1.1)
 	jolt(8.0, 0.35)
+
+
+## Şimdi bırakılsa zincir ringden çıkar mı? -1 sol, 1 sağ, 0 çıkmaz. O yanın ipi yeşil yanar.
+func clear_side() -> int:
+	if rope.men.is_empty() or rope.loop or dev.grip >= 0:
+		return 0
+	var speed := Vector2.ZERO
+	for vel: Vector2 in rope.vel:
+		speed += vel / rope.vel.size()
+	var way := (speed.lerp(tail_speed(), 0.45) * throw_power()).limit_length(980.0)
+	if absf(way.x) <= 120.0:
+		return 0
+	var middle := Vector2.ZERO
+	for at: Vector2 in rope.pts:
+		middle += at / rope.pts.size()
+	var up_speed := way.y - 150.0
+	var pace := maxf(absf(way.x), 380.0)
+	var fall := gravity() * 0.8
+	var air := (-up_speed + sqrt(maxf(0.0, up_speed * up_speed + 2.0 * fall * maxf(0.0, FLOOR - middle.y)))) / fall
+	var gap := middle.x - OUT_L if way.x < 0.0 else OUT_R - middle.x
+	return int(signf(way.x)) if pace * maxf(0.0, air) > gap * 0.95 else 0
+
+
+## Eldivene en yakın, sonradan takılınca karışım yapacak güreşçi: {man, kind}
+func next_mix() -> Dictionary:
+	if rope.men.is_empty() or rope.loop or dev.grip >= 0 or load_of(rope.men) >= room_for():
+		return {}
+	var last: int = rope.men.back().t
+	if last < 0:
+		return {}
+	var tip := tail()
+	var best: Dictionary = {}
+	for man in men:
+		if int(man.t) >= 0 and man.at.distance_to(tip) < 130.0 and (best.is_empty() or man.at.distance_to(tip) < best.at.distance_to(tip)):
+			best = man
+	return {} if best.is_empty() else {"man": best, "kind": Ekip.pair(last, best.t)}
 
 
 ## Bırakınca: hepsi son hızıyla birlikte uçar.
@@ -977,6 +1034,8 @@ func _shock(at: Vector2, wide: float, push: float, worth: float) -> void:
 			knock(man, Vector2(signf(gap.x + 0.01) * push, -push * 0.85), worth, false)
 	if not champ.is_empty() and champ.at.distance_to(at) < wide + 20.0:
 		_hurt_champ(2.0)
+	if dev.on and dev.at.distance_to(at) < wide + 40.0:
+		dev.shake(0.12)
 	jolt(4.0, 0.2)
 	play("patla", 0.9, 90, -3.0)
 	if not quiet:
@@ -1132,8 +1191,11 @@ func _roll(act: Dictionary, delta: float) -> void:
 func _step_champ(delta: float) -> void:
 	if champ.is_empty():
 		var waiting: bool = men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon") or rope.men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon") or flocks.any(func(flock: Dictionary) -> bool: return flock.men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon"))
-		if _to_champ <= 0 and not waiting and finale.is_empty():
-			_call_champ()
+		if _to_champ <= 0 and not waiting and finale.is_empty() and not dev.on:
+			if _dev_turn():
+				_call_dev()
+			else:
+				_call_champ()
 		return
 	champ.hurt = maxf(0.0, float(champ.hurt) - delta)
 	champ.beat = maxf(0.0, float(champ.beat) - delta * 3.0)
@@ -1156,6 +1218,18 @@ func _step_champ(delta: float) -> void:
 					man.vel = Vector2(randf_range(-60, 60), randf_range(-270, -180))
 		return
 	champ.at.y = ground
+	# Sert vurulan kayar; ipe çarparsa ip de ona vurur.
+	if absf(float(champ.push)) > 20.0:
+		champ.at.x += float(champ.push) * delta
+		champ.push = float(champ.push) * exp(-1.8 * delta)
+		if (champ.at.x < LEFT + 50.0 and float(champ.push) < 0.0 or champ.at.x > RIGHT - 50.0 and float(champ.push) > 0.0) and absf(float(champ.push)) > 110.0:
+			champ.push = -float(champ.push) * 0.85
+			art.twang(champ.at.x)
+			play("yapis", 0.6, 60)
+			champ.hurt = 0.0
+			_hurt_champ(2.0)
+			if champ.is_empty():
+				return
 	champ.at.x = clampf(champ.at.x + signf(float(champ.goal) - champ.at.x) * 26.0 * delta + tilt * 120.0 * delta, LEFT + 50.0, RIGHT - 50.0)
 	if float(champ.next) <= 0.0:
 		champ.next = randf_range(2.6, 4.0)
@@ -1163,10 +1237,23 @@ func _step_champ(delta: float) -> void:
 		champ.fall = -330.0
 
 
+## Her üç çağrının ikincisinde şampiyon yerine DEV kurulur. Ağır oynayan da ilk 75 saniyede görür.
+func _dev_turn() -> bool:
+	return ekip.runs >= Ekip.OPEN_AT[2] and not wild() and _event.is_empty() and (_calls % 3 == 1 or dev.came == 0 and clock > 60.0)
+
+
+func _call_dev() -> void:
+	_calls = 2
+	_to_champ = 7
+	_event_next = maxf(_event_next, 6.0)
+	dev.build()
+
+
 func _call_champ() -> void:
+	_calls += 1
 	var n := ekip.wins % 5
 	var most := minf(56.0, 11.0 + 6.0 * ekip.wins)
-	champ = {"n": n, "at": Vector2(320, -60), "fall": 1.0, "hp": most, "most": most, "hurt": 0.0, "beat": 0.0, "next": 3.0, "goal": 320.0}
+	champ = {"n": n, "at": Vector2(320, -60), "fall": 1.0, "hp": most, "most": most, "hurt": 0.0, "beat": 0.0, "next": 3.0, "goal": 320.0, "push": 0.0}
 	shout("ŞAMPİYON: " + CHAMPS[n], RetroUI.ACCENT_RED)
 	play("cakis_uyari", 0.8)
 	if combo("takim"):
@@ -1177,6 +1264,8 @@ func _call_champ() -> void:
 func _hit_champ(at: Vector2, vel: Vector2, line: Dictionary) -> void:
 	if champ.is_empty() or vel.length() < 160.0 or champ.at.distance_to(at) > 48.0:
 		return
+	if float(champ.hurt) <= 0.0:
+		champ.push = clampf(float(champ.push) + vel.x * 0.75, -460.0, 460.0)
 	_hurt_champ((1.0 + vel.length() / 500.0) * (1.0 if line == rope else 2.0) * float(line.get("weak", 1.0)))
 
 
@@ -1204,7 +1293,7 @@ func _hurt_champ(amount: float) -> void:
 func _woke(man: Dictionary) -> void:
 	man.gone = true
 	var most := minf(56.0, 11.0 + 6.0 * ekip.wins)
-	champ = {"n": int(man.face), "at": man.at - Vector2(0, 20), "fall": 0.0, "hp": most * 0.5, "most": most, "hurt": 0.0, "beat": 0.0, "next": 2.0, "goal": 320.0}
+	champ = {"n": int(man.face), "at": man.at - Vector2(0, 20), "fall": 0.0, "hp": most * 0.5, "most": most, "hurt": 0.0, "beat": 0.0, "next": 2.0, "goal": 320.0, "push": 0.0}
 
 
 func _crowned(at: Vector2) -> void:
@@ -1296,7 +1385,7 @@ func _step_sol(delta: float) -> void:
 
 ## Uykuda güreş: el boşken ayrı bir savuruş kendi olur.
 func _sleepwalk() -> void:
-	if not baki("uyku") or _idle < 3.0 or men.is_empty():
+	if dev.on or not baki("uyku") or _idle < 3.0 or men.is_empty():
 		return
 	_idle = 1.4
 	var man: Dictionary = men.pick_random()
@@ -1343,6 +1432,7 @@ func _opened_new() -> void:
 func _last(kind: int) -> void:
 	if not rope.men.is_empty():
 		release()
+	dev.fall(false)
 	finale = {"kind": kind, "t": 0.0, "beat": -1, "wild": wild()}
 	if not wild():
 		ekip.saved.erase(kind)
@@ -1429,6 +1519,7 @@ func step(delta: float) -> void:
 		tilt = lerpf(tilt, want + kick, 1.0 - exp(-6.0 * delta))
 	_hand(delta)
 	_step_men(delta)
+	dev.step(delta)
 	_step_flocks(delta)
 	_step_acts(delta)
 	_step_pin(delta)
@@ -1498,7 +1589,7 @@ func _step_event(delta: float) -> void:
 		_step_can(delta)
 	if _event.is_empty():
 		_event_next -= delta
-		if _event_next <= 0.0 and not wild() and finale.is_empty() and ekip.runs >= 8:
+		if _event_next <= 0.0 and not wild() and finale.is_empty() and not dev.on and ekip.runs >= 8:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])
 		return
@@ -1607,7 +1698,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return finale.is_empty() or bool(finale.get("wild", false))
+	return not dev.on and (finale.is_empty() or bool(finale.get("wild", false)))
 
 
 ## Eldeki zincir de istilacıları patlatır.
@@ -1619,6 +1710,7 @@ func hands() -> PackedVector2Array:
 
 
 func wild_start() -> void:
+	dev.fall(false)
 	_wild_last = false
 	_end_event()
 	card = -1
@@ -1649,6 +1741,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	dev.fall(false)
 	_wild_last = false
 	finale = {}
 	ekip.runs = maxi(ekip.runs, Ekip.OPEN_AT[3])
@@ -1697,6 +1790,11 @@ func bot(delta: float) -> void:
 				_bot_time = 0.0
 				_bot_loop = randf() < 0.25
 		1:
+			if dev.grip >= 0:
+				# Parçayı tuttu: gövdeden uzağa çeker.
+				var away: Vector2 = tail() - dev.at
+				pad.aim = (pad.aim + Vector2(signf(away.x + 0.01), -0.25) * 480.0 * delta).clamp(Vector2(20, 90), Vector2(620, 290))
+				return
 			if rope.men.is_empty():
 				_bot_mode = 0
 				_bot_wait = 0.2
@@ -1737,6 +1835,9 @@ func bot(delta: float) -> void:
 
 
 func _bot_pick(from: Vector2) -> Dictionary:
+	if dev.ready():
+		var part: int = dev.nearest(from, 999.0)
+		return {"at": dev.limbs[part].pts[-1], "kind": "dev"}
 	var best: Dictionary = {}
 	for man in men:
 		var gap: float = man.at.distance_to(from) - (200.0 if man.kind == "sampiyon" else 0.0)
@@ -1761,6 +1862,8 @@ func demo(what: String) -> void:
 	for i in 9:
 		_man(Vector2(110 + i * 52, 0), {"t": i % 4})
 	match what:
+		"adamdev":
+			_call_dev()
 		"dolu", "evrim":
 			if what == "evrim":
 				ekip.xp.fill(Ekip.XP[2])
@@ -1790,7 +1893,7 @@ func demo(what: String) -> void:
 
 ## W3_IZ=1 denemesinde: ne oluyor?
 func trace() -> String:
-	return "uçan %d kemer %d zincir %d adam %d uçuş %d tokat %d şampiyon %s deneyim %s dikiş %s ortak %s olay %s" % [ekip.runs, ekip.wins, rope.men.size(), men.size(), flocks.size(), _slaps, "%.0f" % float(champ.hp) if not champ.is_empty() else "-", ekip.xp, ekip.glue, ekip.saved, _event.get("id", "-")]
+	return "uçan %d kemer %d zincir %d adam %d uçuş %d tokat %d dev %s şampiyon %s deneyim %s dikiş %s ortak %s olay %s" % [ekip.runs, ekip.wins, rope.men.size(), men.size(), flocks.size(), _slaps, dev.remain() if dev.on else "-", "%.0f" % float(champ.hp) if not champ.is_empty() else "-", ekip.xp, ekip.glue, ekip.saved, _event.get("id", "-")]
 
 
 func _draw() -> void:

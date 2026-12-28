@@ -44,9 +44,11 @@ func draw() -> void:
 	_champ()
 	for man: Dictionary in k.men:
 		_man(man)
+	_dev()
 	for flock: Dictionary in k.flocks:
 		_chain(flock, 0.45 if flock.ghost else 1.0, false)
 	_things()
+	_next()
 	_chain(k.rope, 1.0, true)
 	_acts()
 	_pin()
@@ -110,6 +112,7 @@ func _ring() -> void:
 			line.append(_edge(x, up + wave))
 		k.draw_polyline(line, RetroUI.INK_BLACK, 6.0)
 		k.draw_polyline(line, ROPES[i], 3.0)
+	_way_out()
 	for x: float in [42.0, 598.0]:
 		k.stamp("gr_sey", 12, _edge(x, -36), 1.72, Color.WHITE, atan(k.tilt))
 
@@ -145,7 +148,7 @@ func _arm(from: Vector2, to: Vector2, bend: Vector2, tint: Color, wide := 4.0) -
 
 
 func _body(man: Dictionary, at: Vector2, turn: float, pose: int, see := 1.0, flip := false) -> void:
-	var size: float = float(man.size) * BODY
+	var size: float = float(man.size) * BODY * float(man.get("show", 1.0))
 	if k.rule("buyume") and float(man.held) > 0.0:
 		size *= 1.0 + 0.25 * clampf(float(man.held) / 5.0, 0.0, 1.0)
 	var tint := Color(1, 1, 1, see)
@@ -273,6 +276,122 @@ func _chain(line: Dictionary, see: float, mine: bool) -> void:
 				var dot := label_at + Vector2((g - (Ekip.GLUE - 1) * 0.5) * 8.0, 7.0)
 				k.draw_circle(dot, 2.3, RetroUI.INK_BLACK)
 				k.draw_circle(dot, 1.5, RetroUI.ACCENT_AMBER if g < int(k.ekip.glue[kind]) else Color("5c5574"))
+
+
+## Şimdi bırakılırsa zincir hangi yandan çıkıyorsa o yanın ipleri yeşil yanar.
+func _way_out() -> void:
+	var side: int = k.clear_side()
+	if side == 0 or not k.finale.is_empty():
+		return
+	var post := 320.0 + side * 278.0
+	for i in 3:
+		k.draw_line(_edge(post, -66.0 + i * 20.0), _edge(post - side * 130.0, -66.0 + i * 20.0), Color(RetroUI.ACCENT_GREEN, 0.9), 4.0)
+	for i in 3:
+		var tip := _edge(post + side * (4.0 + i * 11.0), -84.0)
+		k.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 11.0, -9), tip + Vector2(-side * 11.0, 9)]), RetroUI.ACCENT_GREEN)
+	if k.rope.men.size() > 1:
+		k.text(_edge(post - side * 20.0, -100), "BIRAK!", 13, RetroUI.ACCENT_GREEN)
+
+
+## Sıradaki güreşçi takılırsa hangi karışım olur: takmadan önce üstünde yazar.
+func _next() -> void:
+	var next: Dictionary = k.next_mix()
+	if next.is_empty():
+		return
+	var kind: int = next.kind
+	var at: Vector2 = next.man.at + _shake
+	var a: Color = Ekip.TINT[Ekip.PAIRS[kind][0] if kind < 6 else kind - 6]
+	var b: Color = Ekip.TINT[Ekip.PAIRS[kind][1] if kind < 6 else kind - 6]
+	var r := 24.0 * float(next.man.size) + 2.0 * sin(k.clock * 9.0)
+	k.draw_arc(at, r, PI * 0.5, PI * 1.5, 18, a, 3.0)
+	k.draw_arc(at, r, -PI * 0.5, PI * 0.5, 18, b, 3.0)
+	k.draw_dashed_line(k.tail() + _shake, at, Color(RetroUI.TEXT_LIGHT, 0.6), 2.0, 5.0)
+	var known: bool = k.game.progress.dex.has("gures:" + Ekip.entry_of(kind))
+	k.text(at + Vector2(0, 38 if at.y < 270.0 else 34), Ekip.name_of(Ekip.entry_of(kind)) if known else "YENİ KARIŞIM!", 9, a if known else RetroUI.ACCENT_GREEN)
+
+
+# ---------------------------------------------------------------- ADAMDAN DEV
+
+func _dev() -> void:
+	var d: RefCounted = k.dev
+	if not d.on:
+		return
+	var at: Vector2 = d.at + _shake
+	var low := _edge(d.at.x, 2.0)
+	k.draw_set_transform(low, 0.0, Vector2(1.0, 0.24))
+	k.draw_circle(Vector2.ZERO, 62.0, Color(RetroUI.INK_BLACK, 0.35))
+	k.draw_set_transform(Vector2.ZERO)
+	var up: bool = d.t >= d.BUILD
+	for part: int in [3, 4, 0, 1, 2]:
+		if part == 1:
+			_dev_core(d, at, up)
+		var limb: Dictionary = d.limbs[part]
+		if limb.on:
+			_dev_limb(d, limb, up)
+	if up and not d.has(0):
+		k.text(at + Vector2(9.0 * sin(k.clock * 5.0), -62), "?", 24, RetroUI.ACCENT_AMBER)
+	if up:
+		var words: String = "ÇEK, KOPAR!" if d.grip >= 0 else "DEVİN ELİNDEN, AYAĞINDAN, KAFASINDAN TUT, ÇEK"
+		if d.grip < 0 and d.remain() < 4:
+			words = "%d PARÇA KALDI" % d.remain()
+		k.text(Vector2(320, 352), words, 11, RetroUI.ACCENT_AMBER)
+
+
+## Gövde: üst üste binmiş güreşçiler, bellerinde tek kemer.
+func _dev_core(d: RefCounted, at: Vector2, up: bool) -> void:
+	if up:
+		k.draw_circle(at, 45.0, RetroUI.INK_BLACK)
+		k.draw_circle(at, 42.0, SKIN[0].darkened(0.18))
+	for i in d.core.size():
+		var man: Dictionary = d.core[i]
+		var a: float = float(d.turn) + i * TAU / 4.0 + PI * 0.25
+		var spot := at if i == 4 else at + Vector2.from_angle(a) * 24.0
+		_dev_man(d, man, spot, float(d.turn) + (0.0 if i == 4 else 0.35 * sin(k.clock * 7.0 + i * 2.0)), up, 1.25 if i < 4 else 1.4)
+	if up:
+		k.stamp("gr_sey", 5, at + Vector2(0, 26).rotated(d.turn), 1.0, Color.WHITE, d.turn)
+
+
+func _dev_man(d: RefCounted, man: Dictionary, goal: Vector2, turn: float, up: bool, big: float) -> void:
+	var share := 1.0 if up else clampf((float(d.t) - float(man.late)) / 0.55, 0.0, 1.0)
+	var spot := goal if share >= 1.0 else ((man.from as Vector2).lerp(goal, share) - Vector2(0, 70.0 * sin(share * PI)))
+	man.show = lerpf(1.0, big, share)
+	_body(man, spot, turn + (1.0 - share) * 7.0, 2 if share < 1.0 else int(k.clock * 3.0 + spot.x) % 2)
+	man.erase("show")
+
+
+func _dev_limb(d: RefCounted, limb: Dictionary, up: bool) -> void:
+	var part: int = limb.part
+	var pts: Array = limb.pts
+	var held: bool = d.grip == part
+	var jump := Vector2(4.0 * sin(k.clock * 50.0 + part), 0) * clampf(float(d.loose) + (float(d.strain) if held else 0.0), 0.0, 1.4)
+	if up:
+		# Lastik gibi gerilen kol, gerildikçe incelir ve kızarır.
+		var line := PackedVector2Array()
+		for p: Vector2 in pts:
+			line.append(p + _shake)
+		var far := (line[-1] - line[0]).length()
+		var wide := clampf(15.0 - 6.0 * maxf(0.0, far / d.long(limb) - 1.0) * 2.0, 6.0, 15.0)
+		var tint: Color = SKIN[limb.men[0].t].lerp(RetroUI.ACCENT_RED, clampf(float(d.strain) * 0.7, 0.0, 0.7) if held else 0.0)
+		k.draw_polyline(line, RetroUI.INK_BLACK, wide + 6.0)
+		k.draw_polyline(line, tint, wide)
+	for i in limb.men.size():
+		var man: Dictionary = limb.men[i]
+		var a: Vector2 = pts[i] + _shake
+		var b: Vector2 = pts[i + 1] + _shake
+		var way := (b - a).angle()
+		_dev_man(d, man, a.lerp(b, 0.55) + jump, way + (PI * 0.5 if part == 0 else -PI * 0.5), up, 2.1 if part == 0 else 1.2)
+	if not up:
+		return
+	var end: Vector2 = pts[-1] + _shake + jump
+	if part in [1, 2]:
+		k.stamp("gr_sey", 2, end, 0.62, SKIN[limb.men[-1].t].lightened(0.15), (pts[-1] - pts[-2]).angle() + PI * 0.5, part == 1)
+	elif part >= 3:
+		k.stamp("gr_sey", 3, end - Vector2(0, 5), 0.5, SKIN[limb.men[-1].t].lightened(0.1), PI, part == 3)
+	if held:
+		k.draw_arc(end, 24.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(d.strain, 0.02, 1.0), 28, RetroUI.ACCENT_RED, 5.0)
+	elif k.rope.men.is_empty() or k.load_of(k.rope.men) < k.room_for():
+		var near: bool = d.nearest(k.tail(), 62.0) == part
+		k.draw_arc(end, 21.0 + 2.0 * sin(k.clock * 8.0 + part), 0, TAU, 26, RetroUI.ACCENT_GREEN if near else Color(RetroUI.ACCENT_AMBER, 0.75), 3.0 if near else 2.0)
 
 
 func _champ() -> void:
@@ -482,6 +601,8 @@ func _panel() -> void:
 	k.stamp("gr_sey", 5, board.position + Vector2(22, 16), 0.56)
 	k.text(board.position + Vector2(46, 23), "x%d" % k.ekip.wins, 15, RetroUI.ACCENT_AMBER, false, 2)
 	var soon: String = "ŞAMPİYON RİNGDE" if not k.champ.is_empty() else ("ŞAMPİYONA %d" % maxi(0, k._to_champ))
+	if k.dev.on:
+		soon = "DEV RİNGDE"
 	k.text(Vector2(56, 68), soon, 8, RetroUI.TEXT_LIGHT, true, 2)
 	for i: int in k.ekip.opened():
 		var at := Vector2(122.0 + 30.0 * i, 42.0)

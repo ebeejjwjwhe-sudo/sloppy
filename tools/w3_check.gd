@@ -4902,6 +4902,111 @@ func _test_kale() -> void:
 		game.leave_kat()
 
 
+## ADAMDAN DEV: kurulur, parçası çekilince kopar, zincire girer; hepsi kopunca dağılır; dokunulmazsa kendi iner ve ödemez.
+func _gures_dev(kat: Node2D, only: Callable, tick: Callable) -> void:
+	var p: W3Progress = kat.game.progress
+	var dev: RefCounted = kat.dev
+	var raise := func() -> void:
+		only.call([0, 1, 2, 3, 0])
+		dev.build()
+		kat.pad.clear()
+		tick.call(120, false, Vector2(320, 92))
+	var tear := func(part: int) -> void:
+		# Uç neredeyse oradan tut, gövdeden uzağa çek.
+		if kat.rope.men.is_empty():
+			kat.pad.aim = dev.limbs[part].pts[-1]
+			kat.holding = true
+		dev.grip = part
+		for i in 90:
+			if not dev.on or not dev.limbs[part].on:
+				return
+			kat.clock += STEP
+			dev.step(STEP)
+			dev.pull(dev.root(part) + Vector2(150 if part != 1 else -150, 0), STEP)
+	raise.call()
+	check(dev.ready() and dev.remain() == 5 and dev.core.size() == 5 and kat.men.is_empty(), "ringdekiler tırmanır, beş parçalı dev olur")
+	check(dev.limbs.all(func(limb: Dictionary) -> bool: return limb.pts.size() == limb.men.size() + 1 and limb.men.all(func(man: Dictionary) -> bool: return man.has("gone"))), "her parça güreşçidendir")
+	# Gerçek elle: ucundan tut, çek.
+	var hand: Vector2 = dev.limbs[1].pts[-1]
+	kat._catch_wait = 0.0
+	kat.pad.clear()
+	kat.pad.aim = hand
+	kat.pad.tap = true
+	kat.pad.fire = true
+	kat.step(STEP)
+	check(dev.grip == 1, "devin elinden tutulur: %d" % dev.grip)
+	tick.call(20, true, hand)
+	check(dev.has(1), "çekmeden kopmaz")
+	var spot := hand
+	for i in 60:
+		spot += Vector2(-5, 0)
+		if dev.has(1):
+			tick.call(1, true, spot.clamp(Vector2(10, 90), Vector2(630, 290)))
+	check(not dev.has(1) and kat.rope.men.size() == 2 and dev.grip < 0 and dev.remain() == 4, "çekince kol kopar, iki kişi zincirine girer: %d" % kat.rope.men.size())
+	check(kat.rope.pts.size() == kat.rope.men.size() + 1 and kat.pairs_of(kat.rope.men).size() == 1, "kopan kol el ele kalır, karışımı hazırdır")
+	# Zincir elindeyken de koparılır; biçimi değişir.
+	tear.call(3)
+	check(dev.legs() == 1 and kat.rope.men.size() == 4, "bacak zincirin ucuna takılır")
+	var low := 999.0
+	var high := 0.0
+	for i in 120:
+		dev.step(STEP)
+		low = minf(low, dev.at.y)
+		high = maxf(high, dev.at.y)
+	check(high - low > 40.0, "tek bacakla zıplar: %d" % int(high - low))
+	tear.call(4)
+	for i in 90:
+		dev.step(STEP)
+	check(dev.legs() == 0 and dev.at.y > kat.land(dev.at.x) - 60.0, "bacaksız yere iner, sürünür")
+	tear.call(2)
+	var from: float = dev.at.x
+	var far := 0.0
+	for i in 90:
+		dev.step(STEP)
+		far = maxf(far, absf(dev.at.x - from))
+	check(dev.remain() == 1 and dev.has(0) and far > 60.0, "yalnız kafası kalınca yuvarlanır: %d" % int(far))
+	var gained: float = kat._bank + kat.gained
+	tear.call(0)
+	check(not dev.on and p.dex.has("gures:dev") and p.dex.has("gures:dev_kafa") and kat._bank + kat.gained > gained and kat.men.size() == 5, "son parça kopunca gövde dağılır, KATALOG'a yazar")
+	check(kat.rope.men.size() == 9, "dokuz kişilik zincir elinde kalır: %d" % kat.rope.men.size())
+	kat._drop_rope()
+	# Vurdukça gevşer, parçası düşer.
+	raise.call()
+	for i in 5:
+		dev.hurt = 0.0
+		dev.hit(dev.at, Vector2(500, 0), 1.0)
+	check(dev.remain() == 4 and kat.men.size() >= 1, "vurunca gevşer, bir parça kendi düşer")
+	# Dokunulmayan dev para basmaz.
+	raise.call()
+	kat._pay_out(0.0)
+	kat._bank = 0.0
+	gained = kat.gained
+	var runs: int = kat.ekip.runs
+	tick.call(60 * 29, false, Vector2(320, 92))
+	check(not dev.on and kat.gained - gained < 1.0 and kat.ekip.runs == runs, "dokunulmazsa yorulup iner, ödemez: %.2f" % (kat.gained - gained))
+	check(kat.men.size() >= 14 and kat.men.all(func(man: Dictionary) -> bool: return not man.has("gone")), "kimse kaybolmaz: %d, uçan %d" % [kat.men.size(), kat.ekip.runs - runs])
+	# Sıra: ikinci çağrı devdir; coşku ve son onu dağıtır.
+	only.call([])
+	kat._event = {}
+	kat._to_champ = 0
+	kat._calls = 1
+	kat.step(STEP)
+	check(dev.on and kat.champ.is_empty() and kat._to_champ > 0 and not kat.wild_ready(), "ikinci çağrıda dev kurulur, coşku onu bekler")
+	kat._last(1)
+	check(not dev.on and not kat.finale.is_empty(), "SON gelince dev dağılır")
+	tick.call(310)
+	# Bırakma işareti ve karışım önizlemesi.
+	only.call([0, 1])
+	kat.rope = {"men": [kat.men.pop_front()], "pts": [Vector2(320, 150), Vector2(320, 196)], "vel": [Vector2(700, 0), Vector2(700, 0)], "loop": false}
+	kat.pad.aim = Vector2(320, 150)
+	check(kat.clear_side() == 1, "hızlı savrulurken çıkacağı ip yanar")
+	kat.men[0].at = Vector2(350, 230)
+	check(kat.next_mix().get("kind", -1) == 0, "sıradaki güreşçinin karışımı önceden yazar")
+	kat.rope.vel = [Vector2.ZERO, Vector2.ZERO]
+	check(kat.clear_side() == 0, "dururken ip yanmaz")
+	only.call([])
+
+
 func _test_gures() -> void:
 	const Ekip := preload("res://scripts/w3/kat/w3_gures_ekip.gd")
 	fresh(W3Progress.COINS)
@@ -5080,6 +5185,8 @@ func _test_gures() -> void:
 	# Şampiyon: vur, başı dönsün, at.
 	only.call([])
 	kat._to_champ = 0
+	kat._calls = 0
+	kat.dev.came = 1
 	var wins: int = kat.ekip.wins
 	tick.call(90)
 	check(not kat.champ.is_empty() and kat.champ.at.y > 200.0, "şampiyon ringe iner")
@@ -5109,6 +5216,7 @@ func _test_gures() -> void:
 			break
 	tick.call(160)
 	check(kat.ekip.wins == wins + 1 and kat.theme() == (wins + 1) % 4 and p.job_count("gures", "kemer") == 1, "şampiyon ringden uçar, kemer gelir, salon değişir")
+	_gures_dev(kat, only, tick)
 	# KÖŞE DİREĞİ.
 	kat.wild_skip()
 	if not kat._event.is_empty():
