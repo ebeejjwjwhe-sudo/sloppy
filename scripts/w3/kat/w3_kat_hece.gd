@@ -79,6 +79,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "mola", "name": "REKLAM ARASI", "text": "Her bırakış tam vuruş.", "time": 12, "tint": "ffc93a"},
 	{"id": "yanki", "name": "YANKI", "text": "Her söz yankısını da toplar.", "time": 12, "tint": "dfe8ee"},
 	{"id": "dev", "name": "BÜYÜK PUNTO", "text": "Avlar kocaman oldu!", "time": 12, "tint": "ff6a5a"},
+	{"id": "tekrar", "name": "TEKRAR HATTI", "text": "Yarım söz seni bekler, nefes yavaş biter. Birleştir!", "time": 12, "tint": "6fd6ff"},
 ]
 
 const PAY := 0.6
@@ -169,7 +170,7 @@ func _events(delta: float) -> void:
 	else:
 		wait -= delta
 		if wait <= 0.0:
-			var key := fresh(EVENTS.map(func(row: Dictionary) -> String: return row.id))
+			var key := fresh(EVENTS.map(func(row: Dictionary) -> String: return row.id).filter(func(what: String) -> bool: return what != "tekrar" or agiz.open_count() > 1))
 			for row in EVENTS:
 				if row.id == key:
 					_start_event(row)
@@ -251,7 +252,7 @@ func _extend(delta: float) -> void:
 	if act.b == 2:
 		goal.y = lerpf(goal.y, 268.0, 0.18)
 	if not wild() and not event("soluk"):
-		air = maxf(0.0, air - delta * 0.54)
+		air = maxf(0.0, air - delta * (0.27 if event("tekrar") else 0.54))
 	if air > 0.0 or held < 0.3:
 		stretch = minf(1.0, stretch + delta * swift() * 485.0 / ROOT.distance_to(goal))
 	tip = ROOT.lerp(goal, stretch)

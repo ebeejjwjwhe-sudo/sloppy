@@ -223,6 +223,24 @@ func feed(counts: Dictionary, amount: int) -> void:
 		k.play("dll_al", 1.1)
 		pack()
 		return
+	_gain(at, amount)
+	check_evo()
+	pack()
+
+
+## Karışık kampanya: rulolar yarım dolar, zaten dolu olan bir yumakluk büyür.
+func campaign() -> void:
+	for i in shelf.size():
+		if float(shelf[i].load) < 1.0:
+			shelf[i].load = minf(1.0, float(shelf[i].load) + 0.5)
+			shelf[i].flash = 1.0
+		else:
+			_gain(i, 8)
+	check_evo()
+	pack()
+
+
+func _gain(at: int, amount: int) -> void:
 	var roll := shelf[at]
 	roll.xp = int(roll.xp) + amount
 	roll.flash = 1.0
@@ -234,8 +252,6 @@ func feed(counts: Dictionary, amount: int) -> void:
 		k.play("buyuk", 0.9 + 0.1 * int(roll.lv))
 		if not k.quiet:
 			k.fx.word(slot_area(at).get_center(), "%s Sv.%d" % [title_of(roll), roll.lv], tint_of(roll.kind), 11, 1.1)
-	check_evo()
-	pack()
 
 
 func check_evo() -> void:

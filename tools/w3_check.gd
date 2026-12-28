@@ -1850,6 +1850,39 @@ func _test_huy() -> void:
 	check(kat.huy.wake("bicak") == "" and kat.huy.wake("mayin") == "ates" and kat.huy.twins.is_empty(), "huy Sv.2'de uyanır")
 	kat._take({"what": "arm", "id": "bicak", "name": "FIRLATMA BIÇAĞI"})
 	check(kat.huy.twins == (["ates"] as Array[String]) and p.dex.has("kuzu:cift_ates"), "iki ateş silahı ÇİFT olur")
+	# HUY PARATONERİ: direk koyunu işaretler, eldeki silah her zaman tepkime çıkarır, iz kalmaz.
+	var rod_at: int = kat.EVENTS.find_custom(func(item: Dictionary) -> bool: return item.id == "paratoner")
+	var calm_at: int = kat.EVENTS.find_custom(func(item: Dictionary) -> bool: return item.id == "sis")
+	for key: String in arms:
+		kat.arms.assign({key: 1})
+		for i in 12:
+			kat.event_last = -1
+			kat._start_event(rod_at)
+			check(kat.rod.huy != kat.huy.wake(key) and kat.huy.wake(key) != "", key + ": direk başka huy verir, Sv.1 silah tepkir")
+	kat.herd.clear()
+	var near: Object = kat._spawn("inek", kat.rod.at + Vector2(40, 0))
+	var away: Object = kat._spawn("inek", kat.rod.at + Vector2(kat.ROD_FAR + 80.0, 0))
+	near.mark = ""
+	away.mark = ""
+	kat._make_grid()
+	kat.event_tick = 0.0
+	kat._step_event(STEP)
+	check(near.mark == kat.rod.huy and away.mark == "", "direk yalnız yakınındaki koyuna huy verir")
+	kat.huy._budget = 5
+	kat.huy.reacts = 0
+	near.react_rest = 0.0
+	kat.huy.touch(near, kat.huy.wake(kat.arms.keys()[0]))
+	check(kat.huy.reacts >= 1, "başka huylu silah değince tepkime patlar")
+	kat._start_event(calm_at)
+	check(kat.rod.is_empty(), "başka olay gelince direk kalkar")
+	kat.event_last = -1
+	kat._start_event(rod_at)
+	for i in 60 * 13:
+		kat._step_event(STEP)
+		if kat.event < 0:
+			break
+	check(kat.event < 0 and kat.rod.is_empty() and kat.huy.wake(kat.arms.keys()[0]) == "", "süre bitince direk kalkar, Sv.1 silah yine huysuz")
+	kat.herd.clear()
 	# Altı tepkime.
 	for key: String in Huy.REACTS:
 		kat.herd.clear()
@@ -1928,7 +1961,7 @@ func _test_huy() -> void:
 	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
 	panel.game = game
 	game.add_child(panel)
-	check(panel.events_of("kuzu").size() + panel.demos_of("kuzu").size() <= panel.EVENT_SLOTS, "kuzu: hazır eller panele sığar")
+	check(panel.events_of("kuzu").size() + panel.demos_of("kuzu").size() <= panel.EVENT_SLOTS * 2, "kuzu: hazır eller panelin iki sayfasına sığar")
 	for item: Dictionary in panel.demos_of("kuzu") + [{"id": "kart", "run": "tarif:kart"}, {"id": "tepki", "run": "tarif:tepki"}]:
 		panel.run("kuzu", item.run)
 		for i in 60 * 4:
@@ -1974,6 +2007,45 @@ func _test_etiket() -> void:
 	kat.rulo.feed({"bal": 5}, 5)
 	shelf[1].kind = "bal+sumuk"
 	check(kat.rulo.plan().key == "deri" and kat.rulo.fuse() and shelf[0].kind == "deri", "iki kaynaşmış rulo SON olur")
+	# KARIŞIK KAMPANYA: dama dizilir, sonradan gelen etiket de uyar; tek yumakta üç ayrı tepkime rafı doldurur.
+	shelf.assign([Rulo.make("sakiz"), Rulo.make("bal")])
+	kat._start_event(kat.EVENTS.filter(func(item: Dictionary) -> bool: return item.id == "kampanya")[0])
+	check(kat.labels.all(func(label: Dictionary) -> bool: return label.g == kat._check_glue(label.at)), "kampanya eşyadaki etiketleri dama dizer")
+	check(kat.labels.all(func(label: Dictionary) -> bool: return float(label.loose) <= 0.0 or label.tag != ""), "kampanya etiketleri bedava yapmaz")
+	var square := {}
+	for i in 4:
+		square[kat._check_glue(Vector2(120 + 48 * i, 100))] = true
+		check(kat._check_glue(Vector2(120 + 48 * i, 100)) != kat._check_glue(Vector2(120 + 48 * i, 140)), "damada alttaki kare başka renk")
+	check(square.size() == 4, "damada dört renk var")
+	kat._bring()
+	check(kat.labels.all(func(label: Dictionary) -> bool: return label.g == kat._check_glue(label.at)), "olay sürerken gelen eşya da dama")
+	shelf[0].load = 0.2
+	shelf[1].load = 1.0
+	var stamp_at: Dictionary = kat.labels[0]
+	var join := func(from: String, to: String) -> void:
+		stamp_at.g = to
+		kat._react(from, stamp_at)
+	kat._start_wad(1)
+	join.call("sakiz", "bal")
+	join.call("bal", "sakiz")
+	join.call("sakiz", "cirt")
+	check(is_equal_approx(shelf[0].load, 0.2), "aynı tepkime iki kez sayılmaz")
+	join.call("sakiz", "sumuk")
+	check(is_equal_approx(shelf[0].load, 0.7) and int(shelf[1].xp) == 8, "üç ayrı tepkime: rulo yarım dolar, dolu olan büyür")
+	join.call("bal", "cirt")
+	check(is_equal_approx(shelf[0].load, 0.7), "bir yumak ödülü bir kez alır")
+	kat.wad = {}
+	for i in 60 * 15:
+		kat._step_event(STEP)
+		if kat._event.is_empty():
+			break
+	kat._start_wad(1)
+	for pair: Array in [["sakiz", "bal"], ["sakiz", "cirt"], ["sakiz", "sumuk"]]:
+		join.call(pair[0], pair[1])
+	check(kat._event.is_empty() and is_equal_approx(shelf[0].load, 0.7), "olay bitince ödül yok")
+	kat.wad = {}
+	shelf.assign([Rulo.make("deri")])
+	kat.rulo.pack()
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
 	game.leave_kat()
 	var back := W3Progress.new()
@@ -2051,6 +2123,47 @@ func _test_beyan() -> void:
 	kat.held = kat.tray.pop_back()
 	kat._put(kat.queue_at(1))
 	check(kat.line[1].body[0] == had + 1 and kat.held.is_empty(), "düşen kol bekleyene takılır")
+	# MÜFETTİŞ EMSALİ: tepside olan parçayı ister, takılınca emsal iki kat hızlı basar, oyuncunun kararına dokunmaz.
+	var visit: Dictionary = kat.EVENTS.filter(func(item: Dictionary) -> bool: return item.id == "mufettis")[0]
+	for wall: int in [-1, 3]:
+		kat.kit.wall = wall
+		kat.kit.order = 2
+		kat.kit.selected = 1
+		kat.tray.clear()
+		kat._start_event(visit)
+		kat._inspect()
+		check(kat.tray.size() == 1 and kat.tray[0].kind == kat.ask, "tepsi boşsa istenen parça düşer")
+		var wrong: int = (kat.ask + 1) % 3
+		kat._attach(wrong, true)
+		check(not kat.approved and kat.emsal_pace() == 1.0, "yanlış parça onay getirmez")
+		kat.delay = 0.0
+		kat.held = kat.tray.pop_back()
+		kat._put(kat.TARGET)
+		check(kat.approved and kat.kit.under == kat.ask and kat.emsal_pace() == 2.0, "istenen parça izini bırakır, müfettiş onaylar")
+		var stamped: int = kat.served
+		kat.age = 0.5
+		kat._assist()
+		check(kat.served == stamped, "emsal erken basmaz")
+		kat.age = 0.56
+		kat._assist()
+		check(kat.served == stamped + 1, "emsal iki kat hızlı basar")
+		check(kat.kit.wall == wall and kat.kit.order == 2 and int(p.kase.wall) == wall, "asılı karar ve kayıt aynen durur: %d" % wall)
+		kat.delay = 0.0
+		kat._events(20.0)
+		kat._enter()
+		kat.guest.flip = false
+		if kat.fault(kat.guest) == wall:
+			kat.guest.crowd = true
+		stamped = kat.served
+		kat.age = 0.9
+		kat._assist()
+		check(kat._event.is_empty() and kat.emsal_pace() == 1.0 and kat.served == stamped and kat.kit.wall == wall, "müfettiş gidince hız ve emsal eski haline döner")
+	kat._start_event(visit)
+	kat.wild_start()
+	check(kat._event.is_empty(), "coşku başlayınca müfettiş gider")
+	kat.wild_end()
+	kat.kit.wall = -1
+	kat.kit.selected = 0
 	kat.kit.xp.fill(8)
 	kat.kit.under = 0
 	var got := {}
@@ -2122,6 +2235,41 @@ func _test_asfalt() -> void:
 		flew = flew or kat.cars.any(func(car: Dictionary) -> bool: return car.air)
 	check(flew and kat.yol.runs == 1 and p.asfalt.xp[0] == 1, "dalga arabayı uçurur, renk deneyim alır, kayda yazılır")
 	check(p.dex.has("asfalt:tep_8") and kat.yol.bumps.size() == 1 and int(kat.yol.bumps[0].kind) == 0, "pembe ve mavi karışır, kasis turda kalır")
+	# BOYA KAMYONU: her noktada üç şerit üç ayrı renk, uzun çizgiler; olay bitince eski yol.
+	var plain: Array = range(36).map(func(n: int) -> int: return kat.mat_at(n * 25.0 + 5.0, 1))
+	for runs: int in [0, 14]:
+		var had_runs: int = kat.yol.runs
+		kat.yol.runs = runs
+		kat._start_event(kat.EVENTS.filter(func(item: Dictionary) -> bool: return item.id == "boya")[0])
+		for n in 36:
+			var row := {}
+			for lane in 3:
+				var tint: int = kat.mat_at(n * 25.0 + 5.0, lane)
+				if tint >= 0 and tint < 4:
+					row[tint] = true
+			check(row.size() == 3, "boya: üç şeritte üç ayrı renk")
+		check(kat.mat_at(5.0, 0) == kat.mat_at(70.0, 0) and kat.mat_at(5.0, 0) != kat.mat_at(80.0, 0), "boya çizgisi 75 metre sürer")
+		kat.yol.runs = had_runs
+	for i in 60 * 14:
+		kat._step_event(STEP)
+		if kat._event.is_empty():
+			break
+	check(kat._event.is_empty() and plain == range(36).map(func(n: int) -> int: return kat.mat_at(n * 25.0 + 5.0, 1)), "boya bitince yol eski rengine döner")
+	# Az renk açıkken kendiliğinden gelmez.
+	for runs: int in [0, 14]:
+		kat.yol.runs = runs
+		var tries := 0
+		for i in 40:
+			kat._event_next = 0.0
+			kat._event = {}
+			kat._step_event(STEP)
+			tries += int(kat._event.get("id", "") == "boya")
+		check((tries > 0) == (runs == 14), "boya kendiliğinden ancak üç renk açıkken gelir")
+	kat._event = {}
+	kat._event_next = 99.0
+	kat.giant = {}
+	kat.cars.clear()
+	kat.yol.runs = 1
 	kat.yol.xp.fill(20)
 	for pair: Array in [[0, 1], [0, 1], [2, 3], [2, 3]]:
 		kat._release(2, Array(pair, TYPE_INT, "", null))
@@ -2189,6 +2337,46 @@ func _test_hece() -> void:
 	kat.pad.clear()
 	kat.step(STEP)
 	check(not kat.holding and p.feat("hece") >= 1.0 and p.agiz.xp[0] == 1, "bırakınca kapar, kelime deneyim alır, kayda yazılır")
+	# TEKRAR HATTI: yarım söz beklemez, nefes yarı hızda iner; olay bitince ikisi de eskisi gibi.
+	var line: Dictionary = kat.EVENTS.filter(func(item: Dictionary) -> bool: return item.id == "tekrar")[0]
+	var spend := func() -> float:
+		kat.act = kat.agiz.plan(-1, 0)
+		kat.air = 1.0
+		kat._extend(1.0)
+		return 1.0 - kat.air
+	var age_was: float = kat.agiz.age
+	kat.agiz.age = 66.0
+	kat._start_event(line)
+	kat.agiz.half = 0
+	kat.agiz.left = 2.8
+	kat.pad.clear()
+	for i in 60 * 6:
+		kat.agiz.tick(kat, STEP)
+	check(kat.agiz.half == 0 and is_equal_approx(kat.agiz.left, 2.8), "tekrar hattında yarım söz kaybolmaz")
+	check(is_equal_approx(spend.call(), 0.27), "nefes yarı hızda iner")
+	kat._events(13.0)
+	for i in 60 * 3:
+		kat.agiz.tick(kat, STEP)
+	check(kat._event.is_empty() and kat.agiz.half == -1 and is_equal_approx(spend.call(), 0.54), "olay bitince yarım söz yine süreli, nefes eski hızında")
+	kat._start_event(line)
+	kat.wild_start()
+	check(not kat.event("tekrar"), "coşku başlayınca tekrar hattı biter")
+	kat.wild_end()
+	for age: float in [0.0, 66.0]:
+		kat.agiz.age = age
+		var came := false
+		for i in 40:
+			kat._event = {}
+			kat.left = 0.0
+			kat.wait = 0.0
+			kat._events(STEP)
+			came = came or kat.event("tekrar")
+		check(came == (age > 0.0), "tekrar hattı ancak ikinci kelime açılınca gelir")
+	kat._event = {}
+	kat.left = 0.0
+	kat.wait = 99.0
+	kat.agiz.age = age_was
+	kat.air = 1.0
 	kat.agiz.age = 66.0
 	kat.agiz.xp.assign([12, 11, 10, 30])
 	kat.agiz.ready[2] = true
@@ -2220,7 +2408,7 @@ func _test_hece() -> void:
 		panel._event_page += 1
 		panel._sync()
 	panel._select(W3Progress.rooms()[-1].id)
-	check(seen.size() == 35 and panel._rows[-1][0].visible, "F2: 8 olay ve 27 hazır el üç sayfada, en son kat kendi sayfasında (%d)" % seen.size())
+	check(seen.size() == 36 and panel._rows[-1][0].visible, "F2: 9 olay ve 27 hazır el üç sayfada, en son kat kendi sayfasında (%d)" % seen.size())
 	for item: Dictionary in panel.demos_of("hece"):
 		panel.run("hece", item.run)
 		for i in 60 * 4:
@@ -2408,6 +2596,35 @@ func _test_civi() -> void:
 	game.enter_kat(game.rooms[W3Progress.room_index("piyango")])
 	var kat: Node2D = game.kat
 	check(kat.PINS.keys().all(func(kind: String) -> bool: return El.OF_PIN.has(kind) and El.EVOLVES.has(kind)) and kat._pins.size() == kat.BOARD_PINS, "her çivinin takımı ve evrimi var, tahta tam")
+	# AÇIK EL: attığın top en az bulunan takımın kâğıdıyla çıkar; bedava toplar çıkmaz, olay bitince durur.
+	var kept_kinds: Array = kat._pins.map(func(pin: Dictionary) -> String: return pin.kind)
+	for least: String in El.ORDER:
+		for pin: Dictionary in kat._pins:
+			pin.kind = kat.PLAIN
+		var n := 0
+		for suit: String in El.ORDER:
+			for i in 1 if suit == least else 2:
+				kat._pins[n].kind = El.OF_PIN.find_key(suit)
+				n += 1
+		kat._start_event("dagitici")
+		kat._balls.clear()
+		kat._ammo = 5
+		kat._shoot()
+		check(not kat._balls.is_empty() and kat._balls.all(func(ball: Dictionary) -> bool: return ball.cards == [least]), "açık el eksik takımı verir: " + least)
+	kat._balls.clear()
+	kat._free_ball()
+	check(kat._balls[0].cards.is_empty(), "bedava top kâğıtsız düşer")
+	for i in 60 * 14:
+		kat._step_event(STEP)
+		if kat._event.is_empty():
+			break
+	kat._balls.clear()
+	kat._ammo = 5
+	kat._shoot()
+	check(kat._event.is_empty() and kat._balls[0].cards.is_empty(), "olay bitince toplar kâğıtsız çıkar")
+	for i in kat._pins.size():
+		kat._pins[i].kind = kept_kinds[i]
+	kat._balls.clear()
 	# Beşinci kâğıt eli havada açar; düşen top kalan kâğıtları açar.
 	for hand: Array in [["karo", "karo", "karo", "karo", "karo"], ["kupa", "kupa", "kupa", "kupa", "maca"], ["sinek", "sinek", "sinek", "maca", "maca"]]:
 		kat._balls.clear()
@@ -2543,7 +2760,7 @@ func _test_civi() -> void:
 	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
 	panel.game = game
 	game.add_child(panel)
-	check(panel.events_of("piyango").size() + panel.demos_of("piyango").size() <= panel.EVENT_SLOTS, "piyango: hazır tahtalar panele sığar")
+	check(panel.events_of("piyango").size() + panel.demos_of("piyango").size() <= panel.EVENT_SLOTS * 2, "piyango: hazır tahtalar panelin iki sayfasına sığar")
 	for item: Dictionary in panel.demos_of("piyango") + [{"id": "kart", "run": "tarif:kart"}, {"id": "el", "run": "tarif:el"}, {"id": "evrim", "run": "tarif:evrim"}]:
 		panel.run("piyango", item.run)
 		for i in 60 * 4:
@@ -2622,6 +2839,31 @@ func _test_hat() -> void:
 		crew.call(kinds)
 		ride.call()
 		check(p.dex.has("bufe:cift_" + Hat.TOOLS[kinds[0]].tat), "çift yazılır: " + str(kinds))
+	# GURME TADIM: yalnız eldeki tatlardan ister; o lezzet kargoyu üç sayar, başkası bir.
+	var gourmet: Dictionary = kat.EVENTS.filter(func(item: Dictionary) -> bool: return item.id == "gurme")[0]
+	crew.call(["kart", "", "fan", "fare"])
+	for i in 40:
+		kat._start_event(gourmet)
+		check(kat._gurme in ["aci+tatli", "aci+eksi", "tatli+eksi"], "gurme eldeki tatlardan ister: " + kat._gurme)
+	crew.call(["kart", "tup"])
+	check(hat.can_make().is_empty(), "tek tatla lezzet istenmez")
+	for wanted: String in ["aci+tatli", "eksi+tuzlu"]:
+		crew.call(["kart", "fan"])
+		var eater: Dictionary = seat_all.call()[1]
+		kat._start_event(gourmet)
+		kat._gurme = wanted
+		hat.send(eater, 1.0, true, hat._plain_items(eater), Vector2(262, 264), 0, false)
+		for i in 240:
+			if hat.rides.is_empty():
+				break
+			game.tick_kat(STEP)
+		check(hat.till == (96 if wanted == "aci+tatli" else 98), "gurme kargosu: %s, kalan %d" % [wanted, hat.till])
+	kat._line.clear()
+	for i in 60 * 16:
+		kat._step_event(STEP)
+		if kat._event.is_empty():
+			break
+	check(kat._event.is_empty() and kat._gurme == "", "gurme gidince istek silinir")
 	# Sıraya bakan aletler.
 	crew.call(["tup", "fan"])
 	check(ride.call().tats == ["aci", "tatli", "tatli"], "Yangın Tüpü sonrakini iki kere çalıştırır")
@@ -2789,7 +3031,7 @@ func _test_hat() -> void:
 	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
 	panel.game = game
 	game.add_child(panel)
-	check(panel.events_of("bufe").size() + panel.demos_of("bufe").size() <= panel.EVENT_SLOTS, "büfe: hazır hatlar panele sığar")
+	check(panel.events_of("bufe").size() + panel.demos_of("bufe").size() <= panel.EVENT_SLOTS * 2, "büfe: hazır hatlar panelin iki sayfasına sığar")
 	for item: Dictionary in panel.demos_of("bufe") + [{"id": "kart", "run": "tarif:kart"}, {"id": "sira", "run": "tarif:sira"}]:
 		panel.run("bufe", item.run)
 		for i in 60 * 4:
@@ -3040,6 +3282,42 @@ func _test_kilif() -> void:
 	kat.pad.alt = true
 	game.tick_kat(STEP)
 	check(dolap.offer.is_empty() and dolap.belt[2].is_empty(), "sağ tık balonları geri çevirir")
+	# YÖNETMEN GELDİ: yapılabilir bir numara ister, yapılınca şarjör dolar ve atış BÜYÜK çıkar.
+	calm.call()
+	var director: int = kat.EVENTS.find_custom(func(item: Dictionary) -> bool: return item.id == "yonetmen")
+	for i in 60:
+		dolap.last_trick = ["uzak", "kafa", "siper", "takla"][i % 4]
+		kat._start_event(director)
+		check(kat.dir_trick in ["uzak", "kafa", "siper", "takla"] and kat.dir_trick != dolap.last_trick, "yönetmen yapılabilir numara ister: " + kat.dir_trick)
+	put.call("yarasa", 0.0, 3.0)
+	var asked := {}
+	for i in 80:
+		asked[kat.wish()] = true
+	check(asked.has("hava"), "uçan varken onu da ister")
+	calm.call()
+	kat._start_event(director)
+	kat.dir_trick = "hava"
+	kat._step_event(STEP)
+	check(kat.dir_trick != "hava", "uçan kalmayınca istek değişir")
+	kat.dir_trick = "uzak"
+	dolap.belt.assign([Dolap.make("tost"), {}, {}])
+	dolap.held = 0
+	dolap._since["takla"] = 0.0
+	shoot.call(put.call("cikti", 0.0, 6.0))
+	check(dolap.last_trick == "uzak" and dolap.mag == (["keskin", "keskin"] as Array[String]) and kat.dir_trick != "uzak", "istenen numara öne geçer, şarjörü tek seferde doldurur, yenisi istenir")
+	dolap.release(Vector2(320, 180))
+	check(dolap._acts[-1].big > 1.0 and not dolap.dir_big, "yönetmenin atışı BÜYÜK çıkar, yalnız bir kez")
+	calm.call()
+	kat._start_event(director)
+	kat.dir_trick = "uzak"
+	dolap._since["takla"] = 0.0
+	shoot.call(put.call("cikti", 0.0, 3.0))
+	check(dolap.mag.size() == 1 and not dolap.dir_big and kat.dir_trick == "uzak", "başka numara isteği bitirmez")
+	for i in 60 * 15:
+		kat._step_event(STEP)
+		if kat.event < 0:
+			break
+	check(kat.event < 0 and kat.dir_trick == "", "yönetmen gidince istek silinir")
 	# Koli bandı: her silah çifti.
 	for a: String in Dolap.GUNS:
 		for b: String in Dolap.GUNS:
@@ -3104,7 +3382,7 @@ func _test_kilif() -> void:
 	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
 	panel.game = game
 	game.add_child(panel)
-	check(panel.events_of("poligon").size() + panel.demos_of("poligon").size() <= panel.EVENT_SLOTS, "poligon: hazır kılıflar panele sığar")
+	check(panel.events_of("poligon").size() + panel.demos_of("poligon").size() <= panel.EVENT_SLOTS * 2, "poligon: hazır kılıflar panelin iki sayfasına sığar")
 	for item: Dictionary in panel.demos_of("poligon") + [{"id": "bant", "run": "tarif:bant"}, {"id": "numara", "run": "tarif:numara"}, {"id": "balon", "run": "tarif:balon"}]:
 		panel.run("poligon", item.run)
 		for i in 60 * 4:

@@ -226,6 +226,12 @@ func last_plan() -> Dictionary:
 	return {}
 
 
+## Hattaki aletlerle, yerleri değişse de yapılabilecek lezzetler.
+func can_make() -> Array:
+	var have := chain_of(line)
+	return FLAVORS.keys().filter(func(key: String) -> bool: return Array(key.split("+")).all(func(tat: String) -> bool: return tat in have))
+
+
 func skill(tool: Dictionary) -> float:
 	return 1.0 + 0.3 * (int(tool.lv) - 1)
 
@@ -807,6 +813,10 @@ func land(ride: Dictionary) -> void:
 			_swallow(i, unit(guest) * mult)
 	if not ride.copy and not k.wild():
 		till -= 1
+		if k._is("gurme") and k._gurme != "" and ride.lez.has(k._gurme):
+			till = maxi(0, till - 2)
+			k.fx.word(at - Vector2(0, 32), "GURME TAM İSABET!", FLAVORS[k._gurme].tint, 11)
+			k.play("yuzde", 1.3, 80)
 		if till <= 0:
 			till = mini(8, 4 + _opened)
 			if boxes < MOST_BOXES:
@@ -1077,6 +1087,16 @@ func draw_low() -> void:
 				k.draw_arc(mid, 19.0, -PI * 0.5, -PI * 0.5 + TAU, 24, RetroUI.INK_BLACK, 4.0)
 				if share > 0.0:
 					k.draw_arc(mid, 19.0, -PI * 0.5, -PI * 0.5 + TAU * share, 24, RetroUI.ACCENT_RED if int(k.clock * 12.0) % 2 == 0 else RetroUI.ACCENT_AMBER, 2.5)
+	if k._is("gurme") and k._gurme != "":
+		var row: Dictionary = FLAVORS[k._gurme]
+		var parts: PackedStringArray = k._gurme.split("+")
+		var words := "GURME İSTİYOR: %s + %s" % [TATS[parts[0]].name, TATS[parts[1]].name]
+		var wide: float = k.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 30.0
+		var badge := Rect2(roundf(320.0 - wide * 0.5), 55, wide, 18)
+		k.draw_rect(badge.grow(1.5), row.tint)
+		k.draw_rect(badge, RetroUI.HEADER_DARK)
+		flavor_icon(parts[0], parts[1], Vector2(badge.position.x + 12, badge.position.y + 9), 14.0)
+		k.text(Vector2(badge.position.x + 22 + (wide - 22) * 0.5, badge.position.y + 13), words, 10, row.tint, true, 0)
 
 
 func draw_rides() -> void:

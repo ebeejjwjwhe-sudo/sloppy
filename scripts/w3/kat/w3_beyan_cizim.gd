@@ -13,6 +13,7 @@ const ACTION := ["Yedek kol", "Göz kopyala", "Harç al", "Yolcuyu katla"]
 const INKS := ["ONAY", "KOPYA", "HARÇ", "BAVUL"]
 const NEEDED := ["Kol Bandı", "Mercek", "Bozukluk", "Astar"]
 const FAULTS := ["Az kol", "Çok kol", "Az göz", "Çok göz", "Az ayak", "Çok ayak", "Palto"]
+const PARTS := ["KOL", "GÖZ", "AYAK"]
 const Kase := preload("res://scripts/w3/kat/w3_beyan_kase.gd")
 var k: Node2D
 var pages: Dictionary = {}
@@ -242,15 +243,27 @@ func _wall() -> void:
 	var a: Rect2 = k.WALL
 	k.box(a, R.PANEL_BIOS if not a.has_point(aim) else R.BEVEL_COOL)
 	_stitch(a.grow(-3), R.BEVEL_COOL.lightened(0.2))
-	if k.kit.wall < 0:
+	if k._is("mufettis") and not k.approved and k.ask >= 0:
+		k.draw_rect(a.grow(-1), GOLD.lerp(LIGHT, 0.5 + 0.5 * sin(t * 9.0)), false, 2.0)
+		_piece(k.ask, Vector2(476, 254), 1.2)
+		_txt(552, 249, "MÜFETTİŞ: %s TAK" % PARTS[k.ask], 10, GOLD)
+		_txt(552, 265, "Tepsiden yolcuya sürükle", 8)
+	elif k.emsal_pace() > 1.0 and (k.kit.wall < 0 or k.kit.wall != k.fault(k.guest)):
+		_pic("beyan_kase", k.kit.selected, Vector2(481, 254))
+		_txt(552, 249, "MÜFETTİŞ > " + INKS[k.kit.selected], 10, GOLD)
+		_txt(552, 265, "HERKESE 2x", 9, GOLD)
+		if k.delay <= 0 and not k.guest.flip:
+			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) * 2.0 / 1.06, GOLD)
+	elif k.kit.wall < 0:
 		_txt(541, 250, "EMSAL AS", 11, GOLD)
 		_txt(541, 266, "Sağ tıkla kararı as", 9)
 	else:
 		_pic("beyan_kase", k.kit.order, Vector2(481, 254))
 		_txt(552, 249, FAULTS[k.kit.wall] + " > " + INKS[k.kit.order], 10, GOLD)
-		_txt(552, 265, "İndir" if a.has_point(aim) else "EMSAL ASILI", 9, GREEN)
+		_txt(552, 265, "İndir" if a.has_point(aim) else ("MÜFETTİŞ 2x" if k.emsal_pace() > 1.0 else "EMSAL ASILI"), 9, GOLD if k.emsal_pace() > 1.0 else GREEN)
 		if k.kit.wall == k.fault(k.guest) and k.delay <= 0 and not k.guest.flip:
-			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) / 1.06, GREEN)
+			var pace: float = k.emsal_pace()
+			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) * pace / 1.06, GOLD if pace > 1.0 else GREEN)
 
 
 func _tray() -> void:
@@ -262,6 +275,8 @@ func _tray() -> void:
 	for i in k.tray.size():
 		var at: Vector2 = k.part_at(i)
 		var p: Dictionary = k.tray[i]
+		if k._is("mufettis") and not k.approved and p.kind == k.ask:
+			k.draw_circle(at, 14 + 2 * sin(t * 9.0), GOLD)
 		if at.distance_to(aim) < 17:
 			k.draw_circle(at, 15, GOLD)
 		if p.t > 0.6:

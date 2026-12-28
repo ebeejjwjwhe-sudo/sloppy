@@ -183,6 +183,7 @@ const EVENTS: Dictionary[String, Dictionary] = {
 	"altin": {"name": "ALTIN DAKİKA", "text": "Bir dakika sürmez ama her şey iki kat", "time": 13.0, "tint": Color("ffd84a")},
 	"yagmur": {"name": "TOP YAĞMURU", "text": "Tavan delindi, bedava top düşüyor", "time": 10.0, "tint": Color("ff8fd0")},
 	"suru": {"name": "KOYUN SÜRÜSÜ", "text": "Altı koyun tahtaya girdi, çıkmıyor", "time": 14.0, "tint": Color("e8f2ff")},
+	"dagitici": {"name": "AÇIK EL", "text": "Attığın top, tahtada en az olan takımın kâğıdıyla çıkar", "time": 13.0, "tint": Color("6fd6ff")},
 }
 const FELT := Color("2a1838")
 const NEON := Color("ff4f7a")
@@ -535,7 +536,10 @@ func _shoot() -> void:
 	for n in count:
 		_shots += 1
 		var turn := _angle + (n - (count - 1) * 0.5) * 0.14 + randf_range(-0.012, 0.012)
-		_spawn(MUZZLE + Vector2.from_angle(turn) * 14.0, Vector2.from_angle(turn) * 250.0, 0.025 * (1.0 + up("puan")), 1 if has_up("kopek") and _shots % 3 == 0 else 0)
+		var ball := _spawn(MUZZLE + Vector2.from_angle(turn) * 14.0, Vector2.from_angle(turn) * 250.0, 0.025 * (1.0 + up("puan")), 1 if has_up("kopek") and _shots % 3 == 0 else 0)
+		if _is("dagitici"):
+			ball.cards.append(_rarest_suit())
+			ball.card_age = 0.0
 	play("tokat", 1.3 + randf() * 0.2, 40, -4.0)
 	fx.burst(MUZZLE + Vector2.from_angle(_angle) * 16.0, Color("fff2b8"), 4, 80.0)
 
@@ -549,6 +553,19 @@ func _spawn(at: Vector2, vel: Vector2, worth: float, kind := 0) -> Dictionary:
 	if _balls.size() < MOST_BALLS:
 		_balls.append(ball)
 	return ball
+
+
+## Tahtada en az çivisi olan takım; eşitse rastgele biri.
+func _rarest_suit() -> String:
+	var counts := {}
+	for suit: String in El.ORDER:
+		counts[suit] = 0
+	for pin in _pins:
+		if pin.kind != PLAIN and pin.life < 0.0:
+			for suit: String in El.suits_of(pin.kind):
+				counts[suit] += 1
+	var least: int = counts.values().min()
+	return El.ORDER.filter(func(suit: String) -> bool: return counts[suit] == least).pick_random()
 
 
 func _step_round(delta: float) -> void:
@@ -1507,6 +1524,8 @@ func _start_event(pick := "") -> void:
 			_talk("Ben burada çalışmıyorum.", 3)
 		"altin":
 			_talk("Ne duruyorsun, at!", 2)
+		"dagitici":
+			_talk("İlk kâğıt benden. Gerisini tahta versin.", 2)
 
 
 func _talk(words: String, face: int) -> void:

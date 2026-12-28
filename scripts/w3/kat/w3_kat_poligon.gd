@@ -204,6 +204,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "duello", "name": "DÜELLO", "text": "ÇEK yazınca vur. Erken vuran da, geç kalan da yanar."},
 	{"id": "ikizler", "name": "KOPYALA YAPIŞTIR", "text": "Gelen her slop'un bir kopyası da geliyor."},
 	{"id": "rehin", "name": "REHİN GÜNÜ", "text": "Herkes bir masum kapmış. Kafaları kolla."},
+	{"id": "yonetmen", "name": "YÖNETMEN GELDİ", "text": "Dediğini yap: şarjör dolar, atış BÜYÜK çıkar."},
 ]
 ## Uçan kasadan çıkanlar.
 const GIFTS: Array[Dictionary] = [
@@ -335,6 +336,7 @@ var event := -1
 var event_left := 0.0
 var event_wait := 24.0
 var event_last := -1
+var dir_trick := ""
 var event_tick := 0.0
 var flock_clean := true
 var shot_count := 0
@@ -814,6 +816,11 @@ func _step_event(delta: float) -> void:
 					if event_left > 3.0:
 						var way := 1.0 if event_last % 2 == 0 else -1.0
 						flock.append({"x": -way * 900.0, "z": randf_range(2.2, 3.4), "v": way * randf_range(230, 300), "hop": randf() * TAU, "hurt": 0.0})
+				"yonetmen":
+					event_tick = 0.5
+					# İstenen uçan slop kaçtıysa yerine yapılabilir bir numara gelir.
+					if dir_trick == "hava" and not _flying():
+						dir_trick = wish()
 				_:
 					event_tick = 1.0
 		if event_left <= 0.0:
@@ -821,6 +828,7 @@ func _step_event(delta: float) -> void:
 				pay(Vector2(320, 150), _worth(7.0), true)
 				shout("SÜRÜ SAĞ SALİM GEÇTİ", RetroUI.ACCENT_GREEN)
 			event = -1
+			dir_trick = ""
 			event_wait = EVENT_GAP * randf_range(0.8, 1.2) * rush()
 	else:
 		event_wait -= delta
@@ -844,7 +852,7 @@ func _start_event(wanted := -1) -> void:
 	var pick := wanted
 	if wanted < 0:
 		var ids := EVENTS.map(func(item: Dictionary) -> String: return item.id)
-		var which := fresh(ids.filter(func(what: String) -> bool: return ids.find(what) != event_last and (what != "karanlik" or _heat() >= 1.0) and (what != "duello" or not boss_on)))
+		var which := fresh(ids.filter(func(what: String) -> bool: return ids.find(what) != event_last and (what != "karanlik" or _heat() >= 1.0) and (what not in ["duello", "yonetmen"] or not boss_on)))
 		pick = ids.find(which)
 	event = pick
 	event_last = pick
@@ -860,6 +868,19 @@ func _start_event(wanted := -1) -> void:
 		"rehin":
 			for i in 3:
 				_spawn_taker()
+		"yonetmen":
+			event_left = 14.0
+			dir_trick = wish()
+
+
+func _flying() -> bool:
+	return foes.any(func(foe: Foe) -> bool: return not foe.gone and (foe.mode == "uc" or foe.mode == "ray" and foe.y > 15.0))
+
+
+## Yönetmenin isteği: eldeki silahla şu an yapılabilen, son yapılandan başka bir numara.
+func wish() -> String:
+	var pool: Array = ["uzak", "kafa", "siper", "takla"] + (["hava"] if _flying() else [])
+	return pool.filter(func(what: String) -> bool: return what != dolap.last_trick).pick_random()
 
 
 func _step_spawn(delta: float) -> void:

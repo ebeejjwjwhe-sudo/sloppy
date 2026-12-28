@@ -164,6 +164,7 @@ var last_special := ""
 var _rest: Dictionary[String, float] = {}
 var _gap := 0.0
 var _ready_in := 0.0
+var dir_big := false
 var _heads := 0
 var _ducked := 0.0
 var _since: Dictionary[String, float] = {"siper": 99.0, "iade": 99.0, "kilpayi": 99.0, "takla": 99.0, "el": 99.0, "cifte": 99.0}
@@ -836,6 +837,8 @@ func killed(foe: Object, head: bool, at: Vector2) -> void:
 		list.append("cifte")
 	if _heads >= 2:
 		list.append("kafa")
+	if k._event_id() == "yonetmen" and k.dir_trick in list:
+		list.push_front(k.dir_trick)
 	for id in list:
 		if trick(id, at):
 			return
@@ -858,12 +861,21 @@ func trick(id: String, at: Vector2) -> bool:
 	if id == "kafa":
 		_heads = 0
 	tricks += 1
+	if mag.is_empty():
+		dir_big = false
 	mag.append(row.cins)
 	k.chain += 2.0
 	k.fx.word(at - Vector2(0, 26), row.name, CINS[row.cins].tint, 12, 1.0)
 	k.fx.spores(at, _mag_at(mag.size() - 1), CINS[row.cins].tint)
 	k.note("num_" + id, at)
 	k.play("dll_al", 1.2 + 0.25 * mag.size(), 60, -3.0)
+	if k._event_id() == "yonetmen" and id == k.dir_trick:
+		if mag.size() < 2:
+			mag.append(row.cins)
+		dir_big = true
+		k.fx.word(at - Vector2(0, 42), "SAHNE TAMAM! BÜYÜK", RetroUI.ACCENT_AMBER, 13, 1.0)
+		k.play("yuzde", 1.3, 60)
+		k.dir_trick = k.wish()
 	if mag.size() == 2:
 		_ready_in = 0.35
 		k.play("kilit", 1.6, 60, -4.0)
@@ -877,7 +889,8 @@ func loaded() -> bool:
 ## Şarjör doluyken basılan tetik: ÖZEL ATIŞ.
 func release(at: Vector2) -> void:
 	var key := pair(mag[0], mag[1])
-	var big := cins_of(tool().kind).any(func(cins: String) -> bool: return cins in mag)
+	var big := dir_big or cins_of(tool().kind).any(func(cins: String) -> bool: return cins in mag)
+	dir_big = false
 	mag.clear()
 	_gap = 1.4
 	fire_special(key, at, big)
@@ -1349,7 +1362,17 @@ func draw_hud() -> void:
 		var at: Vector2 = k.pad.aim + Vector2(16 + n * 9, 15)
 		k.draw_circle(at, 4.5, RetroUI.INK_BLACK)
 		k.draw_circle(at, 3.2 + (0.8 * beat if full else 0.0), CINS[mag[n]].tint)
-	_draw_tip()
+	if k._event_id() != "yonetmen":
+		_draw_tip()
+	elif TRICKS.has(k.dir_trick):
+		var want_row: Dictionary = TRICKS[k.dir_trick]
+		var words := "ŞARJÖR DOLU: ÖNCE ATEŞ ET!" if full else "YÖNETMEN: " + str(want_row.short)
+		var wide: float = k.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 18.0
+		# Olay şeridinin altında: ortada özel atış adları geçer.
+		var box_area := Rect2(8, 61, wide, 17)
+		k.draw_rect(box_area.grow(1.5), RetroUI.ACCENT_AMBER if int(k.clock * 8.0) % 2 == 0 else RetroUI.INK_BLACK)
+		k.draw_rect(box_area, RetroUI.HEADER_DARK)
+		k.text(Vector2(17, 73), words, 10, CINS[want_row.cins].tint, false, 0)
 
 
 ## Daha hiç özel atış yapmamış oyuncuya sıradaki kolay numara.

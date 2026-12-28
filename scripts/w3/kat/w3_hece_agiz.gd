@@ -132,7 +132,8 @@ func tick(k: W3Kat, delta: float) -> void:
 		selected = before
 		half = -1
 		k.shout("YENİ KELİME: " + str(WORDS[before]))
-	left = maxf(0.0, left - delta)
+	if not k.event("tekrar"):
+		left = maxf(0.0, left - delta)
 	if left <= 0.0:
 		half = -1
 	if k.pad.digit in range(1, open_count() + 1):

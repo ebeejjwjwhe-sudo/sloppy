@@ -70,6 +70,8 @@ func _ticker() -> void:
 	_rect(226, 56, 26, 2, hue)
 	if not k._event.is_empty():
 		_say(Vector2(286, 77), "%s  %d" % [k._event.name, ceili(k.left)], Y, 10)
+		if k.event("tekrar"):
+			_say(Vector2(320, 90), k._event.text, W, 8)
 
 
 func _band(end: Vector2, n: int, width: float, bend: float, tint := Color.WHITE) -> void:
@@ -218,7 +220,7 @@ func _stage() -> void:
 		k.draw_arc(mouth, 16.0, -PI * 0.5, -PI * 0.5 + TAU, 20, INK, 4.0)
 		k.draw_arc(mouth, 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 20, glow, 2.5)
 		k.draw_circle(mouth + Vector2.from_angle(-PI * 0.5 + TAU * share) * 16.0, 3.0, W)
-		_say(mouth + Vector2(22, -20), A.WORDS[k.agiz.half] + " + ?", glow, 9)
+		_say(mouth + Vector2(22, -20), A.WORDS[k.agiz.half] + (" + ?  BEKLİYOR" if k.event("tekrar") else " + ?"), glow, 9)
 	if k.holding or k.snap > 0.0:
 		_live()
 	var ready := false

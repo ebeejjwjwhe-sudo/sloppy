@@ -185,8 +185,10 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "sis", "name": "SİS BASTI", "text": "Göz gözü görmez. Kırıntı iki kat."},
 	{"id": "miting", "name": "İNEK MİTİNGİ", "text": "Otlak hakkımız diyorlar. Haklılar."},
 	{"id": "cember", "name": "HALAY ÇEMBERİ", "text": "Çember daralıyor. Bir yerinden yar."},
+	{"id": "paratoner", "name": "HUY PARATONERİ", "text": "Direk koyunlara huy yükler. Silahınla vur, tepkime patlasın."},
 ]
 const EVENT_GAP := 20.0
+const ROD_FAR := 110.0
 const CRIES: Array[String] = ["BENİ HATIRLADIN MI?", "O KISAYOL BENDİM!", "YÜNÜMÜ GERİ VER!", "ANNEM DE BURADA!", "SIRA SENDE!"]
 
 const C_GRASS_A := Color("28504a")
@@ -303,6 +305,8 @@ var hand_age := 0.0
 var spawn_wait := 0.0
 var event := -1
 var event_last := -1
+## Huy paratoneri: {at, huy}; olay yokken boş.
+var rod := {}
 var event_left := 0.0
 var event_wait := 18.0
 var event_tick := 0.0
@@ -394,6 +398,7 @@ func _start_night() -> void:
 	boss = null
 	boss_came = false
 	event = -1
+	rod = {}
 	event_wait = randf_range(16.0, 22.0) * rush()
 	streak = 0
 	spot = 0
@@ -420,6 +425,7 @@ func _end_night(win: bool) -> void:
 		game.tell(&"knocked_out")
 	rest = REST
 	event = -1
+	rod = {}
 	hand.clear()
 	picks = 0
 	var bonus := (9.0 if win else 2.5) * (1.0 + 0.02 * night_kills) * _night_mult() * (1.0 + up("yama"))
@@ -813,10 +819,16 @@ func _step_event(delta: float) -> void:
 				event_tick = 3.0
 				for i in 3:
 					_spawn("altin", _edge(randf() * TAU).lerp(me, 0.45))
+			"paratoner":
+				event_tick = 0.35
+				for sheep: Sheep in _near(rod.at, ROD_FAR):
+					if sheep.mark == "":
+						huy.touch(sheep, rod.huy)
 			_:
 				event_tick = 1.0
 	if event_left <= 0.0:
 		event = -1
+		rod = {}
 		event_wait = EVENT_GAP * randf_range(0.8, 1.2) * rush()
 
 
@@ -824,6 +836,7 @@ func _start_event(pick: int) -> void:
 	while pick == event_last:
 		pick = randi() % EVENTS.size()
 	event = pick
+	rod = {}
 	event_last = pick
 	event_left = EVENT_TIME
 	event_tick = 0.0
@@ -849,6 +862,11 @@ func _start_event(pick: int) -> void:
 			for i in 34:
 				var sheep := _spawn("koyun", me + Vector2.from_angle(i * TAU / 34.0) * 215.0)
 				sheep.speed = 26.0
+		"paratoner":
+			event_left = 12.0
+			# Direğin huyu, elindeki silahlardan en az birine yabancı olsun: tepkime hep mümkün.
+			var odd: Array = Huy.ORDER.filter(func(one: String) -> bool: return arms.keys().any(func(key: String) -> bool: return Huy.huys_of(key).any(func(other: String) -> bool: return other != one)))
+			rod = {"at": me + Vector2(facing * 90.0, -30.0), "huy": odd.pick_random()}
 
 
 # ---------------------------------------------------------------- koyunlar

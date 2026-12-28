@@ -151,7 +151,8 @@ func known(entry: String) -> bool:
 ## Silahın uyanmış huyu; uyumuyorsa boş. Kaynaşmış silah huylarını sırayla kullanır.
 func wake(key: String) -> String:
 	if OF_ARM.has(key):
-		return OF_ARM[key] if k.arms.get(key, 0) >= WAKE else ""
+		# Paratoner olayında Sv.1 silahlar da huyludur.
+		return OF_ARM[key] if awake(key) or k._event_id() == "paratoner" else ""
 	var list := huys_of(key)
 	_flip += 1
 	return list[_flip % list.size()]
@@ -632,6 +633,17 @@ func draw_low() -> void:
 		if vent.t < 0.45:
 			k.draw_circle(at, vent.r, Color(1.0, 0.55, 0.25, 0.16 + 0.3 * vent.t))
 			k.draw_arc(at, vent.r * (0.4 + vent.t * 1.33), 0, TAU, 22, HUYS.ates.tint, 1.5)
+	if not k.rod.is_empty():
+		var at: Vector2 = k._on(k.rod.at)
+		var tint: Color = HUYS[k.rod.huy].tint
+		var pulse := 0.5 + 0.5 * sin(k.clock * 8.0)
+		k.draw_circle(at, k.ROD_FAR, Color(tint, 0.1 + 0.08 * pulse))
+		k.draw_arc(at, k.ROD_FAR, 0, TAU, 32, Color(tint, 0.6), 2.0)
+		k.draw_rect(Rect2(at + Vector2(-7, -4), Vector2(14, 10)), RetroUI.INK_BLACK)
+		k.draw_rect(Rect2(at + Vector2(-5, -2), Vector2(10, 6)), Color("5c5268"))
+		k.draw_line(at + Vector2(0, -2), at + Vector2(0, -24), RetroUI.INK_BLACK, 4.0)
+		k.draw_line(at + Vector2(0, -2), at + Vector2(0, -24), tint, 2.0)
+		sign_at(k.rod.huy, at + Vector2(0, -28), 1.0 + 0.15 * pulse)
 	if k.arms.has("son_dort"):
 		k._shade(k._on(yarn_at()) + Vector2(0, yarn_wide() * 0.8), yarn_wide())
 
