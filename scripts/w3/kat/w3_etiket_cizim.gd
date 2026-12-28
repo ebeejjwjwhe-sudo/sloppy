@@ -260,6 +260,12 @@ func _wad() -> void:
 	k.draw_arc(at, ring, -PI * 0.5, TAU - PI * 0.5, 28, RetroUI.INK_BLACK, 5.0)
 	if share > 0.0:
 		k.draw_arc(at, ring, -PI * 0.5, -PI * 0.5 + TAU * share, 28, glue, 3.0)
+	elif full:
+		var blink := 0.5 + 0.5 * sin(k.clock * 18.0)
+		var warn := RetroUI.ACCENT_RED.lerp(RetroUI.ACCENT_AMBER, blink)
+		k.draw_arc(at, ring + 1.5 * blink, 0.0, TAU, 28, warn, 3.5)
+		if k._stuck <= 0:
+			k.text(at - Vector2(0, ring + 8.0), "BIRAK!", 10, warn)
 	k.text(at + Vector2(0, 5), str(int(wad.n)), 13 + mini(9, int(wad.n) / 3), RetroUI.ACCENT_AMBER if full else Color.WHITE, true, 4)
 	if k._stuck > 0:
 		k.text(at - Vector2(0, 34), "ELİNE YAPIŞTI: TIKLA x%d" % k._stuck, 11, RetroUI.ACCENT_AMBER)

@@ -287,6 +287,10 @@ var hat := Hat.new()
 const WILD_PAIRS: Array = [["otobus", "mutlu"], ["otobus", "fare"], ["mutlu", "karisik"], ["fare", "otobus"], ["mutlu", "fare"], ["otobus", "mutlu"]]
 
 
+func paused() -> bool:
+	return hat.busy()
+
+
 func wild_ready() -> bool:
 	return not hat.busy()
 

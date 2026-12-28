@@ -1069,6 +1069,14 @@ func draw_low() -> void:
 		k.draw_rect(Rect2(body.position, Vector2(30, 2)), Color("e8b87e"))
 		k.text(BOX + Vector2(0, 4 - hop), "[F]", 11, RetroUI.ACCENT_AMBER if fmod(k.clock, 0.5) < 0.3 else Color.WHITE)
 		k.text(BOX + Vector2(0, -15 - hop), "KARGO" if boxes == 1 else "KARGO x%d" % boxes, 9, RetroUI.ACCENT_AMBER)
+		if _opened > 0 and not k.wild():
+			var left := AUTO_OPEN - box_age
+			if left <= 2.0:
+				var share := clampf(left / 2.0, 0.0, 1.0)
+				var mid := BOX - Vector2(0, hop)
+				k.draw_arc(mid, 19.0, -PI * 0.5, -PI * 0.5 + TAU, 24, RetroUI.INK_BLACK, 4.0)
+				if share > 0.0:
+					k.draw_arc(mid, 19.0, -PI * 0.5, -PI * 0.5 + TAU * share, 24, RetroUI.ACCENT_RED if int(k.clock * 12.0) % 2 == 0 else RetroUI.ACCENT_AMBER, 2.5)
 
 
 func draw_rides() -> void:

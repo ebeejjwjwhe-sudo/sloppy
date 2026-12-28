@@ -331,8 +331,12 @@ var _bot_turn := 1.0
 const WILD_SETS: Array = [["altin"], ["tren", "tren"], ["cember", "yagmur"], ["miting", "altin"], ["tren", "cember"], ["tren", "tren", "miting", "altin"]]
 
 
+func paused() -> bool:
+	return not hand.is_empty() or huy.show_left > 0.0
+
+
 func wild_ready() -> bool:
-	return rest <= 0.0 and hand.is_empty()
+	return rest <= 0.0 and hand.is_empty() and huy.show_left <= 0.0
 
 
 func hands() -> PackedVector2Array:
@@ -345,6 +349,7 @@ func wild_skip() -> void:
 		if not hand.is_empty():
 			_take(hand[0])
 	rest = 0.0
+	huy.show_left = 0.0
 
 
 func wild_start() -> void:
@@ -2398,6 +2403,14 @@ func _draw_hud() -> void:
 	var x := 8.0
 	for key: String in arms:
 		_slot(Vector2(x, 334), _gun(key), arms[key], key in evolved or not ARMS.has(key), key)
+		if ARMS.has(key) and key not in evolved:
+			var has_mate: bool = perks.has(ARMS[key].mate)
+			if has_mate:
+				var ready_evo: bool = int(arms[key]) >= 5
+				var pulse := 0.5 + 0.5 * sin(clock * 10.0)
+				if ready_evo:
+					draw_rect(Rect2(x, 334, 20, 20).grow(1.5), RetroUI.ACCENT_AMBER.lerp(Color.WHITE, pulse), false, 1.5)
+				draw_circle(Vector2(x + 18, 336), 2.5 if ready_evo else 1.8, RetroUI.ACCENT_AMBER if ready_evo else RetroUI.ACCENT_GREEN)
 		var huys := Huy.huys_of(key)
 		for i in huys.size():
 			var wide := 20.0 / huys.size()

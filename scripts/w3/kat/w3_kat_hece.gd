@@ -585,6 +585,8 @@ func step(delta: float) -> void:
 	if not holding and (pad.tap or (pad.fire and snap <= 0.0)):
 		_press()
 	if holding:
+		if not wild() and game != null and game.progress.wild_due(W3Progress.room_index(id)):
+			_wild_defer += delta
 		_extend(delta)
 		if not pad.fire:
 			_release()
@@ -593,7 +595,15 @@ func step(delta: float) -> void:
 		air = minf(1.0, air + delta * 0.68 * (1.0 + up("soluk")))
 
 
+var _wild_defer := 0.0
+
+
+func wild_ready() -> bool:
+	return wild() or quiet or not holding or _wild_defer >= 1.6
+
+
 func wild_start() -> void:
+	_wild_defer = 0.0
 	first = false
 	_event = {}
 	left = 0.0

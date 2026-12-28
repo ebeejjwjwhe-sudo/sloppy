@@ -260,8 +260,12 @@ var _bot_angle := PI * 0.5
 const WILD_PAIRS: Array = [["yagmur", "suru"], ["yagmur", "dev"], ["yagmur", "yana"], ["dev", "suru"], ["yagmur", "altin"], ["dev", "altin"]]
 
 
+func paused() -> bool:
+	return not _offer.is_empty() or not _hold.is_empty() or el.show_left > 0.0
+
+
 func wild_ready() -> bool:
-	return _offer.is_empty() and _hold.is_empty()
+	return _offer.is_empty() and _hold.is_empty() and el.show_left <= 0.0
 
 
 func wild_step(delta: float) -> void:
@@ -2116,7 +2120,14 @@ func _draw_offer() -> void:
 		var at: Vector2 = pick.at
 		var what := el.what_if(_hold, pick)
 		var tint: Color = {"kaynas": purple, "ayni": RetroUI.ACCENT_GREEN, "besle": RetroUI.ACCENT_GREEN, "koy": GOLD_TINT}.get(what, RetroUI.ACCENT_RED)
-		draw_arc(at, 13.0 + 2.0 * sin(clock * 8.0), 0, TAU, 20, tint, 2.0)
+		if what == "dolu":
+			var pulse := 13.0 + 2.0 * sin(clock * 12.0)
+			draw_circle(at, pulse, Color(RetroUI.ACCENT_RED, 0.25))
+			draw_arc(at, pulse, 0, TAU, 20, RetroUI.ACCENT_RED, 2.5)
+			draw_line(at + Vector2(-5, -5), at + Vector2(5, 5), RetroUI.ACCENT_RED, 2.0)
+			draw_line(at + Vector2(5, -5), at + Vector2(-5, 5), RetroUI.ACCENT_RED, 2.0)
+		else:
+			draw_arc(at, 13.0 + 2.0 * sin(clock * 8.0), 0, TAU, 20, tint, 2.0)
 		if what == "koy":
 			for pin in _pins:
 				if El.OF_PIN[_hold] in El.suits_of(pin.kind) and (pin.at as Vector2).distance_to(at) < El.BOND:

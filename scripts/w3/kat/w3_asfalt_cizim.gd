@@ -222,8 +222,13 @@ func _slice(rel: float, rel_far: float, a: Vector3, b: Vector3) -> void:
 			return
 	var wide_a := HALF * a.z
 	var wide_b := HALF * b.z
+	var over_warn: bool = k.holding and not k.wild() and k._over > k.OVER - 0.4 and k.folds > 0.0 and rel >= k.ZONE and rel < k.ZONE + k.folds * k.FOLD
+	var over_mix := (0.35 + 0.35 * sin(k.clock * 38.0)) if over_warn else 0.0
+	var jitter := (sin(k.clock * 65.0 + rel) * 3.0) if over_warn else 0.0
 	var kerb: Color = KERB[odd].lerp(HAZE, haze)
-	_quad(Vector2(a.x - wide_a * 1.1, a.y + 1.0), Vector2(b.x - wide_b * 1.1, b.y - 0.7), Vector2(b.x + wide_b * 1.1, b.y - 0.7), Vector2(a.x + wide_a * 1.1, a.y + 1.0), _lit(kerb, light))
+	if over_warn:
+		kerb = kerb.lerp(RetroUI.ACCENT_RED, over_mix)
+	_quad(Vector2(a.x + jitter - wide_a * 1.1, a.y + 1.0), Vector2(b.x + jitter - wide_b * 1.1, b.y - 0.7), Vector2(b.x + jitter + wide_b * 1.1, b.y - 0.7), Vector2(a.x + jitter + wide_a * 1.1, a.y + 1.0), _lit(kerb, light))
 	var patch_edge := fposmod(at, 25.0) < 0.9
 	for lane in 3:
 		var l := -1.0 + lane * 2.0 / 3.0
@@ -241,10 +246,12 @@ func _slice(rel: float, rel_far: float, a: Vector3, b: Vector3) -> void:
 			if patch_edge:
 				tint = tint.lightened(0.5)
 		tint = _lit(tint.lerp(HAZE, haze), light)
-		_quad(Vector2(a.x + wide_a * l, a.y + 1.0), Vector2(b.x + wide_b * l, b.y - 0.9), Vector2(b.x + wide_b * r, b.y - 0.9), Vector2(a.x + wide_a * r, a.y + 1.0), tint)
+		if over_warn:
+			tint = tint.lerp(RetroUI.ACCENT_RED, over_mix)
+		_quad(Vector2(a.x + jitter + wide_a * l, a.y + 1.0), Vector2(b.x + jitter + wide_b * l, b.y - 0.9), Vector2(b.x + jitter + wide_b * r, b.y - 0.9), Vector2(a.x + jitter + wide_a * r, a.y + 1.0), tint)
 	if int(floorf(at / 4.0)) % 2 == 0:
 		for l: float in [-1.0 / 3.0, 1.0 / 3.0]:
-			_quad(Vector2(a.x + wide_a * (l - 0.012), a.y), Vector2(b.x + wide_b * (l - 0.012), b.y - 0.9), Vector2(b.x + wide_b * (l + 0.012), b.y - 0.9), Vector2(a.x + wide_a * (l + 0.012), a.y), LINE.lerp(HAZE, haze))
+			_quad(Vector2(a.x + jitter + wide_a * (l - 0.012), a.y), Vector2(b.x + jitter + wide_b * (l - 0.012), b.y - 0.9), Vector2(b.x + jitter + wide_b * (l + 0.012), b.y - 0.9), Vector2(a.x + jitter + wide_a * (l + 0.012), a.y), (RetroUI.ACCENT_RED if over_warn else LINE).lerp(HAZE, haze))
 	for wave: Dictionary in k.waves:
 		if absf(at - float(wave.s)) < 1.6:
 			_quad(Vector2(a.x - wide_a, a.y), Vector2(b.x - wide_b, b.y), Vector2(b.x + wide_b, b.y), Vector2(a.x + wide_a, a.y), Color(1, 1, 0.9, 0.5))
@@ -510,9 +517,12 @@ func _panel() -> void:
 	k.text(Vector2(52, 101), "TUR %d/%d" % [mini(k.laps + 1, k.RACE_LAPS), k.RACE_LAPS], 8, RetroUI.TEXT_LIGHT)
 	# Sol alt: körüğün gözleri. Dolan gözde katlanan renk durur.
 	var most: int = k.most_folds()
+	var warn_hold: bool = k.holding and not k.wild() and k._over > k.OVER - 0.4
 	for i in most:
 		var at := Vector2(24 + i * 34, 334)
 		k.box(Rect2(at - Vector2(15, 15), Vector2(30, 30)), Color(RetroUI.HEADER_DARK, 0.9))
+		if warn_hold:
+			k.draw_rect(Rect2(at - Vector2(16, 16), Vector2(32, 32)), RetroUI.ACCENT_RED if int(k.clock * 16.0) % 2 == 0 else RetroUI.ACCENT_AMBER, false, 2.0)
 		if i < k.mats.size() and k.folds >= i + 1.0:
 			if k.mats[i] >= 0:
 				k.stamp("asfalt_yol", k.mats[i], at, 1.35)

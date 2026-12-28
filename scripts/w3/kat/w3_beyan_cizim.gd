@@ -197,6 +197,12 @@ func _paper() -> void:
 	if k.building:
 		_piece(4, Vector2(369, 138 + 3*sin(t*4)), 3.3)
 		_txt(370, 197, "KİŞİSEL EŞYA", 11, INK)
+		var pulse := 0.5 + 0.5 * sin(t * 10.0)
+		k.draw_rect(a.grow(4.0 + 2.0 * pulse), GOLD.lerp(LIGHT, pulse), false, 3.0)
+		var banner := Rect2(266, 26, 208, 22)
+		k.box(banner, R.HEADER_DARK, 2)
+		k.draw_rect(banner.grow(1.5), GOLD.lerp(RED, pulse), false, 2.0)
+		_txt(370, 41, "GİŞEYE KAŞE BAS!", 12, GOLD.lerp(LIGHT, pulse))
 	else:
 		for j in 3:
 			var y := 102 + j*35

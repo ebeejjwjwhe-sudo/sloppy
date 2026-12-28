@@ -211,6 +211,14 @@ func _stage() -> void:
 	elif k.snap > 0.0:
 		pose = 3
 	_pic("spiker", pose, Vector2(70, 183 + sin(t * 5.5) * 1.6))
+	if k.agiz.half >= 0 and k.agiz.left > 0.0:
+		var share := clampf(k.agiz.left / (2.8 + k.up("ara")), 0.0, 1.0)
+		var mouth: Vector2 = k.ROOT + Vector2(6, -12)
+		var glow := G.lerp(Y, 0.5 + 0.5 * sin(t * 14.0))
+		k.draw_arc(mouth, 16.0, -PI * 0.5, -PI * 0.5 + TAU, 20, INK, 4.0)
+		k.draw_arc(mouth, 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 20, glow, 2.5)
+		k.draw_circle(mouth + Vector2.from_angle(-PI * 0.5 + TAU * share) * 16.0, 3.0, W)
+		_say(mouth + Vector2(22, -20), A.WORDS[k.agiz.half] + " + ?", glow, 9)
 	if k.holding or k.snap > 0.0:
 		_live()
 	var ready := false

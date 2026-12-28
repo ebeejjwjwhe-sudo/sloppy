@@ -1390,6 +1390,13 @@ func draw_belt() -> void:
 		for n in int(one.lv):
 			k.draw_rect(Rect2(area.position.x + 1 + n * 5, area.position.y + 1, 4, 3), RetroUI.INK_BLACK)
 			k.draw_rect(Rect2(area.position.x + 1.5 + n * 5, area.position.y + 1.5, 3, 2), RetroUI.ACCENT_AMBER)
+		if int(one.lv) < MOST:
+			var from := float(XP_AT[int(one.lv) - 1])
+			var span := maxf(1.0, float(XP_AT[int(one.lv)]) - from)
+			var share := clampf((float(one.xp) - from) / span, 0.0, 1.0)
+			k.draw_rect(Rect2(area.position.x, area.end.y + 1, area.size.x, 3), RetroUI.INK_BLACK)
+			if share > 0.0:
+				k.draw_rect(Rect2(area.position.x + 1, area.end.y + 2, (area.size.x - 2) * share, 1.5), RetroUI.ACCENT_GREEN)
 	if belt.filter(func(one: Dictionary) -> bool: return not one.is_empty()).size() > 1:
 		k.text(Vector2(107, 313), "[F]", 8, RetroUI.TEXT_LIGHT, false)
 	if tool().kind == "supurge":
