@@ -297,7 +297,6 @@ func _shot(shot: Dictionary) -> void:
 func _bus() -> void:
 	if k.bus.is_empty():
 		return
-	k.bus.beat = maxf(0.0, float(k.bus.beat) - 0.05)
 	var at: Vector2 = k.bus.at + _shake + Vector2(5.0 * sin(k.clock * 40.0) * float(k.bus.beat), -10)
 	k.stamp("kl_sey", 7, at, 2.1, Color(1.0, 1.0 - 0.4 * k.bus.beat, 1.0 - 0.5 * k.bus.beat))
 	for i in 4:

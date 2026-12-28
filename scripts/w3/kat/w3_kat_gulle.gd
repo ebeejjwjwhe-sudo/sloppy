@@ -876,13 +876,17 @@ func _wall(speed: float) -> void:
 			_blast(at, 46.0, 0.9 if bouncy else 0.7, shot, 180.0)
 		if bouncy and tasma.evolved[1]:
 			var best := INF
+			var orig := vel
+			var pick := Vector2.ZERO
 			for thing in things:
 				if thing.gone or float(thing.born) < 0.0:
 					continue
 				var way: Vector2 = thing.at - at
-				if way.length() < best and absf(angle_difference(vel.angle(), way.angle())) < 1.0:
+				if way.length() < best and absf(angle_difference(orig.angle(), way.angle())) < 1.0:
 					best = way.length()
-					vel = way.normalized() * vel.length() if best < INF else vel
+					pick = way
+			if best < INF and pick.length() > 0.01:
+				vel = pick.normalized() * orig.length()
 
 
 func _damage(speed: float) -> float:
@@ -1240,7 +1244,7 @@ func _land(act: Dictionary) -> void:
 # ---------------------------------------------------------------- son gösteriler
 
 func _last(kind: int, where: Vector2) -> void:
-	finale = {"kind": kind, "t": 0.0, "from": where, "beat": 0, "shot": shot}
+	finale = {"kind": kind, "t": 0.0, "from": where, "beat": 0, "shot": shot, "wild": wild()}
 	mode = REST
 	vel = Vector2.ZERO
 	shout(Tasma.RECIPES[24 + kind].how, RetroUI.TEXT_LIGHT)
@@ -1437,11 +1441,15 @@ func _start_event(what: Dictionary) -> void:
 const WILD_PAIRS := [["misafir", "kemik"], ["cam", "kargo"], ["robot", "kemik"], ["piyano", "cam"], ["misafir", "kargo"], ["cam", "misafir"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty() and chase <= 0.0
+	return (finale.is_empty() or bool(finale.get("wild", false))) and chase <= 0.0
 
 
 func wild_start() -> void:
+	_wild_last = false
 	play("gol_isin", 0.5)
 
 
@@ -1453,7 +1461,8 @@ func wild_beat(n: int) -> void:
 	_also = both[0]
 	for i in 3 + n:
 		_fire("kopya", SPOTS[0], Vector2.from_angle(TAU * i / (3 + n) + n) * 380.0, {"shot": {"hits": 0}, "r": 13.0, "dmg": 2.0, "left": 4, "life": 3.6, "frame": 2})
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		if mode == ORBIT:
 			_let_go(false)
 		_last(2, SPOTS[0])
@@ -1462,6 +1471,7 @@ func wild_beat(n: int) -> void:
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_also = ""
 	_event = {}
 	_event_next = 20.0
@@ -1470,6 +1480,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	chase = 0.0
 	hooks = maxi(1, hooks)

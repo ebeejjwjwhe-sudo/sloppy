@@ -171,7 +171,7 @@ func sewn(k: W3Kat, kind: int) -> bool:
 
 
 func pack() -> Dictionary:
-	return {"xp": xp.duplicate(), "glue": glue.duplicate(), "saved": saved.duplicate(), "runs": runs, "done": done.map(func(yes: bool) -> int: return int(yes))}
+	return {"xp": xp.duplicate(), "glue": glue.duplicate(), "saved": saved.duplicate(), "runs": runs, "done": done.map(func(yes: bool) -> int: return int(yes)), "evolved": evolved.duplicate()}
 
 
 static func _count(value: Variant, high: float) -> bool:
@@ -191,6 +191,8 @@ func unpack(data: Variant) -> bool:
 		return false
 	if not data.xp.all(func(n: Variant) -> bool: return _count(n, XP[2])) or not data.glue.all(func(n: Variant) -> bool: return _count(n, GLUE)) or not data.saved.all(func(n: Variant) -> bool: return _count(n, 5)):
 		return false
+	if data.has("evolved") and (not data.evolved is Array or data.evolved.size() != 4 or not data.evolved.all(func(n: Variant) -> bool: return n is bool)):
+		return false
 	saved.clear()
 	for n: Variant in data.saved:
 		if int(n) in saved:
@@ -198,6 +200,7 @@ func unpack(data: Variant) -> bool:
 		saved.append(int(n))
 	for i in 4:
 		xp[i] = int(data.xp[i])
+		evolved[i] = data.evolved[i] if data.has("evolved") else false
 	for i in 6:
 		glue[i] = int(data.glue[i])
 	for i in 16:

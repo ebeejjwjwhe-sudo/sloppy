@@ -5,6 +5,7 @@ extends W3Kat
 
 const Ekip := preload("res://scripts/w3/kat/w3_gures_ekip.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_gures_cizim.gd")
+const RECIPES := Ekip.RECIPES
 
 const DEMOS: Array[Dictionary] = [
 	{"id": "dolu", "name": "DÖRT HUY YAN YANA DİZİLİ"},
@@ -52,7 +53,7 @@ const BOARD: Array[Dictionary] = [
 	{"id": "iade", "kind": "u", "name": "TRİBÜN İADE EDER", "text": "Uçan her dördüncü adam geri fırlatılır, düştüğü yeri devirir.", "bad": "Arada sandalye de gelir.", "cost": 260.0, "grow": 1.0, "most": 1, "need": 200.0, "value": 1.0, "unit": "+", "sheet": "gr_sey", "frame": 13},
 	{"id": "golge", "kind": "u", "name": "ZİNCİRİN GÖLGESİ", "text": "Fırlattığın zincirin aynası da ters yana uçar.", "bad": "Gölge yarıdan az öder.", "cost": 430.0, "grow": 1.0, "most": 1, "need": 300.0, "value": 1.0, "unit": "+", "sheet": "gr_simge", "frame": 12},
 	{"id": "dev", "kind": "u", "name": "HORMONLU KADRO", "text": "Her altıncı gelen dev olur, üç kat öder.", "bad": "Zincirde iki yer kaplar.", "cost": 720.0, "grow": 1.0, "most": 1, "need": 420.0, "value": 1.0, "unit": "+", "sheet": "gr_simge", "frame": 14},
-	{"id": "zil", "kind": "u", "name": "GONG ŞAŞIRDI", "text": "Gong durmadan çalar, herkesi havaya zıplatır.", "bad": "Raunt hiç bitmez.", "cost": 1050.0, "grow": 1.0, "most": 1, "need": 560.0, "value": 1.0, "unit": "+", "sheet": "gr_sey", "frame": 8},
+	{"id": "zil", "kind": "u", "name": "GONG ŞAŞIRDI", "text": "Gong durmadan çalar, herkesi havaya zıplatır.", "bad": "Gong çalınca yerdeki tuş da bozulur.", "cost": 1050.0, "grow": 1.0, "most": 1, "need": 560.0, "value": 1.0, "unit": "+", "sheet": "gr_sey", "frame": 8},
 ]
 
 const THINGS: Array[Dictionary] = [
@@ -1044,7 +1045,8 @@ func _step_acts(delta: float) -> void:
 				if was < 0.3 and float(act.t) >= 0.3:
 					_ghost(act.men, act.pts, act.way, 0.35)
 			91:
-				if was < 0.0 or was == 0.0:
+				if not act.get("done", false) and float(act.t) >= 0.0:
+					act.done = true
 					fuse(act.what, act.at, Vector2(act.way, 0), 1.0, true)
 	acts = acts.filter(func(act: Dictionary) -> bool: return float(act.t) < float(act.life))
 	men = men.filter(func(man: Dictionary) -> bool: return not man.has("gone"))
@@ -1287,7 +1289,7 @@ func _opened_new() -> void:
 func _last(kind: int) -> void:
 	if not rope.men.is_empty():
 		release()
-	finale = {"kind": kind, "t": 0.0, "beat": -1}
+	finale = {"kind": kind, "t": 0.0, "beat": -1, "wild": wild()}
 	if not wild():
 		ekip.saved.erase(kind)
 		ekip.saved.erase(5 - kind)
@@ -1343,6 +1345,7 @@ func _step_finale(delta: float) -> void:
 		_earn(Vector2(320, 180), 14.0, true)
 		if not wild():
 			feat(4.0)
+			job("ring", 4.0)
 			ekip.runs += 4
 			_opened_new()
 		finale = {}
@@ -1541,8 +1544,11 @@ func _hit_can(at: Vector2, vel: Vector2) -> void:
 const WILD_PAIRS := [["seyirci", "tahta"], ["sandalye", "tahta"], ["seyirci", "ay"], ["hormon", "yag"], ["seyirci", "sandalye"], ["hormon", "ay"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty()
+	return finale.is_empty() or bool(finale.get("wild", false))
 
 
 ## Eldeki zincir de istilacıları patlatır.
@@ -1554,6 +1560,7 @@ func hands() -> PackedVector2Array:
 
 
 func wild_start() -> void:
+	_wild_last = false
 	_end_event()
 	card = -1
 	play("kaydir", 0.6)
@@ -1566,21 +1573,24 @@ func wild_beat(n: int) -> void:
 	for which: String in both:
 		_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 	_also = both[0]
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		_last(_came % 3)
 	else:
 		gong()
-		_effect([6, 7, 9, 4, 2][n], Vector2(320, 230), 1.0, 0.6)
+		_effect([6, 7, 9, 4, 2][n % 5], Vector2(320, 230), 1.0, 0.6)
 	jolt(2.0 + n, 0.3)
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_end_event()
 	men = men.filter(func(man: Dictionary) -> bool: return man.kind != "seyirci" or randf() < 0.3)
 	_event_next = 16.0
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	ekip.runs = maxi(ekip.runs, Ekip.OPEN_AT[3])
 	_opened_new()

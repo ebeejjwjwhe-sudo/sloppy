@@ -401,7 +401,7 @@ func _out(j: Dictionary, free := false, eaten := false) -> void:
 	score()
 	job("zincir", float(hits))
 	note(THINGS[int(j.n)].id, j.at)
-	if int(j.n) >= CORK and int(j.n) <= ICE and int(j.n) != GERM:
+	if int(j.n) >= CORK and int(j.n) <= ICE and (int(j.n) != GERM or not j.guest):
 		job("dert")
 	organ.gain(self, hand, 1 + lv("staj") / 2)
 	for i in 4:
@@ -1164,16 +1164,18 @@ func _step_act(act: Dictionary, delta: float) -> void:
 func _last(kind: int, where: Vector2) -> void:
 	hand.clear()
 	power = 0.0
-	crew = crew.filter(func(one: Dictionary) -> bool: return int(one.kind) != kind and int(one.kind) != 5 - kind)
-	organ.saved = organ.saved.filter(func(which: int) -> bool: return which != kind and which != 5 - kind)
-	finale = {"kind": kind, "t": 0.0, "beat": 0, "at": where}
+	if not wild():
+		crew = crew.filter(func(one: Dictionary) -> bool: return int(one.kind) != kind and int(one.kind) != 5 - kind)
+		organ.saved = organ.saved.filter(func(which: int) -> bool: return which != kind and which != 5 - kind)
+	finale = {"kind": kind, "t": 0.0, "beat": 0, "at": where, "wild": wild()}
 	shot = {"hits": 0}
 	note("son_%d" % kind)
 	shout(Organ.name_of("son_%d" % kind), RetroUI.ACCENT_AMBER)
 	play("buyuk_surum", 0.9)
 	jolt(6.0, 0.4)
 	_rain(20)
-	_keep()
+	if not wild():
+		_keep()
 
 
 func _rain(count: int) -> void:
@@ -1415,11 +1417,15 @@ func _start_event(what: Dictionary) -> void:
 const WILD_PAIRS := [["gidik", "hapsirik"], ["mikrop", "kola"], ["uyan", "hapsirik"], ["telefon", "gidik"], ["kola", "hapsirik"], ["uyan", "mikrop"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty()
+	return finale.is_empty() or bool(finale.get("wild", false))
 
 
 func wild_start() -> void:
+	_wild_last = false
 	power = 0.0
 	_pressed = false
 	swap = 1.0
@@ -1435,7 +1441,8 @@ func wild_beat(n: int) -> void:
 	for which: String in both:
 		_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 	_also = both[0]
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		_last(2, MID)
 	else:
 		_effect([6, 7, 9, 0, 2][n % 5], _crowd(), Vector2.from_angle(randf() * TAU), 1.4)
@@ -1443,6 +1450,7 @@ func wild_beat(n: int) -> void:
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_also = ""
 	_event = {}
 	_event_next = 18.0
@@ -1453,6 +1461,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	organ.runs = maxi(organ.runs, 30)
 	_opened_new()

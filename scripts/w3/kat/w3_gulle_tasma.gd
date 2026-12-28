@@ -189,7 +189,7 @@ func turned(k: W3Kat, pole: int, first: bool) -> Dictionary:
 
 
 func pack() -> Dictionary:
-	return {"xp": xp.duplicate(), "glue": glue.duplicate(), "ready": ready.duplicate(), "limbs": limbs.duplicate(), "runs": runs, "huts": huts.duplicate(true)}
+	return {"xp": xp.duplicate(), "glue": glue.duplicate(), "ready": ready.duplicate(), "limbs": limbs.duplicate(), "runs": runs, "huts": huts.duplicate(true), "evolved": evolved.duplicate()}
 
 
 static func _count(value: Variant, high: float) -> bool:
@@ -212,8 +212,11 @@ func unpack(data: Variant) -> bool:
 	for hut: Variant in data.huts:
 		if not hut is Dictionary or not (hut.get("kind") is int or hut.get("kind") is float) or not _count(float(hut.kind) + 1.0, 10) or not _count(hut.get("lv"), 3) or not hut.get("fused") is bool:
 			return false
+	if data.has("evolved") and (not data.evolved is Array or data.evolved.size() != 4 or not data.evolved.all(func(n: Variant) -> bool: return n is bool)):
+		return false
 	for i in 4:
 		xp[i] = int(data.xp[i])
+		evolved[i] = data.evolved[i] if data.has("evolved") else false
 	for i in 6:
 		glue[i] = int(data.glue[i])
 		ready[i] = data.ready[i]

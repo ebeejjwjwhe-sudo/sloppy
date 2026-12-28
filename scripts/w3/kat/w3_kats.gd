@@ -40,7 +40,7 @@ static func name_of(key: String) -> String:
 	return str(row(key.get_slice(":", 0), key.get_slice(":", 1)).get("name", "?"))
 
 
-## Seviyenin okunur sayısı: "x" çarpan, "+" adet, "%" yüzde, "-%" azalma, "sn" saniye.
+## Seviyenin okunur sayısı: "x" çarpan, "+" adet, "%" yüzde, "-%" azalma, "sn" saniye, "-sn" azalan saniye.
 static func show(item: Dictionary, level: int) -> String:
 	var gain := float(item.get("value", 1.0)) * level
 	match str(item.get("unit", "+")):
@@ -52,4 +52,6 @@ static func show(item: Dictionary, level: int) -> String:
 			return "-%%%d" % roundi(gain * 100.0)
 		"sn":
 			return "%.1f sn" % (float(item.get("base", 0.0)) + gain)
+		"-sn":
+			return "%.1f sn" % maxf(0.1, float(item.get("base", 0.0)) - gain)
 	return W3Progress.short(float(item.get("base", 0.0)) + gain) if gain >= 1000.0 else str(snappedf(float(item.get("base", 0.0)) + gain, 0.1)).trim_suffix(".0")

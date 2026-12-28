@@ -44,7 +44,7 @@ const BOARD: Array[Dictionary] = [
 	{"id": "ucret", "name": "NAVLUN", "text": "Her iş ve teslimat daha çok öder.", "cost": 7.0, "grow": 1.62, "most": 8, "value": 0.2, "unit": "x", "sheet": "nk_yol", "frame": 7},
 	{"id": "hiz", "name": "YAĞLI DİNGİL", "text": "Kamyon daha hızlı gider.", "cost": 8.0, "grow": 1.6, "most": 6, "value": 0.08, "unit": "x", "sheet": "nk_organ", "frame": 1},
 	{"id": "istif", "name": "AYAKTA YOLCU", "text": "Kamyona bir organ daha sığar.", "cost": 10.0, "grow": 1.75, "most": 6, "value": 1.0, "unit": "+", "base": 5.0, "sheet": "nk_yol", "frame": 12},
-	{"id": "korna", "name": "HAVALI KORNA", "text": "Korna daha çabuk dolar.", "cost": 11.0, "grow": 1.62, "most": 6, "value": 0.25, "unit": "sn", "base": 4.0, "sheet": "nk_yol", "frame": 16},
+	{"id": "korna", "name": "HAVALI KORNA", "text": "Korna daha çabuk dolar.", "cost": 11.0, "grow": 1.62, "most": 6, "value": 0.25, "unit": "-sn", "base": 4.0, "sheet": "nk_yol", "frame": 16},
 	{"id": "paket", "name": "KOLİ BOLLUĞU", "text": "Yola daha çok koli dökülür.", "cost": 9.0, "grow": 1.6, "most": 6, "value": 1.0, "unit": "+", "base": 4.0, "sheet": "nk_yol", "frame": 6},
 	{"id": "kidem", "name": "YOL PARASI", "text": "Uzun yol gelen organ daha pahalıya gider.", "cost": 14.0, "grow": 1.65, "most": 5, "value": 0.06, "unit": "x", "base": 0.3, "sheet": "nk_ev", "frame": 0},
 	{"id": "zincir", "name": "KORNA ZİNCİRİ", "text": "Bir kornada bir karışım daha.", "cost": 30.0, "grow": 3.0, "most": 2, "value": 1.0, "unit": "+", "base": 1.0, "sheet": "nk_simge", "frame": 7},
@@ -1421,7 +1421,7 @@ func _born(kind: int, a: int, b: int) -> void:
 ## İki demirbaş harcanır, bütün yol çıldırır.
 func _last(kind: int) -> void:
 	held = {}
-	finale = {"kind": kind, "t": 0.0, "beat": 0}
+	finale = {"kind": kind, "t": 0.0, "beat": 0, "wild": wild()}
 	if not wild():
 		sira.saved.erase(kind)
 		sira.saved.erase(5 - kind)
@@ -1690,11 +1690,15 @@ func _remake() -> void:
 const WILD_PAIRS := [["bavul", "trafik"], ["kasirga", "altin"], ["yokus", "bavul"], ["dev", "bavul"], ["trafik", "kasirga"], ["kantar", "bavul"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty() and swing.is_empty()
+	return (finale.is_empty() or bool(finale.get("wild", false))) and swing.is_empty()
 
 
 func wild_start() -> void:
+	_wild_last = false
 	held = {}
 	_end_event()
 	pile.clear()
@@ -1712,7 +1716,8 @@ func wild_beat(n: int) -> void:
 	for which: String in both:
 		_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 	_also = both[0]
-	if n >= 5 and not pile.is_empty():
+	if n >= 5 and not _wild_last and not pile.is_empty():
+		_wild_last = true
 		_end_event()
 		_topple()
 		_last(2)
@@ -1737,6 +1742,7 @@ func _topple() -> void:
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_end_event()
 	pile.clear()
 	_event_next = 16.0
@@ -1747,6 +1753,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	swing = {}
 	sira.runs = maxi(sira.runs, Parca.OPEN_AT[3])

@@ -1070,10 +1070,11 @@ func _last(meet: Dictionary) -> void:
 	held = {}
 	var gone: Array[int] = [meet.a.uid, meet.b.uid]
 	windows = windows.filter(func(item: Dictionary) -> bool: return not int(item.uid) in gone)
-	masa.saved = masa.saved.filter(func(which: int) -> bool: return which != kind and which != 5 - kind)
+	if not wild():
+		masa.saved = masa.saved.filter(func(which: int) -> bool: return which != kind and which != 5 - kind)
 	_memory.clear()
 	zones.clear()
-	finale = {"kind": kind, "t": 0.0, "beat": 0, "at": meet.at, "vel": Vector2(430, 320), "trail": []}
+	finale = {"kind": kind, "t": 0.0, "beat": 0, "at": meet.at, "vel": Vector2(430, 320), "trail": [], "wild": wild()}
 	shot = {"hits": 0}
 	note("son_%d" % kind)
 	shout(Masa.name_of("son_%d" % kind), RetroUI.ACCENT_AMBER)
@@ -1081,7 +1082,8 @@ func _last(meet: Dictionary) -> void:
 	jolt(6.0, 0.4)
 	for i in 22:
 		_critter(masa.kinds().pick_random(), _free_spot(), {"guest": true, "z": 90.0 + i * 5.0, "worth": 1.2})
-	_keep()
+	if not wild():
+		_keep()
 
 
 func _step_finale(delta: float) -> void:
@@ -1319,11 +1321,15 @@ func _start_event(what: Dictionary) -> void:
 const WILD_PAIRS := [["tek", "klon"], ["goc", "reklam"], ["logo", "klon"], ["egik", "goc"], ["altin", "reklam"], ["tek", "goc"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty()
+	return finale.is_empty() or bool(finale.get("wild", false))
 
 
 func wild_start() -> void:
+	_wild_last = false
 	held = {}
 	play("kaydir", 0.6)
 
@@ -1336,12 +1342,14 @@ func wild_beat(n: int) -> void:
 	_also = both[0]
 	if n == 2:
 		dance = 4.0
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		_last({"kind": 2, "at": Vector2(320, 180), "a": {"uid": -1}, "b": {"uid": -1}})
 	jolt(2.0 + n, 0.3)
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_also = ""
 	_event = {}
 	_event_next = 18.0
@@ -1350,6 +1358,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	held = {}
 	masa.runs = maxi(masa.runs, 20)

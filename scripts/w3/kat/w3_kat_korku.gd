@@ -818,7 +818,6 @@ func _step_beasts(delta: float) -> void:
 					j.rooms = 2 if huy.evolved[2] else 1
 					_flee(j, way, j.by, false, 1)
 					j.fast = 1.7
-					j.rooms = int(j.rooms) + (2 if huy.evolved[2] else 1)
 					j.vz = 190.0
 					play("tokat", randf_range(0.9, 1.3), 60)
 					if not quiet:
@@ -1109,16 +1108,18 @@ func _step_acts(delta: float) -> void:
 
 func _last(kind: int, where: Vector2) -> void:
 	held = {}
-	crew = crew.filter(func(one: Dictionary) -> bool: return int(one.kind) != kind and int(one.kind) != 5 - kind)
-	huy.saved = huy.saved.filter(func(which: int) -> bool: return which != kind and which != 5 - kind)
-	finale = {"kind": kind, "t": 0.0, "beat": -1, "at": where}
+	if not wild():
+		crew = crew.filter(func(one: Dictionary) -> bool: return int(one.kind) != kind and int(one.kind) != 5 - kind)
+		huy.saved = huy.saved.filter(func(which: int) -> bool: return which != kind and which != 5 - kind)
+	finale = {"kind": kind, "t": 0.0, "beat": -1, "at": where, "wild": wild()}
 	shot = {"hits": 0}
 	note("son_%d" % kind)
 	shout(Huy.name_of("son_%d" % kind), RetroUI.ACCENT_AMBER)
 	play("buyuk_surum", 0.9)
 	jolt(6.0, 0.4)
 	_crowd_in(18)
-	_keep()
+	if not wild():
+		_keep()
 
 
 func _crowd_in(count: int) -> void:
@@ -1287,11 +1288,15 @@ func _start_event(what: Dictionary) -> void:
 const WILD_PAIRS := [["tatbikat", "sigorta"], ["dolunay", "sinema"], ["burun", "tatbikat"], ["tur", "kilit"], ["dolunay", "tatbikat"], ["sinema", "tatbikat"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty()
+	return finale.is_empty() or bool(finale.get("wild", false))
 
 
 func wild_start() -> void:
+	_wild_last = false
 	held = {}
 	dawn = 1.0
 	_open = maxi(_open, huy.opened())
@@ -1304,7 +1309,8 @@ func wild_beat(n: int) -> void:
 	for which: String in both:
 		_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 	_also = both[0]
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		_end_event()
 		_last(0, HOUSE.get_center())
 	else:
@@ -1313,12 +1319,14 @@ func wild_beat(n: int) -> void:
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_end_event()
 	_event_next = 18.0
 	dawn = 1.0
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	huy.runs = maxi(huy.runs, 30)
 	_opened_new()

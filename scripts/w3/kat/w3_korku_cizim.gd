@@ -69,8 +69,17 @@ func _torch_at(at: Vector2, far: float) -> void:
 			continue
 		points.append(dot + _shake)
 		where.append((frame.position + dot - Vector2(0, 22)) / sheet.get_size())
+	if points.size() > 1 and points[-1].distance_to(points[0]) < 0.5:
+		points.resize(points.size() - 1)
+		where.resize(where.size() - 1)
 	if points.size() > 8 and at.y > 26.0:
-		k.draw_colored_polygon(points, Color(1, 1, 1, 0.55), where, sheet)
+		var area := 0.0
+		for i in points.size():
+			var a := points[i]
+			var b := points[(i + 1) % points.size()]
+			area += a.x * b.y - b.x * a.y
+		if absf(area) > 2.0:
+			k.draw_colored_polygon(points, Color(1, 1, 1, 0.55), where, sheet)
 
 
 func _house() -> void:

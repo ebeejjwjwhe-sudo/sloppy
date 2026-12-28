@@ -10,7 +10,7 @@ const TABS: Array[Array] = [
 ]
 const HOWTO: Dictionary[String, String] = {
 	"katlar": "Her kat başka bir oyundur. Yedi işlik fişten beşi altındaki yolu açar.",
-	"tarif": "Kuzu ile poligonda silahların, piyangoda çivilerin, büfede aletlerin gidebileceği bütün yollar.",
+	"tarif": "Katlardaki silah, alet, organ, huy ve eserlerin karışım, evrim ve kaynaşma yolları.",
 	"ucube": "Ucubeler sayı büyütmez, oyunu değiştirir. Her birinin bir de bedeli var.",
 	"kombo": "İki geliştirme birlikte alınınca KOMBO kendiliğinden açılır. Bazıları iki ayrı kattan gelir.",
 	"baki": "Baki'nin bir formunu giyerken [R] doğru geliştirme de alınmışsa o katta özel kombo çalışır.",
@@ -19,7 +19,18 @@ const HOWTO: Dictionary[String, String] = {
 	"bulunan": "Katlarda bulduğun her şey. İlk buluş para öder.",
 	"hareket": "Parkurlar bir hareket öğretir. Hareketler her katta ve Boss'ta senindir.",
 }
-const GROUPS: Dictionary[String, Color] = {"CİNS": Color("7fe3ff"), "NUMARA": Color("ffd23f"), "ÖZEL ATIŞ": Color("ff8a3c"), "TAT": Color("ff8fd0"), "LEZZET": Color("ff8a3c"), "TABAK": Color("9fe6ff"), "TAKIM": Color("ffb52e"), "EL": Color("ff8a3c"), "BAĞ": Color("8ed454"), "HUY": Color("9fe6ff"), "TEPKİME": Color("ff8a3c"), "ÇİFT": Color("8ed454"), "EVRİM": Color("f7c331"), "KAYNAŞMA": Color("c07bff"), "SON KAYNAŞMA": Color("ff6a9a")}
+const GROUPS: Dictionary[String, Color] = {
+	"CİNS": Color("7fe3ff"), "NUMARA": Color("ffd23f"), "ÖZEL ATIŞ": Color("ff8a3c"),
+	"TAT": Color("ff8fd0"), "LEZZET": Color("ff8a3c"), "TABAK": Color("9fe6ff"),
+	"TAKIM": Color("ffb52e"), "EL": Color("ff8a3c"), "BAĞ": Color("8ed454"),
+	"HUY": Color("9fe6ff"), "TEPKİME": Color("ff8a3c"), "ÇİFT": Color("8ed454"),
+	"YAPIŞKAN": Color("9fe6ff"), "RULO": Color("8ed454"), "MÜREKKEP": Color("9fe6ff"),
+	"YOL RENGİ": Color("9fe6ff"), "KARIŞIM": Color("ff8a3c"),
+	"KELİME": Color("9fe6ff"), "BİRLEŞİK": Color("ff8a3c"), "KEKEME": Color("8ed454"), "SON SÖZ": Color("ff6a9a"),
+	"UZUV": Color("9fe6ff"), "PENCERE": Color("9fe6ff"), "ŞERİT": Color("7fe3ff"), "GENİŞ": Color("ff8a3c"),
+	"ORGAN": Color("9fe6ff"), "SON": Color("ff6a9a"),
+	"EVRİM": Color("f7c331"), "KAYNAŞMA": Color("c07bff"), "SON KAYNAŞMA": Color("ff6a9a"),
+}
 const LIST := Rect2(14, 78, 366, 256)
 const SIDE := Rect2(390, 78, 236, 256)
 const ROW := 34.0
@@ -428,7 +439,7 @@ func _draw_side() -> void:
 	var frames: int = W3Art.FRAMES.get(item.sheet, 1)
 	var frame: int = item.frame
 	if item.got and item.sheet in ["koyun", "koyun_pembe", "koyun_altin", "inek", "mp3", "film", "korsan", "yavru", "paket", "beta_paket", "alti_parmak", "altin_kedi"]:
-		frame = int(_clock * 8.0) % (frames - 1)
+		frame = int(_clock * 8.0) % maxi(1, frames - 1)
 	W3Art.stamp(_view, item.sheet, frame, mid + Vector2(0, 3.0 * sin(_clock * 2.2)), W3TezgahUI._fit(item.sheet, stage.size.y * 0.85), Color.WHITE if item.got else DARK)
 	var x := SIDE.position.x + 10.0
 	var y := stage.end.y + 17.0

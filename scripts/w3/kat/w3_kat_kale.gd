@@ -5,6 +5,7 @@ extends W3Kat
 
 const Kadro := preload("res://scripts/w3/kat/w3_kale_kadro.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_kale_cizim.gd")
+const RECIPES := Kadro.RECIPES
 
 const DEMOS: Array[Dictionary] = [
 	{"id": "dolu", "name": "DÖRT HUY SAHADA, FİLE YARI DOLU"},
@@ -43,7 +44,7 @@ const BOARD: Array[Dictionary] = [
 	{"id": "esne", "name": "UZUN LASTİK", "text": "File daha uzağa gerilir.", "cost": 8.0, "grow": 1.6, "most": 6, "value": 0.1, "unit": "x", "sheet": "kl_simge", "frame": 26},
 	{"id": "cep", "name": "DERİN FİLE", "text": "Fileye bir oyuncu daha sığar.", "cost": 10.0, "grow": 1.75, "most": 7, "value": 1.0, "unit": "+", "base": 5.0, "sheet": "kl_simge", "frame": 24},
 	{"id": "hiz", "name": "YAĞLI KRAMPON", "text": "Direkler daha hızlı koşar.", "cost": 9.0, "grow": 1.6, "most": 6, "value": 0.12, "unit": "x", "sheet": "kl_sey", "frame": 2},
-	{"id": "islik", "name": "CİĞERLİ DÜDÜK", "text": "Düdük daha çabuk dolar.", "cost": 11.0, "grow": 1.62, "most": 6, "value": 0.35, "unit": "sn", "sheet": "kl_sey", "frame": 10},
+	{"id": "islik", "name": "CİĞERLİ DÜDÜK", "text": "Düdük daha çabuk dolar.", "cost": 11.0, "grow": 1.62, "most": 6, "value": 0.35, "unit": "-sn", "base": 6.0, "sheet": "kl_sey", "frame": 10},
 	{"id": "kalaba", "name": "ŞİŞKİN KADRO", "text": "Rakip sahaya bir kişi daha sokar.", "cost": 9.0, "grow": 1.6, "most": 6, "value": 1.0, "unit": "+", "base": 8.0, "sheet": "kl_oyuncu", "frame": 0},
 	{"id": "sut", "name": "YAYLI FİLE", "text": "Topak daha hızlı gider, daha çok seker.", "cost": 12.0, "grow": 1.62, "most": 6, "value": 0.09, "unit": "x", "sheet": "kl_sey", "frame": 0},
 	{"id": "staj", "name": "ALTYAPI", "text": "Huylar daha çabuk büyür, transferler daha sık vurur.", "cost": 20.0, "grow": 1.8, "most": 4, "value": 0.5, "unit": "+", "sheet": "kl_sey", "frame": 14},
@@ -1183,7 +1184,7 @@ func _step_kadro(delta: float) -> void:
 func _last(kind: int) -> void:
 	grab = -1
 	fly = {}
-	finale = {"kind": kind, "t": 0.0, "beat": 0}
+	finale = {"kind": kind, "t": 0.0, "beat": 0, "wild": wild()}
 	if not wild():
 		kadro.saved.erase(kind)
 		kadro.saved.erase(5 - kind)
@@ -1277,6 +1278,8 @@ func step(delta: float) -> void:
 	whistle = maxf(0.0, whistle - delta * minf(1.3, swift()))
 	pull = maxf(0.0, pull - delta)
 	joy = maxf(0.0, joy - delta)
+	if not bus.is_empty():
+		bus.beat = maxf(0.0, float(bus.beat) - delta * 3.0)
 	if finale.is_empty():
 		_step_goal(delta)
 		_step_kadro(delta)
@@ -1450,8 +1453,11 @@ func _hit_bus() -> void:
 const WILD_PAIRS := [["taraftar", "cay"], ["yagmur", "var"], ["taraftar", "kacti"], ["buz", "yagmur"], ["taraftar", "var"], ["yagmur", "taraftar"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty()
+	return finale.is_empty() or bool(finale.get("wild", false))
 
 
 ## Kale de istilacıları patlatır: direkler ve filenin ortası.
@@ -1460,6 +1466,7 @@ func hands() -> PackedVector2Array:
 
 
 func wild_start() -> void:
+	_wild_last = false
 	_end_event()
 	rods.clear()
 	card = -1
@@ -1481,7 +1488,8 @@ func wild_beat(n: int) -> void:
 	_rod()
 	for rod in rods:
 		rod.spin = 1.0
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		_last([2, 0, 1][_shot_no % 3])
 	else:
 		blow(false)
@@ -1489,6 +1497,7 @@ func wild_beat(n: int) -> void:
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_end_event()
 	rods.clear()
 	for man in men:
@@ -1502,6 +1511,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	kadro.runs = maxi(kadro.runs, Kadro.OPEN_AT[3])
 	_opened_new()

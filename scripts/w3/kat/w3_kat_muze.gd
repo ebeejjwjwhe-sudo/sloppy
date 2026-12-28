@@ -5,6 +5,7 @@ extends W3Kat
 
 const Depo := preload("res://scripts/w3/kat/w3_muze_depo.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_muze_cizim.gd")
+const RECIPES := Depo.RECIPES
 
 const DEMOS: Array[Dictionary] = [
 	{"id": "dolu", "name": "KULE HAZIR, BEKÇİLER PEŞİNDE"},
@@ -1321,7 +1322,7 @@ func _opened_new() -> void:
 # ---------------------------------------------------------------- son
 
 func _last(kind: int) -> void:
-	finale = {"kind": kind, "t": 0.0, "beat": -1, "at": Vector2(320, 250)}
+	finale = {"kind": kind, "t": 0.0, "beat": -1, "at": Vector2(320, 250), "wild": wild()}
 	if not wild():
 		depo.saved.erase(kind)
 		depo.saved.erase(5 - kind)
@@ -1588,8 +1589,11 @@ func _step_beams() -> void:
 const WILD_PAIRS := [["okul", "canli"], ["boya", "canli"], ["lazer", "okul"], ["supurge", "boya"], ["acik", "canli"], ["okul", "boya"]]
 
 
+var _wild_last := false
+
+
 func wild_ready() -> bool:
-	return finale.is_empty()
+	return finale.is_empty() or bool(finale.get("wild", false))
 
 
 func hands() -> PackedVector2Array:
@@ -1597,6 +1601,7 @@ func hands() -> PackedVector2Array:
 
 
 func wild_start() -> void:
+	_wild_last = false
 	_end_event()
 	card = -1
 	alarm = 3.0
@@ -1612,14 +1617,16 @@ func wild_beat(n: int) -> void:
 	alarm = 3.0
 	for i in 5:
 		_drop(_art(randi() % _open), Vector2(randf_range(60, 580), randf_range(190, 320)), Vector2.ZERO, {"z": 230.0, "up": 0.0})
-	if n >= 5:
+	if n >= 5 and not _wild_last:
+		_wild_last = true
 		_last(_falls % 3)
 	else:
-		_effect([6, 5, 3, 9, 1][n], me.at, Vector2(1.0 if n % 2 == 0 else -1.0, 0), 0.6, false)
+		_effect([6, 5, 3, 9, 1][n % 5], me.at, Vector2(1.0 if n % 2 == 0 else -1.0, 0), 0.6, false)
 	jolt(2.0 + n, 0.3)
 
 
 func wild_end() -> void:
+	_wild_last = false
 	_end_event()
 	alarm = 0.0
 	var many := 0
@@ -1633,6 +1640,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	_wild_last = false
 	finale = {}
 	depo.runs = maxi(depo.runs, Depo.OPEN_AT[3])
 	_opened_new()
@@ -1734,6 +1742,11 @@ func demo(what: String) -> void:
 			for i in 6:
 				_man("bekci", Vector2(60 + (i % 3) * 22, 200 + i * 20))
 			alarm = 6.0
+		"karisim":
+			for t: int in [0, 1]:
+				worn.append(_art(t))
+			for i in 4:
+				_man("bekci", Vector2(180 + i * 95, 220))
 		"evrim":
 			depo.xp.fill(Depo.XP[2])
 			for i in 4:
