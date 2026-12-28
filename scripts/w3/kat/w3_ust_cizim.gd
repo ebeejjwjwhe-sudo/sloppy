@@ -112,6 +112,8 @@ func _window(item: Dictionary, shake: Vector2) -> void:
 		if born >= 1.0:
 			k.text(all.position + Vector2(4, 9), Masa.name_of("kay_%d" % (what - 10)), 8, RetroUI.TEXT_LIGHT, false, 2)
 		k.stamp("ust_sey", 7, all.position + Vector2(all.size.x * 0.5, -1), 0.4)
+		if k.masa.saved.has(5 - (what - 10)):
+			k.draw_rect(all.grow(3.5), Color(RetroUI.ACCENT_AMBER, 0.5 + 0.4 * sin(k.clock * 7.0)), false, 2.5)
 	var x := Rect2(all.end.x - 14.0, all.position.y + 2.0, 10, 7)
 	k.draw_rect(x, Color(RetroUI.ACCENT_RED, alpha))
 	k.draw_line(x.position + Vector2(3, 1.5), x.position + Vector2(7, 5.5), Color("fff6e4"), 1.0)
@@ -173,16 +175,24 @@ func _zone(zone: Dictionary, shake: Vector2) -> void:
 		return
 	_fill(space, kind, Color.WHITE, flow)
 	_alive(space, kind)
+	var dragging: bool = not k.held.is_empty() and (is_same(zone.a, k.held) or is_same(zone.b, k.held))
+	var wide_now: bool = minf(space.size.x, space.size.y) >= k.WIDE
 	var edge := 2.0 + sin(k.clock * 8.0) * 0.8
 	k.draw_rect(space.grow(1.5), RetroUI.INK_BLACK, false, 1.5)
-	k.draw_rect(space, Color("fff6e4"), false, edge)
+	k.draw_rect(space, (Color("ff8a3c") if wide_now else Color("7fe3ff")) if dragging else Color("fff6e4"), false, edge + (1.0 if dragging else 0.0))
+	if dragging and int(zone.a.id) < 10 and int(zone.b.id) < 10:
+		k.text(Vector2(clampf(mid.x, 40, 600), clampf(mid.y + 3.0, 34, 348)), "GENİŞ" if wide_now else "ŞERİT", 9, Color("ff8a3c") if wide_now else Color("7fe3ff"))
 	if float(zone.age) < 1.5 and int(zone.a.id) < 10 and not zone.a.copy and not zone.b.copy:
 		var rise := minf(1.0, float(zone.age) * 6.0)
 		k.text(Vector2(clampf(mid.x, 60, 580), space.position.y - 6.0 * rise), Masa.name_of("kes_%d" % kind), 12, Color(RetroUI.TEXT_LIGHT, minf(1.0, (1.5 - float(zone.age)) * 3.0)))
-	elif int(zone.a.id) < 10 and k.masa.glue[kind / 2] > 0 and not kind / 2 in k.masa.saved:
+	if int(zone.a.id) < 10 and int(zone.b.id) < 10 and k.masa.glue[kind / 2] > 0 and not kind / 2 in k.masa.saved:
 		# Yapışma: bant dolunca iki pencere tek olur.
 		var tape := Rect2(mid.x - 22, space.end.y - 7, 44, 4)
 		k.gauge(tape, float(k.masa.glue[kind / 2]) / Masa.GLUE, RetroUI.ACCENT_AMBER)
+		for g in Masa.GLUE:
+			var dot := Vector2(mid.x + (g - (Masa.GLUE - 1) * 0.5) * 7.0, space.end.y - 11.0)
+			k.draw_circle(dot, 2.2, RetroUI.INK_BLACK)
+			k.draw_circle(dot, 1.4, RetroUI.ACCENT_AMBER if g < int(k.masa.glue[kind / 2]) else Color("5c5574"))
 	# Donmaya yakın uyarı: kenar soğur.
 	if float(zone.left) < 0.4 and k.masa.runs > 6 and int(zone.a.id) < 10:
 		k.draw_rect(space, Color(0.66, 0.88, 1.0, 0.45 * (1.0 - float(zone.left) / 0.4)))

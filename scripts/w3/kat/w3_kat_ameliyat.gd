@@ -505,18 +505,42 @@ func _target(where: Vector2) -> Dictionary:
 	return {}
 
 
+var _wait_dbl := false
+var _dbl_t := 0.0
+var _alt_hold := 0.0
+var _alt_down := false
+
+
 func _hand(delta: float) -> void:
 	drift = drift.lerp((pad.aim - _aim) / maxf(delta, 0.001), 0.25)
 	_aim = pad.aim
 	if not finale.is_empty():
 		power = 0.0
 		_pressed = false
+		_wait_dbl = false
+		_alt_down = false
 		return
 	if pad.alt:
-		_drop()
+		if hand.size() > 1:
+			_drop_one()
+			_alt_down = true
+			_alt_hold = 0.0
+		else:
+			_drop()
+			_alt_down = false
+	elif _alt_down and not quiet:
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			_alt_hold += delta
+			if _alt_hold >= 0.3 and not hand.is_empty():
+				_drop()
+				_alt_down = false
+		else:
+			_alt_down = false
 	if pad.tap:
 		_idle = 0.0
 		_pressed = true
+		_wait_dbl = false
+		_dbl_t = 0.0
 		power = 0.0
 		shot = {"hits": 0}
 		if not pads.is_empty() and pad.aim.distance_to(pads.at) < 36.0:
@@ -531,10 +555,16 @@ func _hand(delta: float) -> void:
 			return
 		else:
 			_click = {"key": what.key, "at": clock}
+			_wait_dbl = true
 			what.item.beat = 1.0
 			play("tirnak", 1.4)
 	if _pressed and pad.fire:
 		_idle = 0.0
+		if _wait_dbl:
+			_dbl_t += delta
+			if _dbl_t < 0.18:
+				return
+			_wait_dbl = false
 		var top := 1.5 if baki("istif") else 1.0
 		power = minf(top, power + delta * 1.5 * (1.0 + up("hiz")) * minf(1.4, swift()) * (1.5 if wild() else 1.0))
 		for what in _parts():
@@ -543,6 +573,7 @@ func _hand(delta: float) -> void:
 			_push(pad.aim, 34.0, 420.0 * delta)
 	elif _pressed:
 		_pressed = false
+		_wait_dbl = false
 		if power > 0.08:
 			_release(pad.aim, power)
 		power = 0.0
@@ -608,6 +639,26 @@ func found() -> int:
 		if game.progress.dex.has("ameliyat:" + Organ.entry_of(i)):
 			sum += 1
 	return sum
+
+
+## Yalnız son dikilen organı bırakır.
+func _drop_one(silent := false) -> void:
+	if hand.is_empty():
+		return
+	var what: int = hand.pop_back()
+	if what >= 10:
+		_nurse(what - 10, pad.aim)
+	else:
+		var empty := slots.filter(func(one: Dictionary) -> bool: return int(one.what) < 0)
+		if empty.is_empty():
+			acts.append({"kind": "hayalet", "what": what, "at": pad.aim, "vel": Vector2.from_angle(randf() * TAU) * 330.0, "t": 0.0, "life": 1.6, "wait": 0.0})
+		else:
+			empty.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(pad.aim) < b.at.distance_to(pad.aim))
+			empty[0].what = what
+			empty[0].beat = 1.0
+	power = 0.0
+	if not silent:
+		play("kon", 1.2)
 
 
 ## Elindekini bırak: boş yer varsa oturur, yoksa fırlar gider.

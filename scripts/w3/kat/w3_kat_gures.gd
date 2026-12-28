@@ -646,11 +646,16 @@ func _swing(delta: float) -> void:
 	var last: int = rope.pts.size() - 1
 	var tip: Vector2 = rope.pts[last]
 	# Uç kendi eline değerse çember olur.
-	if not rope.loop and rope.men.size() >= 4 and tip.distance_to(pad.aim) < 24.0:
-		rope.loop = true
-		note("cember", tip)
-		_say(tip, "ÇEMBER! BIRAK, YUVARLANSIN", RetroUI.ACCENT_GREEN, 13)
-		play("zincir_kop", 1.3)
+	if not rope.loop and rope.men.size() >= 4:
+		var gap := tip.distance_to(pad.aim)
+		if gap < 58.0 and gap >= 34.0:
+			rope.pts[last] = tip.move_toward(pad.aim, 140.0 * delta)
+			tip = rope.pts[last]
+		if tip.distance_to(pad.aim) < 34.0:
+			rope.loop = true
+			note("cember", tip)
+			_say(tip, "ÇEMBER! BIRAK, YUVARLANSIN", RetroUI.ACCENT_GREEN, 13)
+			play("zincir_kop", 1.3)
 	var full := load_of(rope.men) >= room_for()
 	if not rope.loop and _catch_wait <= 0.0 and not full:
 		var far := 25.0 + 14.0 * up("tokat") * 0.5

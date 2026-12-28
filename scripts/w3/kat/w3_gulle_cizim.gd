@@ -222,6 +222,11 @@ func _pole(i: int, shake: Vector2) -> void:
 		for n in int(hut.lv):
 			k.draw_rect(Rect2(top + Vector2(-8 + n * 6, 13), Vector2(4, 3)), RetroUI.INK_BLACK)
 			k.draw_rect(Rect2(top + Vector2(-7 + n * 6, 13), Vector2(3, 2)), RetroUI.ACCENT_AMBER)
+		if int(hut.kind) < 6 and not hut.fused and int(k.tasma.glue[int(hut.kind)]) > 0:
+			for g in 2:
+				var dot := top + Vector2(-4 + g * 8, 20)
+				k.draw_circle(dot, 3.0, RetroUI.INK_BLACK)
+				k.draw_circle(dot, 2.0, RetroUI.ACCENT_AMBER if g < int(k.tasma.glue[int(hut.kind)]) else Color("5c5574"))
 	if k.mode == k.ORBIT and int(k.orbit.pole) == i:
 		# Kaç tur atıldı, tasma kaçta kopar.
 		var most: int = k.most_turns()
@@ -268,6 +273,12 @@ func _dog(shake: Vector2) -> void:
 		_limbs(mid, way, big, true)
 		if gulp > 0.0:
 			k.stamp("gulle_uzuv", 3, mid + way * 12.0 * big, 1.0 + gulp * 2.0)
+		var br: float = k.breath()
+		if br < 0.95:
+			var warn := RetroUI.ACCENT_RED if br <= 0.05 else RetroUI.ACCENT_AMBER
+			k.gauge(Rect2(at + Vector2(-16, 10), Vector2(32, 4)), br, warn)
+			if br <= 0.05:
+				k.draw_arc(mid, 17.0 * big, 0, TAU, 22, Color(RetroUI.ACCENT_RED, 0.55 + 0.3 * sin(k.clock * 14.0)), 2.0)
 		return
 	var frame := 4
 	var hop := 0.0

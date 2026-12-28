@@ -397,7 +397,13 @@ func _aim() -> void:
 	for side: float in [-1.0, 1.0]:
 		k.draw_line(stop, stop - way.rotated(side * 0.6) * 14.0, tint, 5.0)
 	if kind >= 0:
-		k.text((k.mid() + _shake) - Vector2(0, 52), Kadro.name_of(Kadro.entry_of(kind)), 13, tint)
+		var label_at: Vector2 = (k.mid() + _shake) - Vector2(0, 52)
+		k.text(label_at, Kadro.name_of(Kadro.entry_of(kind)), 13, tint)
+		if kind < 6 and not kind in k.kadro.saved:
+			for g in Kadro.GLUE:
+				var dot := label_at + Vector2((g - (Kadro.GLUE - 1) * 0.5) * 8.0, 7.0)
+				k.draw_circle(dot, 2.3, RetroUI.INK_BLACK)
+				k.draw_circle(dot, 1.5, RetroUI.ACCENT_AMBER if g < int(k.kadro.glue[kind]) else Color("5c5574"))
 
 
 func _panel() -> void:
@@ -425,7 +431,9 @@ func _panel() -> void:
 	k.stamp("kl_sey", 10, Vector2(618, 340), 0.5 + (0.05 * sin(k.clock * 6.0) if k.whistle <= 0.0 else 0.0), Color(1, 1, 1, 1.0 if k.whistle <= 0.0 else 0.4))
 	k.gauge(Rect2(600, 353, 36, 4), 1.0 - k.whistle / k.whistle_time(), RetroUI.ACCENT_AMBER)
 	if not k.net.is_empty() and k.finale.is_empty():
-		k.text(k.mid() + Vector2(0, 26), "%d/%d" % [k.net.size(), k.room_for()], 11, RetroUI.ACCENT_AMBER if k.net.size() >= k.room_for() else RetroUI.TEXT_LIGHT)
+		var w: int = k.weight(k.net)
+		var col: Color = RetroUI.ACCENT_GREEN if w >= k.need() else (RetroUI.ACCENT_AMBER if k.net.size() >= k.room_for() else RetroUI.TEXT_LIGHT)
+		k.text(k.mid() + Vector2(0, 26), "%d/%d" % [w, k.room_for()], 11, col)
 	if not k._event.is_empty():
 		k.text(Vector2(320, 352), "%s  %d" % [k._event.name, ceili(k._event_left)], 11, Color(str(k._event.tint)))
 

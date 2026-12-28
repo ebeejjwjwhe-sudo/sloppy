@@ -171,6 +171,13 @@ func _screens() -> void:
 		if float(show.age) < 0.35:
 			k.draw_arc(at, 210.0 * float(show.age), 0, TAU, 36, Color(Huy.TINT[show.parts[0]], 0.9 - 2.4 * float(show.age)), 4.0)
 		_screen(show.parts, show.who, at, (0.78 if show.copy else 0.95) * (1.35 - 0.35 * born), clampf(float(show.left) / float(show.life), 0.0, 0.999))
+		if show.copy:
+			var r := Rect2(at - Vector2(22, 17), Vector2(44, 34))
+			k.draw_dashed_line(r.position, Vector2(r.end.x, r.position.y), Color("9fe6ff", 0.85), 2.0, 4.0)
+			k.draw_dashed_line(Vector2(r.end.x, r.position.y), r.end, Color("9fe6ff", 0.85), 2.0, 4.0)
+			k.draw_dashed_line(r.end, Vector2(r.position.x, r.end.y), Color("9fe6ff", 0.85), 2.0, 4.0)
+			k.draw_dashed_line(Vector2(r.position.x, r.end.y), r.position, Color("9fe6ff", 0.85), 2.0, 4.0)
+			k.text(at + Vector2(0, 26), "KOPYA", 7, Color("9fe6ff"))
 
 
 func _beasts() -> void:
@@ -234,6 +241,8 @@ func _crew() -> void:
 		var near: bool = k.pad.aim.distance_to(one.at) < 24.0 and k.held.is_empty()
 		if near:
 			k.draw_arc(at, 25.0, 0, TAU, 28, RetroUI.ACCENT_AMBER, 3.0)
+		elif k.huy.saved.has(5 - int(one.kind)):
+			k.draw_arc(at, 24.0 + 2.0 * sin(k.clock * 7.0), 0, TAU, 26, Color(RetroUI.ACCENT_AMBER, 0.55 + 0.35 * sin(k.clock * 7.0)), 2.5)
 		k.stamp("sb_simge", 18 + int(one.kind), at - Vector2(0, 3.0 * sin(k.clock * 4.0 + at.x) + 9.0 * float(one.beat)), 0.95 + 0.3 * float(one.beat), Color.WHITE, sin(k.clock * 3.0 + at.x) * 0.1)
 		k.gauge(Rect2(at + Vector2(-14, 21), Vector2(28, 4)), clampf(1.0 - float(one.wait) / 5.0, 0.0, 1.0), RetroUI.ACCENT_AMBER)
 
@@ -358,8 +367,12 @@ func _aim() -> void:
 		var kind := Huy.pair(over.parts[0], t)
 		k.draw_arc(over.at + _shake - Vector2(0, 14), 40.0 + 4.0 * sin(k.clock * 10.0), 0, TAU, 36, RetroUI.ACCENT_AMBER, 4.0)
 		k.text(over.at - Vector2(0, 62), Huy.name_of(Huy.entry_of(kind)), 14)
-		if kind < 6 and int(k.huy.glue[kind]) > 0:
+		if kind < 6 and not kind in k.huy.saved:
 			k.gauge(Rect2(over.at - Vector2(30, 56), Vector2(60, 5)), float(k.huy.glue[kind]) / Huy.GLUE, RetroUI.ACCENT_AMBER)
+			for g in Huy.GLUE:
+				var dot: Vector2 = over.at + Vector2((g - (Huy.GLUE - 1) * 0.5) * 8.0, -47.0)
+				k.draw_circle(dot, 2.3, RetroUI.INK_BLACK)
+				k.draw_circle(dot, 1.5, RetroUI.ACCENT_AMBER if g < int(k.huy.glue[kind]) else Color("5c5574"))
 	elif k.HOUSE.has_point(at):
 		# Bırakırsan ne olacak: ok kaçar, kalp gelir, yumruk vurur, kutu saklanır.
 		if not k.wild():

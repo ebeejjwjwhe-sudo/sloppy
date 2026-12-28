@@ -156,6 +156,8 @@ func _crew(shake: Vector2) -> void:
 		k.draw_set_transform(Vector2.ZERO)
 		if near:
 			k.draw_arc(at, 25.0, 0, TAU, 28, RetroUI.ACCENT_AMBER, 3.0)
+		elif k.organ.saved.has(5 - int(one.kind)):
+			k.draw_arc(at, 24.0 + 2.0 * sin(k.clock * 7.0), 0, TAU, 26, Color(RetroUI.ACCENT_AMBER, 0.55 + 0.35 * sin(k.clock * 7.0)), 2.5)
 		k.stamp("am_organ", 12 + int(one.kind), at - Vector2(0, absf(sin(k.clock * 7.0 + at.x * 0.02)) * 3.0 + 10.0 * float(one.beat)), 0.68 + 0.12 * float(one.beat), Color.WHITE, sin(k.clock * 7.0) * 0.1)
 
 
@@ -408,8 +410,12 @@ func _panel() -> void:
 		var kind := Organ.pair(k.hand[0], k.hand[1])
 		var words := Organ.name_of(Organ.entry_of(kind))
 		k.text(Vector2(560, 34), words, 9)
-		if kind < 6 and k.organ.glue[kind] > 0:
+		if kind < 6 and not kind in k.organ.saved:
 			k.gauge(Rect2(520, 37, 80, 5), float(k.organ.glue[kind]) / Organ.GLUE, RetroUI.ACCENT_AMBER)
+			for g in Organ.GLUE:
+				var dot := Vector2(560.0 + (g - (Organ.GLUE - 1) * 0.5) * 9.0, 47.0)
+				k.draw_circle(dot, 2.5, RetroUI.INK_BLACK)
+				k.draw_circle(dot, 1.6, RetroUI.ACCENT_AMBER if g < int(k.organ.glue[kind]) else Color("5c5574"))
 	if 2 in k._parts() and k.belly > 0:
 		k.text(k.pad.aim + Vector2(30, -22), "%d" % k.belly, 13, Organ.TINT[2])
 	if int(k.shot.hits) > 2 and _halo > 0.0:

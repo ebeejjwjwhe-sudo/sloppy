@@ -265,7 +265,9 @@ func _truck() -> void:
 			spin = k.pos.x / 13.0
 		if 0 in kinds and face_now == 1:
 			var far := 210.0
-			k.draw_colored_polygon(PackedVector2Array([spot + Vector2(8, -5), spot + Vector2(far, -58), spot + Vector2(far, 46), spot + Vector2(8, 5)]), Color(1.0, 0.95, 0.6, 0.16 + 0.05 * sin(k.clock * 9.0)))
+			var fwd := Vector2.RIGHT.rotated(k.ang)
+			var perp := fwd.orthogonal()
+			k.draw_colored_polygon(PackedVector2Array([spot + fwd * 8.0 - perp * 5.0, spot + fwd * far - perp * 58.0, spot + fwd * far + perp * 46.0, spot + fwd * 8.0 + perp * 5.0]), Color(1.0, 0.95, 0.6, 0.16 + 0.05 * sin(k.clock * 9.0)))
 		if 0 in kinds and face_now == 2:
 			k.draw_line(at + off * 0.7, spot + way * 12.0, RetroUI.INK_BLACK, 9.0)
 			k.draw_line(at + off * 0.7, spot + way * 12.0, Color("8f9cb8"), 5.0)
@@ -276,6 +278,8 @@ func _truck() -> void:
 			spot.y += 2.0 * sin(k.clock * 20.0 + slot)
 		organ(part, spot, way, 0.52 + 0.012 * minf(8.0, part.km) + 0.12 * pop, 1 if pop > 0.25 or beat > 0.0 else 0, spin)
 		_slot_ring(spot, part, 19.0)
+		if int(part.kay) >= 0 and k.sira.saved.has(5 - int(part.kay)):
+			k.draw_arc(spot, 23.0 + 2.0 * sin(k.clock * 7.0), 0, TAU, 24, Color(RetroUI.ACCENT_AMBER, 0.55 + 0.35 * sin(k.clock * 7.0)), 2.5)
 	var broken: bool = hurt > 0.0
 	var frame := 1 if broken else 0
 	if not k.finale.is_empty() and int(k.finale.kind) < 2:
@@ -451,15 +455,19 @@ func _hand() -> void:
 			var fits: bool = int(home.t) == int(part.t)
 			k.draw_arc(sc(Vector2(home.x, k.land(home.x) - 48.0)), 62.0, 0, TAU, 40, RetroUI.ACCENT_AMBER if fits else RetroUI.ACCENT_RED, 4.0)
 	# Takılacak yerler: her biri orada ne iş göreceğini söyler.
-	if where.distance_to(k.pos) < 130.0:
+	if where.distance_to(k.pos) < 160.0:
 		var pick: int = k.slot_at(where) if where.distance_to(k.pos) < 84.0 else -1
+		var hold_t: int = k.kinds(part)[0]
+		var pulse := 0.35 + 0.2 * sin(k.clock * 9.0)
 		for slot in 12:
 			var spot := sc(k.pos + k.arm(slot))
 			if k.truck[slot].is_empty():
-				k.draw_circle(spot, 8.0, Color(RetroUI.TEXT_LIGHT, 0.45))
-				k.draw_arc(spot, 9.0, 0, TAU, 16, RetroUI.INK_BLACK, 2.0)
+				k.draw_circle(spot, 10.0, Color(Parca.TINT[hold_t], pulse))
+				k.draw_arc(spot, 11.0, 0, TAU, 18, RetroUI.TEXT_LIGHT, 2.0)
+				k.draw_arc(spot, 12.5, 0, TAU, 18, RetroUI.INK_BLACK, 1.5)
 			if slot == pick:
-				k.draw_arc(spot, 19.0, 0, TAU, 24, RetroUI.ACCENT_AMBER, 4.0)
+				k.draw_arc(spot, 20.0, 0, TAU, 24, RetroUI.ACCENT_AMBER, 4.0)
+				k.draw_arc(spot, 23.0, 0, TAU, 24, Color(1, 1, 1, 0.7), 1.5)
 		if pick >= 0:
 			var t: int = k.kinds(part)[0]
 			var what: Dictionary = Parca.JOBS16[t * 4 + k.facing(pick)]
@@ -537,7 +545,14 @@ func _panel() -> void:
 	if ready:
 		var pairs: Array = k.pairs_now().slice(0, 1 + int(k.up("zincir")))
 		for i in pairs.size():
-			k.stamp("nk_simge", 4 + int(pairs[i].kind), Vector2(584 - i * 24, 344), 0.5)
+			var px := 584.0 - i * 24.0
+			var pk: int = int(pairs[i].kind)
+			k.stamp("nk_simge", 4 + pk, Vector2(px, 344), 0.5)
+			if pk < 6 and not pk in k.sira.saved:
+				for g in Parca.GLUE:
+					var dot := Vector2(px + (g - (Parca.GLUE - 1) * 0.5) * 5.0, 355.0)
+					k.draw_circle(dot, 2.0, RetroUI.INK_BLACK)
+					k.draw_circle(dot, 1.3, RetroUI.ACCENT_AMBER if g < int(k.sira.glue[pk]) else Color("5c5574"))
 	# Sağdaki ok: ekranda görünmeyen sıradaki ev.
 	for home: Dictionary in k.homes:
 		var x := sc(Vector2(home.x, 0)).x

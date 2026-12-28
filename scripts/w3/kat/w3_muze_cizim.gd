@@ -531,6 +531,26 @@ func _panel() -> void:
 		k.box(Rect2(at - Vector2(17, 17), Vector2(34, 34)), RetroUI.ACCENT_AMBER if mate and sin(k.clock * 7.0) > 0.0 else RetroUI.HEADER_DARK, 2.0)
 		if k.card != int(k.depo.saved[i]):
 			k.stamp("mz_bekci", 15 + int(k.depo.saved[i]), at, 0.66)
+	# Kulede 2+ eser varken en üst ikilinin aktif karışım / patladı rozeti.
+	if k.worn.size() >= 2 and k.finale.is_empty():
+		var top_a: Dictionary = k.worn[k.worn.size() - 2]
+		var top_b: Dictionary = k.worn.back()
+		if int(top_a.big) < 0 and int(top_b.big) < 0:
+			var kind := Depo.pair(int(top_a.t), int(top_b.t))
+			var done := bool(top_b.fired)
+			var badge := Rect2(486, 28, 146, 36)
+			var tint: Color = Depo.TINT[Depo.PAIRS[kind][0] if kind < 6 else kind - 6]
+			k.box(badge, RetroUI.HEADER_DARK, 1.5)
+			k.text(badge.position + Vector2(73, 12), Depo.name_of(Depo.entry_of(kind)), 8, RetroUI.TEXT_DIM if done else tint, true, 1)
+			k.text(badge.position + Vector2(73, 24), "PATLADI" if done else "HEYKEL OL: PATLAT", 7, RetroUI.TEXT_DIM if done else RetroUI.ACCENT_AMBER, true, 1)
+			if kind < 6 and not kind in k.depo.saved:
+				for g in Depo.GLUE:
+					var dot := badge.position + Vector2(73.0 + (g - (Depo.GLUE - 1) * 0.5) * 8.0, 31.0)
+					k.draw_circle(dot, 2.1, RetroUI.INK_BLACK)
+					k.draw_circle(dot, 1.4, RetroUI.ACCENT_AMBER if g < int(k.depo.glue[kind]) else Color("5c5574"))
+	if not k.big.is_empty() and k.big_hint > 0.0:
+		var a := minf(1.0, k.big_hint * 1.5)
+		k.text(k.BIG_AT + Vector2(0, -68), "BEKÇİYİ CAMA ÇARPTIR!", 11, Color(RetroUI.ACCENT_AMBER, a))
 	if not k._event.is_empty():
 		k.text(Vector2(320, 356), "%s  %d" % [k._event.name, ceili(k._event_left)], 11, Color(str(k._event.tint)))
 

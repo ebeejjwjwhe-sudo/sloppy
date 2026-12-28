@@ -635,6 +635,9 @@ func near_pole() -> int:
 	return best
 
 
+var _stretch_t := 0.0
+
+
 func _hand() -> void:
 	if not finale.is_empty() or chase > 0.0:
 		if mode == STRETCH:
@@ -653,8 +656,10 @@ func _hand() -> void:
 			vel = Vector2.ZERO
 			_from = pad.aim
 			pull = Vector2.ZERO
+			_stretch_t = 0.0
 			play("tirnak", 0.8)
 	if mode == STRETCH:
+		_stretch_t += 1.0 / 60.0
 		var before := pull.length()
 		pull = (pad.aim - _from).limit_length(PULL)
 		if int(pull.length() / 21.0) > int(before / 21.0):
@@ -677,12 +682,15 @@ func _speed_now() -> float:
 
 func _launch() -> void:
 	mode = FLY
-	if pull.length() < 9.0:
+	if pull.length() < 11.0 and _stretch_t < 0.24:
 		# Kısa tık: köpek oraya koşar.
 		var way := pad.aim - at
 		vel = way.normalized() * clampf(way.length() * 2.2, 160.0, 380.0) * _speed_now()
 	else:
-		vel = -pull.normalized() * (280.0 + 420.0 * power()) * _speed_now()
+		var dir := -pull.normalized() if pull.length() >= 3.0 else (pad.aim - at).normalized()
+		if dir == Vector2.ZERO:
+			dir = Vector2(face, 0.0)
+		vel = dir * (280.0 + 420.0 * power()) * _speed_now()
 	pull = Vector2.ZERO
 	shot = {"hits": 0}
 	tasma.runs += 1

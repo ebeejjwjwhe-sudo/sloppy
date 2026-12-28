@@ -1210,10 +1210,14 @@ func _step_big(delta: float) -> void:
 		_call_big()
 
 
+var big_hint := 0.0
+
+
 func _call_big() -> void:
 	var n := depo.wins % 4
 	var most := minf(26.0, 5.0 + 3.0 * depo.wins)
 	big = {"n": n, "hp": most, "most": most, "hurt": 0.0}
+	big_hint = 4.5
 	shout("BAŞ ESER: " + BIGS[n], RetroUI.ACCENT_AMBER)
 	_say(BIG_AT, "CAMI BEKÇİYLE KIR", RetroUI.TEXT_LIGHT, 12)
 	play("asansor", 1.0)
@@ -1411,6 +1415,7 @@ func _carry(count: int, to: Vector2) -> void:
 
 func step(delta: float) -> void:
 	alarm = maxf(0.0, alarm - delta)
+	big_hint = maxf(0.0, big_hint - delta)
 	if has_up("alarm") and not worn.is_empty():
 		alarm = maxf(alarm, 0.2)
 	_heap_left -= delta

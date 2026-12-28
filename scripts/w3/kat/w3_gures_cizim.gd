@@ -252,12 +252,22 @@ func _chain(line: Dictionary, see: float, mine: bool) -> void:
 		return
 	var full: bool = k.load_of(list) >= k.room_for()
 	var reach: Vector2 = tip - (pts[last - 1] + _shake)
+	if list.size() >= 4:
+		var pulse := 0.55 + 0.35 * sin(k.clock * 10.0)
+		k.draw_arc(k.pad.aim + _shake, 22.0 + 3.0 * sin(k.clock * 10.0), 0, TAU, 28, Color(RetroUI.ACCENT_GREEN, pulse), 2.5)
+		k.text(k.pad.aim + _shake + Vector2(0, 31), "ÇEMBER", 8, Color(RetroUI.ACCENT_GREEN, pulse))
 	k.stamp("gr_sey", 1 if full else 0, tip, 0.56 + 0.05 * sin(k.clock * 12.0), Color.WHITE, reach.angle() + PI * 0.5)
 	k.text(tip + Vector2(0, 28 if tip.y < 270.0 else -24), "%d/%d" % [k.load_of(list), k.room_for()], 11, RetroUI.ACCENT_AMBER if full else RetroUI.TEXT_LIGHT)
 	var links: Array = k.pairs_of(list)
 	if not links.is_empty():
 		var kind: int = links.back().kind
-		k.text(k.pad.aim + Vector2(0, -26), Ekip.name_of(Ekip.entry_of(kind)), 11, Ekip.TINT[Ekip.PAIRS[kind][0] if kind < 6 else kind - 6])
+		var label_at: Vector2 = k.pad.aim + Vector2(0, -26)
+		k.text(label_at, Ekip.name_of(Ekip.entry_of(kind)), 11, Ekip.TINT[Ekip.PAIRS[kind][0] if kind < 6 else kind - 6])
+		if kind < 6 and not kind in k.ekip.saved:
+			for g in Ekip.GLUE:
+				var dot := label_at + Vector2((g - (Ekip.GLUE - 1) * 0.5) * 8.0, 7.0)
+				k.draw_circle(dot, 2.3, RetroUI.INK_BLACK)
+				k.draw_circle(dot, 1.5, RetroUI.ACCENT_AMBER if g < int(k.ekip.glue[kind]) else Color("5c5574"))
 
 
 func _champ() -> void:
