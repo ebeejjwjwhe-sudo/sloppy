@@ -95,6 +95,11 @@ var bolts: Array[Dictionary] = []
 ## Yıldırım izi: {a, b, left}
 var zaps: Array[Dictionary] = []
 var frozen := 0.0
+## Sağ alt bildirim balonu (Form 2-3): tıklanırsa yuvayı %300'e şişirir.
+const TOAST_AREA := Rect2(476, 256, 152, 48)
+var toast := {}
+var _toast_wait := 9.0
+var snap_fx := 0.0
 var last_open := {}
 var last_pair := ""
 var opened_kinds: Array[String] = []
@@ -230,6 +235,8 @@ func fight(delta: float) -> void:
 		last_open.left -= delta
 		if last_open.left <= 0.0:
 			last_open = {}
+	snap_fx = maxf(0.0, snap_fx - delta)
+	_move_toast(delta)
 	_think(delta)
 	if calm():
 		_calm_slots(delta)
@@ -364,9 +371,49 @@ func _note(text: String, tint: Color) -> void:
 
 
 func _click() -> void:
+	if not toast.is_empty() and TOAST_AREA.grow(4.0).has_point(pad.aim):
+		_click_toast()
+		return
 	if hover.is_empty() or lesson > 1:
 		return
 	_store(hover)
+
+
+func _move_toast(delta: float) -> void:
+	if page < 1 or lesson > 0 or calm():
+		return
+	if not toast.is_empty():
+		toast.left -= delta
+		if toast.left <= 0.0:
+			toast = {}
+		return
+	_toast_wait -= delta
+	if _toast_wait <= 0.0:
+		_open_toast()
+
+
+func _open_toast() -> void:
+	toast = {"left": 5.5, "max_left": 5.5}
+	_toast_wait = 15.0
+	seen["bildirim"] = true
+	play("pencere", 1.6)
+
+
+func _click_toast() -> void:
+	toast = {}
+	play("al", 1.4)
+	fx.ring(TOAST_AREA.get_center(), RetroUI.ACCENT_GREEN, 54.0, 0.3)
+	var pick := -1
+	for i in SLOTS:
+		if not slots[i].is_empty() and locks[i] <= 0.0 and (pick < 0 or float(slots[i].grow) < float(slots[pick].grow)):
+			pick = i
+	if pick >= 0:
+		slots[pick].grow = GROW_MOST
+		slots[pick].full = 0.0
+		fx.ring(slot_area(pick).get_center(), RetroUI.ACCENT_GREEN, 52.0, 0.35)
+		fx.word(slot_area(pick).get_center() - Vector2(0, 24), "GÜNCELLEME: %300!", RetroUI.ACCENT_GREEN, 12)
+	else:
+		fx.word(TOAST_AREA.get_center() - Vector2(0, 16), "GÜNCELLEME KAPANDI", RetroUI.TEXT_LIGHT, 10)
 
 
 ## Pencere çubuğa iner. Yer yoksa en eskisi yerinde, kızgın açılır.
@@ -460,7 +507,17 @@ func _launch(i: int, to: Vector2) -> void:
 		opened_kinds.resize(mini(2, opened_kinds.size()))
 	var kin := Islem.family(item.kind)
 	if not last_open.is_empty() and lesson == 0:
+		var prev_x: float = (last_open.at as Vector2).x
+		var snapped := (prev_x < FIELD.position.x + 150.0 and to.x > FIELD.end.x - 150.0) or (prev_x > FIELD.end.x - 150.0 and to.x < FIELD.position.x + 150.0)
 		_merge(Islem.pair(last_open.kin, kin), to, (last_open.grow + item.grow) * 0.5)
+		if snapped:
+			seen["snap"] = true
+			snap_fx = 0.45
+			at.x = lerpf(at.x, 320.0, 0.5)
+			_hit(18.0 * (last_open.grow + item.grow) * 0.5, "SNAP!")
+			fx.ring(at, RetroUI.SHIELD_BLUE, 140.0, 0.4)
+			play("tokat", 0.85)
+			jolt(6.0, 0.25)
 		last_open = {}
 	else:
 		last_open = {"kin": kin, "grow": item.grow, "left": PAIR_TIME, "at": to}
@@ -1287,6 +1344,8 @@ func _clear() -> void:
 	chosen = -1
 	drag = -1
 	frozen = 0.0
+	toast = {}
+	snap_fx = 0.0
 	gone = ""
 	casting = ""
 
@@ -1597,6 +1656,15 @@ func demo(what: String) -> void:
 		wins.clear()
 		_bag.append(what)
 		_enter(Move.REST)
+	elif what == "bildirim":
+		page = maxi(page, 1)
+		hp = max_hp * page_top()
+		wins.clear()
+		_enter(Move.REST)
+		slots = [{"kind": "kapak", "grow": 1.2, "age": 0.4, "home": Vector2(120, 150), "count": 1}, {"kind": "elektrik", "grow": 1.5, "age": 0.2, "home": Vector2(520, 150), "count": 1}]
+		_open_toast()
+		toast.left = 10.0
+		toast.max_left = 10.0
 	elif what == "cift":
 		wins.clear()
 		_enter(Move.REST)

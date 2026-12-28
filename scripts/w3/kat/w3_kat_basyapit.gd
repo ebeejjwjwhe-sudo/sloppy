@@ -22,6 +22,7 @@ enum Move { OPEN, LESSON, REST, CAST, DAZE, TURN, LAST, DYING }
 const HEALTH := 2600.0
 ## Oynanan kâğıt (ortak şerit ve alttaki tarif şeridi dışında).
 const FIELD := Rect2(8, 26, 624, 306)
+const EYE_AT := Vector2(584, 58)
 const RADIUS := 42.0
 const PACE := 142.0
 const DASH := 430.0
@@ -103,6 +104,11 @@ var zones: Array[Dictionary] = []
 var fakes: Array[Dictionary] = []
 ## Taklitçi: {left}
 var mimic := {}
+## Katman gözü: {left, at}; kapalıyken kopyalar hayalet olur, üstü çizilince açılır.
+var eye := {}
+var _eye_wait := 11.0
+## Akıntı sonrası yerde kalan boya lekeleri: {at, r, left, kind}
+var puddles: Array[Dictionary] = []
 ## ALBÜM: öğrendiği son beş ayrı tür {kind, pts (ortası sıfırda)}; en yenisi başta.
 var album: Array[Dictionary] = []
 ## Çizim geçmişi (dünya yerinde, geri al için) ve tür sırası (ezber için).
@@ -232,6 +238,8 @@ func fight(delta: float) -> void:
 	_move_blobs(slow)
 	_move_zones(slow)
 	_move_fakes(slow)
+	_move_eye(slow)
+	_move_puddles(slow)
 	_move_mimic(slow)
 
 
@@ -339,6 +347,9 @@ func gain_of(kind: String) -> float:
 func _use_stroke(stroke: Dictionary) -> void:
 	var kind: String = stroke.kind
 	var crossed := _claim(stroke)
+	if not eye.is_empty() and W3Cizgi.gap(stroke.pts, eye.at) < 28.0:
+		_open_eye()
+		return
 	if kind == "nokta":
 		# Tık: küçük bir leke. Öğrenilmez, şekil sayılmaz.
 		_send(me, PackedVector2Array([Vector2(-3, 0), Vector2(3, 0)]), 2.2, RetroUI.INK_BLACK)
@@ -401,7 +412,20 @@ func _send(from: Vector2, pts: PackedVector2Array, amount: float, tint: Color) -
 
 
 func _make(stroke: Dictionary, gain: float) -> void:
-	var item := {"kind": stroke.kind, "pts": W3Cizgi.moved(stroke.pts, -stroke.at), "at": stroke.at, "vel": Vector2.ZERO, "age": 0.0, "rot": 0.0, "gain": gain, "size": stroke.size, "caught": 0, "mix": "", "wait": 0.3, "left": 6.0}
+	var paint_kind := _puddle_at(stroke.pts[0]) if not stroke.pts.is_empty() else ""
+	if paint_kind == "pembe":
+		gain *= 1.35
+		fx.word(stroke.at - Vector2(0, 14), "PEMBE BOYA!", Color("ff4f8f"), 10)
+	elif paint_kind == "turkuaz":
+		fx.word(stroke.at - Vector2(0, 14), "TURKUAZ BOYA!", Color("3fc4b4"), 10)
+		for blob in blobs:
+			if (blob.at as Vector2).distance_to(stroke.at) < 160.0:
+				blob.vel = (blob.vel as Vector2) * 0.65
+	var item := {"kind": stroke.kind, "pts": W3Cizgi.moved(stroke.pts, -stroke.at), "at": stroke.at, "vel": Vector2.ZERO, "age": 0.0, "rot": 0.0, "gain": gain, "size": stroke.size, "caught": 0, "mix": "", "wait": 0.3, "left": 6.0 + (2.0 if paint_kind == "turkuaz" else 0.0), "paint": paint_kind}
+	if paint_kind == "pembe":
+		for i in 3:
+			_send(stroke.at, PackedVector2Array([Vector2(-6, 0), Vector2(6, 0)]), 3.2 * gain, Color("ff4f8f"))
+		play("patla", 1.35, 80, -4.0)
 	match stroke.kind:
 		"cizgi":
 			_throw(item, stroke.way)
@@ -816,6 +840,10 @@ func _move_zones(delta: float) -> void:
 			if zone.kind != "akinti":
 				_steal(zone)
 		if zone.age > zone.warn + zone.stay:
+			if zone.kind == "akinti" and puddles.size() < 4 and randf() < 0.28:
+				var area: Rect2 = zone.area
+				var spot := Vector2(area.get_center().x, clampf(me.y + randf_range(-40, 40), FIELD.position.y + 44.0, FIELD.end.y - 44.0))
+				puddles.append({"at": spot, "r": 26.0, "left": 6.5, "kind": "pembe" if puddles.size() % 2 == 0 else "turkuaz"})
 			zones.erase(zone)
 		elif (zone.area as Rect2).grow(-3.0).has_point(me):
 			_struck(zone.kind, zone.area.get_center())
@@ -848,6 +876,58 @@ func _move_fakes(delta: float) -> void:
 	# Sahteler bitti ya da oyuncu dokuz saniyede bulamadı.
 	if fakes.size() == 1 or fakes[0].age > 9.0:
 		fakes.clear()
+
+
+func _move_eye(delta: float) -> void:
+	if page < 1 or lesson > 0 or calm():
+		return
+	if not eye.is_empty():
+		eye.left -= delta
+		if eye.left <= 0.0:
+			eye = {}
+		return
+	_eye_wait -= delta
+	if _eye_wait <= 0.0 and not foes.is_empty():
+		_hide_layer()
+
+
+func _hide_layer() -> void:
+	eye = {"left": 7.5, "at": EYE_AT}
+	_eye_wait = 16.0
+	seen["katman"] = true
+	play("kilit", 1.3)
+	fx.ring(EYE_AT, RetroUI.ACCENT_AMBER, 54.0, 0.35)
+	fx.word(EYE_AT + Vector2(-52, 22), "KATMAN GİZLENDİ!", RetroUI.ACCENT_AMBER, 10)
+
+
+func _open_eye() -> void:
+	eye = {}
+	var count := 0
+	for foe: Dictionary in foes.duplicate():
+		if foe.mode == "vur" and foe.age > foe.warn:
+			continue
+		count += 1
+		foes.erase(foe)
+		var middle := _middle(foe)
+		_send(middle, W3Cizgi.moved(foe.pts, -middle), CLAIM * 1.15, STROKES[foe.kind].tint if STROKES.has(foe.kind) else Color("3f7fe0"))
+	fx.ring(EYE_AT, RetroUI.ACCENT_GREEN, 96.0, 0.4)
+	fx.word(EYE_AT + Vector2(-46, 22), "KATMAN AÇILDI!" if count == 0 else "KATMAN AÇILDI x%d" % count, RetroUI.ACCENT_GREEN, 12)
+	play("sihir", 1.2)
+	if can_hurt() and move != Move.DAZE:
+		_daze()
+
+
+func _move_puddles(delta: float) -> void:
+	for p in puddles:
+		p.left -= delta
+	puddles = puddles.filter(func(p: Dictionary) -> bool: return p.left > 0.0)
+
+
+func _puddle_at(spot: Vector2) -> String:
+	for p in puddles:
+		if (p.at as Vector2).distance_to(spot) <= float(p.r) + 6.0:
+			return str(p.kind)
+	return ""
 
 
 func _move_mimic(delta: float) -> void:
@@ -1042,6 +1122,8 @@ func _clear() -> void:
 	zones.clear()
 	fakes.clear()
 	mimic = {}
+	eye = {}
+	puddles.clear()
 	spin_goal = 0.0
 	spin_left = 0.0
 	casting = ""
@@ -1274,6 +1356,19 @@ func demo(what: String) -> void:
 		lesson = 0
 		_bag.append(what)
 		_enter(Move.REST)
+	elif what == "katman":
+		page = maxi(page, 1)
+		hp = max_hp * page_top()
+		lesson = 0
+		_clear()
+		_enter(Move.REST)
+		for i in 2:
+			var pts := W3Cizgi.even(Transform2D(0.0, Vector2.ONE * 34.0, 0.0, Vector2.ZERO) * W3Cizgi.sample(["daire", "ucgen"][i]))
+			_foe(["daire", "ucgen"][i], W3Cizgi.moved(pts, Vector2(210 + i * 190, 170)), 14.0, "dur", {})
+		_hide_layer()
+		eye.left = 11.0
+		puddles.append({"at": Vector2(210, 250), "r": 26.0, "left": 12.0, "kind": "pembe"})
+		puddles.append({"at": Vector2(410, 250), "r": 26.0, "left": 12.0, "kind": "turkuaz"})
 	elif what == "son":
 		page = 2
 		lesson = 0

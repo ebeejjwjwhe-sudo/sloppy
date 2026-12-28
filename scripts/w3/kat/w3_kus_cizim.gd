@@ -219,7 +219,7 @@ func _draw_bird() -> void:
 			var angle := _clock * 5.0 + i * TAU / 5.0
 			_yan(Y.yildiz, spot + Vector2(cos(angle) * 26.0, -48.0 + sin(angle) * 7.0), 0.2)
 	elif k.jack > 0.0 and not k.dancing():
-		_words(_paper, spot + Vector2(0, -66), "ZIRH: %35", 10, JACKPOT)
+		_words(_paper, spot + Vector2(0, -66), "ZIRH KIRIK!" if k.armor_break > 0.0 else "ZIRH: %35", 10, RetroUI.ACCENT_GREEN if k.armor_break > 0.0 else JACKPOT)
 	elif k.veiled() and k.can_hurt() and k.casting != "busenin" and k.mode == "":
 		_words(_paper, spot + Vector2(0, -66 if k.speech.is_empty() else 62), "DAHA GÖSTERECEKLERİ VAR", 9, RetroUI.ACCENT_AMBER)
 	if k.mode == "ruya":
@@ -337,13 +337,16 @@ func _draw_shot(shot: Dictionary) -> void:
 		at += Vector2(randf_range(-2, 2), randf_range(-2, 2))
 		_paper.draw_arc(at, shot.r + 6.0, 0.0, TAU, 20, RetroUI.ACCENT_RED, 1.5)
 	else:
-		match int(row.cut):
-			2:
-				_paper.draw_arc(at, shot.r + 3.0, 0.0, TAU, 18, Color(RetroUI.SHIELD_BLUE, 0.75), 1.8)
-			1:
-				_paper.draw_arc(at, shot.r + 2.0, 0.0, TAU, 14, Color(RetroUI.TEXT_LIGHT, 0.35), 1.0)
-			0:
-				_paper.draw_arc(at, shot.r + 3.5 + sin(_clock * 16.0), 0.0, TAU, 18, Color(RetroUI.ACCENT_RED, 0.85), 2.0)
+		if shot.get("gold", false) or shot.get("duel", false):
+			_paper.draw_arc(at, shot.r + 5.0 + 1.5 * sin(_clock * 18.0), 0.0, TAU, 20, Color("ffe85a"), 2.6)
+		else:
+			match int(row.cut):
+				2:
+					_paper.draw_arc(at, shot.r + 3.0, 0.0, TAU, 18, Color(RetroUI.SHIELD_BLUE, 0.75), 1.8)
+				1:
+					_paper.draw_arc(at, shot.r + 2.0, 0.0, TAU, 14, Color(RetroUI.TEXT_LIGHT, 0.35), 1.0)
+				0:
+					_paper.draw_arc(at, shot.r + 3.5 + sin(_clock * 16.0), 0.0, TAU, 18, Color(RetroUI.ACCENT_RED, 0.85), 2.0)
 	match int(row.frame):
 		-1:
 			var fly: Vector2 = shot.vel if shot.vel != Vector2.ZERO else Vector2.UP

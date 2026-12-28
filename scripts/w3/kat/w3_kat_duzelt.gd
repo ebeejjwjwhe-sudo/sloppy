@@ -97,6 +97,10 @@ var shield := {}
 ## Disket'in adı düzeltilince: {left, vel}
 var misket := {}
 var cold := 0.0
+## Form 3 CTRL+F arama çubuğu: {letter, pos, left, max_left}.
+var search := {}
+var _search_wait := 8.0
+var _daze_time := 2.4
 var yeast := false
 ## Son yapılan kelimeler: {word, left}
 var made: Array[Dictionary] = []
@@ -226,6 +230,7 @@ func fight(delta: float) -> void:
 	_move_zones(slow)
 	_move_lines(slow)
 	_move_pals(slow)
+	_move_search(slow)
 	cold = maxf(0.0, cold - slow)
 
 
@@ -422,6 +427,7 @@ func _fix(item: Dictionary, i: int, slot: int) -> void:
 		speak("duzeldi", false)
 		_feed_wait = minf(_feed_wait, 0.45)
 		_pair(to, mark)
+		_check_search(to, mark)
 		_pen_at(item)
 	elif lesson == 1:
 		lesson = 2
@@ -445,6 +451,11 @@ func _pair(word: String, mark: Vector2) -> void:
 		play("karisim", 1.2)
 		for n in 8:
 			_send(mark, 4.0, "", RetroUI.ACCENT_AMBER)
+		var wiped_lines := lines.size()
+		lines.clear()
+		fx.ring(mark, RetroUI.ACCENT_AMBER, 220.0, 0.42)
+		if wiped_lines > 0:
+			fx.word(mark - Vector2(0, 52), "ÇİZGİLER SİLİNDİ!", RetroUI.ACCENT_GREEN, 12)
 		_deed(row.act, word, mark, 1.0)
 		speak("deyim", false)
 		return
@@ -545,6 +556,27 @@ func _pick(kinds: Array = []) -> String:
 		for text: String in Sozluk.WORDS:
 			if text != "CAN":
 				rest.append(text)
+	# Deyimin ilk kelimesi kurulduysa ikinciye dönen kelimeyi önceliklendir.
+	if not made.is_empty() and randf() < 0.72:
+		var first_w: String = made[-1].word
+		var want_w := ""
+		for row in Sozluk.PAIRS:
+			if first_w == row.a:
+				want_w = row.b
+				break
+			elif first_w == row.b:
+				want_w = row.a
+				break
+		if want_w != "":
+			var pair_fit: Array[String] = []
+			for text: String in rest:
+				if Sozluk.turns(text).any(func(r: Dictionary) -> bool: return r.to == want_w and r.letter in pocket):
+					pair_fit.append(text)
+			if not pair_fit.is_empty():
+				var picked_pair: String = pair_fit.pick_random()
+				_last.push_front(picked_pair)
+				_last.resize(mini(_last.size(), 5))
+				return picked_pair
 	var text: String = (fit if not fit.is_empty() else rest).pick_random()
 	_last.push_front(text)
 	_last.resize(mini(_last.size(), 5))
@@ -959,7 +991,7 @@ func _think(delta: float) -> void:
 				else:
 					_enter(Move.REST)
 		Move.DAZE:
-			if clock2 > 2.4:
+			if clock2 > _daze_time:
 				_enter(Move.REST)
 		Move.TURN:
 			at = at.lerp(Vector2(320, 150), 1.0 - exp(-4.0 * delta))
@@ -1073,13 +1105,55 @@ func _cast(what: String, late := 0.0) -> void:
 				_word(_pick(["dus", "kovala", "at"]), _mouth(), "", {"late": late + 0.05 + i * 1.2, "big": 2.0})
 
 
-func _daze() -> void:
+func _daze(duration := 2.4) -> void:
 	casting = ""
+	_daze_time = duration
 	_daze_wait = 15.0
 	_enter(Move.DAZE)
 	jolt(4.0, 0.2)
 	play("cit", 0.6)
 	speak("sersem")
+
+
+func _move_search(delta: float) -> void:
+	if page < 2 or lesson > 0 or calm():
+		return
+	if not search.is_empty():
+		search.left -= delta
+		if search.left <= 0.0:
+			search = {}
+		return
+	_search_wait -= delta
+	if _search_wait <= 0.0:
+		_open_search()
+
+
+func _open_search() -> void:
+	var picks: Array[Dictionary] = []
+	for item in words:
+		for row: Dictionary in options(item):
+			var to: String = row.to
+			if to.length() >= 3:
+				picks.append({"letter": to[1], "pos": 1})
+	var chosen_pat: Dictionary = picks.pick_random() if not picks.is_empty() else {"letter": "A", "pos": 1}
+	search = {"letter": chosen_pat.letter, "pos": chosen_pat.pos, "left": 10.0, "max_left": 10.0}
+	_search_wait = 16.0
+	seen["arama"] = true
+	play("odak", 1.5)
+
+
+func _check_search(word: String, mark: Vector2) -> void:
+	if search.is_empty():
+		return
+	var pos: int = int(search.pos)
+	if word.length() > pos and word[pos] == str(search.letter):
+		search = {}
+		fx.ring(mark, RetroUI.ACCENT_GREEN, 130.0, 0.4)
+		fx.word(at - Vector2(0, 68), "CTRL+F EŞLEŞTİ!", RetroUI.ACCENT_GREEN, 14)
+		play("patla", 1.2)
+		_hit(14.0, "CTRL+F!")
+		if can_hurt():
+			_daze(1.5)
 
 
 func _clear() -> void:
@@ -1092,6 +1166,7 @@ func _clear() -> void:
 	hover = {}
 	misket = {}
 	cold = 0.0
+	search = {}
 	casting = ""
 
 
@@ -1324,6 +1399,14 @@ func demo(what: String) -> void:
 		words.clear()
 		_bag.append(what)
 		_enter(Move.REST)
+	elif what == "arama":
+		page = 2
+		hp = max_hp * page_top()
+		words.clear()
+		_enter(Move.REST)
+		_word(_pick(["at", "kovala"]), Vector2(220, 170), "at")
+		_word(_pick(["at", "kovala"]), Vector2(420, 170), "kovala")
+		_open_search()
 	elif what == "son":
 		page = 2
 		_enter(Move.REST)

@@ -121,6 +121,12 @@ func _draw_paper() -> void:
 		_draw_melt(area)
 	for zone in k.zones:
 		_draw_zone(zone)
+	for puddle in k.puddles:
+		var ptint := Color("ff4f8f") if puddle.kind == "pembe" else Color("3fc4b4")
+		var pfade := clampf(float(puddle.left) * 0.8, 0.0, 1.0)
+		_paper.draw_circle(puddle.at, float(puddle.r), Color(ptint, 0.28 * pfade))
+		_paper.draw_arc(puddle.at, float(puddle.r), 0.0, TAU, 24, Color(ptint, 0.7 * pfade), 1.8)
+		_words(_paper, (puddle.at as Vector2) + Vector2(0, 4), "BOYA", 7, Color(ptint.lightened(0.3), pfade))
 	for foe in k.foes:
 		if foe.late <= 0.0:
 			_draw_foe(foe)
@@ -132,6 +138,15 @@ func _draw_paper() -> void:
 	for item in k.backs:
 		_ink(Transform2D(item.rot, Vector2.ONE * 0.62, 0.0, item.at) * (item.pts as PackedVector2Array), item.tint, 2.0)
 	_draw_me()
+	if not k.eye.is_empty():
+		var e_at: Vector2 = k.eye.at
+		var e_part := clampf(float(k.eye.left) / 7.5, 0.0, 1.0)
+		_paper.draw_circle(e_at, 20.0, Color(RetroUI.INK_BLACK, 0.85))
+		_paper.draw_arc(e_at, 22.0 + 2.0 * sin(_clock * 12.0), -PI * 0.5, -PI * 0.5 + TAU * e_part, 24, RetroUI.ACCENT_AMBER, 2.5)
+		_paper.draw_arc(e_at, 10.0, 0.0, TAU, 16, Color.WHITE, 2.0)
+		_paper.draw_circle(e_at, 3.5, RetroUI.ACCENT_AMBER)
+		_paper.draw_line(e_at + Vector2(-12, 10), e_at + Vector2(12, -10), RetroUI.ACCENT_RED, 2.5)
+		_words(_paper, e_at + Vector2(-2, 31), "GÖZÜ ÇİZ", 8, RetroUI.ACCENT_AMBER)
 	_draw_pencil()
 	if k.move == Boss.Move.LAST or k.move == Boss.Move.DYING:
 		_draw_autograph(area)
@@ -216,14 +231,15 @@ func _draw_foe(foe: Dictionary) -> void:
 		_line(pts, paint, 10.0)
 		_line(pts, Color.WHITE, 3.0)
 	else:
-		if foe.age >= 0.12:
+		var ghost: bool = not k.eye.is_empty()
+		if foe.age >= 0.12 and not ghost:
 			_line(pts, Color(RetroUI.ACCENT_GREEN, 0.35 + 0.2 * sin(_clock * 10.0)), 11.5)
-		_line(pts, RetroUI.INK_BLACK, 7.5)
-		_line(pts, paint, 4.0)
+		_line(pts, Color(RetroUI.INK_BLACK, 0.28 if ghost else 1.0), 7.5)
+		_line(pts, Color(paint, 0.28 if ghost else 1.0), 4.0)
 	if foe.mode != "vur":
 		# Senin çizimin, onun imzası (üstü çizilerek geri alınabilir).
 		var area := W3Cizgi.box(pts)
-		_words(_paper, Vector2(area.get_center().x, area.end.y + 11.0), "SON(3)", 8, Color(RetroUI.ACCENT_AMBER, 0.95), true, 3)
+		_words(_paper, Vector2(area.get_center().x, area.end.y + 11.0), "SON(3)", 8, Color(RetroUI.ACCENT_AMBER, 0.32 if not k.eye.is_empty() else 0.95), true, 3)
 
 
 func _draw_mine(item: Dictionary) -> void:

@@ -464,6 +464,13 @@ func _draw_hud() -> void:
 	_draw_bar()
 	_draw_pocket()
 	_draw_hearts()
+	if not k.search.is_empty():
+		var sbox := Rect2(236, 26, 168, 22)
+		var spart := clampf(float(k.search.left) / float(k.search.max_left), 0.0, 1.0)
+		_hud.draw_rect(sbox.grow(1.5), RetroUI.INK_BLACK)
+		_hud.draw_rect(sbox, RetroUI.HEADER_DARK)
+		_hud.draw_rect(Rect2(sbox.position.x, sbox.end.y - 3, sbox.size.x * spart, 3), RetroUI.ACCENT_GREEN if spart > 0.35 else RetroUI.ACCENT_AMBER)
+		_words(_hud, sbox.get_center() + Vector2(0, 3), "CTRL+F  ARA: [ _ %s _ ]" % str(k.search.letter), 10, RetroUI.ACCENT_AMBER, true, 0)
 	if k.move == Foe.Move.CAST and k.casting != "" and k.clock2 < 1.7:
 		var row: Dictionary = Foe.ATTACKS[k.casting]
 		_words(_hud, Vector2(320, 46), row.name, 14, Color(row.tint, clampf((1.7 - k.clock2) * 3.0, 0.0, 1.0)))
