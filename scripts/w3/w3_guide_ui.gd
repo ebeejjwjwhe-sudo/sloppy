@@ -157,6 +157,9 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			talk(detail.id)
 			if detail.id == "parkur" and "kopya_ders" not in game.progress.seen:
 				_teach_copy()
+			for item in W3Progress.DEEP:
+				if W3Progress.rooms()[item.room].id == detail.id and game.progress.boss_waiting(item.room) != "":
+					talk("cikti_" + str(item.id))
 		&"kat":
 			talk("kat_" + str(detail.id))
 		&"kat_out":

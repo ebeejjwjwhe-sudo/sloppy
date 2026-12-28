@@ -153,22 +153,22 @@ func _ready() -> void:
 	_small(">", Rect2(560, 42, 48, 34), func() -> void:
 		_new = (_new + 1) % NEWS.size()
 		_sync(), PLAIN, 12)
-	_label("KAT (adına bas: olayları sağda)", Rect2(26, 84, 200, 14), 9, INK, false)
+	_label("BOSS VE KATLAR (adına bas)", Rect2(26, 84, 200, 14), 9, INK, false)
 	_page_button = _small("", Rect2(238, 83, 99, 15), func() -> void:
 		_page = (_page + 1) % ceili(float(_rows.size()) / KATS_A_PAGE)
 		_sync(), AMBER, 8)
-	var order: Array[String] = []
+	# Boss'lar ilk sayfanın başında: katların arasında kaybolmasın.
+	var order: Array[String] = [BOSS]
+	for item in W3Progress.DEEP:
+		order.append(item.id)
 	for data in W3Progress.rooms():
 		order.append(data.id)
-	order.insert(W3Progress.HATCH_ROOMS, BOSS)
-	for item in W3Progress.DEEP:
-		order.insert(order.find(W3Progress.rooms()[item.room].id) + 1, item.id)
 	for i in order.size():
 		var id := order[i]
 		var y := roundf(100.0 + i % KATS_A_PAGE * KAT_ROW)
 		var fight := id == BOSS or is_deep(id)
 		var row: Array[Button] = []
-		_names[id] = _small("BOSS: MAKAS" if id == BOSS else ("BOSS: " if fight else "") + str(W3Kats.fact(id, "NAME")), Rect2(24, y, 138, 17), _select.bind(id), PLAIN, 9)
+		_names[id] = _small(("%d. BOSS: " % (i + 1) if fight else "") + ("MAKAS" if id == BOSS else str(W3Kats.fact(id, "NAME"))), Rect2(24, y, 138, 17), _select.bind(id), PLAIN, 9)
 		row.append(_names[id])
 		var acts: Array = [["FORM 1", "form:0"], ["FORM 2", "form:1"], ["FORM 3", "form:2"]] if fight else [["OYNA", "oyna"], ["ÇILDIRT", "cildir"], ["SONU", "son"]]
 		for k in acts.size():
@@ -360,6 +360,8 @@ func run(id: String, what: String) -> void:
 		_disk = game.progress.on_disk
 		game.progress.on_disk = false
 	_due = ""
+	if game.has_node("Hud"):
+		game.get_node("Hud").call("hush")
 	if id == BOSS:
 		_to_boss(int(what.trim_prefix("form:")))
 	elif is_deep(id):
@@ -508,6 +510,8 @@ func restore() -> void:
 	close()
 	_leave()
 	_due = ""
+	if game.has_node("Hud"):
+		game.get_node("Hud").call("hush")
 	var p := game.progress
 	p.restore(JSON.parse_string(_kept))
 	p.on_disk = _disk

@@ -84,7 +84,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			_stamp = {"name": "GELİR +%%%d" % roundi(W3Tracks.GOLD_GAIN * 100.0), "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Tracks.LIST.size()]}
 			_stamp_age = 0.0
 		&"combo":
-			_queue_stamp({"name": detail.name, "joke": detail.text, "tint": W3Forms.tint(game.progress.form) if detail.baki else Color("d79bff"), "top": "BAKİ KOMBOSU" if detail.baki else "YENİ KOMBO"})
+			_queue_stamp({"name": detail.name, "joke": detail.text, "tint": W3Forms.tint(game.progress.form) if detail.baki else Color("d79bff"), "top": "BAKİ KOMBOSU" if detail.baki else "YENİ KOMBO", "pile": "KOMBO", "more": "Hepsi KATALOG'da yazıyor."})
 		&"job":
 			var row: Dictionary = W3Progress.job_list(detail.id).filter(func(item: Dictionary) -> bool: return item.id == detail.job)[0]
 			# Seri gibi hiç durmayan sayaçlar şeridi kapmasın: az önce gösterilen iş bir süre öne gelmez.
@@ -96,7 +96,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 				var data := W3Progress.rooms()[W3Progress.room_index(detail.id)]
 				_push_find({"head": "İŞ TAMAM  %d/%d" % [detail.count, W3Progress.job_list(detail.id).size()], "tint": RetroUI.ACCENT_GREEN, "text": "%s\n%s+%s %s" % [row.text, "+1 basamak   " if detail.count <= W3Progress.NEED else "", W3Progress.short(detail.prize), data.coin]})
 		&"full_sheet":
-			_queue_stamp({"name": "FİŞ BİTTİ", "joke": "Bu kata bir yavru geldi. Sen yokken de burada çalışır." if detail.pup else "Yavrulara yer kalmadı, parasını verdiler: +%s" % W3Progress.short(detail.prize), "tint": RetroUI.ACCENT_AMBER, "top": "%s  /  YEDİ İŞ TAMAM" % W3Kats.fact(detail.id, "NAME")})
+			_queue_stamp({"name": "FİŞ BİTTİ", "joke": "Bu kata bir yavru geldi. Sen yokken de burada çalışır." if detail.pup else "Yavrulara yer kalmadı, parasını verdiler: +%s" % W3Progress.short(detail.prize), "tint": RetroUI.ACCENT_AMBER, "top": "%s  /  YEDİ İŞ TAMAM" % W3Kats.fact(detail.id, "NAME"), "pile": "FİŞ", "more": "Yedişer işin hepsi tamam."})
 		&"cleared":
 			_owed = detail.id
 		&"wild":
@@ -136,12 +136,28 @@ func _pay_owed(top := "") -> void:
 
 
 ## Aynı anda gelen damgalar sıraya girer; coşku sürerken hepsi bekler.
+## Aynı türden (pile) ikincisi sırada bekleyene eklenir: "12 KOMBO DAHA". Yüzlercesi art arda çıkmasın.
 func _queue_stamp(what: Dictionary) -> void:
 	if _stamp_age < STAMP or game.cosku.left > 0.0:
+		for waiting in _later:
+			if what.has("pile") and waiting.get("pile", "") == what.pile:
+				waiting.count = int(waiting.get("count", 1)) + 1
+				waiting.name = "%d %s DAHA" % [waiting.count, what.pile]
+				waiting.joke = what.more
+				waiting.top = "BİR ANDA"
+				return
 		_later.append(what)
 	else:
 		_stamp = what
 		_stamp_age = 0.0
+
+
+## Bekleyen ve ekrandaki yazıları siler (F2 denemesi başlarken ve biterken).
+func hush() -> void:
+	_later.clear()
+	_finds.clear()
+	_owed = ""
+	_stamp_age = 99.0
 
 
 func _process(delta: float) -> void:
@@ -181,8 +197,13 @@ func _draw_view() -> void:
 		_draw_kat()
 		_draw_news()
 		return
-	_draw_purses()
+	var far := _boss_far()
+	# Odanın dibindeki Boss para listesinin altında kalmasın.
+	if absf(far) > 150.0:
+		_draw_purses()
 	_draw_path()
+	if absf(far) > 60.0 and far != INF:
+		_draw_boss_way(far)
 	_draw_depth()
 	_draw_clipboard()
 	_draw_keys()
@@ -509,6 +530,23 @@ func _draw_purses() -> void:
 			_text(Vector2(126 - THIN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x, y + 3), words, RetroUI.TEXT_DIM, 8, THIN)
 
 
+## Bu odadaki yenilmemiş derin Boss'a yatay uzaklık (sağdaysa artı); yoksa INF.
+func _boss_far() -> float:
+	if game.here == null or game.here == game.arena or game.progress.boss_waiting(game.here.index) == "":
+		return INF
+	return game.here.data.inward(W3Room.DEEP_AT) - game.player.position.x
+
+
+func _draw_boss_way(far: float) -> void:
+	var words := "BOSS: %s" % W3Kats.fact(game.progress.boss_waiting(game.here.index), "NAME")
+	words = "<<  " + words if far < 0.0 else words + "  >>"
+	var wide := BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 16.0
+	var area := Rect2(roundf(320.0 - wide * 0.5 + signf(far) * 4.0 * absf(sin(_clock * 4.0))), 26, wide, 14)
+	_view.draw_rect(area.grow(1.0), RetroUI.INK_BLACK)
+	_view.draw_rect(area, RetroUI.ACCENT_RED)
+	_text(area.position + Vector2(8, 11), words, Color.WHITE, 10)
+
+
 # Gezginin adres çubuğu.
 func _draw_path() -> void:
 	var path := "C:\\Masaüstü"
@@ -545,6 +583,8 @@ func _draw_depth() -> void:
 		var known := room.index <= game.progress.opened
 		_view.draw_rect(Rect2(X - 3, y - 3, 8, 6), RetroUI.INK_BLACK)
 		_view.draw_rect(Rect2(X - 2, y - 2, 6, 4), room.data.coin_tint if room.is_open() else (RetroUI.TEXT_DIM if known else RetroUI.CHIP))
+		if game.progress.boss_waiting(room.index) != "":
+			_view.draw_rect(Rect2(X - 4, y - 4, 10, 8), RetroUI.ACCENT_RED if fmod(_clock, 0.8) < 0.5 else Color.WHITE)
 		var glued := game.pasted(room)
 		if glued != "":
 			_view.draw_circle(Vector2(X + 9, y), 2.5, W3Rules.tint(glued))

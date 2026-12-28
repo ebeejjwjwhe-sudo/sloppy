@@ -61,6 +61,11 @@ func _draw_doors() -> void:
 		var x := side * (W3Shaft.HALF + 4.0)
 		if room.is_open():
 			_name_plate(Vector2(side * 24.0, y - W3Shaft.DOOR - 6.0), room.data.title.to_upper(), room.data.coin_tint)
+			if game.here == null and game.progress.boss_waiting(room.index) != "":
+				var words := "< BOSS BURADA" if side < 0.0 else "BOSS BURADA >"
+				var spot := Vector2(side * (30.0 + 3.0 * sin(_clock * 5.0)) - FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x * 0.5, y - W3Shaft.DOOR - 17.0).round()
+				_signs.draw_string_outline(FONT, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 5, RetroUI.INK_BLACK)
+				_signs.draw_string(FONT, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, RetroUI.ACCENT_RED)
 			continue
 		if room.index != game.progress.opened or y > game.shaft.depth + 1.0:
 			continue

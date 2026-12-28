@@ -55,7 +55,7 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "oda_7", "oda_8", "oda_9", "oda_10", "oda_11", "oda_12", "oda_13", "oda_14", "oda_15", "oda_16", "oda_17", "oda_18", "kapi_boya", "kilitli", "yapis", "huy", "civi", "hat", "kilif", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler", "cosku", "dene"]:
+	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "oda_7", "oda_8", "oda_9", "oda_10", "oda_11", "oda_12", "oda_13", "oda_14", "oda_15", "oda_16", "oda_17", "oda_18", "kapi_boya", "kilitli", "yapis", "huy", "civi", "hat", "kilif", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler", "cosku", "dene", "boss_ara"]:
 		if (want.is_empty() and not scene.begins_with("kos_")) or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -1195,6 +1195,25 @@ func _shoot(scene: String) -> void:
 			_new_game(1)
 			_game.player.position = Vector2(-60, 0)
 			await _save(scene)
+		"boss_ara":
+			var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://oyuncu.json"))
+			_new_game(W3Progress.COINS)
+			_game.progress.restore(kept)
+			_game.rebuild()
+			for at: int in [6, 10, 14, 18]:
+				_place(at, W3Room.PLAY_AT)
+				_run(1.0)
+				await _save("ara_%d" % at)
+				_place(at, W3Room.DEEP_AT - 20.0)
+				_run(1.0)
+				await _save("ara_%d_b" % at)
+			for i in 90:
+				_game.player.position = Vector2(0, W3Progress.rooms()[14].floor_y())
+				_game.player.vel = Vector2.ZERO
+				_game.player.climbing = true
+				_game._look = _game._aim_camera()
+				await get_tree().process_frame
+			await _save("ara_kuyu", 2)
 		"kuyu":
 			_new_game(2, 5)
 			_game.player.position = Vector2(12, _game.shaft.depth)

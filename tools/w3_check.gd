@@ -1788,6 +1788,18 @@ func _test_dene() -> void:
 				panel._process(STEP)
 			var now: Variant = game.kat.get("_event") if data.id not in ["poligon", "kuzu"] else {"id": game.kat.call("_event_id")}
 			check(now.get("id", "") == item.id, "%s: olay başlar: %s" % [data.id, item.name])
+	check(panel._rows.slice(0, 5).all(func(row: Array) -> bool: return "BOSS" in row[0].text and row[0].visible), "beş Boss ilk sayfanın başında")
+	for i in W3Progress.DEEP.size():
+		var spot: Dictionary = W3Progress.DEEP[i]
+		var trial := W3Progress.new()
+		trial.on_disk = false
+		trial.opened = W3Progress.COINS
+		check(trial.boss_waiting(spot.room) == "", spot.id + ": fiş bitmeden tabela yok")
+		for item: Dictionary in W3Progress.job_list(W3Progress.rooms()[spot.room].id):
+			trial.jobs[W3Progress.rooms()[spot.room].id + ":" + str(item.id)] = float(item.need)
+		check(trial.boss_waiting(spot.room) == spot.id, spot.id + ": fiş bitince tabela asılır")
+		trial.deep_wins[spot.id] = 1
+		check(trial.boss_waiting(spot.room) == "" and trial.deep_in(spot.room) == spot.id, spot.id + ": yenilince tabela iner, Boss kalır")
 	for form in 3:
 		panel.run("boss", "form:%d" % form)
 		check(game.boss != null and game.boss.page == form, "Boss form %d doğrudan açılır" % (form + 1))
@@ -3178,6 +3190,22 @@ func _test_combos() -> void:
 	var opened := p.fresh_combos()
 	check(opened.size() == count, "bütün kombolar bir kez açılır (%d/%d)" % [opened.size(), count])
 	check(p.fresh_combos().is_empty(), "ikinci kez haber verilmez")
+	# Hepsi bir anda açılınca yazılar üst üste birikmez (F1 TEZGÂHLAR DOLU).
+	p.combos.clear()
+	var hud: CanvasLayer = load("res://scripts/w3/w3_hud_ui.gd").new()
+	hud.game = game
+	game.add_child(hud)
+	game.check_combos()
+	check(hud._stamp.top == "YENİ KOMBO" and hud._later.size() == 1 and hud._later[0].name == "%d KOMBO DAHA" % (count - 1), "%d kombo iki yazıda biter" % count)
+	hud._stamp_age = 99.0
+	hud._process(STEP)
+	check(hud._later.is_empty() and hud._stamp.top == "BİR ANDA", "özet yazı gösterilir, sıra biter")
+	hud._on_event(&"combo", {"name": "A", "text": "", "baki": false})
+	hud._on_event(&"full_sheet", {"id": "gol", "pup": true, "prize": 1.0})
+	check(hud._later.size() == 2 and hud._later[0].name == "A", "tek gelen kombo kendi adıyla sırada bekler")
+	hud.hush()
+	check(hud._later.is_empty() and hud._stamp_age > hud.STAMP, "deneme başlarken eski yazılar silinir")
+	hud.free()
 	p.memories = 60.0
 	for form: String in W3Forms.LIST:
 		if form == "":

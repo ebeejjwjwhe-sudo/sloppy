@@ -164,6 +164,8 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - JACKPOT 17 sn: dans dışında hasar x0,35, dans ederken tam; her dans hızlandırır. Hiç çıkmadıysa son anda SON JETON hep tutar. Son: kuş küçülür, yanına gidip bir el oynarsın.
   - `veiled` / `fresh_left`: formun altı saldırısından dördü görülmeden form bitmez, erken eriyen can yavaşlar (kullanıcı "çoğunu görmeden yenmesin" dedi).
   - Dosyalar: `w3_kat_kus.gd`, `w3_kus_olay.gd`, `w3_kus_soz.gd`, `w3_kus_cizim.gd`; resimler `tools/build_kus.py`. Ölçüm (robot): 221-272 sn, 3-8 darbe (kalp 6); iki kat silahla 174-192 sn. Deneme: `w3_deep_test kus kural | bot [sayı] [tohum] [silah gücü] | canli resim | resim`. Kendi sesi ve müziği yok.
+- **Birikmeyen yazılar** (28.12.2026): F1 TEZGÂHLAR DOLU bütün komboları birden açınca 3,4 sn'lik damgalar dakikalarca art arda çıkıyordu. Aynı türden bekleyenler (`pile`) tek yazıda toplanır ("62 KOMBO DAHA"), F2 başlarken ve bitince `hush()` sırayı siler.
+- **Boss tabelaları** (28.12.2026): kullanıcı "bosslar nerde ya" dedi; bütün odaları ve fişleri açık kaydında Boss'lar makinenin arkasında, para listesinin altında kalıyordu. `W3Progress.boss_waiting(oda)` yenilmemiş Boss'u söyler: kuyuda kapı üstünde BOSS BURADA, odada kırmızı ok şeridi (`_draw_boss_way`), derinlik çubuğunda yanıp sönen kırmızı kare, odaya girince Buldok'un `cikti_` sözü; Boss'un yanında para listesi çekilir. F2'de beş Boss ilk sayfanın başında. Görüntü: `w3_shots <klasör> boss_ara` (sim klasöründe `oyuncu.json` ister).
 - **Kayıt sürümü 2:** eski kayıtta yalnız kılık, iz, Baki tanışması, form ve hatıra kalır, kuyu baştan başlar; eski dosya `user://sloppy_world3_eski.json` olarak saklanır.
 
 ## Güncel denge

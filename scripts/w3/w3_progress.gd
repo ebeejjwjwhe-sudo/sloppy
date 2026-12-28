@@ -869,6 +869,12 @@ func deep_in(room: int) -> String:
 	return ""
 
 
+## Bu odada yenilmeyi bekleyen derin Boss (yoksa ""): tabelalar, ok ve Buldok buna bakar.
+func boss_waiting(room: int) -> String:
+	var id := deep_in(room)
+	return "" if deep_wins.has(id) else id
+
+
 ## Alt odaların paraları üst odaları büyütür.
 func depth_gain(at: int) -> float:
 	var gain := 1.0
