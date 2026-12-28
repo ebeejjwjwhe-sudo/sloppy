@@ -4376,6 +4376,7 @@ func _test_nakliyat() -> void:
 		kat.swing = {}
 		kat._event_next = 999.0
 		kat._last_home = INF
+		kat.tasin.next = INF
 		kat.made = 1000000
 		kat.points.clear()
 		kat._clear_truck()
@@ -4609,6 +4610,109 @@ func _test_nakliyat() -> void:
 			game.tick_kat(STEP)
 		check(game.progress.feats.has("nakliyat") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
 		game.leave_kat()
+	_nakliyat_tasin(at)
+
+
+## EV TAŞINIYOR: kuyruk uzar, organ vagonda çalışır, korna kuyruğu karıştırır, hepsi üst üste boşalır.
+func _nakliyat_tasin(at: int) -> void:
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	var tick := func(count: int) -> void:
+		for i in count:
+			kat.pad.clear()
+			kat.clock += STEP
+			kat.step(STEP)
+	kat.sira.runs = 3
+	kat.tasin.next = 0.0
+	tick.call(5)
+	check(kat.tasin.phase == 0, "ilk dört teslimden önce sokak taşınmaz")
+	kat.demo("tasin")
+	check(kat.tasin.on() and kat.tasin.wagons.size() == 1 and kat.tasin.wagons[0].ev and not kat.wild_ready(), "bir ev takılır, coşku bekler")
+	tick.call(90)
+	check(absf(kat.tasin.wagons[0].at.x - kat.tasin.place(0)) < 1.0, "ev kamyonun peşinde yerini alır")
+	# Uçan engel kuyruğa takılır.
+	var many: int = kat.tasin.wagons.size()
+	var cone: Dictionary = kat._thing("engel", 1, kat.pos + Vector2(-60, 0))
+	check(kat.tasin.take(cone) and int(cone.state) == 9 and kat.tasin.wagons.size() == many + 1 and not kat.tasin.wagons[-1].ev, "yoldaki şey de kuyruğa girer")
+	kat.homes.append({"uid": 9001, "x": kat.pos.x - 40.0, "t": 1, "body": 2, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+	tick.call(1)
+	check(kat.tasin.wagons[-1].ev and int(kat.tasin.wagons[-1].body) == 2 and not kat.homes.any(func(home: Dictionary) -> bool: return int(home.uid) == 9001), "geçilen ev küsmez, kuyruğa takılır")
+	# Elle ver: hangi organ olsa alır, kamyondan gider.
+	tick.call(60)
+	var wagon: Dictionary = kat.tasin.wagons[0]
+	var slot: int = range(12).filter(func(i: int) -> bool: return not kat.truck[i].is_empty() and int(kat.truck[i].t) != int(wagon.t))[0]
+	var held: Dictionary = {"part": kat.truck[slot], "from": slot, "age": 0.0}
+	kat.truck[slot] = {}
+	var before: float = kat.gained
+	var runs: int = kat.sira.runs
+	kat._release(held, wagon.at + Vector2(0, -30))
+	tick.call(20)
+	check(wagon.got == held.part and kat.sira.runs == runs + 1 and kat.gained > before, "vagon her organı alır ve öder")
+	check(kat.tasin.at(wagon.at + Vector2(0, -30)).get("uid", -1) != wagon.uid, "dolu vagon ikinci organı almaz")
+	# Dört organ dört iş.
+	for t in 4:
+		while kat.tasin.wagons.size() > 1:
+			kat.tasin.wagons.pop_back()
+		kat.things.clear()
+		wagon.got = kat._part(t)
+		wagon.wait = 0.0
+		wagon.work = 0.0
+		kat._clear_truck()
+		kat._thing("koli", 0, wagon.at + Vector2(-40, -60))
+		if t == 3:
+			kat._thing("engel", 2, wagon.at + Vector2(-90, -20))
+		kat.tasin._work(0, wagon, STEP)
+		var ok: bool = [kat.things[0].pull and kat.things[0].gold, int(kat.things[0].state) == 9, kat.things.size() > 1, kat.tasin.wagons.size() == 2][t]
+		check(ok and float(wagon.work) > 0.0, "%s vagonda çalışır" % kat.tasin.WORK[t])
+	check(kat.tasin.pull() > 0.0, "el kuyruğu iter")
+	# Korna: yan yana iki organlı vagon karışır, son dikiş kamyona kalır.
+	kat.tasin.wagons[0].got = kat._part(0)
+	kat.tasin.wagons[1].got = kat._part(1)
+	kat.sira.xp.assign([200, 200, 0, 0])
+	kat.sira.glue.fill(0)
+	for i in 12:
+		kat.acts.clear()
+		kat.honk(true)
+	check(p.dex.has("nakliyat:kar_0") and int(kat.sira.glue[0]) == 6 and kat.sira.saved.is_empty(), "kuyruk karışır, dikişe sayılır, son dikiş kamyonda atılır: %s" % [kat.sira.glue])
+	# Sınır ve bitiş.
+	for i in 12:
+		kat.tasin.take(kat._thing("engel", i % 6, kat.pos))
+	check(kat.tasin.wagons.size() == kat.tasin.MOST, "kuyruk sınırlı")
+	kat.tasin.left = 0.01
+	tick.call(3)
+	check(kat.tasin.phase == 2 and kat.tasin.wagons.is_empty() and kat.tasin.site.list.size() == kat.tasin.MOST, "süre bitince hepsi boşalır")
+	tick.call(180)
+	check(kat.tasin.phase == 0 and kat.tasin.site.get("full", false) and p.dex.has("nakliyat:tasin") and kat.tasin.next > 20.0, "yığın site olur, sıradaki taşınma beklenir")
+	# Dokunulmayan kuyruk organ parası ödemez.
+	kat._clear_truck()
+	kat.tasin.start()
+	runs = kat.sira.runs
+	tick.call(60 * 30)
+	check(kat.tasin.phase == 0 and kat.sira.runs == runs, "dokunmadan da biter, teslim saymaz")
+	kat.tasin.start()
+	kat.wild_start()
+	check(kat.tasin.phase == 0 and kat.tasin.wagons.is_empty(), "coşku kuyruk bırakmaz")
+	kat.wild_end()
+	# Kaçan müşteri: aradığı organ varsa bir süre yanında koşar, sonra kalır.
+	kat.homes.clear()
+	kat._last_home = INF
+	kat.tasin.next = 999.0
+	kat._event_next = 999.0
+	kat._clear_truck()
+	kat.truck[7] = kat._part(1)
+	kat.homes.append({"uid": 9002, "x": kat.pos.x - 90.0, "t": 1, "body": 2, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+	tick.call(90)
+	check(not kat.homes.is_empty() and kat.pos.x - float(kat.homes[0].x) < 100.0, "kaçan müşteri yetişir")
+	tick.call(200)
+	check(kat.homes.is_empty() or kat.pos.x - float(kat.homes[0].x) > 100.0, "sonsuza kadar koşmaz")
+	# Tutma: ekranda kayan organın az önceki yeri de tutulur.
+	kat.vel.x = 300.0
+	kat.things.clear()
+	var eye: Dictionary = kat._loose(kat._part(0), kat.pos + Vector2(200, 0))
+	check(kat.loose_at(eye.at + Vector2(60, 0), 38.0) == eye and kat.loose_at(eye.at - Vector2(60, 0), 38.0).is_empty(), "hızlı giderken organ rahat tutulur")
+	game.leave_kat()
 
 
 func _test_kale() -> void:
