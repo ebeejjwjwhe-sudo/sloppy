@@ -158,6 +158,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "karisik", "name": "MENÜ KARIŞTI", "text": "Tepsiler yer değiştirdi. Herkes yarı kat fazla öder", "time": 15.0, "tint": "6fd6ff"},
 	{"id": "mutlu", "name": "MUTLU ON BEŞ SANİYE", "text": "Bütün hesaplar iki kat", "time": 15.0, "tint": "ffc93a"},
 	{"id": "elestiri", "name": "ELEŞTİRMEN SOFRADA", "text": "Üç tabak yer. Bitirirsen servet bırakır", "time": 40.0, "tint": "ff6a5a"},
+	{"id": "gurme", "name": "GURME TADIM", "text": "İstenen iki tadı yan yana getir, kargo hızlansın", "time": 15.0, "tint": "ff9f5a"},
 ]
 
 ## sheet, kaç kare, çizim boyu, sabır, ödeme, sıklık, ilk göründüğü servis sayısı, huyu.
@@ -245,6 +246,7 @@ var _also := ""
 var _event_tick := 0.0
 var _event_last := ""
 var _event_score := 0
+var _gurme := ""
 var _fuse := 0
 var _dark := 0.0
 var _mix: Array[int] = [1, 2, 3, 4, 5, 6, 7]
@@ -1267,7 +1269,7 @@ func _step_event(delta: float) -> void:
 		if _event_next <= 0.0 and _served >= 4:
 			var pool: Array[Dictionary] = []
 			for item in EVENTS:
-				if item.id != _event_last and (item.id != "elestiri" or game.progress.feat(id) >= 25.0) and (item.id != "karisik" or _bins() >= 4):
+				if item.id != _event_last and (item.id != "elestiri" or game.progress.feat(id) >= 25.0) and (item.id != "karisik" or _bins() >= 4) and (item.id != "gurme" or not hat.can_make().is_empty()):
 					pool.append(item)
 			var which := fresh(pool.map(func(item: Dictionary) -> String: return item.id))
 			_start_event(pool.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
@@ -1290,6 +1292,7 @@ func _step_event(delta: float) -> void:
 			fx.word(Vector2(560, 130), "raporunuz evinize gelir", RetroUI.ACCENT_RED, 11)
 			ouch(Vector2(560, 150), 0.02)
 		_event = {}
+		_gurme = ""
 		_event_next = randf_range(28.0, 40.0) * rush()
 
 
@@ -1304,6 +1307,9 @@ func _start_event(what: Dictionary) -> void:
 	match str(what.id):
 		"otobus":
 			_next = 0.0
+		"gurme":
+			var able: Array = hat.can_make()
+			_gurme = able.pick_random() if not able.is_empty() else "aci+tatli"
 		"sigorta":
 			_fuse = 5
 			play("don")

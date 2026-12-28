@@ -134,6 +134,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "kedi", "name": "ÇIKARTMA KEDİ", "text": "Eşyanın üstünde koşuyor. Yumağı değdir ya da tıkla", "time": 14.0, "tint": "ffb347"},
 	{"id": "kazan", "name": "KAZI KAZAN", "text": "Üç gümüş etiketi AYNI yumağa topla", "time": 20.0, "tint": "d8dcea"},
 	{"id": "kesinti", "name": "AMPUL PATLADI", "text": "Yalnız elinin çevresi görünür. Hepsi yarı kat fazla", "time": 15.0, "tint": "9a8cff"},
+	{"id": "kampanya", "name": "KARIŞIK KAMPANYA", "text": "Tek yumakta 3 ayrı tepkime yap: rulolar +%50 dolar, dolu rulo büyür", "time": 14.0, "tint": "ff8fd0"},
 ]
 
 const ESYA: Array[String] = ["monitor", "dolap", "yazici", "disket", "tost", "kedi", "kapi", "mezar"]
@@ -284,6 +285,8 @@ func _stick(at: Vector2, size: int, glue := "") -> Dictionary:
 	var half := HALF[size]
 	var turn := randf_range(-0.16, 0.16) if size < 3 else 0.0
 	var poly := PackedVector2Array()
+	if glue == "" and _is("kampanya"):
+		glue = _check_glue(at)
 	for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		poly.append(at + (side * half).rotated(turn))
 	var label := {
@@ -295,6 +298,11 @@ func _stick(at: Vector2, size: int, glue := "") -> Dictionary:
 	thing.total = int(thing.total) + 1
 	_stale = true
 	return label
+
+
+## Karışık kampanya: eşyanın o karesine düşen yapışkan, dört renk dama gibi.
+func _check_glue(at: Vector2) -> String:
+	return Rulo.ORDER[posmod(floori((at.x - 100.0) / 48.0) + 2 * floori((at.y - 80.0) / 40.0), 4)]
 
 
 func _poster() -> Dictionary:
@@ -785,6 +793,14 @@ func _react(before: String, label: Dictionary) -> void:
 		known += int(game.progress.dex.has("etiket:tep_" + str(other.id)))
 	job("tepki", float(known))
 	_word(at - Vector2(0, 14), row.name, row.tint, 12)
+	if _is("kampanya") and not wad.is_empty() and not wad.get("camp_done", false):
+		var seen: Dictionary = wad.get_or_add("camp", {})
+		seen[key] = true
+		if seen.size() >= 3:
+			wad["camp_done"] = true
+			rulo.campaign()
+			_word(at - Vector2(0, 28), "KAMPANYA: RAFLAR +%50!", RetroUI.ACCENT_AMBER, 13)
+			play("yuzde", 1.3, 80)
 	if not quiet:
 		fx.ring(at, row.tint, 46.0, 0.35)
 		fx.burst(at, row.tint, 14, 150.0)
@@ -1209,7 +1225,7 @@ func _step_event(delta: float) -> void:
 	if _event.is_empty():
 		_event_next -= delta
 		if _event_next <= 0.0 and _done >= 1 and thing.state == "durur" and peel.is_empty():
-			var pool: Array = EVENTS.filter(func(item: Dictionary) -> bool: return item.id != _event_last)
+			var pool: Array = EVENTS.filter(func(item: Dictionary) -> bool: return item.id != _event_last and (item.id != "kampanya" or not rulo.shelf.is_empty()))
 			var which := fresh(pool.map(func(item: Dictionary) -> String: return item.id))
 			_start_event(pool.filter(func(item: Dictionary) -> bool: return item.id == which)[0])
 		return
@@ -1255,6 +1271,10 @@ func _start_event(what: Dictionary) -> void:
 			play("gol_dalis", 0.8)
 		"kesinti":
 			play("don")
+		"kampanya":
+			for label in labels:
+				label.g = _check_glue(label.at)
+			play("yuzde", 1.1)
 
 
 # ---------------------------------------------------------------- coşku (w3_cosku.gd)

@@ -113,6 +113,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "ters", "name": "TERS ŞERİT", "text": "Herkes üstüne geliyor, uçan iki kat öder", "time": 14.0, "tint": "ff7a7a"},
 	{"id": "balon", "name": "ŞİŞİRME TRAFİK", "text": "Balon arabalar geç iner, altından geçmek kolay", "time": 14.0, "tint": "ff9fd6"},
 	{"id": "altin", "name": "ALTIN ARABA", "text": "Şerit değiştirip kaçıyor. İki kat yeter", "time": 18.0, "tint": "ffd95a"},
+	{"id": "boya", "name": "BOYA KAMYONU", "text": "Üç şerit, üç ayrı renk. Yolu katlarken şerit değiştir, renkler karışsın", "time": 13.0, "tint": "ff8fd0"},
 ]
 
 ## Araçlar, asfalt_araba sırasıyla: need = havalanması için gereken kat, size = boy çarpanı.
@@ -267,6 +268,10 @@ func lane_of(at_x: float) -> int:
 
 ## Yolun rengi (-1 çıplak). Tur boyunca hep aynı yerde: oyuncu yolu ezberleyebilir.
 func mat_at(at: float, lane: int) -> int:
+	if _is("boya"):
+		# Kamyon üç rengi de getirir; dördüncüsü açıksa o da karışır.
+		var open := maxi(3, yol.opened())
+		return (lane + int(fposmod(at, LAP) / (PATCH * 3.0))) % open
 	var n := int(fposmod(at, LAP) / PATCH)
 	var pick := (n * 5 + lane * 7 + (n / 4) * 3 + (n * lane) % 3) % 6
 	if pick > 3:
@@ -1266,7 +1271,7 @@ func _step_event(delta: float) -> void:
 	if _event.is_empty():
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and yol.runs >= 4:
-			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
+			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last and (what != "boya" or yol.opened() >= 3)))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])
 		return
 	_event_left -= delta

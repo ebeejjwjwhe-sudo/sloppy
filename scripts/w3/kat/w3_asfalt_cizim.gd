@@ -515,6 +515,14 @@ func _panel() -> void:
 	k.draw_rect(Rect2(here - Vector2(2, 2), Vector2(4, 4)), RetroUI.TEXT_LIGHT)
 	k.text(mid + Vector2(0, 5 + 3 * cheer), "%d." % k.place, 16 + int(10 * cheer), RetroUI.ACCENT_AMBER if k.place == 1 else RetroUI.TEXT_LIGHT)
 	k.text(Vector2(52, 101), "TUR %d/%d" % [mini(k.laps + 1, k.RACE_LAPS), k.RACE_LAPS], 8, RetroUI.TEXT_LIGHT)
+	if k._is("boya"):
+		var words: String = k._event.text
+		var wide: float = k.THIN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var area := Rect2(roundf(276.0 - wide * 0.5 - 8.0), 28, wide + 16.0, 27)
+		k.box(area, Color(RetroUI.HEADER_DARK, 0.9))
+		k.draw_rect(Rect2(area.position + Vector2(0, 25), Vector2(area.size.x * clampf(k._event_left / float(k._event.time), 0.0, 1.0), 2)), Color(str(k._event.tint)))
+		k.text(Vector2(276, 39), k._event.name, 10, Color(str(k._event.tint)))
+		k.draw_string(k.THIN, Vector2(roundf(276.0 - wide * 0.5), 49), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, RetroUI.TEXT_LIGHT)
 	# Sol alt: körüğün gözleri. Dolan gözde katlanan renk durur.
 	var most: int = k.most_folds()
 	var warn_hold: bool = k.holding and not k.wild() and k._over > k.OVER - 0.4

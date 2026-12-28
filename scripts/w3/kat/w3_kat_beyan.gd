@@ -77,6 +77,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "bag", "name": "BAGAJ GÜNÜ", "text": "Her yolcunun bavulu var.", "time": 12, "tint": "ff6a5a"},
 	{"id": "pullar", "name": "PUL YAĞMURU", "text": "Her kaşe iki kez büyür.", "time": 12, "tint": "dfe8ee"},
 	{"id": "makas", "name": "KIRPIK BELGE", "text": "Bir parçayı iki kez tak.", "time": 12, "tint": "9a8cff"},
+	{"id": "mufettis", "name": "MÜFETTİŞ EMSALİ", "text": "İstenen parçayı yolcuya tak, emsal iki kat hızlı bassın.", "time": 14, "tint": "62d67a"},
 ]
 const DEMOS: Array[Dictionary] = [
 	{"id": "emsal", "name": "EMSAL VE SEKİZ KOL"},
@@ -112,6 +113,9 @@ var label_time := 0.0
 var _event: Dictionary = {}
 var left := 0.0
 var wait := 14.0
+## Müfettişin istediği parça (0 kol, 1 göz, 2 ayak); takılınca olay bitene kadar emsal onundur. Kaşe takımına dokunmaz.
+var ask := -1
+var approved := false
 var building := false
 var pocket := 0.0
 var pocketed := false
@@ -217,6 +221,8 @@ func _start_event(row: Dictionary) -> void:
 	left = float(row.time)
 	wait = randf_range(21.0, 25.0) * rush()
 	_played = false
+	ask = -1
+	approved = false
 	if delay <= 0.0:
 		_apply_event()
 	if not quiet:
@@ -235,6 +241,23 @@ func _apply_event() -> void:
 		"kol": guest.body[0] = 8
 		"yay": guest.body[2] = 6 if guest.want[2] != 6 else 5
 		"bag": guest.bag = [2, 1, 1]
+
+
+## Müfettiş hep tepside (ya da elde) olan bir parçayı ister; tepsi boşsa bir parça düşer.
+func _inspect() -> void:
+	if not _is("mufettis") or approved or tray.any(func(part: Dictionary) -> bool: return part.kind == ask):
+		return
+	if not held.is_empty():
+		if ask < 0:
+			ask = held.kind
+		return
+	if tray.is_empty():
+		_shed(randi() % 3)
+	ask = tray.pick_random().kind
+
+
+func emsal_pace() -> float:
+	return 2.0 if _is("mufettis") and approved else 1.0
 
 
 func _events(delta: float) -> void:
@@ -302,6 +325,11 @@ func _attach(kind: int, hand: bool, seat := 0) -> void:
 	if fault(person) < 0:
 		person.want[(kind + 1) % 3] = 1 if person.body[(kind + 1) % 3] != 1 else 2
 	if hand:
+		if _is("mufettis") and kind == ask and not approved:
+			approved = true
+			if not quiet:
+				fx.word(screen_at(WALL.get_center() - Vector2(0, 34)), "MÜFETTİŞ ONAYLADI", RetroUI.ACCENT_AMBER, 11)
+				play("yuzde", 1.3, 80)
 		if seat == 0:
 			kit.under = kind
 		else:
@@ -601,8 +629,10 @@ func _assist() -> void:
 				_attach(tray.pop_at(i).kind, false)
 				_auto_part = true
 				break
-	if kit.wall >= 0 and fault(guest) == kit.wall and not guest.flip and age > 1.06 / (1.0 + up("raptiye")):
-		_imprint(kit.order, true)
+	# Onaylı müfettiş, asılı kararın tutmadığı yolcuyu da seçili kaşeyle basar.
+	var own := kit.wall >= 0 and fault(guest) == kit.wall
+	if (own or emsal_pace() > 1.0) and not guest.flip and age > 1.06 / ((1.0 + up("raptiye")) * emsal_pace()):
+		_imprint(kit.order if own else kit.selected, true)
 	elif baki("uyku") and age > 3.0 and not guest.flip:
 		_imprint(kit.selected)
 	elif has_up("robot") and _robot <= 0 and not guest.flip:
@@ -621,6 +651,7 @@ func step(delta: float) -> void:
 			pay(screen_at(TARGET), _haunts.pop_at(i).amount)
 	if not wild() and not _first():
 		_events(delta)
+		_inspect()
 	if delay > 0:
 		delay -= delta
 		if delay <= 0:
@@ -641,6 +672,8 @@ func wild_ready() -> bool:
 
 func wild_start() -> void:
 	_intro = false
+	if _is("mufettis"):
+		_event = {}
 	building = true
 	pocketed = false
 	pocket = 0.0
