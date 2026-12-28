@@ -1,6 +1,6 @@
 class_name W3Paper
 extends Node2D
-## Odanın okunması gereken şeyleri: duvardaki kural dosyası, yapıştırma yuvası, tezgâh ve katın oyununu açan makine. Karanlıktan etkilenmez.
+## Odanın okunması gereken şeyleri: katın kuralını yazan dosya, seçilen kural kartı, tezgâh ve katın oyununu açan makine. Karanlıktan etkilenmez.
 
 const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
 const THIN := preload("res://assets/fonts/sloppy.ttf")
@@ -36,8 +36,8 @@ func _draw() -> void:
 		_draw_ads()
 	if not room.data.wall_file().is_empty():
 		_draw_file(W3Room.FILE_AT, room.data.wall_file(), true)
-	# Dövüşte boş yuva görüşü kapatmaz.
-	if game.boss == null or room != game.arena or game.pasted(room) != "":
+	# Arenada boş yuva kural seçme yeridir; dövüşte görüşü kapatmaz.
+	if game.pasted(room) != "" or room == game.arena and game.boss == null:
 		_draw_file(W3Room.SLOT_AT, game.pasted(room), false)
 	if room != game.arena:
 		_draw_shop()
@@ -55,26 +55,15 @@ func _draw_ads() -> void:
 # Kendi dosyası canlı renkte asılıdır; yuva boşsa kesik çizgili.
 func _draw_file(at: float, rule: String, own: bool) -> void:
 	var spot := Vector2(room.data.inward(at), room.data.floor_y() - W3Room.WALL_Y)
-	var near := room.has_player() and (game.near_file() if own else game.near_slot())
 	var bob := Vector2(0, 1.5 * sin(_clock * 2.0 + at))
 	var frame: int = W3Rules.LIST[rule].icon if rule != "" else 4
 	if rule != "":
 		draw_circle(spot + bob, 25.0 + 2.0 * sin(_clock * 3.0), Color(W3Rules.tint(rule), 0.10 if own else 0.2))
 	W3Art.stamp(self, "dosya", frame, spot + bob, W3Art.PX)
-	var caption: String = W3Rules.LIST[rule].name if rule != "" else "BOŞ YUVA"
+	var caption: String = W3Rules.LIST[rule].name if rule != "" else "KURAL SEÇ"
 	_text(spot + Vector2(0, 31), caption, 8, W3Rules.tint(rule) if rule != "" else RetroUI.TEXT_DIM, true)
-	if not near:
-		return
-	var line := ""
-	if own and game.progress.carried != rule:
-		line = "[C] KOPYALA"
-	elif not own and game.progress.carried != "" and game.progress.carried != room.data.rule and game.progress.carried != rule:
-		line = "[V] YAPIŞTIR"
-	elif not own and rule != "":
-		line = "[X] SÖK"
-	if line != "":
-		var lift := Vector2(0, -30.0 - 2.0 * absf(sin(_clock * 5.0)))
-		_chip(spot + lift, line, W3Rules.tint(rule if own else (game.progress.carried if line.begins_with("[V]") else rule)))
+	if rule != "":
+		_text(spot + Vector2(0, -26), "KATIN KURALI" if own else "SEÇTİĞİN", 7, RetroUI.TEXT_DIM, true)
 
 
 # Tezgâh: tente, kasa, üstünde katın üç geliştirmesi.

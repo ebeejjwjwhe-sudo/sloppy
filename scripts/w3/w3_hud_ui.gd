@@ -68,6 +68,18 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			elif detail.id == "kurulum":
 				_stamp = {"name": W3Rules.ARENA[detail.rule], "joke": "Kural arenada da geçerli.", "tint": W3Rules.tint(detail.rule), "top": "ARENAYA YAPIŞTI"}
 				_stamp_age = 1.2
+		&"shift":
+			_shout = {"text": "%d. %s%s" % [detail.turn, W3Vardiya.PLAN[detail.id].name, "   BELALI TUR!" if detail.trouble != "" else ""], "tint": RetroUI.ACCENT_AMBER}
+			_shout_age = 0.0
+			if detail.turn == 1:
+				_note = detail.how
+				_note_left = 5.0
+		&"shift_fail":
+			_shout = {"text": "OLMADI" + ("   KASA GİTTİ: %s" % W3Progress.short(detail.pot) if detail.pot > 0.0 else "   baştan"), "tint": RetroUI.ACCENT_RED}
+			_shout_age = 0.0
+		&"shift_cash":
+			_shout = {"text": "KASA SENİN  +%s" % W3Progress.short(detail.pot), "tint": RetroUI.ACCENT_GREEN}
+			_shout_age = 0.0
 		&"lap":
 			var medal: String = "%.1f sn  %s" % [detail.time, W3Tracks.MEDALS[detail.medal]]
 			if detail.first:
@@ -116,6 +128,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			_shout_age = 0.0
 		&"kat", &"kat_out":
 			_pay_owed()
+			_note_left = 0.0
 			_peek_age = 99.0
 			_wipe = 1.0
 			_return_age = 1.0
@@ -205,7 +218,6 @@ func _draw_view() -> void:
 	if absf(far) > 60.0 and far != INF:
 		_draw_boss_way(far)
 	_draw_depth()
-	_draw_clipboard()
 	_draw_keys()
 	if game.lane != null:
 		_draw_lap()
@@ -411,6 +423,10 @@ func _draw_jobs(kat: String, count: int) -> void:
 		for item: Dictionary in list:
 			if item.id == _job:
 				row = item
+	# Vardiya sürerken yer onundur; ilerleyen iş kısa süre öne çıkar.
+	if row.is_empty() and game.vardiya.phase == "tur":
+		_draw_shift(Rect2(240, 3, 236, 14))
+		return
 	if row.is_empty():
 		if open.is_empty():
 			_text(Vector2(244, 14), "FİŞ BİTTİ", RetroUI.ACCENT_GREEN, 9)
@@ -424,6 +440,34 @@ func _draw_jobs(kat: String, count: int) -> void:
 	_text(bar.position + Vector2(6, 11), str(row.text), RetroUI.TEXT_LIGHT.lerp(RetroUI.ACCENT_AMBER, flash), 9)
 	var tally := "TAMAM" if done else "%d/%d" % [int(p.job_count(kat, row.id)), int(row.need)]
 	_text(Vector2(bar.end.x - 5 - BOLD.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x, 14), tally, RetroUI.ACCENT_GREEN if done else RetroUI.TEXT_LIGHT, 9)
+
+
+## Vardiya: solda hedef ve kaç tane kaldığı, altta saat ("sure", "ekle"), sağda can ("can"). Son saniyelerde kızarır.
+func _draw_shift(bar: Rect2) -> void:
+	var v := game.vardiya
+	var share := clampf(v.have / v.need, 0.0, 1.0)
+	var worry: bool = v.uses_time() and v.left < 8.0 or v.plan.mode == "ip" and v.goal.job == "" and share < 0.2 or v.plan.mode == "can" and v.hearts == 1
+	var tint := RetroUI.ACCENT_RED.lerp(RetroUI.ACCENT_AMBER, 0.5 + 0.5 * sin(_clock * 12.0)) if worry else RetroUI.SHIELD_BLUE.darkened(0.35)
+	_view.draw_rect(bar, RetroUI.INK_BLACK)
+	_view.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), tint)
+	_text(bar.position + Vector2(5, 11), "%d. %s: %s" % [v.turn, v.plan.name, v.goal.text], RetroUI.TEXT_LIGHT, 9)
+	var tally := "%d/%d" % [int(v.have), int(v.need)]
+	if v.plan.mode == "ip" and v.goal.job == "":
+		tally = "%%%d" % int(share * 100.0)
+	elif v.uses_time():
+		tally += "  %d sn" % ceili(maxf(0.0, v.left))
+	var wide := BOLD.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	if v.plan.mode == "can":
+		for i in W3Vardiya.HEARTS:
+			var spot := bar.end - Vector2(8.0 + i * 9.0, 7.0)
+			_view.draw_rect(Rect2(spot - Vector2(3.5, 3.5), Vector2(7, 7)), RetroUI.INK_BLACK)
+			_view.draw_rect(Rect2(spot - Vector2(2.5, 2.5), Vector2(5, 5)), RetroUI.ACCENT_RED if i < v.hearts else RetroUI.CHIP)
+		wide += 30.0
+	_text(Vector2(bar.end.x - 5 - wide, 14), tally, RetroUI.TEXT_LIGHT, 9)
+	if v.uses_time():
+		_view.draw_rect(Rect2(0, 20, 640.0 * clampf(v.left / v.time, 0.0, 1.0), 2), RetroUI.ACCENT_RED if worry else RetroUI.ACCENT_GREEN)
+	if v.pot > 0.0:
+		_say(Vector2(558, 34), "KASA  %s" % W3Progress.short(v.pot), RetroUI.ACCENT_AMBER, 10)
 
 
 # Kâğıt fiş: makinenin önünde ve iskelede, kartın sağında asılı durur.
@@ -482,7 +526,7 @@ func _draw_prompt() -> void:
 		var words: String = key + "ÖDE" if rich else "%s eksik" % W3Progress.short(ceilf(item.cost - game.progress.wallet[item.coin]))
 		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), words, RetroUI.ACCENT_GREEN if rich else RetroUI.PEN_RED)
 	elif item.has("act"):
-		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), key + str({"kat": "OYNA", "step": "DİZ"}.get(item.id, "AÇ")), RetroUI.ACCENT_GREEN)
+		_key_chip(Vector2(area.end.x - 6, area.position.y + 34), key + str({"kat": "OYNA", "step": "DİZ", "rule": "SEÇ"}.get(item.id, "AÇ")), RetroUI.ACCENT_GREEN)
 
 
 func _key_chip(right: Vector2, words: String, tint: Color) -> void:
@@ -593,35 +637,6 @@ func _draw_depth() -> void:
 	_view.draw_colored_polygon(PackedVector2Array([Vector2(X - 5, me), Vector2(X - 12, me - 4), Vector2(X - 12, me + 4)]), RetroUI.ACCENT_AMBER)
 
 
-## Buldok'un dersinde gösterilir.
-func ram_area() -> Rect2:
-	return Rect2(326, 328, 78, 22)
-
-
-# Pano: elde taşınan kural. Yanında RAM: her kutu bir kopya.
-func _draw_clipboard() -> void:
-	var p := game.progress
-	if p.opened < 2 and p.carried == "" or game.lane != null:
-		return
-	var most := p.capacity()
-	var area := Rect2(236, 326, 168, 26)
-	_plate(area)
-	if p.carried != "":
-		var rule: Dictionary = W3Rules.LIST[p.carried]
-		W3Art.stamp(_view, "dosya", rule.icon, area.position + Vector2(13, 12 + sin(_clock * 3.0)), 0.42)
-		_text(area.position + Vector2(26, 11), "PANO", RetroUI.TEXT_DIM, 8)
-		_text(area.position + Vector2(26, 21), rule.name, rule.tint, 10)
-	else:
-		_text(area.position + Vector2(8, 11), "PANO", RetroUI.TEXT_DIM, 8)
-		_text(area.position + Vector2(8, 21), "boş  [C]", RetroUI.TEXT_LIGHT, 9)
-	var glued := p.pastes.values()
-	_text(area.position + Vector2(92, 11), "RAM %d/%d KB" % [glued.size() * W3Progress.COPY_KB, most * W3Progress.COPY_KB], RetroUI.TEXT_DIM, 8)
-	for i in most:
-		var box := Rect2(area.position + Vector2(92 + i * 17, 14), Vector2(14, 8))
-		_view.draw_rect(box, RetroUI.INK_BLACK)
-		_view.draw_rect(box.grow(-1), W3Rules.tint(glued[i]) if i < glued.size() else RetroUI.CHIP)
-
-
 # Tur saati, madalya süreleri, kayıt noktaları. Tezgâhların önündeyken en iyi tur ve kopyalar.
 func _draw_lap() -> void:
 	var track := game.lane
@@ -657,14 +672,19 @@ func _draw_lap() -> void:
 		_say(Vector2(320, 76), "[X] BULDOK TAŞISIN  +%d sn" % int(W3Track.CARRY_COST), RetroUI.ACCENT_AMBER, 11)
 
 
+## Defterin yeri (Buldok'un dersi gösterir).
+func book_area() -> Rect2:
+	return Rect2(494, 318, 138, 34)
+
+
 func _draw_keys() -> void:
-	var ready := W3Progress.cards().filter(func(card: UpgradeData) -> bool: return game.progress.can_buy(card)).size()
+	var ready := game.progress.owed()
 	var words := "[%s] DEFTER" % SettingsManager.key_name(&"tree")
 	var tint := RetroUI.TEXT_DIM
 	if ready > 0:
-		words += "  %d kart hazır" % ready
+		words += "  %d KART SEÇ" % ready
 		tint = RetroUI.ACCENT_GREEN.lerp(Color.WHITE, 0.3 + 0.3 * sin(_clock * 5.0))
-	_plate(Rect2(494, 318, 138, 34), 0.7)
+	_plate(book_area(), 0.7)
 	_text(Vector2(500, 331), words, tint, 8)
 	_text(Vector2(500, 345), "[%s] KATALOG" % SettingsManager.key_name(&"slopdex"), RetroUI.TEXT_DIM, 8)
 

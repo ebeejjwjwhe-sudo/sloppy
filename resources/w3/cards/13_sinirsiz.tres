@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "sinirsiz"
 title = "Sınırsız Büyüme"
-description = "Yapıştırdığın bütün kurallar %8 daha güçlü. Sınır koyan klasör silindi."
+description = "Seçtiğin bütün kurallar %8 daha güçlü. Sınır koyan klasör silindi."
 currency_type = "tik"
 base_cost = 200.0
 cost_multiplier = 2.0

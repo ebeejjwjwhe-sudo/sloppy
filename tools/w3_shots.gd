@@ -31,6 +31,10 @@ func _ready() -> void:
 		await _live_mixes(want[-1])
 		get_tree().quit()
 		return
+	if "vardiya" in want:
+		await _live_shift()
+		get_tree().quit()
+		return
 	if "kilik" in want:
 		await _live_wardrobe()
 		get_tree().quit()
@@ -128,6 +132,69 @@ func _save(title: String, frames := 45) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	_view.get_texture().get_image().save_png(_folder + "/" + title + ".png")
+
+
+## Dolap, kat dersi, kural kartı, vardiya, kasa, kaybetme ve defter kartı: hepsi oyunun kendi pencereleriyle.
+func _live_shift() -> void:
+	GameManager.guide_seen.append_array(["w3_film", "w3_baki"])
+	seed(11)
+	_new_game(W3Progress.COINS)
+	var p := _game.progress
+	p.seen.erase("kilik_ders")
+	_game.player.position = Vector2(W3Surface.CLOSET_AT.x + 18.0, 0)
+	await _save("1_dolap_ders", 90)
+	(_game.get_node("Ders") as W3DersUI)._finish()
+	await _save("2_dolap", 40)
+	var at := W3Progress.room_index("asfalt")
+	_place(at, 200.0)
+	await _wait(0.4)
+	_game.play_kat(_game.rooms[at])
+	await _save("3_ders", 160)
+	(_game.get_node("Kat Ders") as W3KatDersUI)._at = 3
+	(_game.get_node("Kat Ders") as W3KatDersUI)._next()
+	await _save("4_ders_fis", 100)
+	var pick := _game.get_node("Secim") as W3SecimUI
+	_say("ders bitince kural kartı açılır", pick.visible and _game.held)
+	await _save("5_kural", 60)
+	pick._take(1)
+	await _wait(0.6)
+	(_game.get_node("Kat Ders") as W3KatDersUI).stop()
+	_say("kart seçilince vardiya başlar", not _game.held and _game.vardiya.phase == "tur")
+	await _save("6_vardiya", 70)
+	_game.earn(at, 900.0)
+	_game.vardiya.count("", _game.vardiya.need)
+	await _save("7_ara", 80)
+	_say("vardiya dolunca seçim açılır", pick.visible)
+	pick._take(0)
+	await _wait(0.7)
+	_game.vardiya.left = 5.0
+	await _save("8_iki", 40)
+	_game.vardiya.left = 0.01
+	await _save("9_bitti", 30)
+	p.picked = -2
+	_game.leave_kat()
+	await _save("10_defter", 80)
+	_say("kattan çıkınca bedava kart", pick.visible)
+	var had := p.levels.size()
+	pick._take(0)
+	await _wait(0.8)
+	_say("kart alındı", p.levels.size() == had + 1)
+	if pick.visible:
+		pick._press(0)
+	_game.get_node("Tree").toggle()
+	await _save("11_agac", 60)
+	_game.get_node("Tree").toggle()
+	await _wait(0.3)
+	_place(at, W3Room.SLOT_AT)
+	await _save("12_oda", 60)
+	for id: String in ["poligon", "ameliyat"]:
+		_new_game(W3Progress.COINS)
+		_game.progress.seen.append("oyna_" + id)
+		_game.play_kat(_game.rooms[W3Progress.room_index(id)])
+		(_game.get_node("Secim") as W3SecimUI)._press(0)
+		await _wait(0.4)
+		(_game.get_node("Secim") as W3SecimUI)._press(0)
+		await _save("13_" + id, 60)
 
 
 ## Gerçek kostüm, form ve iz seçimi. Oyuncunun dosyasına yazmadan kayıt dönüşünü de dene.
@@ -454,7 +521,7 @@ func _live_lanes() -> void:
 	var p := _game.progress
 	var guide: Node = _game.get_node("Guide")
 	p.seen.clear()
-	p.seen.append_array(["tanisma", "parkur", "kopya_ders"])
+	p.seen.append_array(["tanisma", "parkur", "kilik_ders"])
 	p.boards.clear()
 	p.wallet[1] = 60.0
 	_place(1, W3Room.SHOP_AT)
@@ -1157,9 +1224,6 @@ func _shoot(scene: String) -> void:
 		"dersler":
 			for id: String in W3Lines.LESSONS:
 				_new_game(3)
-				if id == "kopya_ders":
-					_place(1, 74.0)
-					_run(0.3)
 				_game.progress.met_baki = true
 				_game.progress.memories = 3.0 if id == "baki_ders" else 60.0
 				var lesson := _game.get_node("Ders") as W3DersUI
@@ -1286,9 +1350,7 @@ func _shoot(scene: String) -> void:
 		"yapis":
 			_new_game(2)
 			_place(1, W3Room.SLOT_AT)
-			_game.progress.carried = "tekrar"
-			_run(0.4)
-			_game.paste()
+			_game.set_rule(_game.rooms[1], "tekrar")
 			_run(0.4)
 			await _save(scene)
 		"boss", "ofke":

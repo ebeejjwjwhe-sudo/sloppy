@@ -4,6 +4,16 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md, sıradaki 12 kat, 18 yedek ve 3 Boss için [ilk seçim](../world3_secim.md) ve [Codex seçimi](../world3_kat_secimi.md). İki önerinin ortak altı oyunu Codex seçiminde listeleniyor.
 
+## Vardiya, kat dersi ve kart seçimi (28.12.2026)
+
+Kullanıcı "minigame'ler random, 2 dakikada bitiyor, boş; her birinin kendi core loop'u olsun" dedi (Boss'lara laf etmedi, yeni oyun ya da kaynaşma istemedi).
+
+- **VARDİYA** (`w3_vardiya.gd`, `PLAN`): 15 kat ortak iskelette 4 biçimden birini oynar: `sure` (süre bitmeden yetiştir), `ekle` (iş yaptıkça süre uzar), `ip` (çubuk kendi düşer, işle yükselir), `can` (üç can). Tur bitince kasayı al ya da bir kural daha bindirip devam et. Göl, Parkur, Maden ve Kuzu hariç. Tezgâh gücü hedefi 1-2 kat büyütür.
+- **Kat dersi** (`w3_kat_ders.gd` `LINES`, `w3_kat_ders_ui.gd`): Buldok adım adım oynatır, söyleneni yapınca geçer; sonunda fişi ve tezgâhı tanıtır. [H] yeniden açar. Kılık yeri masaüstündeki dolaptır (`W3Surface.CLOSET_AT`).
+- **Kartlar:** Ctrl+C/V, kapasite ve kart fiyatı kalktı. İş bitirdikçe hak gelir, üç karttan biri seçilir (`w3_secim_ui.gd`, `progress.offer/buy_card`).
+- **Kuzu PAZARLIK** kartı şansla gelir, alınınca havuzdan çıkar.
+- Ölçüm: `w3_kat_test` `vardiya` kipi. Dev Madeni robotu şans işlerinde 4-37 dk takılıyor, toplam dengeyi o oynatıyor.
+
 ## Yeni düzen: 19 kat, 19 ayrı oyun (26.12.2026, 8-19. katlar 27-28.12.2026)
 
 Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; avlanma üstüne kurulu 8 oda silindi. Her kat artık kendi başına bir oyun.

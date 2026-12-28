@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "salgin"
 title = "Bağışıklık Yok"
-description = "Yapıştırdığın bütün kurallar %10 daha güçlü. Aşısı yok."
+description = "Seçtiğin bütün kurallar %10 daha güçlü. Aşısı yok."
 currency_type = "dis"
 base_cost = 50.0
 cost_multiplier = 2.4

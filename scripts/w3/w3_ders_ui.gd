@@ -2,7 +2,7 @@ class_name W3DersUI
 extends CanvasLayer
 ## BULDOK'un dersi: Baki'nin penceresini kendi açar, anlattığı yeri kalemle çizer, form kartına oyuncuyu tıklatır.
 ## Satırlar W3Lines.LESSONS'tadır: "s@hedef|" salak hali, "l@hedef|" kilitli hali. Hedefi olmayan kilitli satır bütün ekranı kaplar.
-## "kopya_ders" pencere açmaz: odadaki dosyayı ve yuvayı gösterir (_world_spot).
+## "kilik_ders" pencere açmaz: masaüstündeki dolabı ve defteri gösterir (_world_spot).
 ## Hedeflerin yeri w3_baki_ui.gd target()'ta, koşullu satırlar (!gift, !press, !worn) _useless()'tadır.
 
 const Ink := preload("res://scripts/avci_ink.gd")
@@ -90,7 +90,7 @@ func play(id: String, again := false) -> void:
 	_queue = (W3Lines.LESSONS[id] as Array).duplicate()
 	_enter = 0.0
 	_spot = Rect2()
-	_outside = id == "kopya_ders"
+	_outside = id == "kilik_ders"
 	game.held = false
 	if not _outside and not _ui().is_open():
 		_ui().toggle()
@@ -112,15 +112,13 @@ func _finish() -> void:
 	game.held = _ui().is_open() or not _ui()._cut.is_empty()
 
 
-# Odadaki eşyanın ekrandaki yeri; odada değilse boş.
+# Masaüstündeki eşyanın ekrandaki yeri.
 func _world_spot(aim: String) -> Rect2:
-	if aim == "ram":
-		return game.get_node("Hud").call("ram_area")
-	if game.here == null or aim not in ["file", "slot"]:
+	if aim == "tab":
+		return game.get_node("Hud").call("book_area")
+	if aim != "dolap" or game.here != null:
 		return Rect2()
-	var data := game.here.data
-	var at := Vector2(data.inward(W3Room.FILE_AT if aim == "file" else W3Room.SLOT_AT), data.floor_y() - W3Room.WALL_Y)
-	return Rect2(at - game.view.position - Vector2(24, 28), Vector2(48, 56))
+	return Rect2(W3Surface.CLOSET_AT - game.view.position - Vector2(24, 76), Vector2(48, 78))
 
 
 # ---------------------------------------------------------------- satırlar

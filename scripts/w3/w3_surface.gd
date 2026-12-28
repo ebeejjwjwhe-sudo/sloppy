@@ -1,14 +1,19 @@
 class_name W3Surface
 extends Node2D
-## Masaüstü ve boşluk: çöp kutusu, Buldok'un yeri, kapılar, basamak ve kapı fiyatları, Boss simgesi.
+## Masaüstü ve boşluk: çöp kutusu, Buldok'un yeri, kılık dolabı, kapılar, basamak ve kapı fiyatları, Boss simgesi.
 
 const FONT := preload("res://assets/fonts/sloppy_kalin.ttf")
 const DOG_AT := Vector2(132, 0)
 const BIN_AT := Vector2(-190, 0)
+## Kılık dolabının ayağı ([E] ile W3GardiropUI).
+const CLOSET_AT := Vector2(-112, 0)
+
+const WOOD := Color("9a6a42")
 
 var game: W3Game
 var dog := W3Art.sprite("buldok_k")
 var lid := 0.0
+var _ajar := 0.0
 var _bin := W3Art.sprite("cop")
 var _signs := Node2D.new()
 var _clock := 0.0
@@ -43,10 +48,39 @@ func _process(delta: float) -> void:
 		var talking: bool = game.has_meta(&"dog_talks") and game.get_meta(&"dog_talks")
 		W3Art.show_frame(dog, 2 if talking and int(_clock * 7.0) % 2 == 0 else (3 if fmod(_clock, 9.0) > 7.4 else int(_clock * 1.6) % 2))
 		W3Art.show_frame(_bin, int(lid > 0.5))
+		queue_redraw()
 	_signs.queue_redraw()
 
 
+# Tahta dolap: oyuncu yaklaşınca kapağı aralanır, içinden kılıklar görünür.
+func _draw() -> void:
+	var foot := CLOSET_AT
+	var near := absf(game.player.position.x - foot.x) < 34.0 and game.player.position.y < 4.0
+	_ajar = move_toward(_ajar, 1.0 if near else 0.12, 0.08)
+	var body := Rect2(foot + Vector2(-21, -66), Vector2(42, 63))
+	draw_rect(Rect2(foot + Vector2(-19, -4), Vector2(6, 4)), RetroUI.INK_BLACK)
+	draw_rect(Rect2(foot + Vector2(13, -4), Vector2(6, 4)), RetroUI.INK_BLACK)
+	draw_rect(body.grow(2.0), RetroUI.INK_BLACK)
+	draw_rect(body, WOOD.darkened(0.6))
+	for i in 4:
+		var hang := body.position + Vector2(6.0 + i * 10.0, 8)
+		draw_rect(Rect2(hang, Vector2(8, 26 + (i * 7) % 11)), [RetroUI.PEN_RED, RetroUI.ACCENT_AMBER, RetroUI.PEN_BLUE, RetroUI.ACCENT_GREEN][i])
+		draw_line(hang + Vector2(4, 0), hang + Vector2(4, -4), RetroUI.INK_BLACK, 1.0)
+	draw_line(body.position + Vector2(2, 4), body.position + Vector2(40, 4), RetroUI.CHIP, 1.5)
+	var wide := 20.0 * (1.0 - 0.72 * _ajar)
+	for side: float in [-1.0, 1.0]:
+		var edge := foot.x + side * 21.0
+		var door := Rect2(minf(edge, edge - side * wide), body.position.y, wide, body.size.y)
+		draw_rect(door, WOOD)
+		draw_rect(door, WOOD.darkened(0.45), false, 1.5)
+		draw_circle(Vector2(edge - side * (wide - 3.0), foot.y - 34.0), 1.6, RetroUI.ACCENT_AMBER)
+	draw_rect(Rect2(body.position + Vector2(-4, -6), Vector2(50, 6)), RetroUI.INK_BLACK)
+	draw_rect(Rect2(body.position + Vector2(-3, -5), Vector2(48, 4)), WOOD.lightened(0.15))
+
+
 func _draw_signs() -> void:
+	if visible:
+		_plate(CLOSET_AT + Vector2(0, -84), "KILIKLAR", "bedava")
 	_draw_doors()
 	_draw_steps()
 	_draw_boss_things()

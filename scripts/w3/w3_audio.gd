@@ -19,6 +19,11 @@ const DB: Dictionary[String, float] = {
 	"boss_ses": -20.0, "boss_ses_deli": -22.0, "boss_laf": -15.0, "boss_glitch": -17.0, "boss_atil": -11.0, "boss_ciglik": -6.0, "boss_mavi": -9.0,
 	"gol_dalis": -11.0, "gol_yut": -7.0, "gol_buyu": -12.0, "gol_ham": -15.0, "gol_gurk": -6.0, "gol_hat": -15.0, "gol_koptu": -7.0, "gol_cek": -10.0, "gol_firla": -8.0, "gol_ac": -11.0, "gol_son": -13.0, "gol_buyuk": -9.0,
 	"gol_hop": -14.0, "gol_isin": -15.0, "gol_yuz": -21.0, "gol_marti": -13.0, "gol_olay": -11.0, "gol_dev": -6.0, "gol_takildi": -11.0, "gol_tipa": -6.0,
+	"w4_terlik": -16.0, "w4_bot": -13.0, "w4_topuklu": -16.0, "w4_paten": -17.0, "w4_cizme": -15.0, "w4_palet": -14.0, "w4_isikli": -17.0, "w4_takunya": -13.0, "w4_ciplak": -20.0,
+	"w4_tut": -14.0, "w4_dolu": -12.0, "w4_bas": -7.0, "w4_fitil": -17.0, "w4_iz": -10.0, "w4_kapak": -14.0, "w4_calindi": -10.0, "w4_sis": -9.0, "w4_hatira": -8.0, "w4_soltek": -17.0, "w4_bulus": -11.0,
+	"w4_bagir": -10.0, "w4_iade": -6.0, "w4_buyu": -9.0, "w4_yut": -8.0, "w4_dustu": -15.0, "w4_giy": -11.0, "w4_ani": -6.0, "w4_catla": -12.0, "w4_kir": -6.0, "w4_siyir": -8.0, "w4_supur": -8.0, "w4_hami": -10.0,
+	"w5_cek": -12.0, "w5_adim": -19.0, "w5_it": -11.0, "w5_dus": -12.0, "w5_sil": -13.0, "w5_kopar": -9.0, "w5_ada": -5.0, "w5_kur": -15.0, "w5_ez": -10.0, "w5_biter": -20.0, "w5_kay": -17.0,
+	"w5_pil": -13.0, "w5_kup": -11.0, "w5_adak": -10.0, "w5_kaynas": -8.0, "w5_catlak": -15.0, "w5_boz": -9.0, "w5_hal": -7.0, "w5_geri": -13.0, "w5_sofra": -9.0,
 	"odak": -17.0, "cakis_uyari": -14.0, "kaydir": -13.0, "gorev": -15.0,
 }
 ## Büyük sürüm sesi sürerken (ms) susan sesler.

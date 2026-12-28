@@ -14,8 +14,13 @@ const LAP_SHARE := 0.47
 ## Kaydın biçimi. Eski (odada av kesilen) kayıtların ilerlemesi bu düzene taşınamaz; dolap, Baki ve hatıra taşınır.
 const VERSION := 2
 const OLD_COPY := "user://sloppy_world3_eski.json"
-## Bir kopyanın boyu (KB).
-const COPY_KB := 64
+## Biten her iş, defterden üç karttan birini bedava seçtirir.
+const OFFER := 3
+## Bir katta varılan en ileri vardiyanın o kattaki kalıcı payı ve en çok kaç vardiya sayıldığı (w3_vardiya.gd).
+const SHIFT_GAIN := 0.03
+const SHIFT_MOST := 10
+## Bu vardiyalara ilk varışta bir defter kartı daha.
+const SHIFT_CARDS: Array[int] = [3, 6]
 const MOST_PUPS := 8
 ## Hatch: son basamağın indiği yer (Boss odasının kapağı).
 const HATCH_Y := 930.0
@@ -59,10 +64,15 @@ var hatch_open := false
 var boards: Dictionary[String, int] = {}
 var pups: Array[int] = []
 var levels: Dictionary[String, int] = {}
-## oda -> yapıştırılmış kural
+## Harcanan defter hakkı ve masada bekleyen üç kart (kapatıp açınca değişmesin diye kaydedilir).
+var picked := 0
+var offered: Array[String] = []
+## oda -> o katta en son seçilen kural kartı
 var pastes: Dictionary[String, String] = {}
-## Panodaki (eldeki) kural.
-var carried := ""
+## Vardiyalarda üstüne eklenen kurallar; kattan çıkınca silinir, kaydedilmez.
+var stack: Dictionary[String, Array] = {}
+## kat -> varılan en ileri vardiya
+var rekor: Dictionary[String, int] = {}
 ## Bulunan karışımlar: "oda+kural"
 var found: Array[String] = []
 ## Katta görülen iş (ucubeler buna bakar), bulunan şeyler ("kat:kim" -> adet), bulunan kombolar ("kat:kombo", "kat:baki:form").
@@ -318,11 +328,24 @@ func restore(state: Dictionary) -> void:
 	var glued := _table(state, "pastes")
 	for data in rooms():
 		var rule := str(glued.get(data.id, ""))
-		if W3Rules.LIST.has(rule) and rule != data.rule and pastes.size() < capacity():
+		if W3Rules.LIST.has(rule) and rule != data.rule:
 			pastes[data.id] = rule
-	carried = str(state.get("carried", ""))
-	if not W3Rules.LIST.has(carried):
-		carried = ""
+	stack.clear()
+	rekor.clear()
+	var shifts := _table(state, "rekor")
+	for data in rooms():
+		var top := clampi(int(_number(shifts, data.id)), 0, 999)
+		if top > 0:
+			rekor[data.id] = top
+	# Kartların parayla alındığı eski kayıt: alınmış kartlar kalır, onların hakkı harcanmış sayılır.
+	var had := 0
+	for id: String in levels:
+		had += levels[id]
+	picked = clampi(int(_number(state, "picked")), 0, all_picks()) if state.has("picked") else mini(had, all_picks())
+	offered.clear()
+	for id: Variant in _list(state, "offered"):
+		if id is String and id not in offered:
+			offered.append(id)
 	_restore_tracks(state)
 	skin = W3Skins.by_id(str(state.get("skin", ""))).id
 	if skin.begins_with("geri_"):
@@ -409,7 +432,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 func state() -> Dictionary:
 	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "rulo": rulo, "kase": kase, "asfalt": asfalt, "agiz": agiz, "tasma": tasma, "pencere": pencere, "nakil": nakil, "kamera": kamera, "yuk": yuk, "fikstur": fikstur, "ring": ring, "sergi": sergi, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
-		"boss_wins": boss_wins, "deep_wins": deep_wins, "imza": imza, "sozcuk": sozcuk, "islem": islem, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
+		"boss_wins": boss_wins, "deep_wins": deep_wins, "imza": imza, "sozcuk": sozcuk, "islem": islem, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "picked": picked, "offered": offered, "rekor": rekor, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
 
@@ -460,22 +483,73 @@ func is_open(card: UpgradeData) -> bool:
 
 
 func _parent_bought(card: UpgradeData) -> bool:
-	return card.parent_id.is_empty() or level_of(card.parent_id) > 0
+	if card.parent_id.is_empty() or level_of(card.parent_id) > 0:
+		return true
+	# Kökün dalları hep açıktır: ilk seçimde de masada üç kart olsun.
+	var parent := cards().filter(func(other: UpgradeData) -> bool: return other.id == card.parent_id)
+	return not parent.is_empty() and parent[0].parent_id.is_empty()
 
 
-func card_cost(card: UpgradeData) -> float:
-	return floorf(card.base_cost * pow(card.cost_multiplier, level_of(card.id)))
+## Şimdiye kadar kazanılan bütün kart hakları: biten her iş, bir de vardiya rekorları.
+func all_picks() -> int:
+	var sum := 0
+	for i in rooms().size():
+		sum += jobs_done(i)
+	for id in rekor:
+		for goal in SHIFT_CARDS:
+			sum += int(rekor[id] >= goal)
+	return sum
+
+
+## Bekleyen kart seçimi. Seçilecek kart kalmadıysa sıfırdır.
+func owed() -> int:
+	return maxi(0, all_picks() - picked) if not offer().is_empty() else 0
+
+
+func _can_offer(card: UpgradeData) -> bool:
+	return card != null and level_of(card.id) < card.max_level and is_open(card) and coin_index(card.currency_type) < opened
+
+
+## Masadaki kartlar: seçilene dek aynı kalır. Hiç alınmamış kart iki kat sık gelir.
+func offer() -> Array[UpgradeData]:
+	var result: Array[UpgradeData] = []
+	var pool: Array[UpgradeData] = []
+	for card in cards():
+		if _can_offer(card):
+			if card.id in offered:
+				result.append(card)
+			else:
+				pool.append(card)
+	# Masadaki sıra hiç oynamaz.
+	result.sort_custom(func(a: UpgradeData, b: UpgradeData) -> bool: return offered.find(a.id) < offered.find(b.id))
+	if result.size() >= OFFER or pool.is_empty():
+		return result
+	while result.size() < OFFER and not pool.is_empty():
+		var sum := 0.0
+		for card in pool:
+			sum += 2.0 if level_of(card.id) == 0 else 1.0
+		var at := randf() * sum
+		for card in pool:
+			at -= 2.0 if level_of(card.id) == 0 else 1.0
+			if at <= 0.0 or card == pool[-1]:
+				result.append(card)
+				pool.erase(card)
+				break
+	offered.assign(result.map(func(card: UpgradeData) -> String: return card.id))
+	return result
 
 
 func can_buy(card: UpgradeData) -> bool:
-	return level_of(card.id) < card.max_level and is_open(card) and card_cost(card) <= wallet[coin_index(card.currency_type)]
+	return card in offer() and all_picks() > picked
 
 
+## Bekleyen haktan birini harcar, yeni üç kart açılır.
 func buy_card(card: UpgradeData) -> bool:
 	if not can_buy(card):
 		return false
-	wallet[coin_index(card.currency_type)] -= card_cost(card)
+	picked += 1
 	levels[card.id] = level_of(card.id) + 1
+	offered.clear()
 	recount()
 	return true
 
@@ -804,10 +878,12 @@ func pay_door(amount: float) -> bool:
 
 # ---------------------------------------------------------------- kurallar
 
-func capacity() -> int:
-	return 1 + int(total("ram")) + (1 if boss_wins > 0 else 0)
+## Kural seçerken masaya kaç kart açılır.
+func rule_choices() -> int:
+	return mini(5, 2 + int(total("ram")) + int(boss_wins > 0))
 
 
+## Bu katta işleyenler: kendi kuralı, girerken seçilen ve vardiyalarda üstüne eklenenler.
 func room_rules(room: String) -> Array[String]:
 	var result: Array[String] = []
 	var at := room_index(room)
@@ -815,22 +891,50 @@ func room_rules(room: String) -> Array[String]:
 		result.append(rooms()[at].rule)
 	if pastes.has(room):
 		result.append(pastes[room])
+	for rule: String in stack.get(room, []):
+		if rule not in result:
+			result.append(rule)
 	return result
 
 
-## Yapıştır. "" = oldu, yoksa neden olmadığı.
-func paste(room: String) -> String:
-	var at := room_index(room)
-	if carried.is_empty():
-		return "Panon boş. Önce duvardaki dosyayı kopyala."
-	if rooms()[at].rule == carried:
-		return "Bu dosya zaten bu klasörde var."
-	if pastes.get(room, "") == carried:
-		return "Zaten yapışık."
-	if not pastes.has(room) and pastes.size() >= capacity():
-		return "RAM doldu. Başka odadaki kopyayı sök."
-	pastes[room] = carried
-	return ""
+## Kural kartı: girerken seçilen öncekinin yerine geçer, vardiyada seçilen (add) üstüne eklenir.
+func put_rule(room: String, rule: String, add := false) -> void:
+	if rule in room_rules(room) and add or not W3Rules.has_mix(room + "+" + rule):
+		return
+	if add and pastes.has(room):
+		if not stack.has(room):
+			stack[room] = []
+		stack[room].append(rule)
+	else:
+		pastes[room] = rule
+
+
+## Masaya açılacak kural kartları: katta işlemeyenlerden; hiç denenmemiş varsa en az biri gelir.
+func rule_cards(room: String, add := false) -> Array[String]:
+	var now := room_rules(room)
+	var own := rooms()[room_index(room)].rule
+	var pool: Array[String] = []
+	for rule: String in W3Rules.LIST:
+		if rule != own and not (add and rule in now):
+			pool.append(rule)
+	pool.shuffle()
+	var fresh := pool.filter(func(rule: String) -> bool: return room + "+" + rule not in found)
+	if not fresh.is_empty():
+		pool.erase(fresh[0])
+		pool.push_front(fresh[0])
+	return pool.slice(0, rule_choices())
+
+
+## Yeni rekorsa yazar.
+func note_shift(kat: String, count: int) -> bool:
+	if count <= int(rekor.get(kat, 0)):
+		return false
+	rekor[kat] = count
+	return true
+
+
+func shift_gain(at: int) -> float:
+	return 1.0 + SHIFT_GAIN * mini(SHIFT_MOST, int(rekor.get(rooms()[at].id, 0)))
 
 
 func note_mix(room: String, rule: String) -> bool:
@@ -885,7 +989,7 @@ func depth_gain(at: int) -> float:
 
 ## Bu katta değeri 1 olan bir işin ödülü.
 func unit(at: int) -> float:
-	return rooms()[at].worth * depth_gain(at) * global_gain()
+	return rooms()[at].worth * depth_gain(at) * global_gain() * shift_gain(at)
 
 
 func gain(at: int, amount: float) -> void:

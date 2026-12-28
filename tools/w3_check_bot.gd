@@ -58,6 +58,9 @@ func _ready() -> void:
 				_extra += FIGHT
 				print("        Boss: bıçak %.0f (W3Boss.BLADE %.0f). Dövüşün süresi: w3_boss_test" % [p.damage(), W3Boss.BLADE])
 				p.boss_wins = 1
+			# W3_TEK=1: tek katı ölç, ilk kapıda dur.
+			if OS.has_environment("W3_TEK"):
+				break
 	print("%5.1f dk  %s hedefi doldu (%.1f dk), genel çarpan x%.1f" % [_time() / 60.0, W3Progress.rooms()[-1].title, (_time() - last) / 60.0, p.global_gain()])
 	_tempo(last)
 	print("SON: %.1f dk, %d kat, %d kart, %d geliştirme" % [_time() / 60.0, p.opened, p.levels.size(), _bought()])
@@ -102,7 +105,7 @@ func _tempo(from: float) -> void:
 	# Son iş kattan çıkarken bittiyse döngü onu görmemiştir.
 	if _open_at < from:
 		_open_at = _time()
-	print("        fiş: yol %.1f dk'da açıldı, %d/7 iş" % [(_open_at - from) / 60.0, game.progress.jobs_done(W3Progress.room_index(id))])
+	print("        fiş: yol %.1f dk'da açıldı, %d/7 iş, eksik: %s" % [(_open_at - from) / 60.0, game.progress.jobs_done(W3Progress.room_index(id)), " ".join(W3Progress.job_list(id).filter(func(item: Dictionary) -> bool: return game.progress.job_count(id, item.id) < float(item.need)).map(func(item: Dictionary) -> String: return "%s(%d/%d)" % [item.id, game.progress.job_count(id, item.id), item.need])) if not id.is_empty() else ""])
 	var odd: Array = W3Kats.board(id).filter(func(item: Dictionary) -> bool: return item.get("kind", "") == "u") if not id.is_empty() else []
 	var had := odd.filter(func(item: Dictionary) -> bool: return game.progress.owns(id, item.id)).size()
 	print("        tempo: %d alım, %.0f sn'de bir, ilk dakikada %d, en uzun bekleme %.0f sn, 30 sn üstü bekleme %d, ucube %d/%d" % [_buys.size(), (_time() - from) / maxf(1.0, _buys.size()), _buys.filter(func(at: float) -> bool: return at < from + 60.0 + WALK).size(), longest, waits, had, odd.size()])
@@ -150,8 +153,15 @@ func _shop(at: int) -> void:
 
 func _cards() -> void:
 	var p := game.progress
-	for card: UpgradeData in W3Progress.cards():
-		if p.buy_card(card):
+	# W3_KART="uzun=3,hiz=0": bu kartlar bu seviyede sabit, başka kart alınmaz (bir kartın etkisini ayırmak için).
+	if OS.has_environment("W3_KART"):
+		p.levels.clear()
+		for part: String in OS.get_environment("W3_KART").split(",", false):
+			p.levels[part.get_slice("=", 0)] = int(part.get_slice("=", 1))
+		p.recount()
+		return
+	while p.owed() > 0:
+		if not p.buy_card(p.offer()[0]):
 			return
 
 

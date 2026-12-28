@@ -787,6 +787,7 @@ func _caught(man: Dictionary) -> void:
 	play("vur", 0.8)
 	jolt(4.0, 0.2)
 	note("yakala", me.at)
+	game.vardiya.hurt()
 	var piece: Dictionary = worn.pop_back()
 	if int(piece.big) >= 0:
 		_drop(piece, me.at, (BIG_AT - me.at) * 0.9)

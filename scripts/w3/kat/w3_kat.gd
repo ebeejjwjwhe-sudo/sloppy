@@ -8,7 +8,7 @@ extends Node2D
 ##   JOBS: [{id, text, need, most?}]    geçiş fişi: yedi iş, beşi altındaki yolu açar; kod job("...") ile sayar, "most" işte en iyi sayı yazılır
 ##   BOARD: [{id, name, text, cost, grow, most, value, unit, sheet, frame, base?, kind?: "u" (ucube: oyunu değiştirir), bad?: bedeli, need?: feat bu sayıya gelmeden görünmez}]
 ##   DEX: [{id, name, text, rare: 0-5, sheet, frame}]    bulunan şeyler (note() ile yazılır)
-##   RULES: {kural: {name, text}}    yedi yapıştırma kuralının bu kattaki gerçek etkisi; kod rule("...") ile sorar
+##   RULES: {kural: {name, text}}    yedi kural kartının bu kattaki gerçek etkisi; kod rule("...") ile sorar
 ##   COMBOS: [{id, a, b, name, text}]    iki geliştirme birlikte; b "kat:geliştirme" olabilir; kod combo("...") ile sorar
 ##   BAKI: {form: {need, name, text}}    form giyiliyken ve geliştirme alınmışken; kod baki("...") ile sorar
 ##
@@ -127,7 +127,7 @@ func fresh(ids: Array) -> String:
 
 ## Olay arası çarpanı: yol açılana kadar olaylar daha sık gelir.
 func rush() -> float:
-	return 1.0 if game.progress.cleared(index) else 0.6
+	return (1.0 if game.progress.cleared(index) else 0.6) * game.vardiya.rush()
 
 
 ## W3Game çağırır.
@@ -181,11 +181,13 @@ func _give(at: Vector2, value: float, loud: bool, tint: Color) -> float:
 ## Katın iş sayacı (COUNT); ucubeler buna göre görünür.
 func feat(amount := 1.0) -> void:
 	game.progress.feats[id] = game.progress.feat(id) + amount
+	game.vardiya.count("", amount)
 
 
 ## Geçiş fişindeki işe sayar (JOBS).
 func job(name_id: String, amount := 1.0) -> void:
 	game.work(id, name_id, amount)
+	game.vardiya.count(name_id, amount)
 
 
 ## DEX'e yazar; ilk buluşta true döner, ödülünü verir.
@@ -204,6 +206,7 @@ func note(entry: String, at := Vector2(320, 180)) -> bool:
 
 ## Oyuncu darbe yedi: cepten para düşer (Yedek Al kartı yoksa).
 func ouch(at: Vector2, share := 0.03) -> void:
+	game.vardiya.hurt()
 	if wild():
 		play("vur")
 		return

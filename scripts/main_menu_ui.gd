@@ -31,6 +31,8 @@ var _was_paused := false
 var _buttons: Array[Button] = []
 var _chapter: Button
 var _hunt: Button
+var _walk: Button
+var _pit: Button
 var _replay: Button
 
 
@@ -45,6 +47,8 @@ func _ready() -> void:
 	_buttons.append(_button("OYNA / DEVAM ET", Rect2(58, 168, 224, 44), _play, GREEN, 17))
 	_chapter = _button("BÖLÜM 2: ÇÖP KUTUSU", Rect2(58, 210, 224, 30), GameManager.open_chapter.bind(GameManager.CHAPTER_2), AMBER, 11)
 	_hunt = _button("BÖLÜM 3: MASAÜSTÜ AVI", Rect2(58, 236, 224, 24), GameManager.open_chapter.bind(GameManager.CHAPTER_3), Color("e2684a"), 11)
+	_walk = _button("4: YÜRÜ BAKALIM", Rect2(58, 252, 109, 20), GameManager.open_chapter.bind(GameManager.CHAPTER_4), Color("8fd0e8"), 9)
+	_pit = _button("5: ZEMİN KAT", Rect2(173, 252, 109, 20), GameManager.open_chapter.bind(GameManager.CHAPTER_5), Color("a898e0"), 9)
 	_buttons.append(_button("AYARLAR", Rect2(58, 222, 224, 32), settings_requested.emit, PLAIN, 13))
 	_buttons.append(_button("ÇIKIŞ", Rect2(58, 264, 224, 32), get_tree().quit, PLAIN, 13))
 	GameManager.progress_restored.connect(_arrange)
@@ -74,6 +78,17 @@ func _arrange() -> void:
 	_chapter.position.y = 203.0 if _hunt.visible else 210.0
 	_chapter.size.y = 24.0 if _hunt.visible else 30.0
 	_hunt.position.y = 230.0
+	# Prototipler yalnız bir kez girildiyse görünür.
+	_walk.visible = FileAccess.file_exists(GameManager.CHAPTER_4_SAVE)
+	_pit.visible = FileAccess.file_exists(GameManager.CHAPTER_5_SAVE)
+	if _walk.visible or _pit.visible:
+		rows = [Vector2(162, 32), Vector2(267, 19), Vector2(287, 19)]
+		_chapter.position.y = 197.0
+		_chapter.size.y = 21.0
+		_hunt.position.y = 220.0
+		_walk.position.y = 245.0 if _hunt.visible else 221.0
+		_pit.position.y = _walk.position.y
+	_hunt.size.y = 23.0 if _walk.visible or _pit.visible else 24.0
 	for i in _buttons.size():
 		_buttons[i].position.y = rows[i].x
 		_buttons[i].size.y = rows[i].y

@@ -1,6 +1,6 @@
 class_name W3Rules
 extends RefCounted
-## FARKLI KAYDET'in bütün kuralları burada durur.
+## Kural kartlarının bütün kuralları burada durur (seçimi W3SecimUI, yığılması W3Progress.stack).
 ## Yeni kural: LIST'e bir satır + aşağıya "_<kural>_<olay>" adında bir işlev. Yeni oda: MIXES'e satırlar.
 ## Olaylar: removed(room, null) kural sökülünce, left(room, null) oyuncu odadan çıkınca, spawned(prey), tick(room, delta), hurt(prey, amount), died(prey, value), boss(boss, delta), boss_hurt(boss, amount), sliced(boss, cut)
 
@@ -41,9 +41,9 @@ func _init(owner: W3Game) -> void:
 	game = owner
 
 
-## Yapıştırılan kuralın yavru gelirine katkısı.
+## Seçilen kural kartının yavru gelirine katkısı.
 static func auto_bonus(_room: String, _rule: String) -> float:
-	return 0.6
+	return 0.25
 
 
 ## "kat+kural": adı ve o katta ne yaptığı (katın kendi dosyasındaki RULES).

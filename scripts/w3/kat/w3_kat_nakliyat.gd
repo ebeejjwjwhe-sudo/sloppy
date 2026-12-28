@@ -1338,6 +1338,9 @@ func honk(by_hand: bool, weak := 1.0) -> void:
 		if done >= most:
 			break
 		var kind: int = pair.kind
+		# Önceki ikili dikilince yanındakinin yeri boşalmış olabilir.
+		if truck[pair.a].is_empty() or truck[pair.b].is_empty():
+			continue
 		_effect(kind, weak * (power(truck[pair.a]) + power(truck[pair.b])) * 0.5, done * 0.3)
 		done += 1
 		if by_hand and sira.sewn(self, kind):

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "sanalram"
 title = "Sanal Bellek"
-description = "Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var."
+description = "Kural seçerken masaya bir kart daha açılır. RAM'in yetmediği yerde hayal gücü var."
 currency_type = "hata"
 base_cost = 2100.0
 cost_multiplier = 1.0

@@ -5,6 +5,14 @@ extends "res://scripts/menu_ui.gd"
 
 const Lock := preload("res://scripts/admin_lock_ui.gd")
 const NEWS: Array[Dictionary] = [
+	{"title": "WORLD 4: YÜRÜ BAKALIM", "text": "Yol üçe ayrılır, sonundaki Boss'u sen seçersin (6 Boss, hepsi KABUKLU). Hamiler hediye getirir, köy MAHALLE oldu. Oradayken yine [F2]: Boss'lar, yol ayrımı, hami, huylu sürü.", "kat": "gol", "run": "dunya4"},
+	{"title": "WORLD 5: ZEMİN KAT", "text": "Can yok, zemin var. Köprüyü sil, ada kopsun, düşmanlar düşsün. Oradayken yine [F2]: koparma dersi, sofra, kaynaşma, Boss.", "kat": "gol", "run": "dunya5"},
+	{"title": "VARDİYA: ASFALT", "text": "Kural kartı seç, süre bitmeden arabaları uçur. Dolunca kasa birikir: al ya da bir kural daha bindirip devam et.", "kat": "asfalt", "run": "vardiya"},
+	{"title": "VARDİYA: AMELİYAT", "text": "Nabız kendi kendine düşer, parça çıkardıkça yükselir. Düz çizgi olursa kasa gider.", "kat": "ameliyat", "run": "vardiya"},
+	{"title": "VARDİYA: POLİGON", "text": "Süre yok, üç can var. Her üçüncü tur belalı olay getirir.", "kat": "poligon", "run": "vardiya"},
+	{"title": "BULDOK'UN KAT DERSİ", "text": "Katı adım adım oynatarak anlatır. Söyleneni yapınca geçer. Oyunda [H] ile her katta yeniden açılır.", "kat": "kale", "run": "ders"},
+	{"title": "BEDAVA KART SEÇİMİ", "text": "Üç iş bitmiş gibi: kattan çıkınca üç karttan birini seçersin.", "kat": "piyango", "run": "kart"},
+	{"title": "KILIK DOLABI", "text": "Masaüstünde duran dolap. Önünde [E].", "kat": "gol", "run": "dolap"},
 	{"title": "ÜST ÜSTE: EKRAN DELİNDİ", "text": "Ölü pikselin üstüne üç ayrı pencere yığ. Basılı tutup deliği gezdir: canlı, yazı, pencere, hepsini yutsun.", "kat": "ust", "run": "tarif:delik"},
 	{"title": "ÜST ÜSTE: KİM NE İSTİYOR", "text": "Pencere tutarken onu isteyenlerin balonu büyür, eş pencere sarı yanar.", "kat": "ust", "run": "tarif:acik"},
 	{"title": "HECE HACZİ: MANŞET", "text": "Sırtında kelime taşıyan avları kap. KİM, NEYİ, NE YAPTI dolunca haber stüdyoda gerçekten olur. 216 haber var.", "kat": "hece", "run": "tarif:manset"},
@@ -410,6 +418,11 @@ func _fire(which: String) -> void:
 
 ## Panelin bütün düğmeleri buradan geçer (w3_check de bunu dener).
 func run(id: String, what: String) -> void:
+	if what.begins_with("dunya"):
+		close()
+		game.progress.save()
+		GameManager.open_chapter(GameManager.CHAPTER_4 if what == "dunya4" else GameManager.CHAPTER_5)
+		return
 	if game.held or GameManager.guide_open:
 		_state.text = "Önce konuşma ya da film bitsin (ESC geçer), sonra tekrar bas."
 		return
@@ -514,12 +527,37 @@ func _to_kat(id: String, what: String) -> void:
 			p.jobs[id + ":" + item.id] = float(item.need)
 	if id == "parkur" and what != "oyna":
 		game.enter_lane(int(what.trim_prefix("olay:")) if what.begins_with("olay:") else 0)
+	elif what in ["vardiya", "ders", "kart", "dolap"]:
+		_to_new(room, what)
 	else:
 		game.enter_kat(room)
 		if what != "oyna":
 			game.kat.wild_skip()
 	if what == "son" or what.begins_with("tarif:") or what.begins_with("olay:") and id != "parkur":
 		_due = what
+
+
+# Kural kartı, vardiya, kat dersi, bedava kart ve dolap.
+func _to_new(room: W3Room, what: String) -> void:
+	var p := game.progress
+	if what == "dolap":
+		_stand(W3Surface.CLOSET_AT + Vector2(14, 0))
+		return
+	var mark := "oyna_" + room.data.id
+	p.seen.erase(mark)
+	if what == "ders":
+		game.play_kat(room)
+		return
+	p.seen.append(mark)
+	if what == "vardiya":
+		game.play_kat(room)
+		return
+	p.picked = p.all_picks() - 3
+	p.levels.clear()
+	p.offered.clear()
+	p.recount()
+	game.enter_kat(room)
+	game.leave_kat()
 
 
 func _process(_delta: float) -> void:

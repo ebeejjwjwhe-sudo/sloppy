@@ -1,12 +1,13 @@
 extends "res://scripts/skill_tree_ui.gd"
-## World 3'ün yetenek defteri [TAB]. Çizimi ve gezinmesi World 1 ağacıdır; kartları ve oda başına bir parası W3Progress'ten gelir.
+## World 3'ün yetenek defteri [TAB]. Kartlar parayla alınmaz: biten her iş üç karttan birini seçtirir (W3Progress.offer), burada o üçü yanar.
+## Çizimi ve gezinmesi World 1 ağacıdır. KILIK düğmesi de buradadır.
 
-const W3_BRANCHES := {"BIÇAK": ["bileme"], "FARKLI KAYDET": ["ram"], "YAVRU": ["mama"], "MERDİVEN": ["yagli"], "GERİ YÜKLEME": ["geri_sar"]}
-const W3_TINTS := {"BIÇAK": RetroUI.PEN_RED, "FARKLI KAYDET": RetroUI.PEN_BLUE, "YAVRU": RetroUI.PEN_GOLD, "MERDİVEN": RetroUI.PEN_GREEN, "GERİ YÜKLEME": RetroUI.PEN_TEAL}
+const W3_BRANCHES := {"BIÇAK": ["bileme"], "KURAL KARTI": ["ram"], "YAVRU": ["mama"], "MERDİVEN": ["yagli"], "GERİ YÜKLEME": ["geri_sar"]}
+const W3_TINTS := {"BIÇAK": RetroUI.PEN_RED, "KURAL KARTI": RetroUI.PEN_BLUE, "YAVRU": RetroUI.PEN_GOLD, "MERDİVEN": RetroUI.PEN_GREEN, "GERİ YÜKLEME": RetroUI.PEN_TEAL}
 
 
 var game: W3Game
-var _purses: Array[Label] = []
+var _purse := Label.new()
 
 
 # World 1'in _ready'si GameManager'a bağlanır, burada yalnızca görüntü kurucuları kullanılır.
@@ -24,24 +25,8 @@ func _ready() -> void:
 	_build_strip(_bottom, true, 56).add_child(screen)
 	screen.get_parent().move_child(screen, 0)
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
-	# Yalnız kartların istediği paralar: kat arttıkça kutular daralmasın.
-	var shown := 0
-	for data in W3Progress.cards():
-		shown = maxi(shown, W3Progress.coin_index(data.currency_type) + 1)
-	for i in shown:
-		var purse := Label.new()
-		var wide := 412.0 / shown
-		RetroUI.apply_panel(purse, RetroUI.make_inset_style())
-		purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_label(_top, purse, Vector2(i * wide, 0), Vector2(wide - 4.0, 22), 9)
-		purse.tooltip_text = W3Progress.rooms()[i].coin
-		purse.mouse_filter = Control.MOUSE_FILTER_PASS
-		var coin := Sprite2D.new()
-		W3Art.dress(coin, W3Progress.rooms()[i].coin_sheet)
-		coin.position = Vector2(11, 11)
-		purse.add_child(coin)
-		purse.add_theme_color_override("font_color", W3Progress.rooms()[i].coin_tint)
-		_purses.append(purse)
+	RetroUI.apply_panel(_purse, RetroUI.make_inset_style())
+	_label(_top, _purse, Vector2.ZERO, Vector2(410, 22), 9)
 	RetroUI.apply_panel(_zoom_label, RetroUI.make_inset_style())
 	_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_nav(_top, Button.new(), "-", 420, 26, _zoom_center.bind(-1))
@@ -142,15 +127,11 @@ func _stage_mark(_data: UpgradeData) -> String:
 	return ""
 
 
-func _coin(data: UpgradeData) -> W3RoomData:
-	return W3Progress.rooms()[W3Progress.coin_index(data.currency_type)]
-
-
 func _price_mark(data: UpgradeData) -> String:
-	return "%s %s" % [W3Progress.short(game.progress.card_cost(data)), _coin(data).coin]
+	return "BUNU SEÇ" if game.progress.can_buy(data) else ""
 
 
-# Kalem rengi hangi parayla alındığını söyler.
+# Kalem rengi kartın hangi katın işi olduğunu söyler.
 func _tint(data: UpgradeData) -> Color:
 	return {"tik": RetroUI.PEN_GOLD, "cerez": Color("a04a1e"), "tohum": RetroUI.PEN_GREEN, "dis": RetroUI.PEN_BLUE, "yaldiz": RetroUI.PEN_GOLD, "leke": RetroUI.PEN_RED, "yama": RetroUI.PEN_GOLD, "hata": RetroUI.PEN_RED}.get(data.currency_type, RetroUI.PEN_BLUE)
 
@@ -166,11 +147,9 @@ func _refresh() -> void:
 	if not visible:
 		return
 	var p := game.progress
-	RetroUI.set_title(_bar, "VERESİYE DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.all_mixes().size()])
-	for i in W3Progress.COINS:
-		if i >= _purses.size():
-			break
-		_purses[i].text = W3Progress.short(p.wallet[i]) if i < p.opened else "???"
+	RetroUI.set_title(_bar, "KART DEFTERİ   /   MASAÜSTÜ AVI   /   Karışım %d/%d" % [p.found.size(), W3Rules.all_mixes().size()])
+	_purse.text = "  %d KART HAKKIN VAR: parlayan üç karttan birine tıkla." % p.owed() if p.owed() > 0 else "  Kart hakkı yok. Bir kattaki işi bitir, bir kart seç."
+	_purse.add_theme_color_override("font_color", RetroUI.ACCENT_GREEN if p.owed() > 0 else RetroUI.TEXT_DIM)
 	for label in _regions:
 		if label.text == "GERİ YÜKLEME":
 			label.visible = p.met_baki
@@ -193,17 +172,16 @@ func _inspect(data: UpgradeData) -> void:
 	_hint.text = _effect_text(data, level)
 	if data == _root:
 		_hint.text += "    /    Sürükle: Gez    •    Tekerlek: Yakınlaştır"
-	var price := _price_mark(data)
 	_status.modulate = GOLD
 	if level >= data.max_level:
 		_status.text = "Tamam"
 	elif not p.is_open(data):
-		_status.text = "Önce %s al   ·   %s" % [_by_id[data.parent_id].title, price]
+		_status.text = "Önce %s" % _by_id[data.parent_id].title
 	elif p.can_buy(data):
-		_status.text = "Almak için tıkla   ·   %s" % price
+		_status.text = "Almak için tıkla   ·   BEDAVA"
 		_status.modulate = READY
 	else:
-		_status.text = "Yetersiz   ·   %s" % price
+		_status.text = "Masada değil" if p.owed() > 0 else "İş bitirince gelir"
 
 
 func _effect_text(data: UpgradeData, level: int) -> String:
@@ -212,7 +190,7 @@ func _effect_text(data: UpgradeData, level: int) -> String:
 		"hasar":
 			return "Bıçak hasarı   %.1f" % p.damage()
 		"ram":
-			return "RAM   %d KB   /   %d kopya" % [p.capacity() * W3Progress.COPY_KB, p.capacity()]
+			return "Masaya açılan kural kartı   %d" % p.rule_choices()
 		"gelir":
 			return "Toplam gelir çarpanı   x%.2f" % p.global_gain()
 		"menzil":
@@ -243,10 +221,4 @@ func _buy(data: UpgradeData) -> void:
 		AudioManager.play_ui(&"sticker")
 		return
 	_refused[data.id] = 0.0
-	if not _is_open(data):
-		AudioManager.play_ui(&"locked")
-		return
-	AudioManager.play_ui(&"broke")
-	var purse := _purses[W3Progress.coin_index(data.currency_type)]
-	RetroUI.pop_label(purse, 1.15)
-	purse.create_tween().tween_property(purse, "modulate", Color.WHITE, 0.5).from(Color(3.0, 0.6, 0.6))
+	AudioManager.play_ui(&"locked")

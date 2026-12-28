@@ -14,7 +14,7 @@ func _ready() -> void:
 	RetroUI.close_button(bar).pressed.connect(close)
 	var actions := [
 		["HER PARADAN +500", _pay.bind(500.0)], ["PARALAR x10", _times], ["SIRADAKİ KAPI", _next_door], ["BÜTÜN ODALAR", _all_rooms],
-		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KURAL VER", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
+		["BOSS KAPAĞI", _hatch], ["BOSS'U BAŞLAT", _fight], ["KART HAKKI +3", _rule], ["BÜTÜN KARIŞIMLAR", _mixes],
 		["BÜTÜN KARTLAR", _all_cards], ["YAVRU +1 (her kat)", _pups], ["BOSS'U YEN", _win], ["TEZGÂHLAR DOLU", _shops],
 		["PARKURLARI BİTİR", _laps], ["FİŞLERİ BİTİR", _goals], ["KAYDI SIFIRLA", _wipe], ["WORLD 1'E DÖN", _world1], ["BAKİ VE FORMLAR", _baki], ["BULDOK KOKLASIN", _meet],
 	]
@@ -47,7 +47,7 @@ func close() -> void:
 
 func _sync() -> void:
 	var p := game.progress
-	_stats.text = "%d dk  /  %d av  /  hasar %.1f  /  oda %d  /  basamak %d  /  karışım %d\npanoda: %s" % [int(p.seconds / 60.0), p.kills, p.damage(), p.opened, p.steps, p.found.size(), p.carried if p.carried != "" else "boş"]
+	_stats.text = "%d dk  /  %d av  /  hasar %.1f  /  oda %d  /  basamak %d  /  karışım %d\nkart hakkı: %d" % [int(p.seconds / 60.0), p.kills, p.damage(), p.opened, p.steps, p.found.size(), p.owed()]
 
 
 func _pay(amount: float) -> void:
@@ -106,9 +106,7 @@ func _fight() -> void:
 
 
 func _rule() -> void:
-	var ids := W3Rules.LIST.keys()
-	game.progress.carried = ids[(ids.find(game.progress.carried) + 1) % ids.size()]
-
+	game.progress.picked -= 3
 
 func _mixes() -> void:
 	game.progress.found.assign(W3Rules.all_mixes())

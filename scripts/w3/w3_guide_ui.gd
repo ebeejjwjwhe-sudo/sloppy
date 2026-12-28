@@ -85,15 +85,6 @@ func _meet_baki() -> void:
 		_ders().play(lesson)
 
 
-# İkinci odaya ilk giriş: FARKLI KAYDET dersi. Odanın sözü bitsin, oyuncu yere bassın diye bekler.
-func _teach_copy() -> void:
-	while _line != "" or not _queue.is_empty() or game.held or not game.player.grounded:
-		await get_tree().create_timer(0.2, false).timeout
-		if game.here == null or game.here.data.id != "parkur":
-			return
-	_ders().play("kopya_ders")
-
-
 func _ders() -> W3DersUI:
 	return game.get_node("Ders") as W3DersUI
 
@@ -155,13 +146,16 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 	match event:
 		&"room":
 			talk(detail.id)
-			if detail.id == "parkur" and "kopya_ders" not in game.progress.seen:
-				_teach_copy()
 			for item in W3Progress.DEEP:
 				if W3Progress.rooms()[item.room].id == detail.id and game.progress.boss_waiting(item.room) != "":
 					talk("cikti_" + str(item.id))
 		&"kat":
-			talk("kat_" + str(detail.id))
+			# Kat dersi (W3KatDersUI) verirken aynı şeyi bir de ipucu söylemez.
+			if W3KatDers.has(detail.id):
+				if "kat_" + str(detail.id) not in game.progress.seen and W3Lines.TALKS.has("kat_" + str(detail.id)):
+					game.progress.seen.append("kat_" + str(detail.id))
+			else:
+				talk("kat_" + str(detail.id))
 		&"kat_out":
 			for item in W3Progress.DEEP:
 				if game.progress.deep_in(item.room) == item.id:
@@ -200,11 +194,9 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			talk("basamak")
 		&"door":
 			talk("kapi_" + str(detail.id))
-		&"copied":
-			talk("kopya")
-			talk("kural_" + str(detail.rule))
 		&"pasted":
 			talk("ilk_yapis")
+			talk("kural_" + str(detail.rule))
 			if game.progress.found.size() >= 6:
 				talk("karisim_6")
 			if game.progress.found.size() >= 20:
@@ -306,8 +298,10 @@ func _offer(delta: float) -> void:
 		return
 	if game.shaft.aboard() and game.progress.dig_block() >= 0:
 		talk("kazi_kapali")
-	if game.here != null and "kart" not in game.progress.seen and W3Progress.cards().any(func(card: UpgradeData) -> bool: return game.progress.can_buy(card)):
-		talk("kart")
+	# Masaüstünde ilk duruş: dolap ile defterin yeri gösterilir.
+	if game.here == null and "kilik_ders" not in game.progress.seen and "tanisma" in game.progress.seen and game.player.grounded and game.player.position.y < 1.0 and not in_play():
+		_ders().play("kilik_ders")
+		return
 	if game.here == null and game.player.position.y < 1.0 and absf(game.player.position.x - W3Surface.DOG_AT.x) < 46.0:
 		_idle_wait -= delta
 		if _idle_wait < 0.0:
@@ -377,7 +371,7 @@ func _paint_goof() -> void:
 	var words := _line.left(letters())
 	var full := BOLD.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_LEFT, 262, 11)
 	var area := Rect2(122, 344 - full.y - 14, minf(262.0, full.x) + 18, full.y + 12)
-	# RAM panosunun üstüne binmez.
+	# Tuş satırının üstüne binmez.
 	area.position.y = minf(area.position.y, 318.0 - area.size.y)
 	_view.draw_rect(Rect2(area.position + Vector2(3, 3), area.size), Color(0, 0, 0, 0.35))
 	_view.draw_rect(area.grow(2), RetroUI.INK_BLACK)

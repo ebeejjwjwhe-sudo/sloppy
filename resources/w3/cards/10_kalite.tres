@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "kalite"
 title = "Yüksek Kalite"
-description = "Yapıştırdığın kurallar %15 daha güçlü."
+description = "Seçtiğin kurallar %15 daha güçlü."
 currency_type = "tik"
 base_cost = 80.0
 cost_multiplier = 1.9

@@ -35,6 +35,10 @@ const FRAMES: Dictionary[String, int] = {
 	"poligon_silah": 25, "poligon_atis": 14,
 	"etiket_s": 12, "etiket_m": 12, "etiket_l": 12, "etiket_dev": 3, "etiket_esya": 8, "etiket_esya_k": 8, "etiket_ozel": 5, "etiket_tepki": 10, "etiket_rulo": 17,
 	"baki": 18, "baki_kart": 6, "baki_buyuk": 6,
+	"w5_disket": 16, "w5_dusman": 28, "w5_boss": 20, "w5_kare": 6, "w5_sey": 2, "w5_yama": 26,
+	"w4_govde": 2, "w4_kol": 1, "w4_ucube": 38, "w4_ikon": 38, "w4_esya": 15, "w4_olay": 12, "w4_yavru": 4,
+	"w4_tek": 5, "w4_sok": 3, "w4_bacak": 2, "w4_ayakkabi": 23, "w4_taban": 4, "w4_hatira": 6, "w4_dusman": 52, "w4_boss": 12, "w4_boss2": 12, "w4_ev": 18, "w4_yolcu": 4, "w4_sey": 12,
+	"w4_hami": 8, "w4_huy": 8, "w4_hediye": 50, "w4_dukkan": 51, "w4_kafa": 20, "w4_hava": 7, "w4_kabuk": 5, "w4_mahalle": 1,
 	"boss_pencere": 3, "boss_yama": 6, "boss_ok": 2, "boss_cerez": 2, "boss_makas": 2, "boss_robot": 4, "boss_laf": 12, "boss_madde": 6, "boss_kopya": 1, "boss_kafa": 8,
 }
 

@@ -86,7 +86,6 @@ var _body: Sprite2D
 var _hand := Node2D.new()
 var _blade: Sprite2D
 var _glove: Sprite2D
-var _card: Sprite2D
 var _lamp: PointLight2D
 var _trail: Array[Dictionary] = []
 
@@ -96,11 +95,6 @@ func _ready() -> void:
 	_body = W3Art.sprite("disket")
 	_body.position.y = -44.0 * W3Art.PX
 	add_child(_body)
-	_card = W3Art.sprite("dosya")
-	_card.scale *= 0.5
-	_card.material = W3Art.bright()
-	_card.position = Vector2(-13, -36)
-	add_child(_card)
 	add_child(_hand)
 	_blade = W3Art.sprite("disket_bicak")
 	_blade.position.x = 21.0 * W3Art.PX
@@ -479,8 +473,6 @@ func _start_swing() -> void:
 		vel.x += cos(swing_angle) * 46.0
 	game.slashed(center(), swing_angle, reach(), SPREAD, game.blade(game.here))
 	var hue := Color("ffe08a") if _heavy else Color("8fdcff")
-	if not game.progress.carried.is_empty():
-		hue = hue.lerp(W3Rules.tint(game.progress.carried), 0.55)
 	game.fx.slash(center(), swing_angle, reach() * (1.35 if _heavy else 1.0), _side, hue, 0.2 if _heavy else 0.15)
 	game.audio.vary("kes", 0.8 if _heavy else 1.0)
 
@@ -558,12 +550,6 @@ func _dress(delta: float) -> void:
 		_body.rotation = clampf(vel.x * 0.0007, -0.11, 0.11) if not climbing else 0.0
 	_body.modulate = Color(1.5, 0.6, 0.6) if stun > 0.0 else (Color(1, 1, 1, 0.55 + 0.45 * float(int(_age * 24.0) % 2)) if safe > 0.0 and _dash <= 0.0 else Color.WHITE)
 	_dress_hand(delta)
-	var held := game.progress.carried
-	_card.visible = not held.is_empty() and not climbing
-	if _card.visible:
-		W3Art.show_frame(_card, W3Rules.LIST[held].icon)
-		_card.position = _card.position.lerp(Vector2(-face * 17.0, -40.0 + 2.0 * sin(_age * 3.0)), 1.0 - exp(-9.0 * delta))
-		_card.rotation = 0.1 * sin(_age * 2.2)
 	_lamp.texture_scale = game.lantern_reach() / 64.0
 	for i in range(_trail.size() - 1, -1, -1):
 		_trail[i].life -= delta
@@ -592,7 +578,7 @@ func _dress_hand(delta: float) -> void:
 		_hand.position = _hand.position.lerp(goal, 1.0 - exp(-20.0 * delta))
 		_hand.rotation = lerp_angle(_hand.rotation, turn, 1.0 - exp(-18.0 * delta))
 	_blade.flip_v = cos(_hand.rotation) < 0.0
-	W3Art.show_frame(_blade, 2 if not game.progress.carried.is_empty() else (1 if _swing >= 0.0 else 0))
+	W3Art.show_frame(_blade, 1 if _swing >= 0.0 else 0)
 
 
 func _draw() -> void:

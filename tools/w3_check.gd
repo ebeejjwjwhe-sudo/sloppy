@@ -446,7 +446,7 @@ func _test_save() -> void:
 	p.levels["klasor"] = 1
 	p.pups[0] = 3
 	p.pastes["gol"] = "kavga"
-	p.carried = "buyume"
+	p.rekor["bufe"] = 4
 	p.found.assign(["gol+kavga"])
 	p.boss_wins = 1
 	p.laps[0] = 2
@@ -609,19 +609,25 @@ func _test_cards() -> void:
 	var p := game.progress
 	check(W3Progress.cards().size() >= 20, "en az 20 kart: %d" % W3Progress.cards().size())
 	p.met_baki = true
-	for i in W3Progress.COINS:
-		p.wallet[i] = 1e12
-	for turn in 12:
-		for card in W3Progress.cards():
-			while p.buy_card(card):
-				pass
+	check(p.owed() == 0 and not p.buy_card(p.offer()[0]), "iş bitmeden kart alınmaz")
+	p.opened = W3Progress.COINS
+	p.picked = -1000
+	var hand := p.offer().map(func(card: UpgradeData) -> String: return card.id)
+	check(hand.size() == W3Progress.OFFER and p.offer().map(func(card: UpgradeData) -> String: return card.id) == hand, "masada üç kart, bakınca değişmez")
+	var other: UpgradeData = W3Progress.cards().filter(func(card: UpgradeData) -> bool: return card.id not in hand)[0]
+	check(not p.buy_card(other), "masada olmayan kart alınmaz")
+	for turn in 400:
+		if p.offer().is_empty():
+			break
+		p.buy_card(p.offer().pick_random())
+	check(p.owed() == 0, "kart bitince hak sorulmaz")
 	for card in W3Progress.cards():
 		check(p.level_of(card.id) == card.max_level, "kart alınır: " + card.id)
 	put(3, 220.0)
 	game.player.attacking = true
 	game.player.dash_pressed = true
 	run(4.0)
-	check(p.capacity() == 4, "RAM kartları: %d" % p.capacity())
+	check(p.rule_choices() == 5, "RAM kartları: %d" % p.rule_choices())
 	# Alt katların kartları gerçekten iş yapar.
 	fresh(5)
 	p = game.progress
@@ -698,7 +704,7 @@ func _test_boss() -> void:
 	run(3.0)
 	check(game.boss == null and game.progress.boss_wins == 1 and game.arena.reached == 0, "Boss ölür")
 	check(game.progress.global_gain() > gain * 1.9, "kalıcı ödül")
-	check(game.progress.capacity() == 2, "ödül: bir kopya daha")
+	check(game.progress.rule_choices() == 3, "ödül: bir kural kartı daha")
 	game.player.position = Vector2(W3Arena.DOOR_X, game.arena.data.floor_y())
 	run(0.5)
 	# Yenilgi
@@ -1828,6 +1834,61 @@ func _test_dene() -> void:
 	check(game.player.grounded, "oyuncu masaüstüne döner")
 
 
+## Kuzu pazarlığı: yalnız seviye atlayınca, şansla; bonus kartta gelmez, yenileme zarı yeniden atmaz, gecede aynısı iki kez olmaz.
+func _kuzu_deals(kat: W3Kat) -> void:
+	game.progress.boards["kuzu:pazarlik"] = 1
+	var has := func() -> bool: return kat.hand.any(func(card: Dictionary) -> bool: return card.what == "deal")
+	seed(11)
+	kat.hand.clear()
+	kat.deals.clear()
+	kat.chances = 0
+	for i in 200:
+		kat.hand.clear()
+		kat.picks = 1
+		kat._deal()
+		if has.call():
+			check(false, "bonus kartta pazarlık gelmez")
+			break
+	var many := 0
+	for i in 600:
+		kat.hand.clear()
+		kat.picks = 1
+		kat.chances = 1
+		kat._deal()
+		many += int(has.call())
+	check(many > 80 and many < 190, "pazarlık şansa bağlı: 600 seviyede %d" % many)
+	while not has.call():
+		kat.hand.clear()
+		kat.picks = 1
+		kat.chances = 1
+		kat._deal()
+	var held: String = kat.hand[-1].id
+	kat.rolls = 1
+	kat.hand_age = 1.0
+	kat.pad.fill = true
+	kat._step_hand(STEP)
+	kat.pad.settle()
+	check(has.call() and kat.hand[-1].id == held, "yenileme aynı pazarlığı tutar")
+	kat.picks = 0
+	kat.chances = 5
+	kat._take({"what": "deal", "id": "kartlar", "name": "", "text": "", "bad": "x", "tag": ""})
+	check(kat.picks == 1 and kat.deals == ["kartlar"] and kat.chances == 0 and not has.call(), "ÇİFTE DESTE iki kart verir, yanında pazarlık gelmez")
+	kat._take(kat.hand[0])
+	check(not has.call() and kat.picks == 0, "ikinci bonus kartta da pazarlık yok")
+	for i in 300:
+		kat.hand.clear()
+		kat.picks = 1
+		kat.chances = 1
+		kat._deal()
+		if kat.hand[-1].get("id", "") == "kartlar" and has.call():
+			check(false, "ÇİFTE DESTE gecede bir kez")
+			break
+	kat.hand.clear()
+	kat.picks = 0
+	kat.deals.clear()
+	game.progress.boards.erase("kuzu:pazarlik")
+
+
 ## Kuzunun altındaki sistem: her tarif yapılabilir, yazılır, KATALOG'da görünür, F2'den açılır.
 func _test_huy() -> void:
 	const Huy := preload("res://scripts/w3/kat/w3_kuzu_huy.gd")
@@ -1948,6 +2009,7 @@ func _test_huy() -> void:
 		kat._step_hand(STEP)
 		kat.pad.settle()
 	check(kat.rolls == 0 and kat.picks == 0 and kat.hand.size() >= 3, "kartlar gecede iki kez yenilenir")
+	_kuzu_deals(kat)
 	kat.wild_skip()
 	# KATALOG: bulunmayan karaltıdır ve nasıl yapılacağı yazar; kat açılmadan sekme yok.
 	var book := W3KatalogUI.new()
@@ -2169,7 +2231,7 @@ func _test_etiket() -> void:
 	fresh(W3Progress.COINS)
 	# Kendi dosyası yok: kopyalanacak şey yok, yuvası yedi kuralı da alır.
 	put(at, W3Room.FILE_AT)
-	check(not game.near_file() and W3Progress.rooms()[at].rule == "" and W3Rules.all_mixes().filter(func(mix: String) -> bool: return mix.begins_with("etiket+")).size() == 7, "etiket odasının dosyası yok, yedi karışımı var")
+	check(W3Progress.rooms()[at].rule == "" and W3Rules.all_mixes().filter(func(mix: String) -> bool: return mix.begins_with("etiket+")).size() == 7, "etiket odasının dosyası yok, yedi karışımı var")
 	var book: Node = load("res://scripts/w3/w3_katalog_ui.gd").new()
 	book.game = game
 	check(book._list_kural().size() == 7 and "" not in book._known_rules(), "KURALLAR sayfasında boş kural yok")
@@ -6962,21 +7024,74 @@ func _test_muze() -> void:
 func _test_pastes() -> void:
 	fresh(W3Progress.COINS)
 	check(W3Rules.all_mixes().size() == 7 * 6 + 12 * 7, "126 karışım: kuralı olmayan on iki katta yedisi de")
-	put(1, W3Room.FILE_AT)
-	game.copy()
-	check(game.progress.carried == W3Progress.rooms()[1].rule, "dosya kopyalanır")
-	put(0, W3Room.SLOT_AT)
-	var before := game.progress.global_gain()
-	game.paste()
-	check(game.rooms[0].has_rule(W3Progress.rooms()[1].rule) and game.progress.found.size() == 1 and game.progress.global_gain() > before, "yapıştırılan kural işler, gelir artar")
-	put(2, W3Room.SLOT_AT)
-	for i in 5:
-		game.paste()
-	check(game.progress.pastes.size() <= game.progress.capacity(), "RAM sınırı")
-	put(0, W3Room.SLOT_AT)
-	game.strip()
-	check(not game.progress.pastes.has("gol"), "sökülür")
+	var p := game.progress
+	var own := W3Progress.rooms()[1].rule
+	var before := p.global_gain()
+	game.set_rule(game.rooms[0], own)
+	check(game.rooms[0].has_rule(own) and p.found.size() == 1 and p.global_gain() > before, "seçilen kural işler, gelir artar")
+	game.set_rule(game.rooms[0], "kavga")
+	check(not game.rooms[0].has_rule(own) and game.rooms[0].has_rule("kavga"), "yeni seçim eskisinin yerine geçer")
+	game.set_rule(game.rooms[0], own, true)
+	check(game.rooms[0].has_rule(own) and game.rooms[0].has_rule("kavga"), "vardiyada seçilen üstüne eklenir")
+	check(not p.state().has("stack") and p.room_rules("gol").size() == 3, "eklenen kural kaydedilmez")
+	game.set_rule(game.rooms[0], "")
+	check(not p.pastes.has("gol"), "kuralsız oynanır")
+	for data in W3Progress.rooms():
+		var hand := p.rule_cards(data.id)
+		check(hand.size() == p.rule_choices() and data.rule not in hand and hand.any(func(rule: String) -> bool: return data.id + "+" + rule not in p.found), data.id + ": kural kartları, biri yeni")
 
+
+## Vardiya: hedef, kural yığma, kasa, kaybetme, dört biçim; her katın özel işi ve belası gerçekten var mı.
+func _test_vardiya() -> void:
+	for id: String in W3Vardiya.PLAN:
+		check(W3Progress.room_index(id) >= 0 and W3KatDers.has(id), id + ": vardiyanın katı ve dersi var")
+		var all: Variant = W3Kats.fact(id, "EVENTS")
+		for which: String in W3Vardiya.PLAN[id].events:
+			check(all.has(which) if all is Dictionary else (all as Array).any(func(item: Dictionary) -> bool: return item.id == which), "%s: bela var: %s" % [id, which])
+		var jobs: Array = (W3Kats.fact(id, "JOBS") as Array).map(func(item: Dictionary) -> String: return item.id)
+		for item: Dictionary in W3Vardiya.PLAN[id].extra:
+			check(item.job in jobs, "%s: özel hedef işi var: %s" % [id, item.job])
+		var last := 0.0
+		for n: int in [1, 3, 5, 7]:
+			var goal := W3Vardiya.goal_of(id, n)
+			check(goal.job == "" and goal.need > last, id + ": hedef büyür")
+			last = goal.need
+	for id: String in W3KatDers.LINES:
+		var jobs: Array = (W3Kats.fact(id, "JOBS") as Array).map(func(item: Dictionary) -> String: return item.id)
+		for step in W3KatDers.steps(id):
+			var when: String = step.when
+			check(when in ["tap", "hold", "alt", "move", "jump", "dash", "fill", "digit", "feat", "oku", "shop"] or when.begins_with("is:") and when.trim_prefix("is:") in jobs, "%s: ders koşulu: %s" % [id, when])
+	for id: String in ["piyango", "asfalt", "beyan", "bufe"]:
+		fresh(W3Progress.COINS)
+		var room: W3Room = game.rooms[W3Progress.room_index(id)]
+		game.progress.seen.append("oyna_" + id)
+		game.play_kat(room)
+		var v := game.vardiya
+		check(v.phase == "bekle", id + ": önce kural kartı seçilir")
+		game.set_rule(room, "kavga")
+		v.chosen()
+		check(v.phase == "tur" and v.turn == 1, id + ": vardiya başlar")
+		game.earn(room.index, 100.0)
+		v.count("", v.need)
+		v.tick(0.01)
+		check(v.phase == "ara" and v.pot > 0.0 and game.progress.rekor[id] == 1, id + ": dolunca kasa birikir, rekor yazılır")
+		game.set_rule(room, "yuvarla", true)
+		v.chosen()
+		check(v.turn == 2 and game.progress.stack[id] == ["yuvarla"], id + ": devam edince kural yığılır")
+		var purse := game.progress.wallet[room.index]
+		if v.plan.mode == "can":
+			for i in 3:
+				v.hurt()
+				v._hurt_wait = 0.0
+			v.tick(0.01)
+		else:
+			v.left = 0.001
+			v.tick(0.01)
+		check(v.pot == 0.0 and v.turn == 1 and v.phase == "tur" and not game.progress.stack.has(id) and game.progress.wallet[room.index] <= purse, id + ": dolmazsa kasa gider, baştan başlar")
+		v.pot = 50.0
+		purse = game.progress.wallet[room.index]
+		game.leave_kat()
+		check(v.phase == "" and is_equal_approx(game.progress.wallet[room.index] - purse, 50.0 * W3Vardiya.LEAVE), id + ": yarıda çıkan kasanın yarısını alır")
 
 ## Makas: atılan şey kesilir ve döner, kombo makası hızlandırır, pencere form arasında kesilir, soru, kurallar, ders.
 func _test_makas() -> void:

@@ -485,6 +485,10 @@ func _play() -> void:
 		home._arrange()
 		print("KONTROL Bolum 3 World 2 bitince acilir: ", not open_now and home._hunt.visible)
 		await _snap("menu_bolumler")
+		W4Yol.new().store()
+		W5Oda.new().store()
+		home._arrange()
+		await _snap("menu_prototip")
 		gm.prestige = gm.current_world.boss_goal
 		home.hide()
 		get_tree().paused = false

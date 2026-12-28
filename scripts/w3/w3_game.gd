@@ -2,7 +2,7 @@ class_name W3Game
 extends Node2D
 ## World 3, "Masaüstü Avı". Ekran bilgisayarın kesitidir: ortada merdiven boşluğu, iki yanında klasör odaları.
 ## Her oda BAŞKA BİR OYUNUN kapısıdır (W3Kat): balık, parkur, arkadan nişancı, maden, kuzu gecesi, pachinko, büfe.
-## Odanın kuralı kopyalanıp başka kata yapıştırılır (FARKLI KAYDET). Hiçbir şey kendiliğinden satın alınmaz: yanına gelince kart açılır, [E] alır (prompt).
+## Makineye oturunca bir KURAL KARTI seçilir, vardiya bitince üstüne bir daha eklenir (w3_vardiya.gd). Hiçbir şey kendiliğinden satın alınmaz: yanına gelince kart açılır, [E] alır (prompt).
 ## Bu dosya yalnız ev sahibidir: kurar, adımlar, olayları dağıtır. Para W3Progress, kurallar W3Rules, görünüş W3Stage'dedir.
 ## Oyunun adımı tick()'tir; tools/w3_check.gd aynı adımı ekransız sürer (quiet).
 
@@ -26,6 +26,7 @@ var baki := W3Baki.new()
 var cilgin := W3Cilgin.new()
 var cosku := preload("res://scripts/w3/w3_cosku.gd").new()
 var kaos := W3Kaos.new()
+var vardiya := W3Vardiya.new()
 var stage: W3Stage
 var rooms: Array[W3Room] = []
 var lanes: Array[W3Track] = []
@@ -111,6 +112,7 @@ func _ready() -> void:
 	add_child(player)
 	cilgin.setup(self)
 	cosku.game = self
+	vardiya.game = self
 	add_child(cilgin)
 	add_child(fx)
 	kaos.setup(self)
@@ -227,10 +229,6 @@ func _read_input() -> void:
 	var way := get_global_mouse_position() - player.center()
 	if way.length() > 4.0:
 		player.aim = way.normalized()
-	if Input.is_action_just_pressed(&"w3_copy"):
-		copy()
-	if Input.is_action_just_pressed(&"w3_paste"):
-		paste()
 	if Input.is_action_just_pressed(&"w3_strip"):
 		strip()
 	if Input.is_action_just_pressed(&"w3_form"):
@@ -316,6 +314,7 @@ func tick_kat(delta: float) -> void:
 	if kaos.frozen():
 		kat.pad.settle()
 		return
+	vardiya.tick(delta)
 	kat.tick(delta * kaos.pace())
 
 
@@ -376,12 +375,18 @@ func _find_prompt() -> void:
 		if absf(player.position.x - data.inward(W3Room.SHOP_AT)) < 34.0:
 			prompt = {"id": "shop", "title": "%s TEZGÂHI" % W3Kats.fact(data.id, "NAME"), "text": "Geliştirmeleri oku, beğendiğini al.", "act": open_shop.bind(data.id)}
 		elif absf(player.position.x - data.inward(W3Room.PLAY_AT)) < 52.0:
-			prompt = {"id": "kat", "kat": data.id, "title": str(W3Kats.fact(data.id, "NAME")), "text": str((W3Kats.fact(data.id, "HOW") as Array)[0]), "act": enter_kat.bind(here)}
+			prompt = {"id": "kat", "kat": data.id, "title": str(W3Kats.fact(data.id, "NAME")), "text": str((W3Kats.fact(data.id, "HOW") as Array)[0]), "act": play_kat.bind(here)}
 		elif absf(player.position.x - data.inward(W3Room.DEEP_AT)) < 44.0 and not progress.deep_in(here.index).is_empty():
 			var foe := progress.deep_in(here.index)
 			prompt = {"id": "deep", "title": "BOSS: %s" % W3Kats.fact(foe, "NAME"), "text": str((W3Kats.fact(foe, "HOW") as Array)[0]), "act": enter_boss.bind(foe)}
+	elif here == arena:
+		if absf(player.position.x - arena.data.inward(W3Room.SLOT_AT)) < 34.0:
+			prompt = {"id": "rule", "title": "DÖVÜŞÜN KURALI", "text": "Bir kural kartı seç, Boss dövüşünde işlesin.", "act": tell.bind(&"pick_rule", {"add": false})}
 	elif here == null and lane == null:
-		prompt = shaft.offer()
+		if absf(player.position.x - W3Surface.CLOSET_AT.x) < 26.0 and player.position.y < 4.0:
+			prompt = {"id": "dolap", "title": "KILIK DOLABI", "text": "Kılık ve iz. Hepsi bedava.", "act": tell.bind(&"wardrobe")}
+		else:
+			prompt = shaft.offer()
 	if prompt.get("id", "") != before:
 		_use_wait = 0.0
 		_use_pace = 0.3
@@ -415,6 +420,13 @@ func enter_kat(room: W3Room) -> void:
 	if kat != null or not room.is_open():
 		return
 	_open_kat(room.data.id, room)
+
+
+## Makineye oturuldu: kat açılır, vardiyası başlar (w3_vardiya.gd: önce ders, sonra kural kartı).
+func play_kat(room: W3Room) -> void:
+	enter_kat(room)
+	if kat != null:
+		vardiya.arrive(kat)
 
 
 ## İkinci ve sonraki Boss'lar: kat gibi tam ekrandır (W3KatBoss).
@@ -458,7 +470,10 @@ func leave_kat() -> void:
 	if kat == null:
 		return
 	cosku.stop()
+	vardiya.leave()
 	kat.finish()
+	if progress.stack.erase(kat.id):
+		kat.room.refresh_rules()
 	kat.queue_free()
 	if _kat_layer != null:
 		_kat_layer.queue_free()
@@ -955,101 +970,47 @@ func stomped(at: Vector2, kind: int) -> void:
 	work("parkur", "kafa")
 
 
-# ---------------------------------------------------------------- FARKLI KAYDET
+# ---------------------------------------------------------------- kural kartı
 
-## Duvardaki dosyanın yanında mı? (yalnız dosyası olan odalar)
-func near_file() -> bool:
-	return here != null and not here.data.wall_file().is_empty() and absf(player.position.x - here.data.inward(W3Room.FILE_AT)) < 29.0
-
-
-func near_slot() -> bool:
-	return here != null and absf(player.position.x - here.data.inward(W3Room.SLOT_AT)) < 31.0
-
-
-## Odaya yapıştırılmış kural ("" yok).
+## Odada seçili kural ("" yok).
 func pasted(room: W3Room) -> String:
 	return arena.rule if room == arena else progress.pastes.get(room.data.id, "")
 
 
-func copy() -> void:
-	if near_file():
-		_take(here.data.wall_file(), here.data.inward(W3Room.FILE_AT))
-	elif near_slot() and pasted(here) != "":
-		_take(pasted(here), here.data.inward(W3Room.SLOT_AT))
+## Seçilen kural kartı işler. rule "" ise katın seçili kuralı kalkar. add: vardiya arasında üstüne eklenir.
+func set_rule(room: W3Room, rule: String, add := false) -> void:
+	var id := room.data.id
+	if room == arena:
+		arena.set_rule(rule)
+	elif rule.is_empty():
+		progress.pastes.erase(id)
+		room.refresh_rules()
 	else:
-		_deny("Kopyalamak için duvardaki dosyanın önünde dur.")
-
-
-func _take(rule: String, x: float) -> void:
-	if progress.carried == rule:
-		_deny("Bu kural zaten panonda.")
+		progress.put_rule(id, rule, add)
+		room.refresh_rules()
+	if rule.is_empty():
+		changed.emit()
 		return
-	progress.carried = rule
-	player.act(0)
-	audio.play("kopya")
-	var at := Vector2(x, here.data.floor_y() - W3Room.WALL_Y)
-	fx.ring(at, W3Rules.tint(rule), 40.0, 0.35)
-	fx.burst(at, W3Rules.tint(rule), 18, 120.0, Vector2(0, -20), 60.0)
-	fx.word(at - Vector2(0, 26), "%s KOPYALANDI" % W3Rules.LIST[rule].name, W3Rules.tint(rule), 12, 1.0)
-	tell(&"copied", {"rule": rule})
-	changed.emit()
-
-
-func paste() -> void:
-	if not near_slot():
-		_deny("Yapıştırmak için boş yuvanın önünde dur." if here != null else "Burada yapıştırılacak yuva yok.")
-		return
-	if here == arena:
-		if progress.carried.is_empty():
-			_deny("Panon boş. Önce bir odadan kural kopyala.")
-			return
-		arena.set_rule(progress.carried)
-	else:
-		var why := progress.paste(here.data.id)
-		if why != "":
-			_deny(why)
-			return
-		here.refresh_rules()
-	_show_paste(progress.carried)
-
-
-func _show_paste(rule: String) -> void:
-	var at := Vector2(here.data.inward(W3Room.SLOT_AT), here.data.floor_y() - W3Room.WALL_Y)
-	player.act(1)
 	audio.play("yapis")
-	jolt(6.0, 0.35)
-	freeze(0.14)
-	fx.ring(at, W3Rules.tint(rule), 130.0, 0.6)
-	fx.ring(at, Color.WHITE, 70.0, 0.4)
-	fx.burst(at, W3Rules.tint(rule), 50, 260.0, Vector2.ZERO, 120.0)
-	var fresh := progress.note_mix(here.data.id, rule)
+	jolt(5.0, 0.3)
+	if kat == null:
+		var at := Vector2(room.data.inward(W3Room.SLOT_AT), room.data.floor_y() - W3Room.WALL_Y)
+		fx.ring(at, W3Rules.tint(rule), 130.0, 0.6)
+		fx.burst(at, W3Rules.tint(rule), 50, 260.0, Vector2.ZERO, 120.0)
+	var fresh := progress.note_mix(id, rule)
 	if fresh:
 		# İlk bulunuş: 25 avlık para, bir de kalıcı +%5 (W3Progress.global_gain).
-		earn(here.index, 25.0 * (1.0 + progress.total("kasif")))
+		earn(room.index, 25.0 * (1.0 + progress.total("kasif")))
 		audio.play("karisim")
-	tell(&"pasted", {"id": here.data.id, "rule": rule, "fresh": fresh})
+	tell(&"pasted", {"id": id, "rule": rule, "fresh": fresh})
 	progress.save()
 	changed.emit()
 
 
+## [X]: parkurda Buldok sonraki noktaya taşır.
 func strip() -> void:
 	if lane != null:
 		lane.carry()
-		return
-	if not near_slot() or pasted(here).is_empty():
-		_deny("Sökecek bir şey yok.")
-		return
-	var rule := pasted(here)
-	if here == arena:
-		arena.set_rule("")
-	else:
-		progress.pastes.erase(here.data.id)
-		here.refresh_rules()
-	player.act(0)
-	audio.play("sok")
-	fx.burst(Vector2(here.data.inward(W3Room.SLOT_AT), here.data.floor_y() - W3Room.WALL_Y), Color("fbf3df"), 22, 160.0)
-	tell(&"stripped", {"id": here.data.id, "rule": rule})
-	changed.emit()
 
 
 func _deny(why: String) -> void:

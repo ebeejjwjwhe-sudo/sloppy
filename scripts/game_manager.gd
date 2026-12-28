@@ -1192,6 +1192,11 @@ const CHAPTER_1 := "res://scenes/world_scene.tscn"
 const CHAPTER_2 := "res://scenes/world2.tscn"
 const CHAPTER_3 := "res://scenes/world3.tscn"
 const CHAPTER_3_SAVE := "user://sloppy_world3.json"
+## Prototipler. Gerçek açılış şartları daha yok: F1 ya da F2'den bir kez girilince kayıtları oluşur ve ana menüde görünürler.
+const CHAPTER_4 := "res://scenes/world4.tscn"
+const CHAPTER_5 := "res://scenes/world5.tscn"
+const CHAPTER_4_SAVE := W4Yol.SAVE
+const CHAPTER_5_SAVE := W5Oda.SAVE
 
 
 ## Bölüm 3, World 2'nin son diyarı (Ana Model) temizlenince açılır. Tek kaynağı World 2 kaydıdır.
@@ -1231,7 +1236,7 @@ func reset_save() -> void:
 	debug_infinite_storage = false
 	debug_freeze_timer = false
 	debug_god_mode = false
-	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp", "user://td_deneme.json", TdProgress.PATH, TdProgress.PATH + ".tmp", CHAPTER_3_SAVE, CHAPTER_3_SAVE + ".tmp"]:
+	for path: String in [LEGACY_PATH, SAVE_PATH, SAVE_PATH + ".tmp", "user://td_deneme.json", TdProgress.PATH, TdProgress.PATH + ".tmp", CHAPTER_3_SAVE, CHAPTER_3_SAVE + ".tmp", CHAPTER_4_SAVE, CHAPTER_5_SAVE]:
 		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 			push_warning("Kayıt silinemedi: " + path)
 	_restore({})

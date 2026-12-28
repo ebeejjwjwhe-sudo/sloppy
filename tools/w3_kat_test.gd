@@ -6,6 +6,7 @@ extends Node
 ##   --headless res://tools/w3_kat_test.tscn -- kuzu eller [gece]              kaynaşmış silahlar, yapıldıkları iki Sv.3 silaha göre ne kadar güçlü (piyango eller, bufe eller, poligon eller: hazır tahtalar, hatlar, tek tek silahlar)
 ##   --headless res://tools/w3_kat_test.tscn -- <id> hiz                      bir adım kaç ms sürüyor (boş ve dolu)
 ##       W3_GORDU=maden_ders3 oynatarak öğreten dersi atlar; resimde "kip3" o kipe dek bekler, "+0.4" 0,4 sn sonrasını çeker
+##   --headless res://tools/w3_kat_test.tscn -- <id> vardiya [sn] [tohum] [dolu]  robot vardiya oynar: her tur kaç saniyede doldu, nerede bitti, dakikada kaç iş
 ##   res://tools/w3_kat_test.tscn -- <id> resim <klasör> [saniyeler...] [dolu] gerçek çizimle oynar, o saniyelerde ekran görüntüsü alır; "dolu": bütün geliştirmeler alınmış
 
 var _game: W3Game
@@ -36,6 +37,10 @@ func _ready() -> void:
 				_guns()
 			else:
 				_hands(args[0], int(args[2]) if args.size() > 2 else 3)
+			get_tree().quit()
+		"vardiya":
+			seed(int(args[3]) if args.size() > 3 else 1)
+			_shifts(args[0], float(args[2]) if args.size() > 2 else 240.0, "dolu" in args)
 			get_tree().quit()
 		"hiz":
 			_speed(args[0])
@@ -265,6 +270,40 @@ func _guns() -> void:
 			sum += (p.earned[W3Progress.room_index("poligon")] - before) / 4.0
 			kills += (p.feat("poligon") - count) / 4.0
 		print("%-16s Sv.%d%s kazanç %6.0f   slop %4.0f" % [row[0], row[1], "!" if row[2] else " ", sum, kills])
+
+
+func _shift_step(event: StringName, detail: Dictionary, id: String, log: Array[String]) -> void:
+	var v := _game.vardiya
+	match event:
+		&"lesson":
+			v.ready()
+		&"pick_rule":
+			_game.set_rule(v.kat.room, _game.progress.rule_cards(id)[0])
+			v.chosen()
+		&"shift_done":
+			log.append("%d:%.0f" % [detail.turn, v.spent])
+			var more := _game.progress.rule_cards(id, true)
+			if not more.is_empty():
+				_game.set_rule(v.kat.room, more[0], true)
+			v.chosen()
+		&"shift_fail":
+			log.append("%d:BİTTİ(%.0f/%.0f %s)" % [detail.turn, v.have, v.need, v.goal.job])
+
+
+## Vardiya: robot kural kartlarını rastgele seçip hep DEVAM der. Her tur kaç saniyede doldu, kaçıncıda bitti?
+func _shifts(id: String, seconds: float, full: bool) -> void:
+	_new_game(id, true)
+	if full:
+		_fill(id)
+	var log: Array[String] = []
+	var v := _game.vardiya
+	_game.happened.connect(_shift_step.bind(id, log))
+	v.arrive(_game.kat)
+	_run(seconds)
+	var rates := PackedStringArray()
+	for key: String in v.counts:
+		rates.append("%s %.1f" % [key if key != "" else "SAYAÇ", v.counts[key] * 60.0 / seconds])
+	print("%s %s  turlar %s\n    dakikada %s" % [id, "dolu" if full else "boş", " ".join(log), ", ".join(rates)])
 
 
 func _all(id: String) -> void:

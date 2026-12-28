@@ -148,7 +148,6 @@ func _pose_player(room: W3Room, dist: float, pose_name: String, face_dir: int, p
 	me._stretch = Vector2.ONE
 	me._age = phase_clock
 	me._trail.clear()
-	_game.progress.carried = ""
 	match pose_name:
 		"bekleme":
 			me._age = phase_clock
@@ -232,7 +231,6 @@ func _shoot_one_trail(room_idx: int, trail_id: String, way: int, start_dist: flo
 	me.jump_held = false
 	me.attacking = false
 	me.dash_pressed = false
-	_game.progress.carried = ""
 	for _step in 28:
 		me.tick(1.0 / 60.0)
 		outfit.sync()

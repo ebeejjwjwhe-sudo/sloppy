@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "cig"
 title = "Kartopu Etkisi"
-description = "Yapıştırdığın bütün kurallar %10 daha güçlü. Yuvarlandıkça büyüyor."
+description = "Seçtiğin bütün kurallar %10 daha güçlü. Yuvarlandıkça büyüyor."
 currency_type = "tohum"
 base_cost = 400.0
 cost_multiplier = 2.0

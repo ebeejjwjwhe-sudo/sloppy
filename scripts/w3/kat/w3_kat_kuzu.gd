@@ -41,7 +41,7 @@ const BOARD: Array[Dictionary] = [
 	{"id": "suru", "name": "SÜRÜ LİDERİ", "text": "Her 20 koyunda biri taraf değiştirir, arkana dizilir.", "bad": "Kuyruk uzadıkça merak edip gelen de artar.", "kind": "u", "need": 700.0, "cost": 140.0, "grow": 1.5, "most": 1, "value": 1.0, "unit": "+", "sheet": "koyun_pembe", "frame": 0},
 	{"id": "ay", "name": "YÜN AY", "text": "Arada ay yerine dev bir yumak düşer, önüne geleni ezer.", "bad": "Önüne sen gelirsen seni de.", "kind": "u", "need": 1000.0, "cost": 240.0, "grow": 1.5, "most": 1, "value": 1.0, "unit": "+", "sheet": "tohum", "frame": 0},
 	{"id": "kel", "name": "TERS KIRKIM", "text": "Bazı koyunlar kel kalıp kaçar. Dokunursan bir daha öder.", "bad": "Beş kel yan yana gelirse KIZGIN KEL olur.", "kind": "u", "need": 1400.0, "cost": 380.0, "grow": 1.5, "most": 1, "value": 1.0, "unit": "+", "sheet": "saksi", "frame": 0},
-	{"id": "pazarlik", "name": "KOÇLA PAZARLIK", "text": "Kart seçerken masaya dördüncü kart gelir. Çok güçlüdür.", "bad": "O kartın bedeli bütün gece sürer.", "kind": "u", "need": 2000.0, "cost": 560.0, "grow": 1.5, "most": 1, "value": 1.0, "unit": "+", "sheet": "sihirbaz_el", "frame": 0},
+	{"id": "pazarlik", "name": "KOÇLA PAZARLIK", "text": "Seviye atlayınca bazen dördüncü bir kart gelir. Çok güçlüdür.", "bad": "O kartın bedeli bütün gece sürer.", "kind": "u", "need": 2000.0, "cost": 560.0, "grow": 1.5, "most": 1, "value": 1.0, "unit": "+", "sheet": "sihirbaz_el", "frame": 0},
 ]
 const DEX: Array[Dictionary] = [
 	{"id": "koyun", "name": "KISAYOL KOYUN", "text": "Seni hatırlıyor. Hem de iyi hatırlıyor.", "rare": 0, "sheet": "koyun", "frame": 0},
@@ -176,6 +176,8 @@ const PERKS: Dictionary = {
 	"zirh": {"name": "KARTON ZIRH", "text": "Aldığın hasar %14 azalır.", "sheet": "antivirus", "frame": 0, "size": 0.7},
 	"kitap": {"name": "KOYUN ANSİKLOPEDİSİ", "text": "Kırıntı %15 daha çok öğretir.", "sheet": "dosya", "frame": 1, "size": 0.8},
 }
+## Seviye atlayınca pazarlık kartının gelme şansı. Bonus ve başlangıç kartlarında hiç gelmez.
+const DEAL_ODDS := 0.22
 const DEALS: Array[Dictionary] = [
 	{"id": "ikikat", "name": "KOÇUN ELİ", "text": "Hasarın iki katına çıkar.", "bad": "Canın yarıya iner."},
 	{"id": "servet", "name": "YAMALI SENET", "text": "Bu gece bütün yama iki kat.", "bad": "%25 yavaş yürürsün."},
@@ -303,6 +305,9 @@ var perks: Dictionary[String, int] = {}
 var timers: Dictionary[String, float] = {}
 var deals: Array[String] = []
 var picks := 0
+## Atlanan seviyelerin henüz atılmamış pazarlık zarları ve bu elin pazarlık kartı (yoksa boş).
+var chances := 0
+var bargain := {}
 var rolls := ROLLS
 var huy := Huy.new()
 var hirsiz := Hirsiz.new()
@@ -395,6 +400,8 @@ func _start_night() -> void:
 	evolved.clear()
 	timers.clear()
 	deals.clear()
+	chances = 0
+	bargain = {}
 	huy.clear()
 	hirsiz.clear()
 	gang_wait = 5.0
@@ -1631,13 +1638,15 @@ func _gather(amount: int) -> void:
 		xp -= _xp_need()
 		level += 1
 		picks += 1
+		chances += 1
 		job("seviye", level)
 	if picks > 0 and hand.is_empty() and hp > 0.0:
 		_deal()
 
 
 ## Üç kart açar; hazır kaynaşma ve evrim ilk sıradadır, en az bir düz kart kalır.
-func _deal() -> void:
+## again: [F] ile yenileme; pazarlık zarı yeniden atılmaz, masadaki pazarlık durur.
+func _deal(again := false) -> void:
 	# Kovalarken kart açılmaz, birikir; silah dönünce açılır.
 	if hirsiz.on() or hirsiz.owes():
 		return
@@ -1680,15 +1689,25 @@ func _deal() -> void:
 				break
 	while hand.size() < 3:
 		hand.append({"what": "food", "id": "", "name": "SOĞUK ÇORBA", "text": "Canının üçte biri dolar, biraz da yama gelir.", "tag": "İKRAM"})
-	if has_up("pazarlik"):
-		var left: Array[Dictionary] = []
-		for deal in DEALS:
-			if deal.id not in deals:
-				left.append(deal)
-		if not left.is_empty():
-			var deal: Dictionary = left.pick_random()
-			hand.append({"what": "deal", "id": deal.id, "name": deal.name, "text": deal.text, "bad": "" if combo("pesin") and free_deal else deal.bad, "tag": "PAZARLIK"})
+	if not again:
+		bargain = _offer_deal()
+	if not bargain.is_empty():
+		hand.append(bargain)
 	play("sihir", 1.2)
+
+
+## Seviye başına bir zar. Pazarlık alınınca bekleyen zarlar silinir: aynı kart yağmurunda ikincisi gelmez.
+func _offer_deal() -> Dictionary:
+	if chances <= 0:
+		return {}
+	chances -= 1
+	if not has_up("pazarlik") or randf() >= DEAL_ODDS:
+		return {}
+	var left := DEALS.filter(func(deal: Dictionary) -> bool: return deal.id not in deals)
+	if left.is_empty():
+		return {}
+	var deal: Dictionary = left.pick_random()
+	return {"what": "deal", "id": deal.id, "name": deal.name, "text": deal.text, "bad": "" if combo("pesin") and free_deal else deal.bad, "tag": "PAZARLIK"}
 
 
 func _step_hand(delta: float) -> void:
@@ -1698,7 +1717,7 @@ func _step_hand(delta: float) -> void:
 		rolls -= 1
 		picks += 1
 		play("ret", 1.2)
-		_deal()
+		_deal(true)
 		return
 	if pad.tap and hand_age > 0.25:
 		for i in hand.size():
@@ -1745,6 +1764,8 @@ func _take(card: Dictionary) -> void:
 func _take_deal(card: Dictionary) -> void:
 	var free: bool = str(card.bad).is_empty()
 	free_deal = false
+	chances = 0
+	deals.append(card.id)
 	match card.id:
 		"kartlar":
 			picks += 2
@@ -1752,15 +1773,11 @@ func _take_deal(card: Dictionary) -> void:
 				for i in 4:
 					_spawn("inek", _edge(randf() * TAU))
 		"ikikat":
-			deals.append("ikikat")
 			if free:
 				perks["kalp"] = _perk("kalp") + 5
 		"servet":
-			deals.append("servet")
 			if free:
 				perks["bot"] = _perk("bot") + 3
-		"sel":
-			deals.append("sel")
 	hp = minf(hp, _most_hp())
 	_say(me + Vector2(0, -40), "HAYIRLI OLSUN.", 1.4)
 

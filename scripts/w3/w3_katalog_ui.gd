@@ -14,7 +14,7 @@ const HOWTO: Dictionary[String, String] = {
 	"ucube": "Ucubeler sayı büyütmez, oyunu değiştirir. Her birinin bir de bedeli var.",
 	"kombo": "İki geliştirme birlikte alınınca KOMBO kendiliğinden açılır. Bazıları iki ayrı kattan gelir.",
 	"baki": "Baki'nin bir formunu giyerken [R] doğru geliştirme de alınmışsa o katta özel kombo çalışır.",
-	"kural": "Duvardaki dosya katın kuralıdır. [C] kopyalar, başka katın boş yuvasında [V] yapıştırır, [X] söker.",
+	"kural": "Her katın kendi kuralı vardır. Makineye oturunca bir KURAL KARTI daha seçersin, vardiya bitince üstüne bir tane daha biner.",
 	"karisim": "Bir katın kuralı başka katta başka iş görür. Her yeni karışım para verir, bütün geliri kalıcı artırır.",
 	"bulunan": "Katlarda bulduğun her şey. İlk buluş para öder.",
 	"hareket": "Parkurlar bir hareket öğretir. Hareketler her katta ve Boss'ta senindir.",
@@ -314,11 +314,11 @@ func _list_karisim() -> Array:
 			var mix := W3Rules.mix(id)
 			var got := id in p.found
 			var info: Dictionary = W3Rules.LIST[rule]
-			var lines := [[mix.text, RetroUI.TEXT_LIGHT]] if got else [["%s dosyasını kopyala, %s katındaki boş yuvaya yapıştır." % [info.name, _name(data)], RetroUI.ACCENT_AMBER]]
+			var lines := [[mix.text, RetroUI.TEXT_LIGHT]] if got else [["%s katında kural kartı seçerken %s gelince al." % [_name(data), info.name], RetroUI.ACCENT_AMBER]]
 			if got:
 				lines.append(["%s + %s" % [_name(data), info.name], info.tint])
 				if p.pastes.get(data.id, "") == rule:
-					lines.append(["ŞU AN YAPIŞIK", RetroUI.ACCENT_GREEN])
+					lines.append(["ŞU AN SEÇİLİ", RetroUI.ACCENT_GREEN])
 			result.append(_entry("dosya", info.icon, mix.name if got else "???", "%s + %s" % [_name(data), info.name], got, info.tint, lines))
 	return result
 

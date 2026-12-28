@@ -29,9 +29,9 @@ func _ready() -> void:
 	_button("+1 KB", 64, 1, 46, GameManager.add_bytes.bind(1024.0))
 	_button("+10 KB", 114, 1, 50, GameManager.add_bytes.bind(10240.0))
 	_button("Depo Doldur", 168, 1, 76, _fill)
-	for travel: Button in [_button("WORLD 2", 10, 2, 56, _travel.bind(GameManager.CHAPTER_2)), _button("WORLD 3", 69, 2, 56, _travel.bind(GameManager.CHAPTER_3))]:
+	for travel: Button in [_button("W2", 10, 2, 29, _travel.bind(GameManager.CHAPTER_2)), _button("W3", 42, 2, 29, _travel.bind(GameManager.CHAPTER_3)), _button("W4", 74, 2, 29, _travel.bind(GameManager.CHAPTER_4)), _button("W5", 106, 2, 29, _travel.bind(GameManager.CHAPTER_5))]:
 		travel.add_theme_color_override("font_color", RetroUI.ACCENT_AMBER)
-	_guards = _button("Gardiyanlari Oldur", 129, 2, 115, _kill_guards)
+	_guards = _button("Gardiyan Oldur", 139, 2, 105, _kill_guards)
 	_free = _button("", 10, 3, 234, _toggle_free)
 	_storage = _button("", 10, 4, 115, _toggle_storage)
 	_reveal = _button("", 129, 4, 115, _toggle_reveal)

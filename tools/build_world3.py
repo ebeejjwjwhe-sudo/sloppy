@@ -66,13 +66,13 @@ sagtik|Sağ Tık|Her kazancın +%5 ihtimalle iki kat öder. Menüsü de var.|tik
 ucuncu|Kes, Kes, Kes|Her üçüncü kazancın iki kat öder. Boss'ta her üçüncü kesiş kocamandır.|tik|90|1|1|cifttik|ucuncu|1|0
 surukle|Sürükle ve Bırak|Boss dövüşünde aşağı keserek inersen yer sarsılır.|yaldiz|40|1|1|ucuncu|dalis|1|0
 kesctrl|Ctrl+X|[Shift] ile ileri atıl, yolundakini kes. Zaten atılıyorsan iki kat çabuk dolar.|yaldiz|80|1|1|sagtik|atilma|1|0
-ram|Ek RAM|Bir kopya daha yapıştırırsın (+64 KB). Tarayıcı fark etmesin.|tik|60|7|2|klasor|ram|1|0
-kalite|Yüksek Kalite|Yapıştırdığın kurallar %15 daha güçlü.|tik|80|1.9|5|ram|kural|.15|0
+ram|Ek RAM|Kural seçerken masaya bir kart daha açılır. Tarayıcı fark etmesin.|tik|60|7|2|klasor|ram|1|0
+kalite|Yüksek Kalite|Seçtiğin kurallar %15 daha güçlü.|tik|80|1.9|5|ram|kural|.15|0
 kasif|Meraklı Kopya|Yeni karışım bulunca iki kat ödül.|tohum|220|1|1|ram|kasif|1|0
-cig|Kartopu Etkisi|Yapıştırdığın bütün kurallar %10 daha güçlü. Yuvarlandıkça büyüyor.|tohum|400|2|4|kalite|kural|.10|0
-sinirsiz|Sınırsız Büyüme|Yapıştırdığın bütün kurallar %8 daha güçlü. Sınır koyan klasör silindi.|tik|200|2|4|kalite|kural|.08|0
-yanki|Yankının Yankısı|Yapıştırdığın bütün kurallar %10 daha güçlü. güçlü. güçlü.|yaldiz|90|2|4|kalite|kural|.10|0
-salgin|Bağışıklık Yok|Yapıştırdığın bütün kurallar %10 daha güçlü. Aşısı yok.|dis|50|2.4|3|kalite|kural|.10|0
+cig|Kartopu Etkisi|Seçtiğin bütün kurallar %10 daha güçlü. Yuvarlandıkça büyüyor.|tohum|400|2|4|kalite|kural|.10|0
+sinirsiz|Sınırsız Büyüme|Seçtiğin bütün kurallar %8 daha güçlü. Sınır koyan klasör silindi.|tik|200|2|4|kalite|kural|.08|0
+yanki|Yankının Yankısı|Seçtiğin bütün kurallar %10 daha güçlü. güçlü. güçlü.|yaldiz|90|2|4|kalite|kural|.10|0
+salgin|Bağışıklık Yok|Seçtiğin bütün kurallar %10 daha güçlü. Aşısı yok.|dis|50|2.4|3|kalite|kural|.10|0
 mama|Kuru Mama|Yavrular +%25 kazanır. Ambalajında 'ödül .zip' yazıyor.|tohum|110|1.8|6|klasor|yavru|.25|0
 tasma|Tasmayı Çöz|Yavrular +%30 kazanır, terbiyeleri -%30.|tik|120|1.9|5|mama|yavru|.30|0
 kardes|Kardeşi de Gelsin|Açık her katta bir bedava yavru daha.|yaldiz|110|4|2|tasma|kardes|1|0
@@ -88,7 +88,7 @@ parlak|Ekran Parlaklığı|Fenerin +%15 uzağı görür (maden dahil), bütün g
 varak|Altın Varak|Bıçağı yaldıza batırdın, +%25 hasar. Çerçeveci hâlâ arıyor.|yama|720|1.8|5|uzun|hasar|.25|5
 altin_kopru|Altın Kısayol Ağı|Bulduğun her gizli altın kısayol yavrulara +%3 kazandırır.|yama|1080|1.7|4|iz|kopru_altin|.03|5
 katmaniz|Hayalet Katman|Her kazancın havada asılı kalır, az sonra %25'ini bir daha öder.|hata|960|1.9|3|surukle|katmaniz|.25|6
-sanalram|Sanal Bellek|Bir kopya daha yapıştırırsın. RAM'in yetmediği yerde hayal gücü var.|hata|2100|1|1|yanki|ram|1|6
+sanalram|Sanal Bellek|Kural seçerken masaya bir kart daha açılır. RAM'in yetmediği yerde hayal gücü var.|hata|2100|1|1|yanki|ram|1|6
 gorevyon|Görev Yöneticisi|Canı azalan düşmanın görevi tek dokunuşta sonlanır (%10). Yanıt vermiyordu zaten.|cerez|1440|1.9|2|kesctrl|infaz|.10|7
 copcu|Çöpçü Yavru|Yavrular +%35 kazanır. Çöpü değil, çöpün içini topluyorlar.|cerez|1080|1.8|5|kemik|yavru|.35|7
 karsivurus|Hızlı Geri Al|Darbe yedikten az sonraki ilk kazancın iki kat öder.|cerez|720|2.1|2|yedek|karsivurus|1|7

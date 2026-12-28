@@ -9,6 +9,8 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - İnsan kulağı onayı bekleyen sesler: Görev 73'ün 8 sesi, World 3'ün 44 sesi, 4. katın 26 sesi, koku sahnesinin 7 sesi (Disket'in sesi, koklama).
 - World 3'ün yeni halini kullanıcı 26.12.2026'da baştan sona oynadı, notları aşağıda "World 3" bölümünde. Kopya (Ctrl+C/V) ve kombolara hiç dokunmadı.
 
+- World 3'ün VARDİYA'sı, kat dersi ve kart seçimi; World 4'ün (Ucube Yolu: yol ayrımı, altı Boss, hamiler, kabuk, mahalle, kahramanlar) ve World 5'in (ada koparma) yeni hali: kullanıcının denemesi bekleniyor. Kalanlar world45.md "Eksikler"de.
+
 ## World 1 ve 2
 
 - Görev 73: Yapılmadı: SÜRÜM düğmesi ve 161 kartın sadeleşmesi, kırılma düğümleri, öbür Boss'ların yeni dövüşleri, notlardaki öbür mekanikler, insan denemesi. Yeni 8 sesi insan kulağı dinlemedi.
@@ -25,7 +27,7 @@ Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. 
 4. **İndirme Gölü** yeni haliyle beğenildi ("Sardı", 27.12.2026): göle dokunma. 20 sesi için ayrıca onay istenmedi.
 5. **Tempo** yavaşlatıldı (27.12.2026): 3-7. katlarda sayı geliştirmeleri daha pahalı ve seyrek, ucubelerin fiyatı aynı. Kullanıcının denemesini bekliyor. Açık kalan: göl robotla ölçülünce 6 ucubeden yalnız 1'i alınıyor (göl beğenildiği için dokunulmadı).
 6. **Görev (quest) sistemi** yapıldı (27.12.2026): GEÇİŞ FİŞİ, ayrıntı world3.md. Kullanıcı fişi ve ucuz kapıyı onayladı: "chill, kolay olsun". Geliştirme fiyatlarına dokunma (fikri yok, sonra dönecek). İsteği üzerine her kata COŞKU eklendi; ilkini oynadı ama fark etmedi, "daha kaotik" istedi. KATLAR KARIŞTI hali ve F2 HIZLI DENEME yapıldı (27.12.2026), denemesini bekliyor. Mükemmel olması gerekmiyor, eğlenceli olsun yeter. Sayılar yalnız robotla ayarlandı; parkurun işlerini (temiz, rekor, kafa) robot taklit ediyor, gerçekten koşmuyor.
-7. **Kopya ve kombolar:** oyuncu hiç fark etmeden bitirdi, yani dikkat çekmiyor. Nasıl entegre edileceği düşünülüyor, karar verilmedi; sormadan yapma.
+7. **Kopya ve kombolar:** kullanıcı 28.12.2026'da TAB ve kopyala-yapıştırın yeniden yapılmasını istedi: Ctrl+C/V kalktı, yerine işle kazanılan bedava kart seçimi geldi (world3.md). Denemesi bekleniyor.
 8. **Katların derinliği** (27.12.2026): A/B SÜRÜMLER yapıldı, kullanıcı "yetersiz ve random" deyip kaldırttı. İstediği: W2'deki evrim, element, kaynaşma, index gibi birbirine bağlı sistem, benzer gerçek oyunlardan ilhamla. İlk örnek KUZU TARİFLERİ (world3.md); kullanıcı "aynen böyle devam" dedi, ikincisi PİYANGO TARİFLERİ yapıldı (kâğıt, el, bağ, evrim, kaynaşma). Üçüncüsü BÜFE TARİFLERİ (mutfak hattı) yapıldı. Dördüncüsü POLİGON TARİFLERİ (numara, şarjör, koli bandı) yapıldı. Piyango, Büfe ve Poligon'u F2'den denemesi bekleniyor. Dört savaş/yapım katı bitti; geriye yalnız beğenilen Göl, Maden, Parkur kaldı. Aynı kalıbı kopyalama, her katın türüne uygun biçim bul. Göl, Maden, Parkur oynanışı beğenildi, yalnız ekleme yapılır.
 9. **Beğendiği, bozma:** Slop Poligonu'nun kaosu ve olayları ("baya sardı"). Koyun geliştirmesi bedelini okumadan alınca canını yaktı ama "sorun değil, mermi sektirebiliyoruz" dedi.
 

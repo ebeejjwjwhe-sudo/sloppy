@@ -106,8 +106,7 @@ const TALKS: Dictionary[String, Array] = {
 	"ucube": ["s|UCUBE GELİŞTİRME aldın! Bunlar sayı büyütmez, oyunu BOZAR. Yanında bir de bedeli yazar. Ben okumadım, imzaladım.", "s|Bir ucube bir başkasıyla buluşursa KOMBO olur. [slopdex] tuşundaki KATALOG'a yazılır. Orada her şey yazar. Benim boyum bile."],
 	"kombo": ["s|KOMBO! İki şey aldın, üçüncüsü BEDAVA doğdu! Doktor buna bir isim vermişti, unuttum.", "s|[slopdex] ile KATALOG'u aç, hangi iki şeyin tuttuğu yazıyor. Bazıları iki AYRI kattan."],
 	"baki_kombo": ["l|Baki'nin formu ile geliştirmen birbirini tanıdı.", "s|Her katta beş form, beş ayrı kombo var! Baki söylemedi çünkü 'sormadın' dedi. Sordum. 'Köpeklere söylemem' dedi."],
-	"kopya": ["s|Kopyaladın! Elinde duruyor bak, bıçağın rengi değişti. Şimdi BAŞKA kata git, boş yuvada [w3_paste]. Yol boyunca ıslatma. Göl hariç."],
-	"ilk_yapis": ["l|Güzel. Kural artık orada da yaşıyor.", "s|Makineye otur, FARKI GÖR! Oyunun içine karıştı. Her yeni karışım da bütün gelire kalıcı +%5. Matematik bu, yalamadım.", "s|Yuvada [w3_strip] ile sökersin. RAM kaçsa o kadar kopya durur. Sökünce kopya ölmez, sadece küser."],
+	"ilk_yapis": ["s|KURAL seçtin, oyunun içine karıştı! Makineye her oturuşta seçersin, vardiya bitince üstüne bir tane DAHA biner.", "l|Her yeni karışım bütün geliri kalıcı artırır. Denemediğini seç."],
 	"karisim_6": ["s|Altı karışım! Yetmiş tane varmış. Matematiğim iyidir, parmağım yok ama."],
 	"karisim_12": ["l|Yirmi karışım. Yarısını geçtin.", "s|Bana bir şey bırakmadın. Gurur duyuyorum. Bir de açım."],
 	"ilk_dusus": ["s|Düştün! Yer orada değildi, ben de fark ettim. Kapıda bekleyen disket seni geri veriyor."],
@@ -120,7 +119,7 @@ const TALKS: Dictionary[String, Array] = {
 	"kopya_kafa": ["s|Kendi kafana bastın! Ve ZIPLADIN! Kopyaların merdiven gibi. Aile terbiyesi sıfır, faydası yüz."],
 	"altin_yol": ["s|GİZLİ ALTIN KISAYOL! Bütün gelir kalıcı +%5! Her parkurda bir tane saklı. Kokusunu aldım ama yerini unuttum."],
 	"altin_madalya": ["l|Altın süre. Kopyaların artık senden hızlı bir şeyi taklit ediyor.", "s|Yani seni! ...Ben de altın madalya aldım bir kere. Çikolataymış."],
-	"kapak": ["l|Kokusu buraya kadar geliyor. Bedava olan hiçbir şey bedava değildir.", "s|İçeride bir kurulum sihirbazı var. Simgeyi iki kere kes, açılır. Bir de arenanın yuvasına kural yapıştırabilirsin, orası RAM yemiyor!"],
+	"kapak": ["l|Kokusu buraya kadar geliyor. Bedava olan hiçbir şey bedava değildir.", "s|İçeride bir kurulum sihirbazı var. Simgeyi iki kere kes, açılır. Arenanın duvarında boş bir yer var: [w3_act] bas, dövüşe de bir KURAL seç!"],
 	"boss": ["s|Sana ne atarsa MAKASLA KES! Sağ tıkla çiz, kendi düğmesi kafasına dönsün! Bir çizgiye ne kadar çok şey sığarsa o kadar acıyor. Ben bir kere dört pizzayı tek çizgide kestim. Pizzalar masumdu."],
 	"takildi": ["s|%99'da takıldı! ŞİMDİ! Yumuşadı! Isır! Yani kes!", "s|Takılınca iki kat acıyor. Benim bilgisayar da böyle. Ama o bana acıyor."],
 	"ofke": ["l|Pencere bitti. İçinden geriye bu kaldı. Artık kurulum yapmıyor. Bağırıyor."],
@@ -137,7 +136,7 @@ const TALKS: Dictionary[String, Array] = {
 	"cikti_kus": ["s|Müzenin tavanında bir MERDİVEN açıldı! Tepesinde minik bir kuş var. 'Siz oyun mu oynuyorsunuz' dedi. Hayır dedim. Yalan söyledim. İçim yandı.", "l|O kuş çok uzun zamandır yukarıda bekliyor. Yanına git, [w3_act]."],
 	"kat_kus": ["s|Sol tık KES, sağ tık KARŞILA, boşluk ATIL! Ama her yaklaşana vurma. Bana da vurmuşlardı bir kere. Sandalye."],
 	"yendi_kus": ["l|Tek istediği çağrılmakmış.", "s|Yarın saklambaç oynayacağız! Ben saklanmayı bilmiyorum ama kokumu saklarım! Gelir de bir buçuk katına çıktı!"],
-	"zafer": ["l|Bitti. Temiz iş.", "l|Ama yere bak. Arenanın altı boşmuş. Oradan gelen koku seninki.", "s|YÖNETİCİ İZNİ kazandın! Gelir iki katı, bir kopya daha. Ben izin almadan da giriyordum gerçi.", "s|Merdiven aşağı DEVAM ediyor! [w3_down] bas, in. Usta kapağı takmayı unutmuş. Zaten hiç takmamış."],
+	"zafer": ["l|Bitti. Temiz iş.", "l|Ama yere bak. Arenanın altı boşmuş. Oradan gelen koku seninki.", "s|YÖNETİCİ İZNİ kazandın! Gelir iki katı, önüne bir kural kartı daha açılıyor. Ben izin almadan da giriyordum gerçi.", "s|Merdiven aşağı DEVAM ediyor! [w3_down] bas, in. Usta kapağı takmayı unutmuş. Zaten hiç takmamış."],
 	"devami": ["s|Bu kapı SÜSMÜŞ! Kolunu bile çizmişler. Isırdım, boya. Asıl yol ortada, merdivenin altında."],
 	"hareket_cirt": ["s|CIRT CIRT! Tavana yapışıyorsun! [w3_up] basılı tut. Ben de yapıştım bir kere. Sakızmış."],
 	"hareket_cetvel": ["s|CETVEL! Havada [w3_dash] bas, [w3_jump] tut: dümdüz gidiyorsun! Hayatımda ilk defa düz bir şey gördüm."],
@@ -153,7 +152,7 @@ const TALKS: Dictionary[String, Array] = {
 	"hareket_cep_don": ["s|DON.DLL cepte! Her şey duruyor, sen durmuyorsun. Ben de mama gelene kadar öyle bakıyorum."],
 	"hareket_cift_cep": ["s|ÇİFT CEP! SYSTEM32 silindi! İki dosya birden taşırsın. Bilgisayar neden çalışıyor, hiç sorma."],
 	"yavru": ["s|YAVRU ALDIN! Benim yeğen! Ya da kardeşim! Sen yokken de avlanır, mamasını kendi bulur."],
-	"kart": ["s|[tree] ile defteri aç, orada kart var. Veresiye yazıyorlar. Ödeyen yok, bilgin olsun."],
+	"kart": ["s|Bir işi bitir, bir KART seç. Bedava. Üçünden biri. Sonraya bırakırsan [tree] defterinde bekler, kaçmaz."],
 	"carpti": ["s|Çarpınca cebinden para döktün. Topladım. Yedim. Metalmiş."],
 	"baki_form": ["s|Başka bir sen olmuşsun! Omzunda da minik bir kaset var. Isırmam. Belki."],
 	"baki_geri_sar": ["s|Düştün ama düşmedin! Zaman geri sardı! Ben de öğle yemeğine geri sardırdım. Üç kere yedim."],
@@ -162,16 +161,10 @@ const TALKS: Dictionary[String, Array] = {
 }
 ## Göstererek anlattıkları (w3_ders_ui.gd). Baş: s ya da l, !koşul, @hedef. Yeni formun dersi = "ders_<form>" satırı + TITLES'ta adı.
 const LESSONS: Dictionary[String, Array] = {
-	"kopya_ders": [
-		"l|Dur, Disket. Bu bilgisayarın en büyük açığını göstereceğim: FARKLI KAYDET.",
-		"l@file|Duvardaki bu dosya, katın KURALI. Makinenin içinde ne olacağını o yazar.",
-		"s@file|Bunda YERÇEKİMİ YOK yazıyor! O yüzden burada düşerken süzülüyorsun. Göldekinde TEKRAR yazıyordu. Hatırladın mı? Ben hatırlamadım, okudum.",
-		"l@file|Kural kopyalanır. Dosyanın önünde dur, [w3_copy] bas. Aslı yerinde kalır, kopyası panona geçer.",
-		"s@slot|Bu da BOŞ YUVA! Her katta bir tane var. Panondakini buraya yapıştırırsan kat İKİ KURALLA birden çalışır: kendi kuralı ARTI seninki!",
-		"l@slot|Yuvanın önünde [w3_paste] yapıştırır, [w3_strip] söker. Aynı katın kendi dosyası kendi yuvasına girmez.",
-		"s|Mesela bu dosyayı GÖLE yapıştır: balıklar sudan çıkıp HAVADA yüzüyor. Göldekini buraya yapıştır: bitirdiğin tur bir daha bitiyor. Kural çok, kat çok, KARIŞIM DAHA ÇOK!",
-		"l@ram|Kaç kopyanın aynı anda duracağını RAM söyler. Her yeni karışım bütün gelirini kalıcı artırır.",
-		"s|Hepsini [slopdex] tuşundaki KATALOG'a yazıyorum. Hadi! Kopyala, göle in, yapıştır! ...Çık mı deseydim? Göl yukarıda.",
+	"kilik_ders": [
+		"s@dolap|Bak, DOLAP! İçinde KILIK var. Önünde [w3_act] bas, başka biri ol. Bedava. Ben de girdim, çıkamadım.",
+		"l@tab|Şurası DEFTER. [tree] ile açılır. Katta biten her İŞ sana bir kart seçtirir, seçtiklerin orada durur.",
+		"s|Tezgâh her odanın kendi içinde, makinenin yanında. Oranın parası orada geçer. Hadi in, ilk makineye otur. Gerisini oynarken anlatırım, ağzım doluyken bile.",
 	],
 	"baki_ders": [
 		"l|Bu kaset yüzlerce kez silindi. Her birini hatırlıyor. Bir kere anlatacağım, iyi dinle.",
@@ -239,15 +232,15 @@ const TIPS: Dictionary[String, String] = {
 const TITLES: Dictionary[String, String] = {
 	"koku": "KUTUDAN ÇIKAN İKİNCİ KİŞİ", "tanisma": "MERDİVEN ORTADA", "ilk_dusus": "İLK DÜŞÜŞ", "cok_dusus": "TAŞIYAYIM MI?", "tasindi": "ENSEDEN TAŞIMA", "ilk_tur": "SEN - KOPYA",
 	"hareket_duvar": "DUVAR ZIPLAMASI", "hareket_cift": "ÇİFT ZIPLAMA", "hareket_atil": "ATILMA", "hareket_turbo": "TURBO TUŞU", "kopya_kafa": "KENDİ KAFANA BASTIN", "altin_yol": "GİZLİ ALTIN KISAYOL",
-	"altin_madalya": "ALTIN SÜRE", "basamak": "İSKELE", "kopya": "KOPYALADIN", "ilk_yapis": "İLK YAPIŞTIRMA",
+	"altin_madalya": "ALTIN SÜRE", "basamak": "İSKELE", "ilk_yapis": "İLK KURAL KARTI",
 	"kapak": "BEDAVA KOKUSU", "boss": "KURULUM SİHİRBAZI", "takildi": "%99", "ofke": "YANIT VERMİYOR",
 	"cikti_basyapit": "ISLAK TUVAL", "kat_basyapit": "ÇİZİM DERSİ", "yendi_basyapit": "KENDİ İMZAN", "cikti_duzelt": "KONUŞAN KİTAP", "kat_duzelt": "HARF DERSİ", "yendi_duzelt": "DOĞRU CÜMLE", "cikti_acik": "KAPANMAYAN EKRAN", "kat_acik": "KÜÇÜLTME DERSİ", "yendi_acik": "İYİ GECELER", "cikti_kus": "ÇATIDAKİ SES", "kat_kus": "KILIÇ DERSİ", "yendi_kus": "SEN EBESİN",
-	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "hareket_cirt": "CIRT", "hareket_cetvel": "CETVEL", "hareket_kaydir": "KAYDIRMA", "kural_kavga": "KAVGA KURALI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "hareket_cep_zipla": "CEP", "hareket_panik": "PANİK AYAK", "hareket_cep_roket": "CEPTE ROKET", "hareket_sans": "GÖRMEDİM SAY", "hareket_kafa": "KAFA ATLETİ", "hareket_cep_dev": "CEPTE DEV", "hareket_cep_don": "CEPTE DON", "hareket_cift_cep": "ÇİFT CEP", "yavru": "YEĞEN", "kart": "VERESİYE", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "YİRMİ KARIŞIM", "altin": "ALTIN KISAYOL",
+	"kaybetti": "KALDIRDIM SENİ", "zafer": "TEMİZ İŞ", "devami": "SÜS KAPI", "hareket_cirt": "CIRT", "hareket_cetvel": "CETVEL", "hareket_kaydir": "KAYDIRMA", "kural_kavga": "KAVGA KURALI", "hareket_gorev": "GÖREV YÖNETİCİSİ", "hareket_cep_zipla": "CEP", "hareket_panik": "PANİK AYAK", "hareket_cep_roket": "CEPTE ROKET", "hareket_sans": "GÖRMEDİM SAY", "hareket_kafa": "KAFA ATLETİ", "hareket_cep_dev": "CEPTE DEV", "hareket_cep_don": "CEPTE DON", "hareket_cift_cep": "ÇİFT CEP", "yavru": "YEĞEN", "kart": "BEDAVA KART", "carpti": "METALMİŞ", "karisim_6": "ALTI KARIŞIM", "karisim_12": "YİRMİ KARIŞIM", "altin": "ALTIN KISAYOL",
 	"baki_ders": "BAKİ NASIL İŞLER", "ders_hinc": "HINÇ DERSİ", "ders_uyku": "UYKU DERSİ", "ders_kibir": "KİBİR DERSİ", "ders_obur": "OBUR DERSİ", "baki_form": "BAŞKA BİR SEN", "baki_geri_sar": "GERİ SARILDI", "baki_son_yedek": "SON YEDEK",
 	"gol": "GÖL", "kat_gol": "YUTULMA DERSİ", "kapi_parkur": "AYAK SESİ", "parkur": "PARKUR SALONU", "kosu": "BAŞLA KAPISI", "kapi_poligon": "DAN DUN", "poligon": "REHİNELER", "kat_poligon": "SİLAH DERSİ", "kapi_maden": "NANE KOKUSU", "maden": "DEV MADENİ", "kat_maden": "MATKAP DERSİ",
 	"kapi_kuzu": "FAZLA SESSİZ", "kuzu": "KUZULAR", "kat_kuzu": "KAÇMA DERSİ", "kapi_piyango": "KAZANDINIZ", "piyango": "BOZUK MAKİNE", "kat_piyango": "TOP DERSİ", "kapi_bufe": "YEMEK KOKUSU", "bufe": "SLOP BÜFE", "kat_bufe": "MUTFAK DERSİ",
 	"kapi_muze": "LÜTFEN DOKUNMA", "muze": "MÜZE", "kat_muze": "HIRSIZLIK DERSİ", "kapi_gures": "GONG ÇALDI", "gures": "GÜREŞ SALONU", "kat_gures": "GÜREŞ DERSİ", "kapi_kale": "DÜDÜK YUTULDU", "kale": "FİKSTÜR", "kat_kale": "KALE DERSİ", "kapi_nakliyat": "KARGONUZ YUVARLANDI", "nakliyat": "KIRILACAK EŞYA", "kat_nakliyat": "YÜKLEME DERSİ", "kapi_etiket": "İLAN YAPIŞTIRMAYIN", "etiket": "ETİKET SÖKME", "kat_etiket": "KÖŞE DERSİ", "kapi_beyan": "GÜMRÜK VAR", "beyan": "SEKİZ KOL", "kat_beyan": "KAŞE DERSİ", "kapi_asfalt": "AŞAĞIDA TRAFİK VAR", "asfalt": "KÜVET SÜRÜCÜSÜ", "kat_asfalt": "FREN DERSİ", "kapi_hece": "KAPI KOLU", "hece": "CANLI YAYIN", "kat_hece": "AĞZINI TUT", "kapi_gulle": "BENİ KOKLAYAN BEN", "gulle": "BULDOK(2)", "kat_gulle": "TASMA DERSİ", "kapi_ust": "KAPI İÇİNDE KAPI", "ust": "YANLIŞ PENCERE", "kat_ust": "SÜRÜKLEME DERSİ", "kapi_ameliyat": "BİP BİP", "ameliyat": "İÇİ DOLU HASTALAR", "kat_ameliyat": "ÇİFT TIK DERSİ", "kapi_korku": "KAPI ÇIĞLIK ATTI", "korku": "GECE NÖBETİ", "kat_korku": "KORKUTMA DERSİ",
-	"hedef": "GEÇİŞ FİŞİ", "ucube": "UCUBE GELİŞTİRME", "kombo": "İLK KOMBO", "baki_kombo": "BAKİ KOMBOSU", "kopya_ders": "FARKLI KAYDET DERSİ",
+	"hedef": "GEÇİŞ FİŞİ", "ucube": "UCUBE GELİŞTİRME", "kombo": "İLK KOMBO", "baki_kombo": "BAKİ KOMBOSU", "kilik_ders": "DOLAP VE DEFTER",
 }
 ## Buldok'a masaüstünde yaklaşınca.
 const IDLE: Array[String] = [
@@ -264,7 +257,7 @@ static func ids() -> Array:
 
 static func fill(words: String) -> String:
 	var result := words
-	for action: String in ["w3_jump", "w3_dash", "w3_up", "w3_down", "w3_copy", "w3_paste", "w3_strip", "w3_form", "w3_act", "w3_out", "w3_left", "w3_right", "attack", "tree", "slopdex"]:
+	for action: String in ["w3_jump", "w3_dash", "w3_up", "w3_down", "w3_help", "w3_strip", "w3_form", "w3_act", "w3_out", "w3_left", "w3_right", "attack", "tree", "slopdex"]:
 		result = result.replace("[%s]" % action, "[%s]" % key_name(action))
 	return result
 
