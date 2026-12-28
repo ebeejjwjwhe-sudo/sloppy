@@ -2,6 +2,7 @@
 
 etiket_s, etiket_m, etiket_l: 12 reklamın üç boyu. etiket_dev: 3 poster. etiket_esya: soyulan 8 eşya (etiket_esya_k küçük hali).
 etiket_ozel: indirim, garanti, kazı kazan, dev, kedi. etiket_tepki: 4 yapışkan, 6 tepkime. etiket_rulo: 4 rulo, 4 evrim, 6 kaynaşma, 3 son.
+etiket_duvar_0..4: üst üste duvar kâğıtları.
 Sıralar w3_kat_etiket.gd ve w3_etiket_rulo.gd ile aynıdır. Üretimden sonra Godot --import.
 """
 import math
@@ -335,6 +336,79 @@ def special(n):
 	return p.im
 
 
+WALL = (978, 411)
+
+
+def wall(n):
+	"""Kat kat duvar kâğıdı (652 x 274 mantık pikseli): 0 mor şerit, 1 masaüstü tepesi, 2 sarı koridor, 3 uzay, 4 mavi ekran."""
+	w, h = WALL
+	rng = random.Random(40 + n)
+	im = Image.new("RGBA", WALL, INK); d = ImageDraw.Draw(im)
+	if n == 0:
+		d.rectangle((0, 0, w, h), fill="#3b3560")
+		for i in range(0, 12, 2): d.rectangle((i * 87 - 21, 0, i * 87 + 22, h), fill="#322c54")
+		d.polygon([(294, 0), (474, 0), (714, h), (54, h)], fill="#474069")
+		for i in range(0, 12, 2):
+			x = i * 87 - 21
+			for y in range(0, h, 3):
+				a, b = max(x, 294 - 240 * y / h), min(x + 43, 474 + 240 * y / h)
+				if a < b: d.rectangle((a, y, b, y + 2), fill="#3e385e")
+	elif n == 1:
+		for i, c in enumerate(["#3f8fe0", "#55a2ea", "#6fb6f2", "#8cc9f7", "#abdbfa", "#c8ebfc"]): d.rectangle((0, i * 45, w, h), fill=c)
+		for x, y, s in ((90, 60, 1.0), (330, 34, 0.7), (560, 84, 1.2), (850, 48, 0.9)):
+			for ox, oy, r in ((-44, 8, 18), (-18, -4, 26), (14, -8, 30), (44, 6, 20)): d.ellipse((x + (ox - r) * s, y + (oy - r) * s, x + (ox + r) * s, y + (oy + r) * s), fill="#ffffff")
+			d.rectangle((x - 56 * s, y + 10 * s, x + 60 * s, y + 26 * s), fill="#ffffff")
+		d.ellipse((800, 70, 880, 150), fill="#f6b52c"); d.ellipse((806, 76, 874, 144), fill="#ffdf5a")
+		for x in (826, 848): d.rectangle((x, 98, x + 5, 110), fill=INK)
+		d.arc((824, 104, 858, 130), 20, 160, fill=INK, width=4)
+		back = [(0, h)] + [(x, 250 - 42 * math.sin(x / 170 + 0.6)) for x in range(0, w + 8, 6)] + [(w, h)]
+		d.polygon(back, fill="#3f9a3c")
+		front = [(0, h)] + [(x, 300 - 56 * math.sin(x / 300 - 0.4)) for x in range(0, w + 8, 6)] + [(w, h)]
+		d.polygon(front, fill="#63c04a"); d.line(front[1:-1], fill="#96e06a", width=6)
+		for _ in range(70):
+			x = rng.randrange(w); y = rng.randrange(int(312 - 56 * math.sin(x / 300 - 0.4)), h - 2)
+			d.line([(x, y), (x + 3, y - 8), (x + 6, y)], fill="#4aa53a", width=2)
+		for x, y, c in ((26, 150, "#ffd84a"), (26, 214, "#e8e2d0"), (930, 210, "#38c0e8")):
+			d.rectangle((x - 2, y - 2, x + 34, y + 30), fill=INK); d.rectangle((x, y, x + 32, y + 28), fill=c); d.rectangle((x, y, x + 14, y + 5), fill="#ffffff")
+	elif n == 2:
+		d.rectangle((0, 0, w, h), fill="#d9b84a")
+		for y in range(0, h, 26):
+			for x in range(-20, w, 40):
+				o = 20 if (y // 26) % 2 else 0
+				d.line([(x + o, y + 14), (x + o + 10, y + 4), (x + o + 20, y + 14)], fill="#c4a23a", width=3)
+		d.polygon([(0, 0), (w, 0), (w - 190, 74), (190, 74)], fill="#efe2b0")
+		for a, b in ((0.0, 0.3), (0.45, 0.75)):
+			d.polygon([(330 + 60 * a, 74 * a + 6), (640 - 60 * a, 74 * a + 6), (640 - 60 * b, 74 * b), (330 + 60 * b, 74 * b)], fill="#fffbe0")
+		for i, c in enumerate(["#b8942e", "#9c7a22", "#7a5c18", "#4a360e", "#1d1406"]):
+			d.rectangle((400 + i * 17, 120 + i * 13, 578 - i * 17, h - i * 14), fill=c)
+		for x in (474, 494): d.rectangle((x, 236, x + 7, 246), fill="#ffffff")
+		d.rectangle((0, h - 24, w, h), fill="#8a6a24"); d.rectangle((0, h - 24, w, h - 20), fill="#f0d880")
+		for x in (120, 800):
+			d.rectangle((x - 3, 150, x + 93, h - 24), fill=INK); d.rectangle((x, 153, x + 90, h - 24), fill="#a8842c"); d.rectangle((x + 10, 164, x + 80, 240), fill="#8f6e20"); d.ellipse((x + 72, 270, x + 84, 282), fill="#ffe9a0")
+		write(d, 165, 132, "ÇIKIŞ DEĞİL", 13, "#c22b2b"); write(d, 845, 132, "BU DA DEĞİL", 13, "#c22b2b")
+	elif n == 3:
+		for i, c in enumerate(["#0d0a26", "#140f34", "#1d1546", "#281c58"]): d.rectangle((0, i * 105, w, h), fill=c)
+		for _ in range(170):
+			x, y, r = rng.randrange(w), rng.randrange(h), rng.choice((1, 1, 1, 2, 3)); d.rectangle((x, y, x + r, y + r), fill=rng.choice(("#ffffff", "#ffe9a0", "#9ad8ff", "#ff9ad0")))
+		d.ellipse((60, 40, 200, 180), fill="#ff8a5a"); d.ellipse((60, 40, 186, 166), fill="#ffb27a")
+		for x, y, r in ((100, 90, 12), (140, 130, 16), (150, 74, 8)): d.ellipse((x - r, y - r, x + r, y + r), fill="#e87a48")
+		d.ellipse((20, 92, 240, 128), outline="#ffe0b0", width=6); d.pieslice((66, 40, 194, 172), 190, 350, fill="#ffb27a")
+		d.ellipse((720, 170, 940, 390), fill="#8a94b8"); d.ellipse((728, 178, 932, 382), fill="#c3cedd"); d.ellipse((800, 250, 860, 310), fill="#281c58")
+		for i, c in enumerate(("#ff9ad0", "#ffe07a", "#7affd8")): d.arc((742 + i * 10, 192 + i * 10, 918 - i * 10, 368 - i * 10), 200, 255, fill=c, width=8)
+		d.polygon([(470, 40), (500, 90), (440, 90)], fill="#c9382f"); d.rectangle((446, 90, 494, 150), fill="#f4f0e4"); d.ellipse((458, 100, 482, 124), fill="#38c0e8"); d.polygon([(446, 130), (424, 164), (446, 150)], fill="#c9382f"); d.polygon([(494, 130), (516, 164), (494, 150)], fill="#c9382f"); d.polygon([(456, 152), (484, 152), (470, 190)], fill="#ffc23a")
+	else:
+		d.rectangle((0, 0, w, h), fill="#1658c8")
+		for y in range(0, h, 6): d.line([(0, y), (w, y)], fill="#1450b8", width=2)
+		write(d, 120, 120, ":(", 110, "#ffffff")
+		for i, words in enumerate(("DUVAR ÇALIŞMAYI DURDURDU.", "SÖKEN KİŞİ SENSİN.", "%0 TAMAMLANDI")): write(d, 800, 60 + i * 24, words, 15, "#d8ecff")
+		for y in range(25):
+			for x in range(25):
+				edge = lambda a, b: 0 <= a < 7 and 0 <= b < 7 and (a in (0, 6) or b in (0, 6) or (2 <= a <= 4 and 2 <= b <= 4))
+				if edge(x, y) or edge(x - 18, y) or edge(x, y - 18) or (not (x < 8 and y < 8 or x > 16 and y < 8 or x < 8 and y > 16) and rng.random() < 0.45): d.rectangle((740 + x * 5, 160 + y * 5, 744 + x * 5, 164 + y * 5), fill="#ffffff")
+		for i in range(9): d.rectangle((40, 240 + i * 17, 40 + rng.randrange(90, 230), 247 + i * 17), fill="#3f7fe4")
+	return im
+
+
 def row(frames, name):
 	w, h = frames[0].size
 	page = Image.new("RGBA", (w * len(frames), h))
@@ -343,6 +417,11 @@ def row(frames, name):
 
 
 if __name__ == "__main__":
+	# Duvarlar tek tek sayfadır, KATALOG için küçükleri "_k".
+	for n in range(5):
+		big = row([wall(n)], "etiket_duvar_%d" % n)
+		if n:
+			cell = Image.new("RGBA", (30, 30)); ImageDraw.Draw(cell).rectangle((0, 3, 29, 26), fill=INK); cell.paste(big.resize((28, 22), Image.BOX), (1, 4)); row([cell], "etiket_duvar_%d_k" % n)
 	pages = [row([ad(n, *SIZES[s], s) for n in range(12)], "etiket_" + s) for s in SIZES]
 	pages.append(row([giant(n) for n in range(3)], "etiket_dev"))
 	things = [thing(n) for n in range(8)]

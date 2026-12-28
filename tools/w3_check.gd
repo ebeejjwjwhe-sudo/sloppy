@@ -2151,6 +2151,7 @@ func _test_etiket() -> void:
 		join.call(pair[0], pair[1])
 	check(kat._event.is_empty() and is_equal_approx(shelf[0].load, 0.7), "olay bitince ödül yok")
 	kat.wad = {}
+	_etiket_wall(kat)
 	shelf.assign([Rulo.make("deri")])
 	kat.rulo.pack()
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
@@ -2206,6 +2207,95 @@ func _test_etiket() -> void:
 			game.kat.bot(STEP)
 			game.tick_kat(STEP)
 	panel.restore()
+
+
+## Duvar da etikettir: köşe tutulur, tek çekişte sökülür, odadakiler raftaki renkleri fırlatır; tutulmazsa para vermez. Son iki etiketi eşya kendi silker.
+func _etiket_wall(kat: Node2D) -> void:
+	const Rulo := preload("res://scripts/w3/kat/w3_etiket_rulo.gd")
+	var wall: RefCounted = kat.duvar
+	var pad: RefCounted = kat.pad
+	var shelf: Array = kat.rulo.shelf
+	var walk := func(seconds: float) -> void:
+		for i in int(seconds / STEP):
+			kat.clock += STEP
+			kat.step(STEP)
+			pad.settle()
+	pad.fire = false
+	shelf.clear()
+	kat.wild_skip()
+	kat._event = {}
+	kat._event_next = 999.0
+	check(not wall.busy() and kat.thing.state == "durur", "duvar kendiliğinden açık değil")
+	wall.due = kat.clock + 50.0
+	kat.labels.clear()
+	walk.call(1.0)
+	check(not wall.busy() and kat.thing.state != "duvar", "vakti gelmeden köşe kalkmaz")
+	kat.wild_skip()
+	wall.due = 0.0
+	kat.labels.clear()
+	walk.call(1.0)
+	check(wall.state == "kose" and kat.labels.size() == 12, "temizlenen eşyadan sonra duvarın köşesi kalkar, odada 12 etiket: %d" % kat.labels.size())
+	check(not kat.wild_ready(), "duvar açıkken coşku bekler")
+	# Dokunulmazsa kendi düşer: yumak yok, para yok.
+	kat.note("d_tepe")
+	var before: float = kat.gained
+	var old: int = wall.wall
+	walk.call(28.0)
+	check(not wall.busy() and wall.wall != old and kat.wad.is_empty(), "tutulmayan duvar kendi düşer, oyun sürer")
+	check(kat.gained == before and kat.thing.state == "durur", "boş duran duvardan kazanmaz: %.1f" % (kat.gained - before))
+	# Raf doluyken: her rulo kendi renginden çağırır.
+	shelf.assign([Rulo.make("cirt", 3, true), Rulo.make("sakiz+bal", 2)])
+	wall.start()
+	kat.thing.state = "duvar"
+	var blue: int = kat.labels.filter(func(label: Dictionary) -> bool: return label.g == "cirt").size()
+	check(kat.labels.size() == 12 + 7 + 6 and blue == 3 + 7, "rulolar odaya etiket çağırır: %d, cırt %d" % [kat.labels.size(), blue])
+	pad.aim = Vector2(400, 120)
+	pad.tap = true
+	pad.fire = true
+	kat.step(STEP)
+	pad.settle()
+	check(wall.hold.is_empty(), "duvarın ortası tutulmaz")
+	pad.aim = wall.CORNER + wall.FLAP * 0.6
+	pad.tap = true
+	kat.step(STEP)
+	pad.settle()
+	check(not wall.hold.is_empty(), "köşe tutulur")
+	pad.aim += Vector2(120, -60)
+	walk.call(0.6)
+	var half: float = wall.share
+	pad.fire = false
+	walk.call(0.5)
+	check(half > 0.03 and wall.state == "kose" and wall.open_share() >= half - 0.05, "bırakılan duvar geri yapışmaz: %.2f" % half)
+	pad.fire = true
+	pad.tap = true
+	walk.call(0.1)
+	pad.aim = Vector2(560, 40)
+	walk.call(1.6)
+	check(wall.state == "oda" and kat.wad.has("wall") and int(kat.wad.n) >= 3, "duvar tek çekişte söküldü, elde yumak: " + wall.state)
+	var n: int = kat.wad.n
+	pad.aim = Vector2(250, 180)
+	walk.call(4.0)
+	check(int(kat.wad.get("n", 0)) > n + 5, "odadakiler etiketlerini yumağa atar: %d" % int(kat.wad.get("n", 0)))
+	check(wall._rolls.filter(func(roll: Dictionary) -> bool: return roll.has("sent")).size() == 2, "evrimli ve kaynaşmış rulo odaya dalar")
+	var big: float = game.progress.job_count("etiket", "yumak")
+	pad.fire = false
+	for roll: Dictionary in shelf:
+		roll.load = 0.0
+	walk.call(8.0)
+	check(not wall.busy() and shelf.all(func(roll: Dictionary) -> bool: return float(roll.load) >= 0.5), "duvar kendi biter, rulolar yarım dolar")
+	check(game.progress.job_count("etiket", "yumak") == big, "duvarın topu büyük yumak işine sayılmaz")
+	# Son iki etiketi kimse aramaz.
+	kat.wild_skip()
+	wall.due = kat.clock + 50.0
+	while kat.labels.size() > 2:
+		kat.labels.remove_at(0)
+	for label: Dictionary in kat.labels:
+		label.tag = ""
+		label.size = 0
+	walk.call(0.7)
+	check(kat.labels.is_empty() and kat.thing.state == "gider", "son iki etiketi eşya kendi silker")
+	kat.wild_skip()
+	kat.wad = {}
 
 
 ## Kat 9: beyan gerçek olur, parça takılır, kaşe zinciri, emsal, kayıt, F2 elleri, cep.
