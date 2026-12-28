@@ -8,6 +8,7 @@ const Yol := preload("res://scripts/w3/kat/w3_asfalt_yol.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_asfalt_cizim.gd")
 const RECIPES := Yol.RECIPES
 const DEMOS: Array[Dictionary] = [
+	{"id": "duvar", "name": "YOL AYAĞA KALKTI"},
 	{"id": "kasis", "name": "KASİSLİ TUR"},
 	{"id": "evrim", "name": "EVRİMLEŞMİŞ DÖRT RENK"},
 	{"id": "kay", "name": "ALTI KAYNAŞMIŞ KEMER"},
@@ -72,6 +73,8 @@ const DEX_OWN: Array[Dictionary] = [
 	{"id": "h_zeplin", "name": "ZEPLİN", "text": "İçinde kaptan yok. Dışında var, tutunuyor.", "rare": 2, "sheet": "asfalt_sey", "frame": 6},
 	{"id": "alttan", "name": "ALTINDAN GEÇTİN", "text": "Şoför camdan el salladı. Teker yok, el var.", "rare": 1, "sheet": "asfalt_kuvet", "frame": 0},
 	{"id": "yirmi", "name": "YİRMİLİK DALGA", "text": "Hava trafik kontrol aradı, meşguldük.", "rare": 4, "sheet": "asfalt_sey", "frame": 11},
+	{"id": "duvar", "name": "DUVAR OLAN YOL", "text": "Yol yoruldu, ayağa kalktı. Trafik kalkamadı.", "rare": 2, "sheet": "asfalt_yol", "frame": 25},
+	{"id": "tavan", "name": "TAVANDA SEYİR", "text": "Aşağısı gökyüzü. Emniyet kemeri yukarıda.", "rare": 3, "sheet": "asfalt_kuvet", "frame": 4},
 	{"id": "kupa", "name": "BİRİNCİLİK", "text": "Rakiplerin gökteydi. Sayılır.", "rare": 3, "sheet": "asfalt_sey", "frame": 11},
 ]
 const DEX: Array[Dictionary] = DEX_OWN + Yol.DEX
@@ -138,6 +141,14 @@ const FOLD := 10.0
 const FLAT := 2.0
 const FOLD_TIME := 0.5
 const OVER := 1.1
+## Yol, bu kadar kat birikince ayağa kalkar; sonra dinlenir.
+const STAND_FIRST := 18.0
+const STAND_NEXT := 55.0
+const STAND_REST := 60.0
+const STAND_TIME: Dictionary = {"kalk": 2.8, "duvar": 8.5, "ters": 7.5, "in": 0.7}
+const STAND_FAR := 70.0
+const FALL_PAY := 0.2
+const LAND_PAY := 0.25
 
 var yol := Yol.new()
 var art := Cizim.new()
@@ -198,6 +209,16 @@ var _also := ""
 var _bot_want := 1
 var _bot_wait := 0.0
 var _bot_x := 0.0
+## YOL AYAĞA KALKTI: {phase "kalk"/"duvar"/"ters"/"in", t, from: duvarın dibi, torn: koparılan renkler}. Boşsa yol yerde.
+var stand: Dictionary = {}
+## Yoldan kopan parçalar ve yerlerinde kalan delikler.
+var slabs: Array[Dictionary] = []
+var holes: Array[Dictionary] = []
+## Son katlanan renkler: ayağa kalkan yol bunlardan örülür.
+var own_paint: Array[int] = []
+var _stack := 0.0
+var _stack_need := STAND_FIRST
+var _stand_rest := 0.0
 
 
 # ---------------------------------------------------------------- kuruluş ve kayıt
@@ -272,6 +293,8 @@ func mat_at(at: float, lane: int) -> int:
 		# Kamyon üç rengi de getirir; dördüncüsü açıksa o da karışır.
 		var open := maxi(3, yol.opened())
 		return (lane + int(fposmod(at, LAP) / (PATCH * 3.0))) % open
+	if not stand.is_empty() and at >= float(stand.from) and stand.phase != "in":
+		return stand.paint[(int(at / 12.5) + lane) % stand.paint.size()]
 	var n := int(fposmod(at, LAP) / PATCH)
 	var pick := (n * 5 + lane * 7 + (n / 4) * 3 + (n * lane) % 3) % 6
 	if pick > 3:
@@ -286,7 +309,7 @@ func _is(event: String) -> bool:
 # ---------------------------------------------------------------- araçlar
 
 func _want() -> int:
-	return 13 + int(up("trafik")) + (8 if wild() else 0)
+	return 13 + int(up("trafik")) + (8 if wild() else 0) + (9 if gripping() else 0)
 
 
 func _roll() -> int:
@@ -307,7 +330,7 @@ func _car(n: int, rel: float, at_x: float) -> Dictionary:
 		"turn": 0.0, "spin": 0.0, "worth": facts.worth, "need": facts.need, "size": facts.size, "flat": 0.0, "wave": {}, "grow": 0.0, "rival": -1, "fire": false, "tar": false, "boom": false,
 		"ice": 0.0, "hang": 0.0, "under": rel > 1.5, "young": false, "gone": false, "rained": false, "swap": randf_range(2.0, 6.0),
 	}
-	if _is("ters") and n != 6:
+	if n != 6 and (_is("ters") or on_wall()):
 		car.v = -9.0
 	cars.append(car)
 	return car
@@ -373,6 +396,9 @@ func _launch(car: Dictionary, power: int, wave: Dictionary, skew := 0.0) -> bool
 	if float(car.ice) > 0.0:
 		_shatter(car)
 		return true
+	if gripping():
+		# Duvarda herkes hafif: yer çekimi yardım eder.
+		power += 1
 	if power < int(car.need):
 		if float(car.y) <= 0.0:
 			car.air = true
@@ -400,7 +426,13 @@ func _launch(car: Dictionary, power: int, wave: Dictionary, skew := 0.0) -> bool
 	car.wave = wave
 	car.under = float(car.s) - s > 1.5
 	wave.hits = int(wave.get("hits", 0)) + 1
-	_guide(car, power, bool(wave.get("sling", false)))
+	if gripping():
+		car.vy = randf_range(3.5, 6.0) if on_wall() else 2.0
+		car.vs = 2.0 + 4.0 * minf(power, 5.0) if on_wall() else v * 0.6
+		car.hop = 0
+		car.bowl = 0
+	else:
+		_guide(car, power, bool(wave.get("sling", false)))
 	job("dalga", float(wave.hits))
 	if wave.hits == 20:
 		note("yirmi", _spot(car))
@@ -454,6 +486,7 @@ func _crush(car: Dictionary, times := 1.0, quietly := false) -> void:
 		worth *= 1.0 + 0.25 * float(car.hang)
 	if wave.get("bump", false):
 		worth *= 0.6
+	worth *= float(wave.get("share", 1.0))
 	if car.tar:
 		worth *= 2.0 if yol.evolved[2] else 1.4
 	if _is("ters"):
@@ -520,7 +553,7 @@ func _land(car: Dictionary) -> void:
 	for other in cars:
 		if hit < 2 and not is_same(other, car) and not other.air and not other.gone and float(other.flat) <= 0.0 and absf(float(other.s) - float(car.s)) < 4.5 and absf(float(other.x) - float(car.x)) < 0.42:
 			hit += 1
-			if _launch(other, int(other.need), {"paints": [0, 0, 0, 0], "hits": int(car.wave.get("hits", 0)), "bump": car.wave.get("bump", false)}):
+			if _launch(other, int(other.need), {"paints": [0, 0, 0, 0], "hits": int(car.wave.get("hits", 0)), "bump": car.wave.get("bump", false), "share": car.wave.get("share", 1.0)}):
 				_say(other, "ZİNCİR", RetroUI.ACCENT_AMBER)
 	if not giant.is_empty() and absf(float(giant.s) - float(car.s)) < 9.0 and float(giant.sore) <= 0.0:
 		_hurt_giant()
@@ -569,6 +602,9 @@ func _step_cars(delta: float) -> void:
 
 
 func _fly(car: Dictionary, delta: float) -> void:
+	if gripping() and not car.get("weak", false):
+		_fall(car, delta)
+		return
 	car.vy = float(car.vy) - _pull_down(car) * delta
 	car.y = float(car.y) + float(car.vy) * delta
 	car.s = float(car.s) + float(car.vs) * delta
@@ -689,6 +725,21 @@ var jelly_wave := {"paints": [0, 0, 0, 0], "hits": 0}
 
 
 func _bump_into(car: Dictionary) -> void:
+	if gripping():
+		# Yağan trafik küvetten seker, para vermez: duvarda parayı katlamak getirir.
+		car.lane = LANES[(lane_of(float(car.x)) + 1 + randi() % 2) % 3]
+		car.x = move_toward(float(car.x), float(car.lane), 0.3)
+		car.v = v + 4.0
+		car.air = true
+		car.weak = true
+		car.vy = 6.0
+		car.vs = v + 6.0
+		car.vx = 0.0
+		car.hop = 0
+		v *= 0.85
+		_say(car, "PARDON", RetroUI.TEXT_LIGHT, 10)
+		play("tokat", 1.3, 80)
+		return
 	if turbo > 0.0 and _rocket > 0.0 or baki("hinc"):
 		_launch(car, maxi(2, int(car.need)), {"paints": [0, 0, 0, 0], "hits": 0}, (float(car.x) - x) * 3.0)
 		jolt(2.0, 0.1)
@@ -720,7 +771,7 @@ func _refill(delta: float) -> void:
 	var ahead := cars.filter(func(car: Dictionary) -> bool: return float(car.s) > s and int(car.rival) < 0 and not car.air and float(car.flat) <= 0.0).size()
 	if ahead < _want():
 		_spawn = 0.12
-		var car := _car(_roll(), randf_range(95.0, FAR), LANES[randi() % 3])
+		var car := _car(_roll(), randf_range(60.0, 120.0) if gripping() else randf_range(95.0, FAR), LANES[randi() % 3])
 		if _is("balon"):
 			car.n = 9
 			car.need = 1
@@ -737,6 +788,12 @@ func _release(power: int, colors: Array[int], own := true) -> void:
 		if m >= 0:
 			wave.paints[m] += 1
 	if own:
+		_stack += power
+		for m in colors:
+			if m >= 0:
+				own_paint.append(m)
+		while own_paint.size() > 6:
+			own_paint.pop_front()
 		var rows := yol.mix(self, colors)
 		for m in colors:
 			if m >= 0:
@@ -762,6 +819,8 @@ func _release(power: int, colors: Array[int], own := true) -> void:
 		if not giant.is_empty() and power >= 2 and float(giant.s) - s < wave.reach:
 			_hurt_giant()
 	waves.append(wave)
+	if own and gripping():
+		_tear(colors)
 	if has_up("geri"):
 		var back := wave.duplicate()
 		back.back = true
@@ -959,6 +1018,8 @@ func _step_things(delta: float) -> void:
 
 
 func _step_targets(delta: float) -> void:
+	if not stand.is_empty():
+		return
 	_truck_next -= delta * (2.0 if combo("servis") else 1.0)
 	if truck.is_empty() and _truck_next <= 0.0 and yol.runs >= 3:
 		truck = {"s": s + 110.0, "x": 0.0, "v": 21.0, "left": 20.0, "gulp": 0.0, "ate": 0}
@@ -1095,6 +1156,7 @@ func step(delta: float) -> void:
 	_step_things(delta)
 	_step_targets(delta)
 	_step_show(delta)
+	_step_stand(delta)
 	_step_race()
 	_step_extras(delta)
 	_step_event(delta)
@@ -1267,8 +1329,218 @@ func _step_extras(delta: float) -> void:
 				break
 
 
+# ---------------------------------------------------------------- yol ayağa kalktı
+
+## Araba duvarda ya da tavanda: yer çekimi yola değil, yolun dışına çeker.
+func gripping() -> bool:
+	return not stand.is_empty() and stand.phase in ["duvar", "ters"]
+
+
+func on_wall() -> bool:
+	return not stand.is_empty() and stand.phase == "duvar"
+
+
+## Yolun ufku ne kadar kalkmış (0-1): gösterge yerine yolun kendisi haber verir.
+func stand_near() -> float:
+	return clampf(_stack / _stack_need, 0.0, 1.0) if stand.is_empty() and _stand_rest <= 0.0 else 0.0
+
+
+func _stand_start() -> void:
+	# Duvar oyuncunun renklerinden örülür; tek renk kaldıysa açılmış ötekiler aralara girer.
+	var paint := own_paint.duplicate()
+	for m in yol.opened():
+		if m not in paint:
+			paint.insert((m * 2 + 1) % (paint.size() + 1), m)
+	stand = {"phase": "kalk", "t": 0.0, "from": s + STAND_FAR, "torn": [], "paint": paint}
+	_stack = 0.0
+	_stack_need = STAND_NEXT
+	truck = {}
+	zep = {}
+	shout("YOL AYAĞA KALKTI", Color("ffd95a"))
+	play("ray_bin", 0.6)
+	jolt(4.0, 0.7)
+
+
+func _step_stand(delta: float) -> void:
+	if stand.is_empty():
+		_stand_rest = maxf(0.0, _stand_rest - delta)
+		if _stand_rest <= 0.0 and _stack >= _stack_need and own_paint.size() >= 2 and not holding and not wild() and _event.is_empty() and finale.is_empty() and giant.is_empty() and curl < 0.02 and yol.runs >= 6:
+			_stand_start()
+		return
+	stand.t = float(stand.t) + delta
+	var done: bool = float(stand.t) >= float(STAND_TIME[stand.phase])
+	if stand.phase == "kalk":
+		stand.from = s + STAND_FAR * maxf(0.0, 1.0 - float(stand.t) / float(STAND_TIME.kalk))
+	elif not finale.is_empty() and stand.phase != "in":
+		# Son gösteri düz yol ister.
+		done = true
+		stand.phase = "ters"
+	_step_slabs(delta)
+	if not done:
+		return
+	stand.t = 0.0
+	match str(stand.phase):
+		"kalk":
+			stand.phase = "duvar"
+			note("duvar", Vector2(320, 180))
+			play("bant", 0.5)
+			jolt(3.0, 0.3)
+			for car in cars:
+				if int(car.rival) < 0 and not car.air:
+					car.v = randf_range(-12.0, -6.0)
+		"duvar":
+			stand.phase = "ters"
+			note("tavan", Vector2(320, 180))
+			shout("ŞİMDİ DE TAVAN", Color("8ff0ff"))
+			play("sihir", 0.6)
+			for car in cars:
+				if int(car.rival) < 0 and not car.air:
+					car.v = randf_range(8.0, 13.0)
+		"ters":
+			stand.phase = "in"
+			play("firlat", 0.6)
+		"in":
+			_stand_end()
+
+
+## Yol yere oturur: çarpma dalgası koparılan renklerle gider, havada kalan her şey yağar.
+func _stand_end() -> void:
+	var torn: Array = stand.torn
+	stand = {}
+	slabs.clear()
+	holes.clear()
+	_stand_rest = STAND_REST
+	_event_next = maxf(_event_next, 6.0)
+	for car in cars:
+		if car.air and not car.get("weak", false):
+			car.vy = minf(float(car.vy), 0.0)
+			car.y = minf(float(car.y), 12.0)
+			car.wave.share = LAND_PAY
+		elif float(car.v) < 0.0 and int(car.rival) < 0:
+			car.v = randf_range(10.0, 14.0)
+	vy = 6.0
+	y = maxf(y, 0.05)
+	var colors: Array[int] = []
+	colors.assign(torn.slice(-2))
+	if not wild():
+		_release(3, colors, false)
+		for wave in waves:
+			wave.share = LAND_PAY
+		play("cokus", 1.1)
+		jolt(6.0, 0.4)
+
+
+## Katlanan kısım renkleriyle birlikte yoldan kopar.
+func _tear(colors: Array[int]) -> void:
+	for i in colors.size():
+		var m := maxi(0, colors[i])
+		stand.torn.append(m)
+		var paints := [0, 0, 0, 0]
+		paints[m] = 1
+		slabs.append({"m": m, "s": s + ZONE + 5.0 + i * 5.0, "x": clampf(x, -0.5, 0.5), "y": 0.4 + 0.3 * i, "vs": v + 20.0 + 7.0 * i, "vy": 2.5, "vx": 0.0, "turn": 0.0, "spin": randf_range(2.0, 4.0), "size": 1.0, "hop": 1, "age": 0.0, "wave": {"paints": paints, "hits": 0}})
+	holes.append({"from": s + ZONE, "to": s + ZONE + minf(18.0, 9.0 * colors.size())})
+	play("cokus", 1.5, 200)
+
+
+## Parçalar trafiği süpürür. Pembe seker, buz ikiye bölünür, zift çeker, turbo durmadan gider.
+func _step_slabs(delta: float) -> void:
+	for i in range(holes.size() - 1, -1, -1):
+		var hole := holes[i]
+		if s >= float(hole.from) - 1.0 and y <= 0.0 and not hole.get("done", false):
+			# Küvet deliği kendi atlar.
+			hole.done = true
+			vy = minf(9.0, G * (float(hole.to) - s + 2.0) / (2.0 * maxf(v, 12.0)))
+			y = 0.05
+			play("zipla", 1.1)
+		if s > float(hole.to) + 4.0:
+			holes.remove_at(i)
+	for i in range(slabs.size() - 1, -1, -1):
+		var slab := slabs[i]
+		var m := int(slab.m)
+		slab.age = float(slab.age) + delta
+		slab.turn = float(slab.turn) + float(slab.spin) * delta
+		var rel := float(slab.s) - s
+		var over := false
+		if on_wall():
+			if m != 3:
+				slab.vs = float(slab.vs) - 30.0 * delta
+			slab.y = minf(3.0, float(slab.y) + float(slab.vy) * delta)
+			if m == 0 and rel < 5.0 and float(slab.vs) < 0.0 and int(slab.hop) > 0:
+				slab.hop = 0
+				slab.vs = v + 28.0
+				play("zipla", 1.3)
+			over = rel < -6.0 or rel > 120.0
+		else:
+			if m != 3 or float(slab.age) > 0.9:
+				slab.vy = float(slab.vy) + G * delta
+			slab.vs = lerpf(float(slab.vs), v + 4.0, minf(1.0, delta * 1.5))
+			slab.y = float(slab.y) + float(slab.vy) * delta
+			if m == 0 and float(slab.y) > 10.0 and int(slab.hop) > 0:
+				slab.hop = 0
+				slab.vy = -21.0
+				play("zipla", 1.3)
+			slab.y = maxf(0.3, float(slab.y))
+			over = float(slab.y) > 24.0
+		slab.s = float(slab.s) + float(slab.vs) * delta
+		slab.x = clampf(float(slab.x) + float(slab.vx) * delta, -0.8, 0.8)
+		if m == 1 and float(slab.age) > 0.45 and int(slab.hop) > 0:
+			slab.hop = 0
+			slab.size = 0.7
+			slab.vx = 0.9
+			var twin := slab.duplicate(true)
+			twin.vx = -0.9
+			twin.wave = slab.wave
+			slabs.append(twin)
+			play("don_biter", 1.2, 60)
+		if float(slab.y) < 4.0:
+			for car in cars:
+				if car.air or car.gone or float(car.flat) > 0.0 or int(car.rival) >= 0:
+					continue
+				var gap := absf(float(car.s) - float(slab.s))
+				if m == 2 and gap < 16.0:
+					car.x = move_toward(float(car.x), float(slab.x), 1.8 * delta)
+				if gap < 4.5 and absf(float(car.x) - float(slab.x)) < 0.5 * float(slab.size) + 0.1:
+					_launch(car, 3, slab.wave)
+		if over:
+			if not quiet and not on_wall():
+				fx.burst(art.spot(maxf(4.0, geo(rel)), float(slab.x), 22.0).clamp(Vector2(20, 60), Vector2(620, 335)), Yol.TINT[m], 16, 200.0)
+				play("patla", 1.4, 90)
+				jolt(1.5, 0.1)
+			slabs.remove_at(i)
+
+
+## Duvardan kopan üstümüzden aşağı yağar, tavandan kopan gökyüzüne düşer. Para gözden kaybolunca gelir.
+func _fall(car: Dictionary, delta: float) -> void:
+	if on_wall():
+		car.vs = float(car.vs) - 26.0 * delta
+		car.vy = move_toward(float(car.vy), 0.8, 7.0 * delta)
+		car.y = minf(3.4, float(car.y) + float(car.vy) * delta)
+	else:
+		car.vy = float(car.vy) + G * delta
+		car.y = float(car.y) + float(car.vy) * delta
+	car.s = float(car.s) + float(car.vs) * delta
+	car.x = clampf(float(car.x) + float(car.vx) * delta, -0.95, 0.95)
+	car.turn = float(car.turn) + float(car.spin) * delta
+	car.hang = float(car.hang) + delta
+	var rel := float(car.s) - s
+	if car.under and rel < 1.0:
+		car.under = false
+		if absf(float(car.x) - x) < 0.5 and float(car.y) > 1.2:
+			job("alt")
+			note("alttan", _spot(car))
+			turbo = maxf(turbo, 0.7)
+			_say(car, "ALTINDAN!", Color("8ff0ff"), 13)
+			play("ray_bin", 1.3)
+	if rel < -6.0 or float(car.y) > 24.0:
+		_crush(car, FALL_PAY, true)
+		play("tokat", randf_range(0.7, 1.0), 60)
+		car.gone = int(car.rival) < 0
+
+
 func _step_event(delta: float) -> void:
 	if _event.is_empty():
+		if not stand.is_empty():
+			return
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and yol.runs >= 4:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last and (what != "boya" or yol.opened() >= 3)))
@@ -1333,6 +1605,8 @@ const WILD_PAIRS := [["konvoy", "yagmur"], ["koni", "balon"], ["ters", "polis"],
 
 
 func wild_start() -> void:
+	if not stand.is_empty():
+		_stand_end()
 	_curl_to = 0.3
 	play("bant", 0.5)
 
@@ -1369,6 +1643,8 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	if not stand.is_empty():
+		_stand_end()
 	finale = {}
 	_demo_hold = false
 	yol.runs = maxi(yol.runs, 14)
@@ -1427,6 +1703,11 @@ func demo(what: String) -> void:
 	folds = 0.0
 	mats.clear()
 	match what:
+		"duvar":
+			own_paint.assign([0, 1, 2, 3, 0, 2])
+			_event = {}
+			giant = {}
+			_stand_start()
 		"kasis":
 			for i in 6:
 				yol.leave(s + 60.0 + i * 70.0, {"kind": i, "fused": false}, 7)
@@ -1455,7 +1736,7 @@ func demo(what: String) -> void:
 
 ## W3_IZ=1 denemesinde: ne oluyor?
 func trace() -> String:
-	return "yol %.0f  araç %d  hız %.0f  sıra %d  renk %s  kasis %d" % [s, cars.size(), v, place, str(yol.xp), yol.bumps.size()]
+	return "yol %.0f  araç %d  hız %.0f  sıra %d  renk %s  kasis %d  toplam %.1f" % [s, cars.size(), v, place, str(yol.xp), yol.bumps.size(), gained]
 
 
 func _draw() -> void:

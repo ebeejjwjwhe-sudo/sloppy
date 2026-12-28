@@ -2508,6 +2508,88 @@ func _test_asfalt() -> void:
 	check(game.progress.asfalt.is_empty(), "KAYDIMA DÖN yolu da geri koyar")
 
 
+## YOL AYAĞA KALKTI: kat biriktikçe gelir, renkler parça olur, parça süpürür, kendi biter, boşta para yok.
+func _test_asfalt_duvar() -> void:
+	fresh(W3Progress.COINS)
+	game.enter_kat(game.rooms[W3Progress.room_index("asfalt")])
+	var kat: Node2D = game.kat
+	kat.yol.runs = 14
+	kat._event_next = 999.0
+	kat._stack = 999.0
+	kat.own_paint.assign([0])
+	game.tick_kat(STEP)
+	check(kat.stand.is_empty(), "tek katlık renkle duvar örülmez")
+	kat.own_paint.assign([0, 0])
+	kat._event = kat.EVENTS[0]
+	kat._event_left = 9.0
+	game.tick_kat(STEP)
+	check(kat.stand.is_empty(), "olay sürerken yol ayağa kalkmaz")
+	kat._event = {}
+	game.tick_kat(STEP)
+	check(not kat.stand.is_empty() and kat._stack == 0.0, "yeterince kat birikince yol ayağa kalkar")
+	var tints := {}
+	for i in 90:
+		tints[kat.mat_at(float(kat.stand.from) + i / 3 * 7.0, i % 3)] = true
+	check(tints.size() == 4 and not tints.has(-1), "duvarda çıplak asfalt yok, açılmış her renk var: %s %s" % [tints, kat.stand])
+	for i in 60 * 3:
+		game.tick_kat(STEP)
+	check(kat.on_wall() and kat._event.is_empty(), "duvara çıkılır, araya olay girmez")
+	# Boşta duran oyuncu para kazanmaz.
+	var had: float = kat.gained
+	for i in 60 * 3:
+		kat.waves.clear()
+		game.tick_kat(STEP)
+	check(kat.on_wall() and kat.gained - had < 0.5 * kat._strength() * 20.0 and kat.slabs.is_empty(), "katlamadan parça kopmaz, boş duran para basmaz (%.2f)" % (kat.gained - had))
+	for m in 4:
+		kat.slabs.clear()
+		kat.holes.clear()
+		kat.cars.clear()
+		kat._tear([m] as Array[int])
+		check(kat.slabs.size() == 1 and int(kat.slabs[0].m) == m and kat.holes.size() == 1, "katlanan renk parça olup kopar: %d" % m)
+		var car: Dictionary = kat._car(5, 26.0, kat.slabs[0].x)
+		car.v = 0.0
+		var most := 1
+		var paid: float = kat.gained
+		var wave: Dictionary = kat.slabs[0].wave
+		for i in 50:
+			kat._spawn = 9.0
+			kat._step_slabs(STEP)
+			most = maxi(most, kat.slabs.size())
+		check(int(wave.hits) == 1 and car.air, "parça önüne çıkan tırı bile koparır: %d" % m)
+		check(most == (2 if m == 1 else 1), "yalnız buz ikiye bölünür: %d" % m)
+		for i in 60 * 3:
+			kat._fall(car, STEP)
+			if car.gone:
+				break
+		kat._pay_out(1.0)
+		check(car.gone and kat.gained > paid, "duvardan düşen araba gözden kaybolunca öder: %d" % m)
+	for i in 60 * 8:
+		game.tick_kat(STEP)
+		if kat.stand.get("phase", "") == "ters":
+			break
+	check(kat.gripping() and not kat.on_wall(), "duvarın sonunda tavana geçilir")
+	kat.slabs.clear()
+	kat._tear([2, 3] as Array[int])
+	for i in 60 * 10:
+		game.tick_kat(STEP)
+		if kat.stand.is_empty():
+			break
+	check(kat.stand.is_empty() and kat.slabs.is_empty() and kat.holes.is_empty() and kat._stand_rest > 50.0, "yol kendi yere iner ve dinlenir")
+	check(kat.waves.any(func(wave: Dictionary) -> bool: return int(wave.power) == 3 and int(wave.paints[2]) + int(wave.paints[3]) == 2), "iniş dalgası koparılan renkleri taşır")
+	check(game.progress.dex.has("asfalt:duvar") and game.progress.dex.has("asfalt:tavan"), "duvar ve tavan deftere girer")
+	kat._stack = 999.0
+	game.tick_kat(STEP)
+	check(kat.stand.is_empty(), "dinlenmeden bir daha kalkmaz")
+	kat._stand_start()
+	kat.wild_start()
+	check(kat.stand.is_empty(), "coşku gelince yol yere iner")
+	kat.wild_end()
+	kat._stand_start()
+	kat.demo("son1")
+	check(kat.stand.is_empty(), "son gösteri düz yolda başlar")
+	game.leave_kat()
+
+
 ## Kat 11: kelime uzar, bırakınca kapar; birleşir, evrimleşir, kaynaşır; kayıt, 27 hazır el, F2 sayfaları.
 func _test_hece() -> void:
 	const Agiz := preload("res://scripts/w3/kat/w3_hece_agiz.gd")
