@@ -10,6 +10,7 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - World 3'ün yeni halini kullanıcı 26.12.2026'da baştan sona oynadı, notları aşağıda "World 3" bölümünde. Kopya (Ctrl+C/V) ve kombolara hiç dokunmadı.
 
 - World 3'ün VARDİYA'sı, kat dersi ve kart seçimi; World 4'ün (Ucube Yolu: yol ayrımı, altı Boss, hamiler, kabuk, mahalle, kahramanlar) ve World 5'in (ada koparma) yeni hali: kullanıcının denemesi bekleniyor. Kalanlar world45.md "Eksikler"de.
+- World 5'in yeni yönü (sayı kılıcı, docs/world5_tasarim.md) kullanıcının onayını bekliyor. Onaylarsa yalnız İLK DİLİM yapılır; sevilmezse orada durulur.
 
 ## World 1 ve 2
 

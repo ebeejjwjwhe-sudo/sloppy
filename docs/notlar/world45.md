@@ -29,6 +29,14 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
   - Yeniden ölçmek için robot: `yol.skill` iade payı, `yol.style` yalniz | hasar | organ | dert | can (`LEAN`). `yalniz` çıktığı an hasar kartını alır, başka şeye bakmaz: en iyi sonuç onun olursa denge bozulmuş demektir.
 - Kural `w4_yol.gd`, tablolar `w4_bilgi.gd`, pencere `w4_game.gd` ve `w4_mahalle.gd`, kayıt `user://sloppy_world4.json` (sürüm 4; eski köyün evleri dükkân olarak taşınır, sığmayanın parası bağcık olur). Çizim `tools/build_w4_ucube.py` (beden, organ, eşya, olay), `build_w4_hami.py` (hami, hediye, huy, hava, dükkân, kahraman kafası, kabuk), `build_w4.py` (zemin, düşman, Boss).
 
+## World 5: yeni yön (29.12.2026, yalnız tasarım)
+
+- Kullanıcı itch.io'daki incremental + roguelike oyunlarına, tırtsalar Dead Cells gibilere bakıp "bunu nasıl incremental yaparız"ın araştırılmasını istedi. Sonuç [RAPOR.md](../research/world5/RAPOR.md), tasarım [world5_tasarim.md](../world5_tasarim.md). Kod yok, kullanıcı henüz onaylamadı.
+- Kural: KILICIN BİR SAYI, NE OKUNUYORSA O OLUR. Yandan görünen hızlı dövüş; her kelime bir vuruş (100 YÜZ dalga, 1.000 BİN biner ezer). Sayı büyüyünce kombo da uzar; incremental tarafı buradan gelir.
+- Oyuncuya hiç hesap yaptırma: en büyük risk eğitici oyun gibi durması.
+- Tempo hesabı `python -X utf8 docs/research/world5/sayi_robot.py orta` (kâğıt üstü; süreler varsayım). Kural ya da fiyat değişirse önce orada dene.
+- Aşağıdaki sıra tabanlı ZEMİN KAT çalışıyor ve duruyor. Yeni oyun onun yanına yapılır, eskisi silinmez.
+
 ## World 5: ZEMİN KAT
 
 - Kullanıcı roguelike istedi, esini bize bıraktı: Into the Breach (niyet önceden görünür, itmek vurmaktan iyidir) ve 868-HACK (küçük oda, az tuş).
