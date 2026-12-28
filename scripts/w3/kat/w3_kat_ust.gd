@@ -117,6 +117,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "klon", "name": "KOPYALA YAPIŞTIR", "text": "Bütün canlılardan birer tane daha", "time": 9.0, "tint": "8fe0ff"},
 	{"id": "tek", "name": "ORTAK DİLEK", "text": "Herkes aynı şeyi istiyor", "time": 14.0, "tint": "c8a8ff"},
 	{"id": "reklam", "name": "REKLAM BASKINI", "text": "Reklamların üstünden pencere geçir", "time": 14.0, "tint": "ffb060"},
+	{"id": "simge", "name": "SİMGELEŞTİ", "text": "Alt kenarda simge var. Üstünden pencere kaydır, tam ekran patlasın", "time": 14.0, "tint": "7fe3ff"},
 ]
 
 const AREA := Rect2(12, 40, 616, 274)
@@ -772,9 +773,20 @@ func _zone(next: Dictionary, key: String, kind: int, space: Rect2, one: Dictiona
 	var old: Dictionary = _memory.get(key, {"age": 0.0, "wait": 0.0, "frozen": false, "kind": kind})
 	var still := minf(one.still, two.still)
 	var sun := masa.evolved[1] and (int(one.id) == 1 or int(two.id) == 1)
-	var frozen: bool = still > freeze_time() and not wild() and not sun and masa.runs > 6
-	var mind := {"age": float(old.age) + delta if int(old.kind) == kind or int(one.id) >= 10 else 0.0, "wait": maxf(0.0, float(old.wait) - delta), "frozen": frozen, "kind": kind}
-	var zone := {"key": key, "kind": kind, "also": -1, "area": space, "along": _along(space, one, two), "age": mind.age, "frozen": frozen, "soup": false, "a": one, "b": two, "left": 1.0 - still / freeze_time()}
+	var land := area()
+	var corner := (space.position.x <= land.position.x + 18.0 or space.end.x >= land.end.x - 18.0) and (space.position.y <= land.position.y + 18.0 or space.end.y >= land.end.y - 18.0)
+	# KÖŞE: donma sayacı yarı hızda işler. Hiç donmasa boşa bırakılan masa para basardı.
+	var most := freeze_time() * (2.0 if corner else 1.0)
+	var frozen: bool = still > most and not wild() and not sun and masa.runs > 6
+	var mind := {"age": float(old.age) + delta if int(old.kind) == kind or int(one.id) >= 10 else 0.0, "wait": maxf(0.0, float(old.wait) - delta), "frozen": frozen, "kind": kind, "corner": corner}
+	var zone := {"key": key, "kind": kind, "also": -1, "area": space, "along": _along(space, one, two), "age": mind.age, "frozen": frozen, "soup": false, "a": one, "b": two, "left": 1.0 - still / most}
+	if corner and not old.get("corner", false) and int(one.id) < 10 and finale.is_empty() and masa.runs > 6:
+		_say(space.get_center(), "KÖŞEYE OTURDU", RetroUI.SHIELD_BLUE, 11)
+	if corner and not frozen and finale.is_empty():
+		var mid := space.get_center()
+		for c in critters:
+			if int(c.state) == 0 and int(c.wish) == kind and c.at.distance_to(mid) < 160.0:
+				c.at = c.at.move_toward(mid, 45.0 * delta)
 	zone.merge(extra, true)
 	mind.frozen = zone.frozen
 	next[key] = mind
@@ -1250,7 +1262,25 @@ func _is(event: String) -> bool:
 	return not _event.is_empty() and (_event.id == event or _also == event)
 
 
+## SİMGELEŞTİ olayının alt kenardaki simgesi: {id, at, wait}
+var tray_win: Dictionary = {}
+
+
 func _step_event(delta: float) -> void:
+	if not tray_win.is_empty():
+		tray_win.wait = maxf(0.0, float(tray_win.wait) - delta)
+		for item in windows:
+			if float(tray_win.wait) > 0.0 or item.vel.length() < 60.0 or not rect_of(item).grow(12.0).has_point(tray_win.at):
+				continue
+			# Simge ile üstünden geçen pencere kesişir; aynı pencereyse masanın istediği olur.
+			var pair := int(item.id) - 10 if int(item.id) >= 10 else (menu[0] / 2 if int(item.id) == int(tray_win.id) else Masa.pair(tray_win.id, item.id))
+			spots.append({"kind": pair * 2 + 1, "area": area().grow(-24.0), "left": 3.0})
+			tray_win = {}
+			_event_left = minf(_event_left, 3.0)
+			shout("TAM EKRAN!", Color("7fe3ff"))
+			play("buyuk_surum", 1.1)
+			jolt(5.0, 0.25)
+			break
 	if _event.is_empty():
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and masa.runs >= 12:
@@ -1271,6 +1301,7 @@ func _step_event(delta: float) -> void:
 	if _event_left <= 0.0:
 		_event = {}
 		_also = ""
+		tray_win = {}
 		tilt = Vector2.ZERO
 		_event_next = randf_range(15.0, 21.0) * rush()
 		for c in critters:
@@ -1285,6 +1316,7 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
+	tray_win = {}
 	shout(what.name, Color(str(what.tint)))
 	play("cakis_uyari")
 	match str(what.id):
@@ -1314,6 +1346,8 @@ func _start_event(what: Dictionary) -> void:
 			for c in critters:
 				if c.big.is_empty():
 					c.wish = wish
+		"simge":
+			tray_win = {"id": randi() % maxi(1, _open), "at": Vector2(randf_range(150.0, 490.0), 302.0), "wait": 0.6}
 
 
 # ---------------------------------------------------------------- coşku (w3_cosku.gd)
@@ -1352,6 +1386,7 @@ func wild_end() -> void:
 	_wild_last = false
 	_also = ""
 	_event = {}
+	tray_win = {}
 	_event_next = 18.0
 	tilt = Vector2.ZERO
 	ads.clear()

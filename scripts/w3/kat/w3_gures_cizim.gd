@@ -30,6 +30,11 @@ func draw() -> void:
 	_shake = k.shift()
 	_salon()
 	_ring()
+	if k.corner_side >= 0:
+		var cp := Vector2(k.LEFT if k.corner_side == 0 else k.RIGHT, k.FLOOR - 74.0) + _shake
+		k.draw_circle(cp, 24.0 + 4.0 * sin(k.clock * 10.0), Color(RetroUI.ACCENT_AMBER, 0.25))
+		k.draw_arc(cp, 26.0 + 4.0 * sin(k.clock * 10.0), 0, TAU, 26, RetroUI.ACCENT_GREEN if k.corner_ready else RetroUI.ACCENT_AMBER, 3.0)
+		k.text(cp + Vector2(0, -32), "BIRAK!" if k.corner_ready else "UCU DEĞDİR", 9, RetroUI.ACCENT_GREEN if k.corner_ready else RetroUI.ACCENT_AMBER)
 	if int(k.finale.get("kind", -1)) == 1:
 		_giant_ring()
 	for i: int in k.ekip.saved.size():

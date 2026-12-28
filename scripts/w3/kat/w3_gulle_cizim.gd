@@ -83,6 +83,18 @@ func draw() -> void:
 		k.draw_rect(Rect2(bit.at + shake - bit.size * 0.5 - Vector2(0, bit.z) - Vector2.ONE, bit.size + Vector2.ONE * 2.0), RetroUI.INK_BLACK)
 		k.draw_rect(Rect2(bit.at + shake - bit.size * 0.5 - Vector2(0, bit.z), bit.size), bit.tint)
 	_above(shake)
+	if not k.avize.is_empty():
+		var av: Vector2 = k.avize.at + shake
+		var flash := float(k.avize.hurt) > 0.0
+		k.draw_line(Vector2(320, 22) + shake, av - Vector2(0, 16), RetroUI.ACCENT_AMBER, 2.5)
+		k.draw_circle(av, 22.0, Color("a8f0ff", 0.22 + 0.08 * sin(k.clock * 8.0)))
+		k.draw_arc(av, 22.0, 0, TAU, 24, Color.WHITE if flash else Color("a8f0ff"), 2.5)
+		for side: float in [-18.0, 0.0, 18.0]:
+			k.draw_line(av + Vector2(0, -10), av + Vector2(side, 6), RetroUI.ACCENT_AMBER, 2.0)
+			k.draw_circle(av + Vector2(side, 8), 4.5, Color.WHITE if flash else Color("dff8ff"))
+		for i in 3:
+			k.draw_circle(av + Vector2(-10 + i * 10, -24), 3.0, RetroUI.ACCENT_AMBER if i < int(k.avize.hp) else Color("4a4460"))
+		k.text(av + Vector2(0, 36), "ÇARP: %d KALDI" % int(k.avize.hp), 9, RetroUI.TEXT_LIGHT)
 	_aim(shake)
 	_panel()
 

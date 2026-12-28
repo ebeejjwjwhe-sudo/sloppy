@@ -2315,6 +2315,64 @@ func _test_gulle() -> void:
 	kat.tasma.ready[2] = true
 	kat.finish()
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	# AVİZE ve ÇİFT TUR.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var lamp: Dictionary = W3Kats.fact("gulle", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "avize")[0]
+	var hang := func(pole: int) -> void:
+		kat.at = kat.SPOTS[pole] + Vector2(50, 0)
+		kat.vel = Vector2(0, 400)
+		kat._hook(pole)
+	kat.things.clear()
+	kat.chain = 0
+	kat._relayed = false
+	hang.call(0)
+	kat._let_go(false)
+	check(kat._pole_left > 0.3, "direk bırakılınca ÇİFT TUR süresi başlar")
+	hang.call(1)
+	check(kat.chain == 1 and is_equal_approx(kat.breath(), 1.0), "hemen başka direğe dolanmak nefes yemez")
+	for i in 5:
+		kat._let_go(false)
+		hang.call(i % 2)
+	check(kat.chain > 3 and kat.breath() < 0.1, "ÇİFT TUR uçuş başına bir kezdir, nefes yine biter: %d" % kat.chain)
+	kat._let_go(false)
+	kat.mode = kat.STRETCH
+	kat.pull = Vector2(-60, 0)
+	kat._launch()
+	check(not kat._relayed and kat._pole_left == 0.0 and kat.chain == 0, "yeni atış ÇİFT TUR hakkını geri verir")
+	hang.call(0)
+	kat._let_go(false)
+	for i in 30:
+		kat._step_event(STEP)
+	hang.call(1)
+	check(kat.chain == 2, "geç dolanan nefes harcar")
+	kat._let_go(false)
+	kat._start_event(lamp)
+	kat.boxes.clear()
+	kat._box_wait = 99.0
+	kat.tasma.runs = 1
+	var open_limbs: int = kat.tasma.opened()
+	kat.mode = kat.REST
+	kat.at = kat.avize.at
+	kat._step_event(STEP)
+	check(int(kat.avize.hp) == 3, "duran köpek avizeyi kırmaz")
+	kat.mode = kat.FLY
+	for i in 3:
+		check(int(kat.avize.hp) == 3 - i, "avize %d. vuruşu bekler" % (i + 1))
+		kat.avize.hurt = 0.0
+		kat.at = kat.avize.at
+		kat._step_event(STEP)
+	check(kat.avize.is_empty() and kat.boxes.size() == mini(2, open_limbs) and kat.boxes.all(func(one: Dictionary) -> bool: return int(one.limb) < open_limbs) and kat._event_left <= 1.5, "üç vuruşta kırılır, yalnız açılmış uzuvların kutusu düşer: %s" % [kat.boxes])
+	kat._start_event(lamp)
+	kat._event_left = 0.0
+	kat._step_event(STEP)
+	check(kat._event.is_empty() and kat.avize.is_empty(), "süre bitince avize gider")
+	kat._start_event(lamp)
+	kat.wild_end()
+	check(kat.avize.is_empty(), "coşku avizeyi geride bırakmaz")
 	game.leave_kat()
 	var back := W3Progress.new()
 	back.on_disk = false
@@ -2360,7 +2418,7 @@ func _test_gulle() -> void:
 		panel._event_page += 1
 		panel._sync()
 	panel._select(W3Progress.rooms()[-1].id)
-	check(seen.size() == 8 + W3Kats.fact("gulle", "DEMOS").size() and panel._rows[-1][0].visible, "F2: her olay ve hazır el listede (%d)" % seen.size())
+	check(seen.size() == W3Kats.fact("gulle", "EVENTS").size() + W3Kats.fact("gulle", "DEMOS").size() and panel._rows[-1][0].visible, "F2: her olay ve hazır el listede (%d)" % seen.size())
 	for item: Dictionary in panel.demos_of("gulle"):
 		panel.run("gulle", item.run)
 		for i in 60 * 4:
@@ -3387,6 +3445,78 @@ func _test_ust() -> void:
 	kat.masa.runs = 70
 	kat.finish()
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	# SİMGELEŞTİ ve KÖŞE.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var icon: Dictionary = W3Kats.fact("ust", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "simge")[0]
+	kat._start_event(icon)
+	alone.call()
+	kat._event_next = 9999.0
+	kat.windows.assign([kat._base(0), kat._base(1)])
+	kat.windows[0].at = Vector2(100, 90)
+	kat.windows[1].at = Vector2(320, 250)
+	kat.tray_win = {"id": 0, "at": Vector2(320, 302), "wait": 0.0}
+	kat.held = kat.windows[1]
+	kat.held.vel = Vector2.ZERO
+	kat._step_event(STEP)
+	check(not kat.tray_win.is_empty() and kat.spots.is_empty(), "simgenin üstünde duran pencere yetmez")
+	kat.held.vel = Vector2(200, 0)
+	kat._step_event(STEP)
+	check(kat.tray_win.is_empty() and kat.spots.size() == 1 and int(kat.spots[0].kind) == Masa.pair(0, 1) * 2 + 1 and kat.spots[0].area.size.x > 500.0, "üstünden kaydırılınca iki pencerenin GENİŞ kesişimi ekranı kaplar")
+	kat.held = {}
+	var fan: Dictionary = kat._critter(int(kat.spots[0].kind), Vector2(560, 90), {"born": 1.0, "z": 0.0, "wait": 99.0})
+	kat.windows[1].vel = Vector2.ZERO
+	for i in 60:
+		kat.pad.clear()
+		kat.step(STEP)
+	check(int(fan.state) == 1 or not fan in kat.critters, "tam ekran uzaktakini de sevindirir")
+	for i in 150:
+		alone.call()
+		kat.step(STEP)
+	check(kat.spots.is_empty(), "tam ekran üç saniyede kapanır")
+	for what: int in [0, 13]:
+		kat._start_event(icon)
+		kat.tray_win = {"id": 0, "at": Vector2(320, 302), "wait": 0.0}
+		kat.windows.assign([kat._window(what, Vector2(320, 260), {"vel": Vector2(200, 0)})])
+		kat._step_event(STEP)
+		check(kat.spots.size() == 1 and int(kat.spots[0].kind) >= 0 and int(kat.spots[0].kind) < 12, "aynı ya da yapışık pencere de simgeyi açar: %d" % what)
+		kat.spots.clear()
+	kat._start_event(icon)
+	kat._event_left = 0.0
+	kat._step_event(STEP)
+	check(kat.tray_win.is_empty() and kat._event.is_empty(), "süre bitince simge gider")
+	kat._start_event(icon)
+	kat.wild_end()
+	check(kat.tray_win.is_empty(), "coşku simgeyi geride bırakmaz")
+	kat.masa.runs = 20
+	kat._event_next = 9999.0
+	kat.windows.clear()
+	kat._window(0, Vector2(70, 80))
+	kat._window(1, Vector2(90, 90))
+	var cold := 0.0
+	var pulled: Dictionary = {}
+	for i in int(20.0 / STEP):
+		if i == 5:
+			kat.critters.clear()
+			var spot_c: Vector2 = kat.zones[0].area.get_center()
+			pulled = kat._critter(int(kat.zones[0].kind), spot_c + Vector2(110, 60), {"born": 1.0, "z": 0.0, "wait": 99.0})
+			pulled.far = pulled.at.distance_to(spot_c)
+		if i == 35:
+			pulled.now = pulled.at.distance_to(kat.zones[0].area.get_center())
+		if i > 35:
+			alone.call()
+		kat._spawn_wait = 99.0
+		kat.pad.clear()
+		for one: Dictionary in kat.windows:
+			one.vel = Vector2.ZERO
+		kat.step(STEP)
+		if cold == 0.0 and not kat.zones.is_empty() and kat.zones[0].frozen:
+			cold = i * STEP
+	check(float(pulled.now) < float(pulled.far) - 10.0, "köşedeki kesişim isteyeni hafif çeker: %.0f > %.0f" % [pulled.far, pulled.now])
+	check(cold > kat.freeze_time() * 1.8 and cold < kat.freeze_time() * 2.3, "köşede donma yarı hızda, ama yine donar: %.1f sn" % cold)
 	game.leave_kat()
 	var back := W3Progress.new()
 	back.on_disk = false
@@ -3600,6 +3730,41 @@ func _test_ameliyat() -> void:
 	kat.organ.runs = 70
 	kat.finish()
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	# RÖNTGEN.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var scan: Dictionary = W3Kats.fact("ameliyat", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "rontgen")[0]
+	only.call([])
+	var plain: float = kat.reach_of()
+	kat._start_event(scan)
+	var files: Array = kat.junk.filter(func(j: Dictionary) -> bool: return int(j.n) == kat.HIDDEN)
+	check(files.size() == 3 and files.all(func(j: Dictionary) -> bool: return not j.seen), "röntgen gelince karında gizli dosya vardır")
+	files[0].at = Vector2(220, 190)
+	files[1].at = Vector2(334, 190)
+	files[2].at = Vector2(440, 190)
+	var wide := 0
+	var thin := 0
+	for i in int(7.0 / STEP):
+		kat.pad.clear()
+		kat.pad.aim = Vector2(334, 196)
+		kat.clock += STEP
+		kat.step(STEP)
+		if kat.reach_of() > plain * 1.4:
+			wide += 1
+		elif is_equal_approx(kat.reach_of(), plain):
+			thin += 1
+	check(files.all(func(j: Dictionary) -> bool: return bool(j.seen)), "bant geçtiği gizli dosyaları açar")
+	check(wide > 20 and thin > 100, "menzil yalnız bandın içinde büyür: %d içeride, %d dışarıda" % [wide, thin])
+	kat._event_left = 0.0
+	tick.call(1)
+	check(kat.xray < 0.0 and kat._event.is_empty() and is_equal_approx(kat.reach_of(), plain), "röntgen biter, menzil eskisi olur")
+	kat._start_event(scan)
+	tick.call(3)
+	kat.wild_end()
+	check(kat.xray < 0.0 and is_equal_approx(kat.reach_of(), plain), "coşku bandı geride bırakmaz")
 	game.leave_kat()
 	var back := W3Progress.new()
 	back.on_disk = false
@@ -3796,6 +3961,65 @@ func _test_korku() -> void:
 	kat.huy.runs = 95
 	kat.finish()
 	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	# AYNA KORİDORU ve ekrana flaş.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var glass: Dictionary = W3Kats.fact("korku", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "ayna")[0]
+	var show: Dictionary = {}
+	only.call([])
+	kat._start_event(glass)
+	kat.mirror_col = 0
+	kat._show(0, 0, Vector2(150, 140))
+	check(kat.shows.size() == 2 and kat.shows.any(func(one: Dictionary) -> bool: return bool(one.copy) and is_equal_approx(one.at.x, 286.0) and one.at.y == 140.0), "bırakılan ekran aynanın öbür yanına ters yansır")
+	kat._show(0, 0, Vector2(560, 140))
+	check(kat.shows.size() == 3, "aynaya uzak oda yansımaz")
+	two = only.call([[0, Vector2(330, 140)], [0, Vector2(100, 140)]])
+	kat._show(0, 0, Vector2(150, 140))
+	tick.call(30)
+	check(int(two[0].state) == 1 and int(two[1].state) == 1, "iki odadaki de kaçar")
+	kat._event_left = 0.0
+	tick.call(1)
+	only.call([])
+	kat._show(0, 0, Vector2(150, 140))
+	check(kat.mirror_col < 0 and kat.shows.size() == 1, "olay bitince ayna kalkar")
+	var snap := func(where: Vector2) -> void:
+		kat.flash_wait = 0.0
+		kat.flash = 0.0
+		kat.pad.clear()
+		kat.pad.aim = where
+		kat.pad.alt = true
+		kat.step(STEP)
+		kat.pad.clear()
+	for t in 4:
+		var ends: Array = []
+		for turned: bool in [false, true]:
+			two = only.call([[0 if t > 0 else 3, mid]])
+			show = kat._show(t, t * 3, Vector2(250, 140), {"life": 2.0})
+			show.age = -1.0
+			if turned:
+				var had: float = show.left
+				snap.call(show.at - Vector2(0, 14))
+				check(show.turned and float(show.left) > had + 1.1 and float(show.left) <= float(show.life), "ekrana çakan flaş ömrünü uzatır")
+			for i in 400:
+				if int(two[0].state) == 1:
+					break
+				tick.call(1)
+			ends.append(two[0].dir)
+		if t == 1:
+			# Âşık çağrılır: süre bitince yaratığın öbür yanına geçip gider.
+			ends[0] = kat.away(Vector2(250, 140), mid)
+		check(ends[0] == -ends[1], "%s: flaşlanan ekranın yönü döner: %s" % [Huy.HUY[t], ends])
+	only.call([])
+	show = kat._show(0, 0, Vector2(250, 140))
+	snap.call(Vector2(560, 300))
+	check(not show.turned and kat.flash > 0.0, "boşa çakan flaş ekranı çevirmez")
+	kat.shows.clear()
+	kat._start_event(glass)
+	kat.wild_end()
+	check(kat.mirror_col < 0, "coşku aynayı geride bırakmaz")
 	game.leave_kat()
 	var back := W3Progress.new()
 	back.on_disk = false
@@ -4001,6 +4225,53 @@ func _test_nakliyat() -> void:
 		kat._last(kind)
 		tick.call(330)
 		check(kat.finale.is_empty() and kat.pos.is_finite(), "SON %d biter" % kind)
+	# ALÇAK ÜST GEÇİT ve EL FRENİ.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var bridge: Dictionary = W3Kats.fact("nakliyat", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "gecit")[0]
+	var brake := func(on: int, off: int) -> void:
+		for i in on + off:
+			kat.pad.clear()
+			kat.pad.move.x = -1.0 if i < on else 0.0
+			kat.step(STEP)
+	only.call({0: 0})
+	brake.call(90, 60)
+	check(kat._quarter == 0, "uzun fren yalnız yavaşlatır")
+	brake.call(6, 40)
+	check(kat._quarter == 0, "tek kısa fren devirmez")
+	brake.call(6, 5)
+	brake.call(6, 110)
+	check(kat._quarter == 1, "[A] iki kez kısa basılınca çeyrek tur öne devrilir: %d" % kat._quarter)
+	only.call({6: 0, 7: 0, 0: 0})
+	kat._start_event(bridge)
+	check(kat.bridge_x > kat.pos.x + 400.0 and kat.things.filter(func(item: Dictionary) -> bool: return item.kind == "engel").size() == 2, "köprü ileride belirir, ardında engel var")
+	kat.pos.x = kat.bridge_x - 20.0
+	kat.cam.x = kat.pos.x - 210.0
+	tick.call(1)
+	check(kat.carried() == 1 and not kat.truck[0].is_empty() and kat.things.filter(func(item: Dictionary) -> bool: return item.kind == "organ" and item.vel.x > 300.0).size() == 2, "üstteki organlar öne fırlar, alttaki kalır: %d" % kat.carried())
+	check(kat.things.any(func(item: Dictionary) -> bool: return item.kind == "engel" and int(item.state) == 1), "fırlayanlar engelleri yıkar")
+	check(kat.bridge_x > kat.pos.x + 400.0, "sıradaki köprü ileride")
+	only.call({4: 0, 0: 0})
+	kat.bridge_x = kat.pos.x + 10.0
+	tick.call(1)
+	check(kat.carried() == 2, "yandaki organ köprüye değmez")
+	only.call({})
+	kat.truck[7] = kat._part(0, 0)
+	kat.bridge_x = kat.pos.x + 10.0
+	tick.call(1)
+	check(kat.carried() == 1, "demirbaş sökülmez")
+	only.call({})
+	kat.pits.append({"x0": 900.0, "x1": 1030.0, "bar": Vector2(960, 122), "used": false})
+	check(kat.pit_at(kat._bridge(920.0)).is_empty(), "köprü çukura kurulmaz")
+	kat._event_left = 0.0
+	tick.call(1)
+	check(kat.bridge_x < 0.0 and kat._event.is_empty(), "olay bitince köprü kalkar")
+	kat._start_event(bridge)
+	kat.wild_end()
+	check(kat.bridge_x < 0.0, "coşku köprüyü geride bırakmaz")
 	game.leave_kat()
 	# Olaylar: robotla hepsi başlar, biter.
 	for event: Dictionary in W3Kats.fact("nakliyat", "EVENTS"):
@@ -4241,6 +4512,55 @@ func _test_kale() -> void:
 	check(kat.kadro.wins == wins + 1 and kat.score_now == 0 and kat.theme() == (wins + 1) % 4, "beş gol maçı bitirir, saha değişir")
 	kat.kadro.wins = 500
 	check(kat.need() <= kat.room_for(), "kaleci filenin aldığından fazlasını istemez")
+	# PENALTI ve ALKIŞ.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var spot_kick: Dictionary = W3Kats.fact("kale", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "penalti")[0]
+	var crowd := func() -> void:
+		only.call(Vector2(200, 183), Vector2(200, 241))
+		for i in 3:
+			kat._man(Vector2(270, 180 + i * 30), {"calm": 99.0, "think": 99.0, "goal": Vector2(270, 180 + i * 30), "t": 0})
+	crowd.call()
+	hold.call(0)
+	tick.call(4, true, Vector2(200, 220))
+	tick.call(1)
+	check(kat.men.all(func(man: Dictionary) -> bool: return int(man.state) == 0) and not kat.fly.is_empty(), "kısa tık eskisi gibi yalnız zıplatır")
+	crowd.call()
+	hold.call(0)
+	tick.call(30, true, Vector2(200, 232))
+	tick.call(1)
+	check(kat.men.size() == 3 and kat.men.all(func(man: Dictionary) -> bool: return int(man.state) == 1 and man.vel.x > 200.0), "direkler birleşip bırakılınca ALKIŞ yakındakileri ileri sektirir")
+	var fee: float = kat.gained + kat._bank
+	kat._clap()
+	check(is_equal_approx(kat.gained + kat._bank, fee), "havadaki ya da yatan adam ALKIŞ'ta para etmez")
+	kat._start_event(spot_kick)
+	check(kat.spot_at != Vector2.ZERO and kat.OWN.has_point(kat.spot_at), "penaltı noktası sahada parlar")
+	var shoot := func(full: bool) -> Dictionary:
+		only.call(Vector2(260, 212), Vector2(340, 212))
+		kat.spot_at = Vector2(300, 212)
+		kat.keeper.power = 9
+		if full:
+			kat.net = bag.call([0])
+		hold.call(0)
+		tick.call(6, true, Vector2(240, 212))
+		tick.call(1)
+		return kat.fly.duplicate()
+	var weak_fly: Dictionary = shoot.call(false)
+	check(float(kat.keeper.out) <= 0.0 and not weak_fly.is_empty(), "boş file penaltı saymaz, kale yine uçar")
+	var strong_fly: Dictionary = shoot.call(true)
+	check(not strong_fly.is_empty() and is_equal_approx(float(strong_fly.strong), float(weak_fly.strong) * 1.6) and float(kat.keeper.out) > 1.0 and absf(float(kat.keeper.y) - kat.gate.y) > 20.0, "dolu fileyle 1,6 kat güçlü çıkar, kaleci köşeye yatar: %s" % [strong_fly])
+	goals = kat.kadro.runs
+	tick.call(120)
+	check(kat.kadro.runs == goals + 1, "tek kişilik penaltı da gol olur")
+	kat._event_left = 0.0
+	tick.call(1)
+	check(kat.spot_at == Vector2.ZERO and kat._event.is_empty(), "olay bitince nokta söner")
+	kat._start_event(spot_kick)
+	kat.wild_end()
+	check(kat.spot_at == Vector2.ZERO, "coşku noktayı geride bırakmaz")
 	game.leave_kat()
 	for event: Dictionary in W3Kats.fact("kale", "EVENTS"):
 		game.enter_kat(game.rooms[at])
@@ -4507,6 +4827,60 @@ func _test_gures() -> void:
 			break
 	tick.call(160)
 	check(kat.ekip.wins == wins + 1 and kat.theme() == (wins + 1) % 4 and p.job_count("gures", "kemer") == 1, "şampiyon ringden uçar, kemer gelir, salon değişir")
+	# KÖŞE DİREĞİ.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var post: Dictionary = W3Kats.fact("gures", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "kose")[0]
+	only.call([0, 0])
+	kat.men[1].at.x = 470.0
+	hook.call(1)
+	kat._start_event(post)
+	kat.corner_side = 0
+	for i in 240:
+		if not kat.corner_ready:
+			tick.call(1, true, kat.pad.aim.move_toward(kat.corner_at() - Vector2(0, 46), 8.0))
+	check(kat.corner_ready and kat.rope.men.size() == 1, "zincirin ucu parlayan köşeye değer")
+	for i in 60:
+		tick.call(1, true, kat.pad.aim.move_toward(Vector2(200, 150), 8.0))
+	check(not kat.corner_ready, "uç uzaklaşınca atlayış hazır kalmaz")
+	for i in 240:
+		if not kat.corner_ready:
+			tick.call(1, true, kat.pad.aim.move_toward(kat.corner_at() - Vector2(0, 46), 8.0))
+	kat.men[0].at.x = 380.0
+	var bystander: Dictionary = kat.men[0]
+	before = kat.ekip.runs
+	tick.call(1)
+	check(kat.flocks.size() == 1 and kat.flocks[0].has("dive") and kat.corner_side < 0 and kat._event_left <= 2.0, "bırakınca köşeden atlar, olay başına bir kez")
+	var high := 999.0
+	var land_x := 0.0
+	var flew := false
+	for i in 110:
+		if not kat.flocks.is_empty():
+			high = minf(high, kat.flocks[0].pts[0].y)
+			land_x = kat.flocks[0].pts[0].x
+		tick.call(1)
+		flew = flew or int(bystander.state) == 1
+	check(high < 170.0 and absf(land_x - 320.0) < 90.0 and kat.flocks.is_empty(), "zincir yükselir, minderin ortasına iner: tepe %d, x %d" % [int(high), int(land_x)])
+	check(flew and kat.men.size() + kat.ekip.runs - before == 2, "ringdeki havaya savrulur, kimse kaybolmaz")
+	only.call([0, 0, 0, 0])
+	hook.call(4)
+	kat._start_event(post)
+	kat.corner_ready = true
+	tick.call(1)
+	check(kat.flocks.size() == 1 and kat.flocks[0].men.size() == 4, "bütün zincir birlikte atlar")
+	for i in 110:
+		tick.call(1)
+	check(kat.flocks.is_empty() and kat.men.size() >= 1, "dört kişilik zincir de çözülür")
+	kat._start_event(post)
+	kat._event_left = 0.0
+	tick.call(1)
+	check(kat.corner_side < 0 and not kat.corner_ready and kat._event.is_empty(), "olay bitince köşe söner")
+	kat._start_event(post)
+	kat.wild_end()
+	check(kat.corner_side < 0, "coşku köşeyi geride bırakmaz")
 	game.leave_kat()
 	for event: Dictionary in W3Kats.fact("gures", "EVENTS"):
 		game.enter_kat(game.rooms[at])
@@ -4764,6 +5138,69 @@ func _test_muze() -> void:
 	var wins: int = kat.depo.wins
 	tick.call(260, false, kat.door_at())
 	check(kat.depo.wins == wins + 1 and p.job_count("muze", "bas") == 1 and kat.theme() == (wins + 1) % 4, "baş eser kaçınca salon değişir")
+	# TURİST KAFİLESİ ve POZ ZİNCİRİ.
+	kat.wild_skip()
+	if not kat._event.is_empty():
+		kat._event_left = 0.0
+		kat.step(STEP)
+	kat._event_next = 9999.0
+	var tour: Dictionary = W3Kats.fact("muze", "EVENTS").filter(func(item: Dictionary) -> bool: return item.id == "turist")[0]
+	bare.call(Vector2(320, 260), [0, 1])
+	kat._start_event(tour)
+	check(kat.men.filter(func(man: Dictionary) -> bool: return man.has("tour")).size() == 5 and kat._turist_t > 2.0, "beş turist girer, ilk flaştan önce süre var")
+	guard = kat._man("bekci", Vector2(420, 260), {"calm": 30.0, "think": 30.0, "goal": Vector2(420, 260)})
+	var late: Dictionary = kat._man("bekci", Vector2(60, 200), {"calm": 30.0, "think": 30.0, "goal": Vector2(60, 200)})
+	kat.worn.back().fired = true
+	kat._turist_t = 0.5
+	tick.call(20, true)
+	guard.calm = 0.0
+	guard.state = 1
+	guard.at = Vector2(480, 260)
+	guard.vel = Vector2.ZERO
+	guard.wait = 7.0
+	var fee: float = kat.gained + kat._bank
+	kat._turist_t = 0.0
+	kat._step_event(STEP)
+	check(kat.flash_t > 0.3 and int(guard.state) == 0 and float(guard.calm) == 1.5 and not kat.sees(guard) and float(late.calm) > 20.0, "flaşta heykelsen yakındaki bekçi 1,5 sn kör olur")
+	check(kat.gained + kat._bank > fee, "flaş pozu para öder")
+	kat.me.stone = 3.0
+	fee = kat.gained + kat._bank
+	kat._turist_t = 0.0
+	kat._step_event(STEP)
+	check(is_equal_approx(kat.gained + kat._bank, fee), "hiç bozulmayan poz ikinci kez ödemez")
+	kat.frozen = false
+	kat._turist_t = 0.0
+	kat._step_event(STEP)
+	check(is_equal_approx(kat.gained + kat._bank, fee), "koşarken flaş ödemez")
+	kat._event_left = 0.0
+	tick.call(1)
+	check(kat._event.is_empty() and not kat.men.any(func(man: Dictionary) -> bool: return man.has("tour")), "olay bitince turistler gider")
+	kat._start_event(tour)
+	kat.wild_end()
+	check(not kat.men.any(func(man: Dictionary) -> bool: return man.has("tour")), "coşku turist bırakmaz")
+	var scare := func() -> float:
+		kat.men.clear()
+		kat.frozen = false
+		kat._man("bekci", kat.me.at + Vector2(40, 0), {"state": 1, "wait": 7.0})
+		var had: float = kat.gained + kat._bank
+		kat._freeze()
+		return kat.gained + kat._bank - had
+	bare.call(Vector2(320, 260), [0, 1])
+	kat.worn.back().fired = true
+	kat.sonan_chain = 0
+	kat.sonan_left = 0.0
+	var one_pay: float = scare.call()
+	check(kat.sonan_chain == 1 and not kat.worn.back().has("refired"), "ilk SON ANDA zincir başlatır, karışım tazelenmez")
+	var two_pay: float = scare.call()
+	check(kat.sonan_chain == 2 and bool(kat.worn.back().get("refired", false)) and bool(kat.worn.back().fired) and two_pay > one_pay, "ikinci SON ANDA patlamış ikiliyi bir kez daha patlatır")
+	kat.worn.back().fired = true
+	for i in 6:
+		two_pay = scare.call()
+	check(kat.sonan_chain == 3 and bool(kat.worn.back().fired) and two_pay < one_pay * 2.0, "zincir üçte durur, karışım ikinci kez tazelenmez: %.2f / %.2f" % [two_pay, one_pay])
+	kat.men.clear()
+	kat.frozen = false
+	tick.call(int(5.2 / STEP))
+	check(kat.sonan_chain == 0, "beş saniye boş geçince zincir kopar")
 	game.leave_kat()
 	for event: Dictionary in W3Kats.fact("muze", "EVENTS"):
 		game.enter_kat(game.rooms[at])

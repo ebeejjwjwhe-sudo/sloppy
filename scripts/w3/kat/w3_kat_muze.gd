@@ -109,6 +109,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "rakip", "name": "RAKİP HIRSIZ", "text": "O da çalıyor. Değ, hepsini al", "time": 14.0, "tint": "c88fff"},
 	{"id": "canli", "name": "ESERLER YÜRÜYOR", "text": "Duvardan inip geziyorlar, topla", "time": 13.0, "tint": "8fe0a8"},
 	{"id": "acik", "name": "AÇIK ARTIRMA", "text": "Heykel ol, dur: fiyatın gittikçe artıyor", "time": 13.0, "tint": "ffd95a"},
+	{"id": "turist", "name": "TURİST KAFİLESİ", "text": "Flaş çakarken HEYKEL ol: bekçiler kör olur, poz primi öder", "time": 13.0, "tint": "fff1a8"},
 ]
 
 const PAY := 0.12
@@ -124,6 +125,12 @@ const HOMES: Array[Vector2] = [Vector2(60, 322), Vector2(580, 322), Vector2(320,
 
 var depo := Depo.new()
 var art := Cizim.new()
+## POZ ZİNCİRİ: 5 sn içinde art arda SON ANDA.
+var sonan_chain := 0
+var sonan_left := 0.0
+## TURİST KAFİLESİ: son flaşın sönüşü ve sıradakine kalan süre.
+var flash_t := 0.0
+var _turist_t := 0.0
 ## Hırsız: at ayağın yeridir.
 var me := {"at": Vector2(320, 300), "vel": Vector2.ZERO, "stone": 0.0, "dizzy": 0.0, "safe": 0.0, "pose": 4, "gait": 0.0, "flip": false, "slide": Vector2.ZERO, "slid": 0.0, "sway": 0.0}
 var frozen := false
@@ -882,8 +889,17 @@ func _freeze() -> void:
 	if close < 62.0:
 		note("sonan", me.at)
 		job("sonan")
-		_earn(me.at, 0.8 * after * (1.0 + 0.2 * worn.size()), true)
+		sonan_chain = mini(3, sonan_chain + 1) if sonan_left > 0.0 else 1
+		sonan_left = 5.0
+		var chain_mult := 1.0 + 0.35 * (sonan_chain - 1)
+		_earn(me.at, 0.8 * after * (1.0 + 0.2 * worn.size()) * chain_mult, true)
 		_say(me.at - Vector2(0, 70), "SON ANDA!" if after < 3 else "SON ANDA x%d!" % after, RetroUI.ACCENT_GREEN, 16)
+		if sonan_chain >= 2:
+			_say(me.at - Vector2(0, 90), "POZ ZİNCİRİ x%d!" % sonan_chain, RetroUI.ACCENT_AMBER, 13)
+			# Üstteki ikili bir kez daha patlar.
+			if not worn.is_empty() and worn.back().fired and not worn.back().get("refired", false):
+				worn.back().fired = false
+				worn.back().refired = true
 		jolt(3.0, 0.15)
 		play("cakis_uyari", 1.5)
 	if depo.evolved[1] and worn.any(func(piece: Dictionary) -> bool: return int(piece.t) == 1):
@@ -1416,6 +1432,11 @@ func _carry(count: int, to: Vector2) -> void:
 func step(delta: float) -> void:
 	alarm = maxf(0.0, alarm - delta)
 	big_hint = maxf(0.0, big_hint - delta)
+	flash_t = maxf(0.0, flash_t - delta)
+	if sonan_left > 0.0:
+		sonan_left = maxf(0.0, sonan_left - delta)
+		if sonan_left <= 0.0:
+			sonan_chain = 0
 	if has_up("alarm") and not worn.is_empty():
 		alarm = maxf(alarm, 0.2)
 	_heap_left -= delta
@@ -1492,6 +1513,29 @@ func _step_event(delta: float) -> void:
 		return
 	_event_left -= delta
 	_event_tick -= delta
+	if _is("turist"):
+		_turist_t -= delta
+		if _turist_t <= 0.0:
+			_turist_t = 2.4
+			flash_t = 0.45
+			play("cit", 1.5)
+			if frozen:
+				# Kör bekçi olduğu yerde durur, görmez.
+				for man in men:
+					if man.kind == "bekci" and int(man.state) in [0, 1, 2, 5] and man.at.distance_to(me.at) < 200.0:
+						man.state = 0
+						man.seen = 0.0
+						man.calm = 1.5
+						man.think = 1.5
+						man.goal = man.at
+						man.vel = Vector2.ZERO
+						_say(man.at - Vector2(0, 34), "GÖZÜM!", RetroUI.TEXT_LIGHT, 9)
+				# Aynı poz bir kez para eder: bırak, yeniden don.
+				if float(me.stone) < 2.4:
+					_earn(me.at, 1.4 + 0.35 * minf(8.0, worn.size()), true)
+					_say(me.at - Vector2(0, 70), "FLAŞ POZU!", RetroUI.ACCENT_AMBER, 13)
+				else:
+					_say(me.at - Vector2(0, 70), "YENİ POZ VER!", RetroUI.TEXT_LIGHT, 12)
 	if _event_tick <= 0.0:
 		_event_tick = 0.8
 		if _is("canli") and loose.size() < 16:
@@ -1510,7 +1554,7 @@ func _end_event() -> void:
 		note("okul", me.at)
 	robot = {}
 	for man in men:
-		if man.kind in ["cocuk", "rakip"]:
+		if man.kind in ["cocuk", "rakip"] or man.has("tour"):
 			man.gone = true
 	men = men.filter(func(man: Dictionary) -> bool: return not man.has("gone"))
 	for item in loose:
@@ -1534,6 +1578,10 @@ func _start_event(what: Dictionary) -> void:
 				_man("cocuk", Vector2(-14 - i * 14, 260))
 		"rakip": _man("rakip", Vector2(-14, 220), {"pile": 4})
 		"supurge": robot = {"at": Vector2(60, 300), "vel": Vector2(120, -50), "hp": 3, "hurt": 0.0, "ate": 0}
+		"turist":
+			_turist_t = 2.4
+			for i in 5:
+				_man("ziyaretci", Vector2(-14 - i * 18, 230 + i % 2 * 40), {"tour": true, "calm": 3.0, "think": 3.0, "goal": Vector2(90.0 + i * 115.0, 316.0 - i % 2 * 70.0)})
 
 
 func _step_robot(delta: float) -> void:

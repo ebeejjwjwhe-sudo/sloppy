@@ -36,6 +36,15 @@ func draw() -> void:
 	_acts(false)
 	_pile()
 	_truck()
+	if k.bridge_x > 0.0:
+		var bx := sc(Vector2(k.bridge_x, k.land(k.bridge_x) - 94.0))
+		if bx.x > -80.0 and bx.x < 720.0:
+			k.draw_rect(Rect2(bx.x - 42.0, bx.y - 18.0, 84.0, 22.0), Color("ffaa44"))
+			k.draw_rect(Rect2(bx.x - 42.0, bx.y - 18.0, 84.0, 22.0), RetroUI.INK_BLACK, false, 2.0)
+			k.draw_line(Vector2(bx.x - 36.0, bx.y + 4.0), Vector2(bx.x - 36.0, bx.y + 94.0), RetroUI.INK_BLACK, 4.0)
+			k.draw_line(Vector2(bx.x + 36.0, bx.y + 4.0), Vector2(bx.x + 36.0, bx.y + 94.0), RetroUI.INK_BLACK, 4.0)
+			k.text(bx + Vector2(0, -4.0), "ALÇAK GEÇİT", 9, RetroUI.TEXT_LIGHT)
+			k.text(bx + Vector2(0, -24.0), "ÜSTTEKİLER UÇAR", 9, RetroUI.ACCENT_AMBER)
 	_things(true)
 	_acts(true)
 	_finale()

@@ -20,6 +20,12 @@ func draw() -> void:
 	_field()
 	_gate(true)
 	_ground_marks()
+	if k.spot_at != Vector2.ZERO:
+		var sp: Vector2 = k.spot_at + _shake
+		k.draw_circle(sp, 18.0 + 3.0 * sin(k.clock * 8.0), Color(RetroUI.ACCENT_AMBER, 0.25))
+		k.draw_arc(sp, 22.0 + 3.0 * sin(k.clock * 8.0), 0, TAU, 24, RetroUI.ACCENT_AMBER, 2.5)
+		k.draw_circle(sp, 4.0, Color.WHITE)
+		k.text(sp + Vector2(0, 36), "BURADAN BIRAK" if not k.net.is_empty() else "FİLEYİ DOLDUR, GEL", 9, RetroUI.ACCENT_GREEN if not k.net.is_empty() else RetroUI.ACCENT_AMBER)
 	var line: Array[Dictionary] = []
 	for man: Dictionary in k.men:
 		line.append({"y": man.at.y, "man": man})
@@ -111,7 +117,9 @@ func _gate(back: bool) -> void:
 	if not k._is("cay"):
 		var gone: float = k.keeper.out
 		var spot := Vector2(at.x - 10.0, k.keeper.y + _shake.y)
-		if gone > 0.0:
+		if gone > 0.0 and k._is("penalti"):
+			k.stamp("kl_oyuncu", 17, spot - Vector2(0, 8), 0.82, Color.WHITE, -PI * 0.5)
+		elif gone > 0.0:
 			k.stamp("kl_oyuncu", 17, at + Vector2(14, -8.0), 0.7, Color.WHITE, k.clock * 6.0)
 		else:
 			k.stamp("kl_oyuncu", 16 if k.keeper.beat <= 0.0 else 17, spot - Vector2(0, 17), 0.82 + 0.2 * k.keeper.beat, Color.WHITE, 0.0, true)

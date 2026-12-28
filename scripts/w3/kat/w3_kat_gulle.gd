@@ -129,6 +129,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "kargo", "name": "KARGO YAĞIYOR", "text": "Koliler tavandan iniyor. Düştüğü yeri de kırar", "time": 13.0, "tint": "ffb060"},
 	{"id": "deprem", "name": "EV YANA YATTI", "text": "Bütün eşya bir köşeye kayıyor. Toplandıkları yere at", "time": 13.0, "tint": "ff7a7a"},
 	{"id": "kemik", "name": "KEMİK YAĞMURU", "text": "Yerde kemikler var. Üstünden geçtikçe hızlanır", "time": 14.0, "tint": "fff1c8"},
+	{"id": "avize", "name": "AVİZE SALLANIYOR", "text": "Kristal avize indi. Üç kez vur, kırılınca kutu saçar", "time": 16.0, "tint": "a8f0ff"},
 ]
 
 ## Eşyalar, gulle_esya sırasıyla: r yarıçap, hp dayanıklılık, tint kırık rengi. İlk 24'ü oda x 4.
@@ -695,6 +696,8 @@ func _launch() -> void:
 	shot = {"hits": 0}
 	tasma.runs += 1
 	chain = 0
+	_relayed = false
+	_pole_left = 0.0
 	_rest = 0.0
 	face = signf(vel.x) if absf(vel.x) > 1.0 else face
 	play("firlat", 0.8 + vel.length() / 1400.0)
@@ -715,13 +718,29 @@ func breath() -> float:
 	return 1.0 if wild() else maxf(0.0, 1.0 - 0.34 * maxi(0, chain - 1))
 
 
+## ÇİFT TUR: bırakılan direk ve başka direğe geçmek için kalan süre. Uçuş başına bir kez, yoksa nefes hiç bitmezdi.
+var _last_pole := -1
+var _pole_left := 0.0
+var _relayed := false
+var avize: Dictionary = {}
+
+
 func _hook(pole: int) -> void:
 	var out := at - SPOTS[pole]
 	var r := clampf(out.length(), 26.0, leash())
+	var relay := _pole_left > 0.0 and _last_pole != pole and not _relayed
 	orbit = {"pole": pole, "r": r, "from": r, "a": out.angle(), "way": 1.0 if out.cross(vel) >= 0.0 else -1.0, "sum": 0.0, "turns": 0, "speed": clampf(vel.length(), 210.0 + 130.0 * breath(), 760.0)}
 	mode = ORBIT
 	hooks += 1
-	chain += 1
+	_pole_left = 0.0
+	if relay:
+		_relayed = true
+		_say(SPOTS[pole], "ÇİFT TUR!", RetroUI.ACCENT_AMBER, 13)
+		play("gol_isin", 1.3)
+		if not quiet:
+			fx.ring(SPOTS[pole], RetroUI.ACCENT_AMBER, 44.0, 0.25)
+	else:
+		chain += 1
 	tasma.runs += 1
 	shot = {"hits": 0}
 	if breath() <= 0.0:
@@ -735,6 +754,8 @@ func _hook(pole: int) -> void:
 
 
 func _let_go(snapped: bool) -> void:
+	_last_pole = int(orbit.pole)
+	_pole_left = 0.4
 	var out := Vector2.from_angle(orbit.a)
 	vel = Vector2(-out.y, out.x) * float(orbit.way) * float(orbit.speed) * (0.86 + (0.42 if snapped else 0.24) * breath())
 	mode = FLY
@@ -1384,6 +1405,31 @@ func _is(event: String) -> bool:
 
 
 func _step_event(delta: float) -> void:
+	_pole_left = maxf(0.0, _pole_left - delta)
+	if not avize.is_empty():
+		avize.hurt = maxf(0.0, float(avize.hurt) - delta)
+		avize.swing = float(avize.swing) + delta * 2.4
+		avize.at = Vector2(320.0 + sin(float(avize.swing)) * 54.0, 146.0 + absf(cos(float(avize.swing))) * 10.0)
+		if mode >= FLY and at.distance_to(avize.at) < radius() + 26.0 and float(avize.hurt) <= 0.0:
+			avize.hp = int(avize.hp) - 1
+			avize.hurt = 0.25
+			_earn(avize.at, 3.0 * _rate(), true)
+			play("cit", 1.2)
+			jolt(4.0, 0.2)
+			if not quiet:
+				fx.burst(avize.at, Color("a8f0ff"), 12, 160.0)
+			if int(avize.hp) <= 0:
+				var spot: Vector2 = avize.at
+				avize = {}
+				_blast(spot, 185.0, 2.2, shot, 320.0)
+				var limbs := range(tasma.opened())
+				limbs.shuffle()
+				for i in mini(2, limbs.size()):
+					boxes.append({"limb": limbs[i], "at": (spot + Vector2((i * 2 - 1) * 44.0, 22.0)).clamp(AREA.position + Vector2.ONE * 16.0, AREA.end - Vector2.ONE * 14.0), "age": 0.0})
+				_event_left = minf(_event_left, 1.5)
+				shout("AVİZE İNDİ!", Color("a8f0ff"))
+				play("patla", 1.2)
+				jolt(7.0, 0.35)
 	if _event.is_empty():
 		_event_next -= delta
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and tasma.runs >= 5:
@@ -1406,6 +1452,7 @@ func _step_event(delta: float) -> void:
 	if _event_left <= 0.0:
 		_event = {}
 		_also = ""
+		avize = {}
 		tilt = Vector2.ZERO
 		bones.clear()
 		_event_next = randf_range(16.0, 23.0) * rush()
@@ -1421,6 +1468,7 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
+	avize = {}
 	shout(what.name, Color(str(what.tint)))
 	play("cakis_uyari")
 	match str(what.id):
@@ -1442,6 +1490,8 @@ func _start_event(what: Dictionary) -> void:
 			bones.clear()
 			for i in 34:
 				bones.append(Vector2(randf_range(40, 600), randf_range(84, 300)))
+		"avize":
+			avize = {"at": Vector2(320, 146), "hp": 3, "hurt": 0.0, "swing": 0.0}
 
 
 # ---------------------------------------------------------------- coşku (w3_cosku.gd)
@@ -1482,6 +1532,7 @@ func wild_end() -> void:
 	_wild_last = false
 	_also = ""
 	_event = {}
+	avize = {}
 	_event_next = 20.0
 	tilt = Vector2.ZERO
 	bones.clear()

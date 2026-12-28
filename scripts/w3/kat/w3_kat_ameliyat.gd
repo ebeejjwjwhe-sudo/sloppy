@@ -126,6 +126,7 @@ const EVENTS: Array[Dictionary] = [
 	{"id": "telefon", "name": "KARNINDA TELEFON ÇALIYOR", "text": "Altın telefonu çıkar, çok öder", "time": 16.0, "tint": "ffd95a"},
 	{"id": "gidik", "name": "GIDIKLANDI", "text": "Hasta gülüyor, karnı zıplıyor. Zıplayanı üfle", "time": 10.0, "tint": "ff9fc0"},
 	{"id": "kola", "name": "GAZLI İÇECEK İÇTİ", "text": "Parçalar köpükte yüzüyor, kenardan kolay çıkıyor", "time": 13.0, "tint": "e8a45a"},
+	{"id": "rontgen", "name": "RÖNTGEN IŞIĞI", "text": "Tarama bandı gizli dosyaları açar, organ menzilini büyütür", "time": 13.0, "tint": "7fe3ff"},
 ]
 
 const MID := Vector2(334, 196)
@@ -482,8 +483,17 @@ func _flow(delta: float) -> void:
 			_discharge()
 
 
+## RÖNTGEN bandının yeri (-1 yok).
+var xray := -1.0
+
+
 func reach_of() -> float:
-	return (1.0 + up("alan") + puffed) * (0.7 + 0.3 * minf(1.7, reach())) * (1.4 if wild() else 1.0)
+	var scan := 1.5 if in_scan() else 1.0
+	return (1.0 + up("alan") + puffed) * (0.7 + 0.3 * minf(1.7, reach())) * (1.4 if wild() else 1.0) * scan
+
+
+func in_scan() -> bool:
+	return xray >= 0.0 and absf(pad.aim.x - xray) < 48.0
 
 
 func force_of() -> float:
@@ -1408,6 +1418,13 @@ func _step_event(delta: float) -> void:
 		return
 	_event_left -= delta
 	_event_tick -= delta
+	if _is("rontgen"):
+		xray = 100.0 + pingpong(clock * 140.0, 468.0)
+		for j in junk:
+			if int(j.n) == HIDDEN and not j.seen and absf(float(j.at.x) - xray) < 44.0:
+				j.seen = true
+	else:
+		xray = -1.0
 	if _event_tick <= 0.0:
 		if _is("uyan"):
 			_event_tick = 2.6
@@ -1420,6 +1437,7 @@ func _step_event(delta: float) -> void:
 	if _event_left <= 0.0:
 		_event = {}
 		_also = ""
+		xray = -1.0
 		tilt = Vector2.ZERO
 		pads = {}
 		_event_next = randf_range(15.0, 21.0) * rush()
@@ -1430,6 +1448,7 @@ func _start_event(what: Dictionary) -> void:
 	_event_last = what.id
 	_event_left = what.time
 	_event_tick = 0.0
+	xray = -1.0
 	shout(what.name, Color(str(what.tint)))
 	play("cakis_uyari")
 	match str(what.id):
@@ -1458,6 +1477,10 @@ func _start_event(what: Dictionary) -> void:
 			thief = {"at": home, "home": home, "slot": 99 if full.is_empty() else full.pick_random(), "t": 0.0, "away": false, "what": -1}
 		"telefon":
 			_piece(PHONE, MID, {"guest": true, "z": 140.0})
+		"rontgen":
+			for i in 3:
+				if junk.size() < MOST:
+					_piece(HIDDEN, _spot(), {"guest": true})
 		"kola":
 			_rain(8)
 			play("gol_yuz", 0.8)
@@ -1504,6 +1527,7 @@ func wild_end() -> void:
 	_wild_last = false
 	_also = ""
 	_event = {}
+	xray = -1.0
 	_event_next = 18.0
 	tilt = Vector2.ZERO
 	pads = {}
