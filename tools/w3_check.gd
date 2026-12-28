@@ -5336,6 +5336,117 @@ func _test_gures() -> void:
 		game.leave_kat()
 
 
+## TABLONUN İÇİNE: üç eserle girilir, üstteki eser dünyayı seçer; toplanan çizim kuleye, giren bekçi tabloya geçer.
+func _muze_tablo(kat: Node2D, bare: Callable, tick: Callable) -> void:
+	var p: W3Progress = kat.game.progress
+	var tab: RefCounted = kat.tablo
+	var dive := func(pile: Array) -> void:
+		bare.call(Vector2(404, 230), pile)
+		tab.clear()
+		kat.slots[4].art = kat._art(0)
+		kat.slots[4].wait = 1.0
+		tab.gate = kat.slots[4]
+	dive.call([0, 1])
+	tick.call(60, false, Vector2(404, 172))
+	check(not tab.on and kat.worn.size() == 2 and not kat.slots[4].art.is_empty(), "iki eserle tabloya girilmez, canlı tablo çalınmaz")
+	for style in 4:
+		dive.call([0, 1, style])
+		for i in 3:
+			kat._man("bekci", Vector2(340 + i * 60, 320), {"state": 1, "wait": 7.0})
+		tick.call(60, false, Vector2(404, 172))
+		check(tab.on and tab.style == style and p.dex.has("muze:tablo_%d" % style), "üstteki eser dünyayı seçer: %s" % tab.STYLES[style])
+		check(tab.guards.size() == 3 and kat.men.is_empty() and tab.items.size() >= 5 and not kat.wild_ready(), "peşindekiler de girer, coşku bekler")
+		tick.call(40, false, tab.ENTRY)
+		tab.phase = 1
+		tab.at = Vector2(320, 230)
+		tab.cool = 0.0
+		tab._wait_hand = 0.0
+		tab.dizzy = 0.0
+		for man: Dictionary in tab.guards:
+			man.state = 1
+			man.vel = Vector2.ZERO
+		for i in 3:
+			tab.guards[i].at = Vector2(320, 230) + Vector2.from_angle(i * TAU / 3.0) * 90.0
+		var falls: float = kat.gained + kat._bank
+		match style:
+			0:
+				tab.trail.clear()
+				tab.trail.append({"at": tab.guards[0].at, "t": 1.0})
+				tick.call(2, false, tab.at)
+				check(int(tab.guards[0].state) == 3, "kuru boya çizgisine takılır")
+			1:
+				tick.call(30, true, tab.at)
+				check(tab.guards.any(func(man: Dictionary) -> bool: return int(man.state) == 4), "mürekkebin içinde kalır")
+			2:
+				tab.items[0].at = tab.at + Vector2(70, 0)
+				tick.call(100, true, tab.at)
+				check(tab.got.size() >= 1, "kıvrımda çizim ağaca gelir")
+				tick.call(2, false, tab.at)
+			3:
+				tick.call(2, true, tab.at)
+				check(tab.guards.size() == 6 and tab.guards.all(func(man: Dictionary) -> bool: return float(man.size) < 0.8), "küpte bekçi ikiye bölünür")
+		check(kat.gained + kat._bank > falls, "içeride devrilen de öder")
+		tick.call(1, false, tab.at)
+		tab.guards.assign([tab.guards[0], tab.guards[1]])
+		for man: Dictionary in tab.guards:
+			man.state = 3
+			man.wait = 99.0
+		for item: Dictionary in tab.items:
+			item.at = tab.at
+		tick.call(3, false, tab.at)
+		check(tab.items.is_empty() and tab.got.size() >= 5, "çizimler koşarak toplanır: %d" % tab.got.size())
+		var many: int = tab.got.size()
+		# Yakalanınca yalnız çizim silinir, dışarının eseri durur.
+		if style == 0:
+			tab.safe = 0.0
+			tab._caught(tab.guards[0])
+			check(tab.got.size() == many - 1 and tab.items.size() == 1 and kat.worn.size() == 3, "yakalayan yalnız son çizimi siler")
+			many -= 1
+		tab.at = tab.EXIT
+		tab.dizzy = 0.0
+		tick.call(45, false, tab.EXIT)
+		check(not tab.on and kat.worn.size() == 3 + many and int(kat.worn.back().ink) == style and kat.slots[4].art.has("guards") and int(kat.slots[4].art.guards) == 2, "çizimler gerçek eser olur, iki bekçi tabloda kalır")
+		check(kat.weight(kat.worn.back()) == 0.0 and kat.value_of(kat.slots[4].art) > 2.0, "çizim yer tutmaz, bekçili tablo pahalıdır")
+	# Bekçili tablo çalınır.
+	bare.call(Vector2(404, 230), [])
+	kat.slots[4].art = kat._art(0).merged({"ink": 1, "guards": 2}, true)
+	kat.slots[4].wait = 1.0
+	tick.call(50, false, Vector2(404, 172))
+	check(kat.worn.size() == 1 and p.dex.has("muze:bekcili"), "bekçili tablo duvardan çalınır")
+	# Dokunulmasa da biter; öylece durmak para basmaz.
+	dive.call([0, 1, 2])
+	tick.call(50, false, Vector2(404, 172))
+	kat._pay_out(0.0)
+	kat._bank = 0.0
+	var had: float = kat.gained
+	for i in 60 * 22:
+		if tab.on:
+			tick.call(1, true, Vector2(200, 230))
+	check(not tab.on and kat.gained - had < 1.5, "süre bitince tablo dışarı atar, duran para basmaz: %.2f" % (kat.gained - had))
+	# Kendi açılır, üç eserden önce açılmaz.
+	bare.call(Vector2(320, 300), [])
+	tab.clear()
+	tab.next = 0.1
+	for slot: Dictionary in kat.slots:
+		slot.art = kat._art(0)
+	kat._event = {}
+	tick.call(30, false, Vector2(320, 300))
+	check(not tab.gate.is_empty() and bool(tab.gate.wall), "sırası gelince duvardaki tablo canlanır")
+	kat.wild_start()
+	check(tab.gate.is_empty() and not tab.on, "coşku tabloyu kapatır")
+	kat.wild_end()
+	# Önizleme ve BÖÖ halkası.
+	bare.call(Vector2(212, 260), [0])
+	kat.slots[8].art = kat._art(1)
+	check(kat.next_mix().get("kind", -1) == 0, "yakındaki eserin karışımı önceden yazar")
+	kat.frozen = true
+	for i in 3:
+		kat._man("ziyaretci", Vector2(230, 260), {"state": 2})
+	check(kat.boo_count() == 3, "heykelin halkası bakanları sayar")
+	bare.call(Vector2(320, 300), [])
+	tab.next = 9999.0
+
+
 func _test_muze() -> void:
 	const Depo := preload("res://scripts/w3/kat/w3_muze_depo.gd")
 	fresh(W3Progress.COINS)
@@ -5528,6 +5639,7 @@ func _test_muze() -> void:
 	var wins: int = kat.depo.wins
 	tick.call(260, false, kat.door_at())
 	check(kat.depo.wins == wins + 1 and p.job_count("muze", "bas") == 1 and kat.theme() == (wins + 1) % 4, "baş eser kaçınca salon değişir")
+	_muze_tablo(kat, bare, tick)
 	# TURİST KAFİLESİ ve POZ ZİNCİRİ.
 	kat.wild_skip()
 	if not kat._event.is_empty():

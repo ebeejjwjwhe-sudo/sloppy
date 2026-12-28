@@ -1,13 +1,19 @@
 extends W3Kat
 ## 19. kat MÜZE HIRSIZI: gizlenme oyunu, ama saklanmazsın. Hırsız fareyi kovalar, değdiği eseri başına yığar; sol tıkı tutunca olduğu yerde HEYKEL olur.
 ## Bekçi koşan hırsızı kovalar, duran heykele hayran kalır, bilet öder. Koşan bekçi duramaz: birbirine, sana ve baş eserin camına çarpar. Yakalanmak yalnız en üstteki eseri geri verir.
+## Arada bir duvardaki tablo canlanır, üç eserle içine atlanır (w3_muze_tablo.gd, boyası w3_muze_firca.gd).
 ## Kulenin en üstündeki iki eser, heykel olunca patlar. Ganimet, ışığı yanan kapıdaki kamyonete koşulur. Tarifler w3_muze_depo.gd, görünüş w3_muze_cizim.gd, resimler tools/build_muze.py.
 
 const Depo := preload("res://scripts/w3/kat/w3_muze_depo.gd")
 const Cizim := preload("res://scripts/w3/kat/w3_muze_cizim.gd")
+const Tablo := preload("res://scripts/w3/kat/w3_muze_tablo.gd")
 const RECIPES := Depo.RECIPES
 
 const DEMOS: Array[Dictionary] = [
+	{"id": "tablo0", "name": "TABLONUN İÇİNE: KURU BOYA"},
+	{"id": "tablo1", "name": "TABLONUN İÇİNE: MÜREKKEP"},
+	{"id": "tablo2", "name": "TABLONUN İÇİNE: KIVRIM"},
+	{"id": "tablo3", "name": "TABLONUN İÇİNE: KÜP"},
 	{"id": "dolu", "name": "KULE HAZIR, BEKÇİLER PEŞİNDE"},
 	{"id": "karisim", "name": "DÖRT CİNS ESER DE MÜZEDE"},
 	{"id": "evrim", "name": "EVRİMLEŞMİŞ ESERLER"},
@@ -68,6 +74,7 @@ const THINGS: Array[Dictionary] = [
 	{"id": "supurge", "name": "SÜPÜRGE KUSTU", "text": "İçinden altı eser, bir çorap çıktı.", "rare": 2, "sheet": "mz_bekci", "frame": 14},
 	{"id": "lazer", "name": "LAZER GÖRMEDİ", "text": "Heykelsen lazer de saygı duyuyor.", "rare": 1, "sheet": "mz_sey", "frame": 2},
 	{"id": "tokmak", "name": "SATTIM", "text": "Seni kendi müzene sattılar.", "rare": 3, "sheet": "mz_sey", "frame": 11},
+	{"id": "bekcili", "name": "BEKÇİLİ TABLO", "text": "Resimdeki bekçi dün müzedeydi. Hâlâ mesaide sayılıyor.", "rare": 3, "sheet": "mz_bekci", "frame": 4},
 	{"id": "okul", "name": "OKUL GEZİSİ", "text": "Öğretmen sayıyor. Hep bir eksik.", "rare": 1, "sheet": "mz_bekci", "frame": 12},
 ]
 const DEX: Array[Dictionary] = THINGS + Depo.DEX
@@ -125,6 +132,7 @@ const HOMES: Array[Vector2] = [Vector2(60, 322), Vector2(580, 322), Vector2(320,
 
 var depo := Depo.new()
 var art := Cizim.new()
+var tablo := Tablo.new()
 ## POZ ZİNCİRİ: 5 sn içinde art arda SON ANDA.
 var sonan_chain := 0
 var sonan_left := 0.0
@@ -184,6 +192,9 @@ var _also := ""
 
 func begin() -> void:
 	art.k = self
+	art.brush.k = self
+	tablo.k = self
+	tablo.next *= rush() / 0.6
 	if not depo.unpack(game.progress.sergi):
 		depo = Depo.new()
 	depo.mature(self)
@@ -227,9 +238,9 @@ func room_for() -> float:
 	return 5.0 + up("cep") + (4.0 if wild() else 0.0)
 
 
-## Vazo yarım yer tutar, evrimleşince hiç tutmaz; baş eser yer tutmaz.
+## Vazo yarım yer tutar, evrimleşince hiç tutmaz; baş eser ve tablodan çıkan çizim yer tutmaz.
 func weight(piece: Dictionary) -> float:
-	if int(piece.big) >= 0:
+	if int(piece.big) >= 0 or piece.has("ink") and not piece.has("guards"):
 		return 0.0
 	if int(piece.t) == 2:
 		return 0.0 if depo.evolved[2] else 0.5
@@ -270,6 +281,9 @@ func value_of(piece: Dictionary) -> float:
 		worth = 3.0 if combo("giyim") else 1.3
 	if piece.gold:
 		worth *= 4.0
+	# Tablodan çıkan çizim; içinde bekçi kalan tablo.
+	if piece.has("ink"):
+		worth *= 1.6 + 0.4 * int(piece.get("guards", 0))
 	if depo.evolved[piece.t]:
 		worth *= 2.0 if int(piece.t) == 3 else 1.4
 	if rule("buyume"):
@@ -320,6 +334,8 @@ func _take(piece: Dictionary, from: Vector2) -> void:
 		play("cakis_uyari", 0.8)
 	else:
 		worn.append(piece)
+		if int(piece.get("guards", 0)) > 0:
+			note("bekcili", from)
 		if not piece.man:
 			_learn(piece.t, 2)
 	job("kule", float(worn.size()))
@@ -393,7 +409,7 @@ func _step_arts(delta: float) -> void:
 				slot.wait = 0.0
 			continue
 		slot.wait = float(slot.wait) + delta
-		if float(slot.wait) < 0.35 or not _can_steal():
+		if float(slot.wait) < 0.35 or not _can_steal() or is_same(slot, tablo.gate):
 			continue
 		var home: Vector2 = slot.home
 		var near: bool
@@ -943,6 +959,27 @@ func _plow(wide: float, push: Vector2) -> void:
 			knock(man, (man.at - me.at).normalized() * 130.0 + push * 0.8, 0.35, false)
 
 
+## BÖÖ kaç kişiyi korkutur? Heykelken çevrendeki halkada yazar.
+func boo_count() -> int:
+	return men.filter(func(man: Dictionary) -> bool: return int(man.state) == 2 and man.at.distance_to(me.at) < 120.0).size()
+
+
+## Tutulursa en üsttekiyle karışım yapacak yakındaki eser: {at, kind}
+func next_mix() -> Dictionary:
+	if frozen or worn.is_empty() or full() or int(worn.back().big) >= 0:
+		return {}
+	var best: Dictionary = {}
+	var far := 92.0
+	for slot in slots:
+		if slot.art.is_empty() or is_same(slot, tablo.gate):
+			continue
+		var spot: Vector2 = Vector2(slot.home.x, WALL + 10.0) if slot.wall else slot.home
+		if spot.distance_to(me.at) < far:
+			far = spot.distance_to(me.at)
+			best = {"at": slot.home + (Vector2.ZERO if slot.wall else Vector2(0, -52)), "kind": Depo.pair(worn.back().t, slot.art.t)}
+	return best
+
+
 ## Heykel koşmaya başlar: bakanın ödü kopar.
 func _wake() -> void:
 	frozen = false
@@ -951,10 +988,10 @@ func _wake() -> void:
 	var fans := men.filter(func(man: Dictionary) -> bool: return int(man.state) == 2 and man.at.distance_to(me.at) < 120.0)
 	if float(me.stone) > 0.3 and not fans.is_empty():
 		play("hav", 1.3)
-		_say(me.at - Vector2(0, 66), "BÖÖ!", RetroUI.TEXT_LIGHT, 18)
+		_say(me.at - Vector2(0, 66), "BÖÖ!" if fans.size() < 3 else "BÖÖÖÖ! x%d" % fans.size(), RetroUI.TEXT_LIGHT, 18 + mini(10, fans.size()))
 		for man: Dictionary in fans:
 			if man.kind == "bekci":
-				knock(man, (man.at - me.at).normalized() * 120.0, 0.35, false)
+				knock(man, (man.at - me.at).normalized() * (120.0 + 32.0 * minf(8.0, fans.size())), 0.35, false)
 			else:
 				man.state = 0
 				man.calm = 1.8
@@ -1235,7 +1272,6 @@ func _call_big() -> void:
 	big = {"n": n, "hp": most, "most": most, "hurt": 0.0}
 	big_hint = 4.5
 	shout("BAŞ ESER: " + BIGS[n], RetroUI.ACCENT_AMBER)
-	_say(BIG_AT, "CAMI BEKÇİYLE KIR", RetroUI.TEXT_LIGHT, 12)
 	play("asansor", 1.0)
 	jolt(4.0, 0.3)
 
@@ -1430,6 +1466,13 @@ func _carry(count: int, to: Vector2) -> void:
 # ---------------------------------------------------------------- adım
 
 func step(delta: float) -> void:
+	# Tablonun içindeyken müze bekler.
+	if tablo.on:
+		tablo.step(delta)
+		_pay_out(delta)
+		if not quiet:
+			art.tick(delta)
+		return
 	alarm = maxf(0.0, alarm - delta)
 	big_hint = maxf(0.0, big_hint - delta)
 	flash_t = maxf(0.0, flash_t - delta)
@@ -1452,6 +1495,7 @@ func step(delta: float) -> void:
 		_step_depo(delta)
 	_step_finale(delta)
 	_step_event(delta)
+	tablo.watch(delta)
 	_pay_out(delta)
 	if not quiet:
 		art.tick(delta)
@@ -1646,7 +1690,7 @@ var _wild_last := false
 
 
 func wild_ready() -> bool:
-	return finale.is_empty() or bool(finale.get("wild", false))
+	return not tablo.on and (finale.is_empty() or bool(finale.get("wild", false)))
 
 
 func hands() -> PackedVector2Array:
@@ -1654,6 +1698,8 @@ func hands() -> PackedVector2Array:
 
 
 func wild_start() -> void:
+	tablo.clear()
+	tablo.next = 20.0
 	_wild_last = false
 	_end_event()
 	card = -1
@@ -1693,6 +1739,7 @@ func wild_end() -> void:
 
 
 func wild_skip() -> void:
+	tablo.clear()
 	_wild_last = false
 	finale = {}
 	depo.runs = maxi(depo.runs, Depo.OPEN_AT[3])
@@ -1712,6 +1759,9 @@ var _bot_wait := 0.0
 func bot(delta: float) -> void:
 	_bot_wait -= delta
 	pad.fire = false
+	if tablo.on:
+		tablo.bot(delta)
+		return
 	if card >= 0:
 		pad.fire = true
 		pad.aim = pad.aim.move_toward(_bot_goal, 300.0 * delta)
@@ -1754,7 +1804,7 @@ func bot(delta: float) -> void:
 	else:
 		var best := 9999.0
 		for slot in slots:
-			if slot.art.is_empty():
+			if slot.art.is_empty() or is_same(slot, tablo.gate):
 				continue
 			var at: Vector2 = Vector2(slot.home.x, WALL + 14.0) if slot.wall else slot.home
 			if at.distance_to(me.at) < best:
@@ -1768,6 +1818,8 @@ func bot(delta: float) -> void:
 	# Peşinde bekçi varken camın arkasından dolanır.
 	if not big.is_empty() and after > 0 and not stolen:
 		goal = BIG_AT + (BIG_AT - crowd()).normalized() * 74.0
+	if not tablo.gate.is_empty() and worn.size() >= Tablo.NEED and not stolen:
+		goal = Vector2(tablo.gate.home.x, WALL + 12.0)
 	pad.aim = pad.aim.move_toward(goal, 620.0 * delta)
 	if after > 1 and randf() < delta * 0.15:
 		pad.aim = crowd()
@@ -1816,6 +1868,17 @@ func demo(what: String) -> void:
 			for i in 4:
 				_man("bekci", Vector2(560, 200 + i * 34))
 			worn.append(_art(0))
+	if what.begins_with("tablo"):
+		# Peşinde üç bekçiyle tablonun önünde başlar; kendi atlar.
+		var t := int(what.right(1))
+		for i in 3:
+			worn.append(_art(t if i == 2 else i))
+		tablo.gate = slots[3]
+		me.at = Vector2(slots[3].home.x, WALL + 60.0)
+		me.vel = Vector2.ZERO
+		for i in 3:
+			_man("bekci", me.at + Vector2(-60 + i * 60, 80), {"state": 1, "pace": 120.0, "wait": 7.0})
+		tablo.enter()
 	if what.begins_with("son"):
 		var kind := int(what.right(1))
 		for which: int in [kind, 5 - kind]:
@@ -1826,7 +1889,7 @@ func demo(what: String) -> void:
 
 ## W3_IZ=1 denemesinde: ne oluyor?
 func trace() -> String:
-	return "kaçan %d baş %d kule %d adam %d yerde %d devrilen %d baş eser %s deneyim %s dikiş %s sergi %s olay %s" % [depo.runs, depo.wins, worn.size(), men.size(), loose.size(), _falls, "%.0f" % float(big.hp) if not big.is_empty() else "-", depo.xp, depo.glue, depo.saved, _event.get("id", "-")]
+	return ("TABLO %d kalan %.0f çizim %d bekçi %d  " % [tablo.style, tablo.left, tablo.got.size(), tablo.guards.size()] if tablo.on else "") + "kaçan %d baş %d kule %d adam %d yerde %d devrilen %d baş eser %s deneyim %s dikiş %s sergi %s olay %s" % [depo.runs, depo.wins, worn.size(), men.size(), loose.size(), _falls, "%.0f" % float(big.hp) if not big.is_empty() else "-", depo.xp, depo.glue, depo.saved, _event.get("id", "-")]
 
 
 func _draw() -> void:
