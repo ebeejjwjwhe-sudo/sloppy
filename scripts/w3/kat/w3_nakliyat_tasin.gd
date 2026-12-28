@@ -122,7 +122,7 @@ func give(wagon: Dictionary, part: Dictionary) -> void:
 	wagon.got = part
 	wagon.joy = 1.0
 	wagon.wait = 0.3
-	k._sold(part, spot(wagon), 0.85 if int(part.t) == int(wagon.t) else 0.7)
+	k._sold(part, spot(wagon), 0.75 if int(part.t) == int(wagon.t) else 0.6)
 	k.play("yapis", 1.2)
 	if not k.quiet:
 		k._say(spot(wagon) - Vector2(0, 24), WORK[part.t], Parca.TINT[part.t], 13)
@@ -290,7 +290,7 @@ func _unload(delta: float) -> void:
 		k.play("tas", 0.8 + 0.07 * n, 40)
 		k.jolt(3.0 + 0.4 * n, 0.15)
 		if not one.wagon.got.is_empty():
-			k._earn(place_now + Vector2(0, -40), (1.4 + 0.25 * n) * k._rate(), true)
+			k._earn(place_now + Vector2(0, -40), (1.1 + 0.2 * n) * k._rate(), true)
 		if not k.quiet:
 			k.fx.dust(k.sc(place_now), 0.0, 6)
 	if phase == 2 and site.list.all(func(one: Dictionary) -> bool: return one.down):
