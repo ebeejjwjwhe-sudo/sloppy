@@ -1,7 +1,7 @@
 extends Node
 ## Derin Boss'ları (W3KatBoss) dener. APPDATA "sloppy_sim" içeren bir klasöre yönlendirilmiş olmalı.
-##   --headless res://tools/w3_deep_test.tscn -- <id> bot [sayı] [tohum]      robot baştan sona dövüşür: süre, darbe, formlar, kullanılan şekiller
-##   --headless res://tools/w3_deep_test.tscn -- <id> kural                    basyapit ya da duzelt: Boss'un kuralları tek tek
+##   --headless res://tools/w3_deep_test.tscn -- <id> bot [sayı] [tohum] [silah gücü]      robot baştan sona dövüşür: süre, darbe, formlar, kullanılan şekiller
+##   --headless res://tools/w3_deep_test.tscn -- <id> kural                    basyapit, duzelt, acik ya da kus: Boss'un kuralları tek tek
 ##   res://tools/w3_deep_test.tscn -- basyapit canli                           gerçek fare olaylarıyla beş şekli çizer (oyun kendi hızında işler)
 ##   res://tools/w3_deep_test.tscn -- <id> resim <klasör> <sahne...>           sahne: saldırı adı, "form0-2", "ders", "ara", "son", "oda"; "adı+2.5" o kadar sn sonra çeker
 
@@ -22,11 +22,15 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	match args[1]:
 		"bot":
-			_bot(args[0], int(args[2]) if args.size() > 2 else 3, int(args[3]) if args.size() > 3 else 1)
+			_bot(args[0], int(args[2]) if args.size() > 2 else 3, int(args[3]) if args.size() > 3 else 1, float(args[4]) if args.size() > 4 else 1.0)
 			get_tree().quit()
 		"kural":
 			if args[0] == "duzelt":
 				_rules_duzelt()
+			elif args[0] == "acik":
+				_rules_acik()
+			elif args[0] == "kus":
+				_rules_kus()
 			else:
 				_rules()
 			print("SONUÇ: %d geçti, %d kaldı" % [_passed, _failed])
@@ -34,6 +38,10 @@ func _ready() -> void:
 		"canli":
 			if args[0] == "duzelt":
 				await _live_duzelt()
+			elif args[0] == "acik":
+				await _live_acik()
+			elif args[0] == "kus":
+				await _live_kus()
 			else:
 				await _live(args[0])
 			print("SONUÇ: %d geçti, %d kaldı" % [_passed, _failed])
@@ -82,11 +90,13 @@ func _run(seconds: float, robot := true) -> void:
 		_game.tick_kat(STEP)
 
 
-func _bot(id: String, count: int, first: int) -> void:
+func _bot(id: String, count: int, first: int, strong: float) -> void:
 	for n in count:
 		seed(first + n)
 		var foe := _new_game(id, true)
 		var real := foe.most_hearts
+		foe.max_hp /= strong
+		foe.hp = foe.max_hp * foe.page_top()
 		foe.hearts = 99
 		foe.most_hearts = 99
 		var spent := 0.0
@@ -399,6 +409,227 @@ func _rules_duzelt() -> void:
 	check(copy.sozcuk.size() == 1, "bozuk kelime listesi temizlenir")
 
 
+# Küçült, büyüt, aç; taşma, kilit, hırsız el, birleşik işlem, uyandırma, düğme, kayıt.
+func _still_acik(foe: Node, form := 0) -> void:
+	foe.page = form
+	foe._clear()
+	foe.lesson = 0
+	foe.move = foe.Move.DAZE
+	foe.clock2 = -9999.0
+	foe._feed_wait = 9999.0
+	foe._gone_wait = 9999.0
+	foe._daze_wait = 9999.0
+	foe.at = Vector2(480, 140)
+	foe.me = Vector2(120, 250)
+	foe.pad.clear()
+	foe.pad.aim = Vector2(20, 350)
+	foe.hearts = 99
+	foe.most_hearts = 99
+	foe.lost = -1.0
+
+
+func _rules_acik() -> void:
+	seed(5)
+	var islem := W3Progress.ISLEM
+	var page := W3Art.texture("acik_esya")
+	check(page != null and page.get_width() == islem.KINDS.size() * 96, "her pencerenin resmi var")
+	var foe: Node = _new_game("acik", true)
+	check(foe.id == "acik" and _game.kat == foe, "Boss tam ekran açılır")
+	for kind: String in islem.KINDS:
+		check(islem.WINDOWS.has(kind) and islem.AILE.has(islem.WINDOWS[kind].aile), kind + " tanımlı")
+	var kins: Array = islem.AILE.keys()
+	for a: String in kins:
+		for b: String in kins:
+			check(islem.PAIRS.has(islem.pair(a, b)), "birleşir: %s %s" % [a, b])
+	# Her pencere: kendi biter, küçülür, senin olunca Boss'a işler.
+	for kind: String in islem.KINDS:
+		_still_acik(foe)
+		foe._cast_one(kind, 0.0) if foe.ATTACKS.has(kind) and kind not in ["kapak", "kapat", "mini"] else foe._window(kind, Vector2(300, 150), {"left": 6.0})
+		_run(22.0, false)
+		check(foe.wins.is_empty() and foe.waves.is_empty(), "%s kendiliğinden biter (%d pencere, %d dalga)" % [kind, foe.wins.size(), foe.waves.size()])
+		_still_acik(foe)
+		var w: Dictionary = foe._window(kind, Vector2(300, 150), {"left": 60.0, "from": Vector2(300, 150)})
+		_run(0.3, false)
+		foe.pad.aim = foe._hand_on(w)
+		foe._aim()
+		check(not foe.hover.is_empty(), kind + " farenin altında seçilir")
+		foe._click()
+		check(w.dead and foe.slots[0].get("kind", "") == kind, kind + " çubuğa küçülür")
+		foe.wins.clear()
+		foe.slots[0].grow = 2.0
+		foe.opened_kinds.assign(["yumruk", "yastik"])
+		foe.hp = foe.max_hp
+		foe._launch(0, foe.at + Vector2(4, 0))
+		_run(4.5, false)
+		check(foe.hp < foe.max_hp - 1.0 and foe.slots[0].is_empty(), "%s kafasında açılınca işler (%.0f)" % [kind, foe.max_hp - foe.hp])
+		check(foe.wins.is_empty(), kind + " senin olunca da biter")
+	# Yer önemli: uzakta açılan yumruk gider, kapak ıskalar.
+	_still_acik(foe)
+	foe.hp = foe.max_hp
+	foe._mine("kapak", Vector2(100, 150), 1.0)
+	_run(2.0, false)
+	check(foe.hp == foe.max_hp, "uzakta açılan kapak boşa gider")
+	# Büyüme: bekledikçe ağırlaşır.
+	check(foe.force(3.0) > foe.force(1.0) * 3.0, "%%300 pencere üç kattan çok vurur")
+	_still_acik(foe)
+	foe._store(foe._window("yumruk", Vector2(300, 150)))
+	foe._store(foe._window("yastik", Vector2(340, 150)))
+	_run(foe.GROW_TIME + 0.2, false)
+	check(foe.slots[0].grow >= 3.0, "çubukta %%300 olur")
+	# Üçüncüsü en eskiyi kızgın açar.
+	foe._store(foe._window("mini", Vector2(300, 100)))
+	var popped: Array = foe.wins.filter(func(w: Dictionary) -> bool: return w.angry and w.kind == "yumruk")
+	check(popped.size() == 1 and popped[0].big > 1.4, "üçüncüsü en eskiyi büyümüş ve kızgın açar")
+	foe._store(foe._window("mini", Vector2(300, 100)))
+	check(foe.slots.any(func(item: Dictionary) -> bool: return not item.is_empty() and item.kind == "mini" and item.count == 2), "minikler aynı yerde toplanır")
+	# Çok bekleyen taşar.
+	_still_acik(foe)
+	foe._store(foe._window("yumruk", Vector2(300, 150)))
+	_run(foe.GROW_TIME + foe.OVER + 0.6, false)
+	check(foe.slots[0].is_empty(), "çok bekleyen taşar")
+	# Kilit ve hırsız el.
+	_still_acik(foe, 1)
+	foe._cast_one("kilit", 0.0)
+	_run(6.0, false)
+	check(foe.locks[0] > 0.0 or foe.locks[1] > 0.0, "kilit yerini kapatır")
+	foe.locks.assign([5.0, 5.0])
+	check(not foe._store(foe._window("yumruk", Vector2(300, 150))), "iki yer de kilitliyken küçülmez")
+	_still_acik(foe, 1)
+	foe._store(foe._window("yumruk", Vector2(300, 150)))
+	foe._cast_one("sonlandir", 0.0)
+	_run(5.0, false)
+	check(foe.slots[0].is_empty(), "el sakladığını çalar")
+	# Arkadan gelen, yeniden başlayan, tam köşe.
+	_still_acik(foe, 1)
+	foe._store(foe._window("oncelik", Vector2(300, 150)))
+	check(foe.wins.any(func(w: Dictionary) -> bool: return w.fast), "öncelikli pencerenin arkasından hızlısı çıkar")
+	_still_acik(foe, 2)
+	foe._store(foe._window("yeniden", Vector2(300, 150)))
+	_run(2.5, false)
+	check(foe.wins.any(func(w: Dictionary) -> bool: return w.kind == "yeniden" and w.again), "yeniden başlatılan bir kere daha gelir")
+	_still_acik(foe)
+	var saver: Dictionary = foe._window("koruyucu", Vector2(60, 70), {"from": Vector2(60, 70), "age": 5.0, "left": 5.0})
+	saver.vel = Vector2(-100, -100)
+	_run(0.5, false)
+	check(saver.gold, "tam köşeye değen koruyucu altın olur")
+	# Birleşik işlemler: hepsi açılır, kayda yazılır.
+	_game.progress.islem.clear()
+	var by_kin := {"agir": "yumruk", "elek": "elektrik", "ruzgar": "esneme", "ses": "horultu"}
+	for key: String in islem.PAIRS:
+		_still_acik(foe, 1)
+		foe.hp = foe.max_hp * 0.7
+		var before: float = foe.hp
+		foe._window("yastik", Vector2(200, 200), {"left": 9.0})
+		foe.slots.assign([{"kind": by_kin[key.get_slice("+", 0)], "grow": 2.0, "age": 1.0, "home": Vector2(200, 200), "count": 1}, {"kind": by_kin[key.get_slice("+", 1)], "grow": 2.0, "age": 0.0, "home": Vector2(200, 200), "count": 1}])
+		foe._launch(0, Vector2(300, 60))
+		foe._launch(1, Vector2(300, 60))
+		check(key in _game.progress.islem, islem.PAIRS[key].name + " çıkar")
+		_run(3.0, false)
+		check(foe.hp < before - 1.0 or foe.move == foe.Move.TURN, islem.PAIRS[key].name + " işler")
+	check(_game.progress.islem.size() == 10, "on birleşik işlem")
+	# Parçalar bir aradayken büyük pencere hepsine değer.
+	_still_acik(foe, 2)
+	foe.spin = PI * 1.5 / 0.8
+	var together: float = foe._cover(Rect2(foe.at - Vector2(22, 22), Vector2(44, 44)))
+	foe.spin = PI * 0.5 / 0.8
+	check(together > foe._cover(Rect2(foe.at - Vector2(22, 22), Vector2(44, 44))), "parçalar toplanınca vuruş artar")
+	# Saldırılar her basamakta çalışır ve temizlenir.
+	for what: String in foe.ATTACKS:
+		for level in 3:
+			_still_acik(foe, 2)
+			foe._levels[what] = level
+			foe._cast(what)
+			check(not foe.wins.is_empty(), "%s Sv.%d bir şey açar" % [what, level + 1])
+			_run(26.0, false)
+			check(foe.wins.is_empty() and foe.waves.is_empty(), "%s Sv.%d temizlenir" % [what, level + 1])
+	var pooled: Array = foe.POOLS[0] + foe.POOLS[1] + foe.POOLS[2]
+	check(foe.ATTACKS.keys().all(func(key: String) -> bool: return key in pooled) and pooled.size() == foe.ATTACKS.size(), "her saldırı bir formda")
+	# Oyuncu ne kadar küçültse de masaüstü boş kalmaz.
+	for form in 3:
+		foe = _new_game("acik", true, form)
+		var empty := 0
+		for i in 1800:
+			_run(STEP * 1.5, false)
+			foe.hp = foe.max_hp * foe.page_top()
+			foe.hearts = 99
+			if i > 240 and i % 20 == 0 and foe.can_hurt():
+				empty += int(foe.wins.is_empty())
+				for w: Dictionary in foe.wins if i % 60 == 0 else []:
+					if w.late <= 0.0 and not w.mine:
+						foe._store(w)
+						break
+				foe.slots.assign([{}, {}])
+		check(empty <= 15, "form %d: pencere akar (%d boş an)" % [form, empty])
+	# Işık, ses, zemin.
+	foe = _new_game("acik", true, 2)
+	var outs := {}
+	for i in 2600:
+		_run(STEP * 1.5, false)
+		foe.hp = foe.max_hp * foe.page_top()
+		foe.hearts = 99
+		if foe.gone != "":
+			outs[foe.gone] = true
+	check(outs.size() == 3, "ışık, ses ve zemin sırayla gider: %s" % [outs.keys()])
+	# Ders.
+	foe = _new_game("acik", true, 0, true)
+	check(foe.lesson == 1 and foe.wins.size() == 1, "ders bir pencereyle başlar")
+	_run(40.0)
+	check(foe.lesson == 0 and "boss_acik" in _game.progress.seen, "robot dersi bitirir")
+	# Formlar ve son.
+	foe = _new_game("acik", true)
+	foe.finish_page()
+	check(foe.move == foe.Move.TURN, "form biter, ekran uyur")
+	_run(2.0, false)
+	check(foe.page == 0, "sallamadan uyanmaz")
+	_run(4.0)
+	check(foe.page == 1 and _game.deep_page == 1, "fare sallanınca yönetici uyanır (%.2f)" % foe.shake)
+	foe.finish_page()
+	foe.clock2 = 1.0
+	for i in 3:
+		foe.pad.aim = foe.kill_area().get_center()
+		foe._click_turn()
+	_run(0.1, false)
+	check(foe.page == 2, "üç kere sonlandırınca kapatılmaya başlar")
+	foe.demo("cift")
+	check(foe.next_slot() == 0 and foe.slots[1].grow == 3.0, "F2: iki pencere hazır gelir")
+	foe.demo("son")
+	check(foe.move == foe.Move.LAST and foe.stage == 0, "can bitince yalnız düğme kalır")
+	_run(3.0, false)
+	foe.pad.aim = foe.BUTTON
+	foe._click_last()
+	check(foe.stage == 1, "düğmeye basınca Boss arkasından çıkar")
+	foe.hearts = 2
+	foe.me = Vector2(320, 300)
+	foe.safe = 0.0
+	_run(5.0, false)
+	check(foe.hearts >= 1 and foe.lost == -1.0 and foe.stage == 1, "son sahne öldürmez")
+	foe.clock2 = 1.0
+	foe.pad.aim = foe.at
+	foe._click_last()
+	check(foe.stage == 2 and foe.slots[0].kind == "boss", "Boss çubuğa küçülür")
+	foe.pad.aim = foe.BUTTON
+	foe._open_last()
+	check(foe.stage == 2, "hafifken açılmaz")
+	_run(3.5, false)
+	foe.pad.aim = Vector2(40, 60)
+	foe._open_last()
+	check(foe.stage == 2, "düğmenin üstünde değilse açılmaz")
+	foe.pad.aim = foe.BUTTON
+	foe._open_last()
+	check(foe.stage == 3, "ağırlaşınca düğmenin üstüne düşer")
+	var gain := _game.progress.global_gain()
+	_run(8.0, false)
+	check(_game.progress.deep_wins.get("acik", 0) == 1, "Boss kapanır")
+	check(_game.progress.global_gain() > gain * 1.4, "ödül: gelir artar")
+	_game.progress.islem.assign(["agir+agir", "ses+ses"])
+	var copy := W3Progress.new()
+	copy.on_disk = false
+	copy.restore(JSON.parse_string(JSON.stringify(_game.progress.state())))
+	check(copy.deep_wins.get("acik", 0) == 1 and copy.islem.size() == 2, "zafer ve işlemler kayda yazılır")
+	copy.restore({"v": W3Progress.VERSION, "islem": ["yok+yok", 3, "ses+ses", "ses+ses", {}]})
+	check(copy.islem.size() == 1, "bozuk işlem listesi temizlenir")
+
+
 func _calm(foe: Node, form := 0) -> void:
 	foe.page = form
 	foe._clear()
@@ -498,6 +729,413 @@ func _live_duzelt() -> void:
 	check(_game.progress.deep_wins.has("duzelt") and _game.kat == null, "Boss yenilir, odaya dönülür")
 
 
+# Gerçek fareyle: küçült, bekle, sağ tıkla aç; çubuktan sürükle; ekranı salla; son sahne.
+# Kesme, karşılama, atılma, tercih soran üç saldırı, misafirler, kayıt, jackpot, son.
+func _rules_kus() -> void:
+	seed(5)
+	for page: String in ["ks_kus", "ks_yan", "ks_ofke", "ks_alan"]:
+		check(W3Art.texture(page) != null and W3Art.texture(page).get_width() % int(W3Art.FRAMES[page]) == 0, page + " resmi var")
+	var foe: Node = _new_game("kus", true)
+	check(foe.id == "kus" and _game.kat == foe and foe.hearts >= 6, "Boss tam ekran açılır")
+	var pooled: Array = foe.POOLS[0] + foe.POOLS[1] + foe.POOLS[2] + foe.JACK
+	check(foe.ATTACKS.keys().all(func(id: String) -> bool: return id in pooled), "her saldırı bir formda")
+	check(foe.POOLS.all(func(list: Array) -> bool: return list.size() == 6), "her formun altı kendi saldırısı var")
+	# Ders üç hamleyi sırayla oynatır.
+	foe = _new_game("kus", true, 0, true)
+	check(foe.lesson == 1, "ilk girişte ders var")
+	_run(40.0)
+	check(foe.lesson == 0 and foe.hearts == foe.most_hearts or foe.lesson == 0 and foe.tally.hits < 6, "robot dersi bitirir (%d)" % foe.lesson)
+	# Kılıç: tüy dağılır, eşya döner, alev kesilmez.
+	for kind: String in foe.SHOTS:
+		_perch(foe)
+		foe.pad.aim = foe.me + Vector2(100, 0)
+		foe._shoot(kind, foe.me + Vector2(40, 0), Vector2.ZERO)
+		foe.pad.tap = true
+		_run(0.1, false)
+		var cut := int(foe.SHOTS[kind].cut)
+		check(foe.shots.is_empty() if cut == 1 else foe.shots[0].mine == (cut == 2), "%s kılıçla %s" % [kind, ["kesilmez", "dağılır", "sahibine döner"][cut]])
+	_perch(foe)
+	foe.pad.aim = foe.me + Vector2(100, 0)
+	foe._shoot("video", foe.me + Vector2(40, 0), Vector2.ZERO)
+	foe.pad.tap = true
+	_run(2.0, false)
+	check(foe.hp < foe.max_hp, "dönen eşya Boss'a işler")
+	# Karşılama her şeyi geri çevirir; zamansız basış korumaz.
+	for kind: String in foe.SHOTS:
+		_perch(foe)
+		var hearts: int = foe.hearts
+		foe._shoot(kind, foe.me + Vector2(60, 0), Vector2(-200, 0))
+		_run(0.05, false)
+		foe.pad.alt = true
+		_run(0.3, false)
+		check(foe.hearts == hearts and (foe.shots.is_empty() or foe.shots[0].mine), kind + " karşılanır")
+	_perch(foe)
+	foe.pad.alt = true
+	_run(0.4, false)
+	foe._shoot("tuy", foe.me + Vector2(20, 0), Vector2(-200, 0))
+	foe.pad.alt = true
+	_run(0.2, false)
+	check(foe.hearts == 98, "erken basınca karşılama boşa gider")
+	_perch(foe)
+	foe.pad.move = Vector2.RIGHT
+	foe.pad.hop = true
+	_run(0.05, false)
+	foe._shoot("tuy", foe.me, Vector2.ZERO)
+	_run(0.1, false)
+	check(foe.hearts == 99 and foe.me.x > 170.0, "atılırken içinden geçilir")
+	# Her saldırı, her seviye: bir şey yapar ve biter.
+	for what: String in foe.ATTACKS:
+		for level in 3:
+			_perch(foe, 2)
+			foe._levels[what] = level
+			if what in foe.JACK:
+				foe.jack = 5.0
+			foe._cast(what)
+			var acted := false
+			for i in 80:
+				_run(0.25, false)
+				foe.hearts = 99
+				acted = acted or foe.mode != "" or not (foe.shots.is_empty() and foe.zones.is_empty() and foe.foes.is_empty() and foe.rushes.is_empty() and foe.beams.is_empty() and foe.guests.here.is_empty() and foe.rage.is_empty())
+				if foe.casting != what:
+					break
+			check(acted and foe.casting != what, "%s Sv.%d oynar ve biter" % [what, level + 1])
+	# minik: yanında dur, kalp verir; kaç ya da vur, kaçılmaz darbe.
+	_perch(foe)
+	foe._cast("minik")
+	foe.hearts = 5
+	foe.most_hearts = 9
+	foe.at = foe.me + Vector2(20, 0)
+	_run(1.4, false)
+	check(foe.hearts == 6 and foe.respect >= 1 and foe.move == foe.Move.DAZE, "yanında durunca oynar, kalp verir")
+	for how: String in ["kac", "vur"]:
+		_perch(foe)
+		foe.most_hearts = 99
+		foe._cast("minik")
+		if how == "vur":
+			foe.at = foe.me + Vector2(30, 0)
+			foe.pad.aim = foe.at
+			foe.pad.tap = true
+			_run(0.1, false)
+		else:
+			for i in 90:
+				foe.me = Vector2(40, 320) if foe.at.x > 320.0 else Vector2(600, 320)
+				_run(0.1, false)
+				if foe.move == foe.Move.RAGE:
+					break
+		check(foe.move == foe.Move.RAGE, how + ": minik küser")
+		foe.pad.hop = true
+		foe.safe = 9.0
+		_run(1.9, false)
+		check(foe.hearts == 98, how + ": darbe kaçılmaz")
+	# ruya: kabarcığa dokunma.
+	_perch(foe, 1)
+	foe._cast("ruya")
+	_run(0.2, false)
+	foe.me = foe.bubble() + Vector2(-30, 0)
+	foe.pad.aim = foe.bubble()
+	foe.pad.tap = true
+	var angry: int = foe.anger
+	_run(0.1, false)
+	check(foe.move == foe.Move.RAGE and foe.anger == angry + 1, "kabarcığa kılıç değince öfke")
+	_perch(foe, 1)
+	foe._cast("ruya")
+	for i in 80:
+		foe.hearts = 99
+		_run(0.1, false)
+		if foe.casting == "":
+			break
+	check(foe.move == foe.Move.DAZE and foe.seen.has("ruyasi"), "dokunulmazsa dalar, sersemler")
+	# tilki: vurursan hızlanır, kaçarsan saygı.
+	_perch(foe, 1)
+	foe._cast("tilki")
+	var fast: float = foe.pace()
+	_run(0.5, false)
+	foe._hit_foe(foe.foes[0])
+	check(foe.pace() > fast, "vurulan tilki onu hızlandırır")
+	for i in 90:
+		foe.hearts = 99
+		_run(0.1, false)
+		if foe.casting == "":
+			break
+	check(foe.respect == 0 and foe.foes.is_empty(), "tilkiye vurana saygı yok")
+	_perch(foe, 1)
+	foe._cast("tilki")
+	for i in 90:
+		foe.hearts = 99
+		_run(0.1, false)
+		if foe.casting == "":
+			break
+	check(foe.respect == 1 and foe.pace() < fast, "vurmayan saygı kazanır, kuş yavaşlar")
+	# Misafirler.
+	_perch(foe)
+	foe.guests.invite("eubar")
+	_run(3.0, false)
+	check(not foe.debuff.is_empty(), "EUBAR sözünü bitirirse kötü etki bırakır")
+	_perch(foe)
+	foe.guests.invite("eubar")
+	foe.me = foe.guests.here[0].at + Vector2(30 if foe.guests.here[0].left else -30, 0)
+	foe.pad.aim = foe.guests.here[0].at
+	foe.pad.tap = true
+	_run(3.5, false)
+	check(foe.debuff.is_empty() and foe.guests.here.is_empty(), "vurulan EUBAR susar")
+	_perch(foe)
+	for i in foe.guests.BAIT_AT[0]:
+		foe.guests.counted()
+	check(not foe.guests.find("eubar").is_empty(), "çok vurunca EUBAR kendiliğinden gelir")
+	_perch(foe)
+	foe.guests.invite("tukenmez")
+	foe.hearts = 7
+	_run(2.2, false)
+	check(foe.robbed >= 0.0 and foe.hearts == 6 and not foe.armed(), "TÜKENMEZ kılıcı çalar")
+	foe.pad.tap = true
+	_run(0.05, false)
+	check(foe.slash.is_empty(), "kılıçsız kesilmez")
+	foe.hearts = 3
+	_run(8.0, false)
+	check(foe.armed() and foe.hearts == 6 and foe.seen.has("kayit"), "eski kayda dönülür: kılıç ve o anki kalpler geri gelir (%d)" % foe.hearts)
+	_perch(foe)
+	foe.guests.invite("tukenmez")
+	for i in 200:
+		var pen: Dictionary = foe.guests.find("tukenmez")
+		if pen.is_empty() or pen.age >= pen.warn - 0.02:
+			break
+		_run(STEP * 1.01, false)
+	foe.pad.alt = true
+	_run(1.0, false)
+	check(foe.armed() and foe.hearts == 99 and foe.hp < foe.max_hp, "karşılanan TÜKENMEZ kuşa saplanır")
+	_perch(foe)
+	foe.hp = foe.max_hp * 0.9
+	foe.guests.invite("kedi")
+	_run(12.0, false)
+	check(foe.hp > foe.max_hp * 0.92, "kedi kulağını ısırır, kuş can kazanır")
+	_perch(foe)
+	foe.hp = foe.max_hp * 0.9
+	foe.guests.invite("kedi")
+	foe.me = foe.guests.here[0].at + Vector2(26, 0)
+	foe.pad.aim = foe.guests.here[0].at
+	foe.pad.tap = true
+	_run(8.0, false)
+	check(foe.hp <= foe.max_hp * 0.9 and foe.guests.here.is_empty(), "vurulan kedi kaçar")
+	_perch(foe)
+	foe.move = foe.Move.REST
+	foe.guests.invite("kutu")
+	var box: Dictionary = foe.guests.here[0]
+	foe.me = box.at + Vector2(0, 24)
+	for i in 200:
+		foe.pad.aim = box.at + Vector2.from_angle(i * 0.2) * 40.0
+		foe.hearts = 99
+		_run(STEP * 1.01, false)
+	check(foe.guests.asleep() and foe.casting == "", "müzik kutusu çaldıkça kuş uyur")
+	check(foe.guests.songs.size() > 0 and foe.gain() > 1.5, "şarkı sözleri yükselir, uyurken çok acır")
+	_run(12.0, false)
+	check(not foe.guests.asleep(), "müzik bitince uyanır")
+	_perch(foe)
+	foe.guests.invite("kutu")
+	box = foe.guests.here[0]
+	for i in 900:
+		foe.me = box.at + Vector2(0, 24)
+		foe.pad.aim = box.at + Vector2.from_angle(i * 0.3) * 40.0
+		foe.hearts = 99
+		_run(STEP * 1.01, false)
+	check(foe.guests.find("kutu").is_empty() and not foe.guests.asleep(), "durmadan çevrilen kutunun yayı kopar")
+	# Slot ve jackpot.
+	_perch(foe, 1)
+	foe.guests.spins = 2
+	foe.guests._pull_lever(false)
+	check(foe.guests.slot.win, "üçüncü dönüş hep tutar")
+	_run(4.0, false)
+	check(foe.guests.jack_ready, "üç aynı: JACKPOT hazır")
+	foe._enter(foe.Move.REST)
+	foe._begin()
+	check(foe.jack > 0.0 and foe.dancing() and is_equal_approx(foe.gain(), 1.0), "dans ederken zırhı açıktır")
+	foe._cast("simsek")
+	check(is_equal_approx(foe.gain(), foe.ARMOR), "dans dışında hasar düşer")
+	var slow: float = foe.pace()
+	foe._cast("dans")
+	check(foe.pace() > slow, "dans ettikçe hızlanır")
+	for i in 100:
+		foe.hearts = 99
+		_run(0.25, false)
+		if foe.jack <= 0.0 and foe.move == foe.Move.DAZE:
+			break
+	check(foe.jack <= 0.0 and foe.move == foe.Move.DAZE, "şansı bitince sersemler")
+	# Formlar, son jeton, son sahne, ödül.
+	foe = _new_game("kus", true)
+	foe.hearts = 99
+	foe.most_hearts = 99
+	foe.finish_page()
+	check(foe.move == foe.Move.TURN and is_equal_approx(foe.hp, foe.page_floor()), "form biter, yumak kesilmeyi bekler")
+	_run(9.0)
+	check(foe.page == 1 and _game.deep_page == 1, "yumak kesilince mavi kuş çıkar")
+	foe.finish_page()
+	_run(9.0)
+	check(foe.page == 2, "sonra gece efendisi")
+	foe.jacks = 0
+	foe.finish_page()
+	check(foe.move == foe.Move.SPIN and foe.hp > 0.0, "hiç tutturamadıysa son jetonu atar")
+	for i in 60:
+		_run(0.1, false)
+		if foe.jack > 0.0:
+			break
+	check(foe.jack > 0.0, "son jeton hep tutar")
+	foe.finish_page()
+	check(foe.move == foe.Move.LAST, "sonra küçülür")
+	foe.pad.clear()
+	_run(6.0, false)
+	check(foe.stage == 1 and _game.progress.deep_wins.is_empty(), "yanına gidilmeden bitmez")
+	var gain := _game.progress.global_gain()
+	_run(14.0)
+	check(_game.progress.deep_wins.get("kus", 0) == 1 and _game.progress.global_gain() > gain * 1.4, "birlikte oynanınca biter, gelir artar")
+	foe = _new_game("kus", true, 1)
+	check(foe.page == 1, "yenilen aynı formdan sürdürür")
+	for what: String in foe.GUEST_LIST:
+		foe = _new_game("kus", true, 1)
+		foe.hearts = 99
+		foe.demo(what)
+		_run(6.0)
+		check(foe.seen.size() > 0 or foe.move != foe.Move.REST, "F2: " + what)
+	var p := W3Progress.new()
+	p.on_disk = false
+	p.opened = W3Progress.COINS
+	check(p.deep_in(18) == "", "iş bitmeden merdiven yok")
+	for item: Dictionary in W3Progress.job_list("muze").slice(0, W3Progress.NEED):
+		p.jobs["muze:" + item.id] = float(item.need)
+	check(p.deep_in(18) == "kus", "beş iş bitince merdiven iner")
+
+
+func _perch(foe: Node, page := 0) -> void:
+	foe.lesson = 0
+	foe.page = page
+	foe._clear()
+	foe.guests._wait = 9999.0
+	foe.guests._spin_wait = 9999.0
+	foe.guests.strikes = 0
+	foe.move = foe.Move.DAZE
+	foe.patience = 9999.0
+	foe.clock2 = 0.0
+	foe.hp = foe.max_hp * foe.page_top()
+	foe.at = Vector2(480, 200)
+	foe.me = Vector2(150, 230)
+	foe.slash = {}
+	foe.guard = 0.0
+	foe._guard_wait = 0.0
+	foe._swing_wait = 0.0
+	foe._dash_wait = 0.0
+	foe._dash_left = 0.0
+	foe.robbed = -1.0
+	foe.pull = 0.0
+	foe.anger = 0
+	foe.respect = 0
+	foe.safe = 0.0
+	foe.pad.clear()
+	foe.hearts = 99
+	foe.most_hearts = 99
+	foe.lost = -1.0
+
+
+func _live_kus() -> void:
+	_open_view()
+	var foe: Node = _new_game("kus", false, 0, true)
+	_game.set_process(true)
+	for i in 200:
+		await get_tree().create_timer(0.03).timeout
+		if not foe.shots.is_empty() and (foe.shots[0].at as Vector2).distance_to(foe.me) < 46.0:
+			_point(foe.shots[0].at)
+			await get_tree().process_frame
+			await _press(&"attack")
+			break
+	await get_tree().create_timer(0.2).timeout
+	check(foe.lesson == 2, "sol tık keser, ders ilerler (%d)" % foe.lesson)
+	for i in 1500:
+		await get_tree().process_frame
+		if not foe.shots.is_empty() and foe.shots[0].kind == "alev" and (foe.shots[0].at as Vector2).distance_to(foe.me) < 44.0:
+			_right(foe.shots[0].at)
+			break
+	await get_tree().create_timer(0.3).timeout
+	check(foe.lesson == 3, "sağ tık karşılar, ders ilerler (%d)" % foe.lesson)
+	for i in 1500:
+		await get_tree().process_frame
+		if not foe.shots.is_empty() and foe.shots.any(func(shot: Dictionary) -> bool: return (shot.at as Vector2).distance_to(foe.me) < 34.0):
+			await _press(&"w3_jump")
+			break
+	await get_tree().create_timer(0.4).timeout
+	check(foe.lesson == 0, "Boşluk atılır, ders biter (%d)" % foe.lesson)
+	foe.demo("kutu")
+	var box: Dictionary = foe.guests.here[0]
+	foe.me = box.at + Vector2(0, 24)
+	foe.hearts = 99
+	for i in 150:
+		_point((box.at as Vector2) + Vector2.from_angle(i * 0.35) * 42.0)
+		await get_tree().process_frame
+	check(box.wound > 1.0, "fare çevrilince kutu kurulur (%.1f)" % box.wound)
+
+
+func _live_acik() -> void:
+	_open_view()
+	var foe: Node = _new_game("acik", false, 0, true)
+	_game.set_process(true)
+	await get_tree().create_timer(1.6).timeout
+	_point(foe.wins[0].at)
+	await get_tree().create_timer(0.1).timeout
+	await _press(&"attack")
+	check(foe.lesson == 2 and foe.slots[0].get("kind", "") == "yumruk", "sol tık küçültür")
+	await get_tree().create_timer(3.2).timeout
+	check(foe.lesson == 3, "çubukta büyür")
+	_point(foe.at)
+	await get_tree().create_timer(0.05).timeout
+	_right(foe.at)
+	await get_tree().create_timer(0.8).timeout
+	check(foe.lesson == 4, "sağ tık Boss'un üstünde açar")
+	await get_tree().create_timer(3.6).timeout
+	check("boss_acik" in _game.progress.seen, "ders fareyle biter")
+	# Çubuktan sürükleyip bırakmak da açar.
+	foe.demo("cift")
+	_point(foe.slot_area(1).get_center())
+	await get_tree().create_timer(0.1).timeout
+	await get_tree().process_frame
+	Input.action_press(&"attack")
+	await get_tree().create_timer(0.1).timeout
+	_point(foe.at)
+	await get_tree().create_timer(0.1).timeout
+	Input.action_release(&"attack")
+	await get_tree().create_timer(0.1).timeout
+	check(foe.slots[1].is_empty() and not foe.slots[0].is_empty(), "çubuktan sürüklenen bırakılan yerde açılır")
+	foe.finish_page()
+	await get_tree().create_timer(0.7).timeout
+	for i in 60:
+		_point(Vector2(260 + 120 * (i % 2), 180))
+		await get_tree().process_frame
+	await get_tree().create_timer(0.2).timeout
+	check(foe.page == 1, "fare sallanınca uyanır (%.2f)" % foe.shake)
+	foe.demo("son")
+	await get_tree().create_timer(1.9).timeout
+	_point(foe.BUTTON)
+	await get_tree().create_timer(0.1).timeout
+	await _press(&"attack")
+	check(foe.stage == 1, "düğmeye basılır")
+	await get_tree().create_timer(0.7).timeout
+	_point(foe.at)
+	await get_tree().create_timer(0.05).timeout
+	await _press(&"attack")
+	check(foe.stage == 2, "Boss küçülür")
+	await get_tree().create_timer(3.2).timeout
+	_point(foe.BUTTON)
+	await get_tree().create_timer(0.05).timeout
+	_right(foe.BUTTON)
+	await get_tree().create_timer(6.8).timeout
+	check(_game.progress.deep_wins.has("acik") and _game.kat == null, "Boss kapanır, odaya dönülür")
+
+
+func _right(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_RIGHT
+		event.pressed = down
+		event.position = at
+		event.global_position = at
+		_view.push_input(event, true)
+
+
 # Kare başında basılır, yoksa oyun "bu karede basıldı"yı kaçırır.
 func _press(action: StringName) -> void:
 	await get_tree().process_frame
@@ -529,11 +1167,14 @@ func _shots(id: String, folder: String, scenes: Array) -> void:
 				_game.progress.imza = [[-1.0, 0.2, -0.5, -0.6, 0.0, 0.5, 0.5, -0.5, 1.0, 0.3]]
 			var room := _game.rooms[spot]
 			_game.player.position = Vector2(room.data.inward(W3Room.DEEP_AT) + 40, room.data.floor_y())
+			_game._look = _game._aim_camera()
 			for i in 90:
 				_game.tick(STEP)
 				_game._move_camera(STEP)
 				if i % 10 == 0:
 					await get_tree().process_frame
+			# Oda perdesi kalksın.
+			await get_tree().create_timer(1.2).timeout
 		else:
 			if what == "ara":
 				foe.call("finish_page")

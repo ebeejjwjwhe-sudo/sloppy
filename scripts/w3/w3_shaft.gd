@@ -98,6 +98,10 @@ func offer() -> Dictionary:
 		if p.door_guard() != "":
 			if p.door_guard() == "duzelt":
 				return {"id": "guard", "title": "KAPI KELİMESİ YANLIŞ", "text": "Üstünde KAPI değil KAPA yazıyor. %s katındaki KÜRSÜ'ye git, OTOMATİK DÜZELTME'yi yen." % W3Kats.fact(game.rooms[p.opened - 1].data.id, "NAME"), "kat": game.rooms[p.opened - 1].data.id}
+			if p.door_guard() == "acik":
+				return {"id": "guard", "title": "KAPI YANIT VERMİYOR", "text": "Donmuş, kolu bile oynamıyor. %s katındaki EKRAN'a git, HEP AÇIK'ı kapat." % W3Kats.fact(game.rooms[p.opened - 1].data.id, "NAME"), "kat": game.rooms[p.opened - 1].data.id}
+			if p.door_guard() == "kus":
+				return {"id": "guard", "title": "KAPIYI TÜY TIKAMIŞ", "text": "%s katındaki MERDİVEN'den çatıya çık, kuşla oyna. Kapı o zaman açılır." % W3Kats.fact(game.rooms[p.opened - 1].data.id, "NAME"), "kat": game.rooms[p.opened - 1].data.id}
 			return {"id": "guard", "title": "KAPI ISLAK BOYALI", "text": "%s katındaki TUVAL'e git, ressamı yen. Kapı o zaman açılır." % W3Kats.fact(game.rooms[p.opened - 1].data.id, "NAME"), "kat": game.rooms[p.opened - 1].data.id}
 		return {"id": "door", "title": "KAPI: " + room.data.title, "text": "Yeni kat, yeni oyun. Paranı bir üst kattan öder.", "coin": p.door_coin(), "cost": p.door_cost(), "act": _open_next.bind(room)}
 	if at_hatch():

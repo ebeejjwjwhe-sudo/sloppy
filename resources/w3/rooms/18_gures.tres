@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gures"
+title = "Altı Parmak Serbest"
+look = "ring"
+path = "C:\\Sistem\\Ring\\serbest"
+coin = "KEMER"
+coin_sheet = "kemer"
+coin_tint = Color(1.0000, 0.5412, 0.3529, 1)
+rule = ""
+area = Rect2(52, 3360, 500, 250)
+door_cost = 5600
+steps = 5
+worth = 1
+hp = 1
+ambient = Color(0.4784, 0.2902, 0.4941, 1)
+light = Color(1.0000, 0.8471, 0.9098, 1)
+music = "run_1"
+scale = 17
+steep = 1.6
+dear = 6
+pup_rate = 0.1

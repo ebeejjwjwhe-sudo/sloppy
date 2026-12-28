@@ -70,8 +70,8 @@ func _draw_doors() -> void:
 		_signs.draw_rect(Rect2(x - 3, top + 1, 6, W3Shaft.DOOR - 2), RetroUI.CHIP)
 		_signs.draw_rect(Rect2(x - 3, y - 1 - (W3Shaft.DOOR - 2) * share, 6, (W3Shaft.DOOR - 2) * share), RetroUI.ACCENT_GREEN)
 		if game.progress.door_guard() != "":
-			var spell := game.progress.door_guard() == "duzelt"
-			_plate(Vector2(0, top - 14.0 + sin(_clock * 3.0)), "KAPA" if spell else "BOYA ISLAK", "önce sözlük" if spell else "önce ressam")
+			var words: Array = {"duzelt": ["KAPA", "önce sözlük"], "acik": ["DONDU", "önce ekran"], "kus": ["ÇATI AÇIK", "önce kuş"]}.get(game.progress.door_guard(), ["BOYA ISLAK", "önce ressam"])
+			_plate(Vector2(0, top - 14.0 + sin(_clock * 3.0)), words[0], words[1])
 			continue
 		_price(Vector2(side * 22.0, top - 12.0 + sin(_clock * 3.0)), game.progress.door_cost() - game.progress.door_paid, game.progress.door_coin(), "KAPI")
 
@@ -127,6 +127,14 @@ func _draw_deep() -> void:
 	if id == "duzelt":
 		preload("res://scripts/w3/kat/w3_duzelt_cizim.gd").draw_desk(_signs, foot, won, _clock)
 		_plate(foot + Vector2(0, -114.0 + 2.0 * sin(_clock * 2.4)), "%s%s" % ["" if won else "BOSS: ", W3Kats.fact(id, "NAME")], "TEKRAR DÖVÜŞ" if won else "BUNU MU DEMEK İSTEDİN?")
+		return
+	if id == "acik":
+		preload("res://scripts/w3/kat/w3_acik_cizim.gd").draw_desk(_signs, foot, won, _clock)
+		_plate(foot + Vector2(0, -132.0 + 2.0 * sin(_clock * 2.4)), "%s%s" % ["" if won else "BOSS: ", W3Kats.fact(id, "NAME")], "TEKRAR UYANDIR" if won else "HİÇ KAPANMADI")
+		return
+	if id == "kus":
+		preload("res://scripts/w3/kat/w3_kus_cizim.gd").draw_desk(_signs, foot, won, _clock)
+		_plate(foot + Vector2(0, -156.0 + 2.0 * sin(_clock * 2.4)), "%s%s" % ["" if won else "BOSS: ", W3Kats.fact(id, "NAME")], "BİR EL DAHA" if won else "KİMSE ÇAĞIRMADI")
 		return
 	for side: float in [-1.0, 1.0]:
 		_signs.draw_line(foot + Vector2(side * 6.0, -70), foot + Vector2(side * 22.0, 0), RetroUI.INK_BLACK, 6.0)

@@ -55,7 +55,7 @@ func _ready() -> void:
 		await _live()
 		get_tree().quit()
 		return
-	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "oda_7", "oda_8", "oda_9", "oda_10", "oda_11", "oda_12", "oda_13", "oda_14", "kapi_boya", "kilitli", "yapis", "huy", "civi", "hat", "kilif", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler", "cosku", "dene"]:
+	for scene: String in ["masaustu", "kuyu", "kapi", "oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "oda_7", "oda_8", "oda_9", "oda_10", "oda_11", "oda_12", "oda_13", "oda_14", "oda_15", "oda_16", "oda_17", "oda_18", "kapi_boya", "kilitli", "yapis", "huy", "civi", "hat", "kilif", "boss", "ofke", "konus", "kilit", "agac", "katalog", "tezgah", "parkur_0", "parkur_1", "parkur_2", "parkur_3", "parkur_4", "parkur_5", "parkur_6", "parkur_7", "parkur_8", "parkur_9", "parkur_10", "parkur_11", "parkur_12", "parkur_13", "parkur_14", "parkur_15", "harita", "kos_8", "kos_9", "kos_10", "kos_11", "kos_12", "kos_13", "kos_14", "kos_15", "delik", "dip", "baki", "baki_formlar", "baki_kesme", "baki_agac", "baki_film", "dersler", "cosku", "dene"]:
 		if (want.is_empty() and not scene.begins_with("kos_")) or scene in want:
 			await _shoot(scene)
 	get_tree().quit()
@@ -1250,7 +1250,7 @@ func _shoot(scene: String) -> void:
 			_game.progress.deep_wins["basyapit"] = 1
 			_run(0.2)
 			await _save("kapi_boya_acik")
-		"oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "oda_7", "oda_8", "oda_9", "oda_10", "oda_11", "oda_12", "oda_13", "oda_14":
+		"oda_0", "oda_1", "oda_2", "oda_3", "oda_4", "oda_5", "oda_6", "oda_7", "oda_8", "oda_9", "oda_10", "oda_11", "oda_12", "oda_13", "oda_14", "oda_15", "oda_16", "oda_17", "oda_18":
 			var at := int(scene.trim_prefix("oda_"))
 			_new_game(at + 1)
 			_place(at, W3Room.PLAY_AT)

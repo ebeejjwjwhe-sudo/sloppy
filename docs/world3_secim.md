@@ -30,7 +30,7 @@ Hesap: 40 fikir = 12 asıl (16 fikirden, 4'ü çift) + 18 yedek (21 fikirden, 3'
 | 17 | BİZİM KALE KAÇTI | futbol | şutu tut, kaleyi fırlat | Codex 8 |
 | 18 | ALTI PARMAK SERBEST | güreş | rakibin eliyle başkasını tut | Codex 2 |
 | 19 | MÜZE HIRSIZI | gizlilik | çaldığını giy, poz ver | Claude 10 |
-| B5 | SEN - KOPYA (2) | son Boss | eski hareketini ona vurdur | ikisi, değişti |
+| B5 | BENSİZ OYNAYIN | son Boss | kes, karşıla, ne zaman vurmayacağını bil | kullanıcının tarifi (28.12.2026); SEN - KOPYA (2) yedeğe indi |
 
 ## 12 asıl: neden, değişen, dikkat
 
@@ -71,7 +71,7 @@ Hesap: 40 fikir = 12 asıl (16 fikirden, 4'ü çift) + 18 yedek (21 fikirden, 3'
 - MAKAS'tan farkı: saldırı yok olmaz, bekledikçe büyür; nerede ve ne zaman açılacağı karardır.
 - Formlar: UYKU MODU, GÖREV YÖNETİCİSİ, BİLGİSAYAR KAPATILIYOR. Üçüncü forma PRİZ ANA'dan bir parça: ışık, ses ve zemin sırayla gider.
 
-**Boss 5, SEN - KOPYA (2)** (değişti)
+**Boss 5, SEN - KOPYA (2)** (yedek: yerine kullanıcının kuşu BENSİZ OYNAYIN yapıldı)
 - Sorun: iki fikir de "çiz, sahte kopyalasın, sonunda imzanı at" diyor. Bu oyun BAŞYAPIT'ta zaten var, final tekrar olurdu.
 - Yeni ana hareket: sahte, birkaç saniye önce YAPTIĞINI yapar. Aynı yerde vurur, aynı yöne koşar. Bıçağını boşa savur, sonra onu o noktaya çek: eski vuruşun ona iner. Fikir SONSUZ AKIŞ'tan; Parkur'daki "SEN - Kopya"lar da bunu baştan duyuruyor.
 - Form 1 SENDEN DAHA İYİSİ: tek kopya, neşeli. Form 2 ORİJİNAL BENİM: önceki dört Boss'un elini çalar, oyuncu öğrendiği dört hareketi kullanır. Form 3 MODEL ÇÖKMESİ: kopyanın kopyası, gitgide bozuk, kendi hayaletlerinden kaçar.
@@ -115,8 +115,8 @@ Hesap: 40 fikir = 12 asıl (16 fikirden, 4'ü çift) + 18 yedek (21 fikirden, 3'
 | Grup | Claude | Codex |
 |---|---|---|
 | 8-11 | Etiket Sökme (bağlı), Akordiyon Asfalt (bağlı), Boss 3 (bağlı) | Beyan Esastır (bağlı), Hece Haczi (bağlı) |
-| 12-15 | Buldok Güllesi (bağlı), Üst Üste (bağlı), Çift Tık Ameliyatı (bağlı), Boss 4 | Sen Bak Ben Korkayım (bağlı) |
-| 16-19 | Kırık Dökük Nakliyat, Altı Parmak Serbest, Boss 5 | Bizim Kale Kaçtı, Müze Hırsızı |
+| 12-15 | Buldok Güllesi (bağlı), Üst Üste (bağlı), Çift Tık Ameliyatı (bağlı), Boss 4 (bağlı) | Sen Bak Ben Korkayım (bağlı) |
+| 16-19 | Kırık Dökük Nakliyat (bağlı), Altı Parmak Serbest (bağlı), Boss 5 | Bizim Kale Kaçtı (bağlı), Müze Hırsızı (bağlı) |
 
 - El hissi ve fiziği zor olanlar Claude'da, kuralı net olanlar Codex'te. Codex zor iş de istedi: Beyan Esastır iyi çıkarsa Akordiyon Asfalt ya da Boss 4 ona geçer.
 - Codex yalnız kendi katının dosyalarını yazar (`scripts/w3/kat/w3_kat_<id>.gd`, çizim ve tarif dosyası). Ortak dosyaları (build_world3.py, w3_lines.gd, w3_dene_ui.gd, w3_progress.gd) tek kişi, Claude bağlar.

@@ -33,7 +33,7 @@ Yapıldı: müzede tablo ve eller Boşlukla da tutar ve tuşu yazar; Buldok oyun
 
 
 - **2. Boss BAŞYAPIT** yapıldı (27.12.2026), kullanıcının denemesi bekleniyor. İnsan zorluğu ölçülmedi, kendi sesi yok (var olan sesler çalıyor).
-- **Sırada** (8-15. katlar ve 3. Boss OTOMATİK DÜZELTME bağlandı, deneme bekliyor) 4. Boss, 4 kat, 5. Boss var; ilki 4. Boss HEP AÇIK. Fikirler geldi ve elendi (27.12.2026): 12 asıl kat, 18 yedek, 3 asıl ve 3 yedek Boss docs/world3_secim.md içinde, ham listeler docs/research/world3/ altında. [Codex seçimi ve iki listenin karşılaştırması](../world3_kat_secimi.md) ayrı tutuldu. Kullanıcı onayladı, iş Claude ve Codex'e bölündü. ETİKET SÖKME yapıldı (F2'den denemesi bekleniyor). BEYAN ESASTIR'ı Codex yazdı, Claude 9. kat olarak bağladı (F2'den denemesi bekleniyor). Sonra Akordiyon Asfalt (Claude) ve Hece Haczi (Codex).
+- **Sırada** (8-19. katlar, 3. Boss OTOMATİK DÜZELTME , 4. Boss HEP AÇIK ve 5. Boss BENSİZ OYNAYIN bağlandı, deneme bekliyor) planlı iş kalmadı. 5. Boss'u kullanıcı kendisi tarif etti (kuş); SEN - KOPYA (2) yedekte. Fikirler geldi ve elendi (27.12.2026): 12 asıl kat, 18 yedek, 3 asıl ve 3 yedek Boss docs/world3_secim.md içinde, ham listeler docs/research/world3/ altında. [Codex seçimi ve iki listenin karşılaştırması](../world3_kat_secimi.md) ayrı tutuldu. Kullanıcı onayladı, iş Claude ve Codex'e bölündü. ETİKET SÖKME yapıldı (F2'den denemesi bekleniyor). BEYAN ESASTIR'ı Codex yazdı, Claude 9. kat olarak bağladı (F2'den denemesi bekleniyor). Sonra Akordiyon Asfalt (Claude) ve Hece Haczi (Codex).
 - Maden ve göl dışındaki katların kendi sesi yok (tüfek, top, ocak); kullanıcı isterse yapılır.
 - RAY yapıştırma kuralı yapılmadı.
 - 44 + 26 ses iki yapay zekâya dinletildi (agy, codex); insan kulağı onayı bekliyor.

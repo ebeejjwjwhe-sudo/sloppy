@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="W3RoomData" format=3]
+
+[ext_resource type="Script" path="res://resources/w3/w3_room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "muze"
+title = "Müze Hırsızı"
+look = "sergi"
+path = "C:\\Sistem\\Müze\\dokunma"
+coin = "MUZ"
+coin_sheet = "muz"
+coin_tint = Color(1.0000, 0.8824, 0.2902, 1)
+rule = ""
+area = Rect2(-552, 3530, 500, 240)
+door_cost = 6000
+steps = 0
+worth = 1
+hp = 1
+ambient = Color(0.4784, 0.2902, 0.3686, 1)
+light = Color(1.0000, 0.9098, 0.7843, 1)
+music = "run_0"
+scale = 18
+steep = 1.6
+dear = 6
+pup_rate = 0.1

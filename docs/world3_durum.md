@@ -3,9 +3,9 @@
 Tasarım: docs/world3_tasarim.md. Kurallar ve denetim komutları: docs/notlar/world3.md. Kod scripts/w3/ (kat oyunları scripts/w3/kat/), sahne scenes/world3.tscn, veri resources/w3/ (üretici tools/build_world3.py).
 
 ## Oynanan
-- 15 kat, 15 ayrı oyun (onuncusu Akordiyon Asfalt: yolu katla, bırak, trafiği uçur; on birincisi Hece Haczi: hece avla, kelime kur; on ikincisi Buldok Güllesi: köpeği geri çekip fırlat, tasmayı direğe dola; on üçüncüsü Üst Üste: iki pencereyi kesiştir, aralarında yeni bir yer doğsun; on dördüncüsü Çift Tık Ameliyatı: imlecin bir organ olsun, hastanın içini boşalt; on beşincisi Sen Bak Ben Korkayım: canavarı kendi görüntüsüyle binadan kaçır) ve 3 Boss (üçüncüsü OTOMATİK DÜZELTME: kelimenin harfini değiştir): İndirme Gölü (kancayı yutan balık ol, daha büyüğüne yutul), Parkur Salonu (4 klasörde 16 parkur), Slop Poligonu (arkadan nişancı), Dev Madeni (matkapla devin içinde yüz, kendi izini kapatıp koca parçalar kes), Boss, Kuzuların İntikamı (hayatta kalma), Sistem Piyangosu (top tahtası), Slop Büfe (aşçılık), Etiket Sökme (reklamı köşesinden soyup eşyayı kurtar), Beyan Esastır (gümrük: kaşe basınca kâğıttaki gerçek olur).
+- 19 kat, 19 ayrı oyun (onuncusu Akordiyon Asfalt: yolu katla, bırak, trafiği uçur; on birincisi Hece Haczi: hece avla, kelime kur; on ikincisi Buldok Güllesi: köpeği geri çekip fırlat, tasmayı direğe dola; on üçüncüsü Üst Üste: iki pencereyi kesiştir, aralarında yeni bir yer doğsun; on dördüncüsü Çift Tık Ameliyatı: imlecin bir organ olsun, hastanın içini boşalt; on beşincisi Sen Bak Ben Korkayım: canavarı kendi görüntüsüyle binadan kaçır; on altıncısı Kırık Dökük Nakliyat: kamyonun tekeri de motoru da taşıdığın organ, yüzü eksik eve sök ver; on yedincisi Bizim Kale Kaçtı: kale topa gider, adamları yutar, içindekileri şut diye atar; on sekizincisi Altı Parmak Serbest: güreşçileri el ele zincir yapıp ringden savurursun; on dokuzuncusu Müze Hırsızı: eserleri başına yığar, bekçi koşunca heykel olursun) ve 4 Boss (üçüncüsü OTOMATİK DÜZELTME: kelimenin harfini değiştir; dördüncüsü HEP AÇIK: saldırıyı küçült, çubukta büyüsün, kafasında aç): İndirme Gölü (kancayı yutan balık ol, daha büyüğüne yutul), Parkur Salonu (4 klasörde 16 parkur), Slop Poligonu (arkadan nişancı), Dev Madeni (matkapla devin içinde yüz, kendi izini kapatıp koca parçalar kes), Boss, Kuzuların İntikamı (hayatta kalma), Sistem Piyangosu (top tahtası), Slop Büfe (aşçılık), Etiket Sökme (reklamı köşesinden soyup eşyayı kurtar), Beyan Esastır (gümrük: kaşe basınca kâğıttaki gerçek olur).
 - Geliştirmeler [E] ile alınır, yanından geçmek almaz. Her katta 6 UCUBE geliştirme, kombolar, her form için bir BAKİ KOMBO.
-- FARKLI KAYDET: 7 kural, 98 karışım; Buldok ikinci katta göstererek anlatır.
+- FARKLI KAYDET: 7 kural, 126 karışım; Buldok ikinci katta göstererek anlatır.
 - KATALOG [I] her şeyi yazar. Defterde [TAB] 42 kart var. Gardıropta varsayılan Disket dışında 22 kostüm ve 9 iz var. Yine Şakir ve Saatçi, Baki'nin beş formuyla değişir. SİNEMA.
 - İndirme Gölü'nde 4 derinlik, 24 balık (8 ayrı sürüş, 6 ayrı yutma huyu), 12 olay, 14 geliştirme, dev midesi ve gölün tıpası var. Tıpa çekilince daha pahalı yeni bir göl gelir.
 - Dev Madeni'nde beş katman, 14 yutulmuş dev eşya, 5 yaratık, 8 olay, 16 geliştirme, Hapşu ve Taş Kalp var. Kalbi çalınca başka renkte, daha sert bir dev gelir.
@@ -24,6 +24,7 @@ Tasarım: docs/world3_tasarim.md. Kurallar ve denetim komutları: docs/notlar/wo
 ## Kalan
 - Kullanıcı baştan sona oynadı; sıralı iş listesi docs/notlar/yapilacaklar.md "World 3". Süre yalnız robotla ölçüldü.
 - Maden ve göl dışındaki yeni katların kendi sesi yok, var olan w3_ sesleri çalıyor. Baki'nin de kendi sesi yok.
-- 4 ve 5. Boss ile kalan 8 kat (12-19) yapılmadı. BAŞYAPIT'ın ve OTOMATİK DÜZELTME'nin kendi sesi yok.
+- 19 katın ve 5 Boss'un hepsi bağlı, kullanıcının denemesi bekleniyor. İlk Boss dışındaki Boss'ların kendi sesi yok.
+- Beşinci Boss BENSİZ OYNAYIN: çatıdaki kuş. Kes, karşıla, atıl; üç form, 18 saldırı, JACKPOT dansı, araya giren EUBAR ve TÜKENMEZ. Sonunda onunla bir el oynarsın.
 - RAY kuralı yapılmadı.
 - Manzaraların yüzey yönü (_n) sayfası yok.

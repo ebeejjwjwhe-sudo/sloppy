@@ -555,10 +555,10 @@ func _test_baki() -> void:
 					for sound in name_.search_all(call.get_string(1).replace("&\"quick_case\"", "")):
 						check(AudioManager._sounds.has(StringName("ui_" + sound.get_string(1))), "arayüz sesi var: %s (%s)" % [sound.get_string(1), file])
 	# Geri Sar: düşen son sağlam yere döner, hak bitince diskete.
-	for at in W3Progress.COINS:
+	for at in W3Tracks.LIST.size():
 		fresh(W3Progress.COINS)
 		p = game.progress
-		for i in W3Progress.COINS:
+		for i in p.laps.size():
 			p.laps[i] = 1
 			p.best[i] = 30.0
 		p.levels = {"geri_sar": 1}
@@ -1798,7 +1798,7 @@ func _test_dene() -> void:
 			panel.run(row.id, "form:%d" % form)
 			check(game.kat is W3KatBoss and game.kat.page == form, "%s form %d doğrudan açılır" % [row.id, form + 1])
 		var list: Array = panel.events_of(row.id)
-		check(list.size() <= panel.EVENT_SLOTS, row.id + ": saldırıları panele sığar")
+		check(list.size() <= panel.EVENT_SLOTS * 2, row.id + ": saldırıları panelin iki sayfasına sığar")
 		for item: Dictionary in list:
 			panel.run(row.id, item.run)
 			for i in 40:
@@ -2207,7 +2207,8 @@ func _test_hece() -> void:
 			seen[item.name] = true
 		panel._event_page += 1
 		panel._sync()
-	check(seen.size() == 35 and panel._rows[-1][0].visible, "F2: 8 olay ve 27 hazır el üç sayfada, yeni katlar ikinci sayfada (%d)" % seen.size())
+	panel._select(W3Progress.rooms()[-1].id)
+	check(seen.size() == 35 and panel._rows[-1][0].visible, "F2: 8 olay ve 27 hazır el üç sayfada, en son kat kendi sayfasında (%d)" % seen.size())
 	for item: Dictionary in panel.demos_of("hece"):
 		panel.run("hece", item.run)
 		for i in 60 * 4:
@@ -2346,6 +2347,7 @@ func _test_gulle() -> void:
 			seen[item.name] = true
 		panel._event_page += 1
 		panel._sync()
+	panel._select(W3Progress.rooms()[-1].id)
 	check(seen.size() == 8 + W3Kats.fact("gulle", "DEMOS").size() and panel._rows[-1][0].visible, "F2: her olay ve hazır el listede (%d)" % seen.size())
 	for item: Dictionary in panel.demos_of("gulle"):
 		panel.run("gulle", item.run)
@@ -3606,7 +3608,6 @@ func _test_korku() -> void:
 	fresh(W3Progress.COINS)
 	var p := game.progress
 	var at := W3Progress.room_index("korku")
-	check(at == W3Progress.COINS - 1 and p.door_cost() == INF and W3Progress.leg_steps(at) == 0, "en altta satılacak kapı yok")
 	var dex: Array = W3Kats.fact("korku", "DEX").map(func(item: Dictionary) -> String: return item.id)
 	for recipe: Dictionary in Huy.RECIPES:
 		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
@@ -3798,9 +3799,1018 @@ func _test_korku() -> void:
 		game.leave_kat()
 
 
+func _test_nakliyat() -> void:
+	const Parca := preload("res://scripts/w3/kat/w3_nakliyat_parca.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	var at := W3Progress.room_index("nakliyat")
+	var dex: Array = W3Kats.fact("nakliyat", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in Parca.RECIPES:
+		check(str(recipe.id).begins_with("organ_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for i in 4:
+		check(_plain(Parca.RECIPES[14 + i].how).contains(_plain(W3Kats.row("nakliyat", Parca.NEED[i]).name)), Parca.NEED[i] + ": evrim tarifi doğru geliştirmeyi yazar")
+	for i in 6:
+		check(str(Parca.RECIPES[18 + i].how).contains(" %d kez" % Parca.GLUE) and range(4).all(func(n: int) -> bool: return n in Parca.PAIRS[i] + Parca.PAIRS[5 - i]), "kaynaşma tarifi doğru sayıyı yazar, karşısı dört organı tamamlar: %d" % i)
+	for i in range(1, 4):
+		check(str(Parca.RECIPES[i].how).begins_with("%d organ" % Parca.OPEN_AT[i]), "organın açılma sayısı doğru yazılı: %d" % i)
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	check(kat.carried() == 0 and kat._open == 1 and kat.things.filter(func(item: Dictionary) -> bool: return item.kind == "organ").size() >= 2, "ilk girişte kamyon boş, yolda iki göz var")
+	var tick := func(count: int) -> void:
+		for i in count:
+			game.kat.pad.clear()
+			game.kat.clock += STEP
+			game.kat.step(STEP)
+	# Tut, taşı, bırak: hedef kamyonla birlikte kaydığı için yerler her adımda yeniden okunur.
+	var drag := func(from: Callable, to: Callable) -> void:
+		for i in 3:
+			kat.pad.clear()
+			kat.pad.aim = from.call() if i == 0 else to.call()
+			kat.pad.tap = i == 0
+			kat.pad.fire = true
+			kat.step(STEP)
+		kat.pad.clear()
+		kat.pad.aim = to.call()
+		kat.step(STEP)
+	# Düz, boş yol; kamyonda yalnız verilen organlar.
+	var only := func(plan: Dictionary, turn := 0) -> void:
+		kat.things.clear()
+		kat.homes.clear()
+		kat.pits.clear()
+		kat.acts.clear()
+		kat.held = {}
+		kat.swing = {}
+		kat._event_next = 999.0
+		kat._last_home = INF
+		kat.made = 1000000
+		kat.points.clear()
+		kat._clear_truck()
+		kat.ang = turn * PI * 0.5
+		kat._quarter = turn
+		kat.spin = 0.0
+		for slot: int in plan:
+			kat.truck[slot] = kat._part(plan[slot])
+		kat.pos = Vector2(400, 280.0 - kat.ride(kat.ang))
+		kat.vel = Vector2(100, 0)
+		kat.grounded = true
+		kat.cam = Vector2(190, 0)
+	only.call({})
+	tick.call(60)
+	check(kat.pos.x > 440.0 and kat.grounded and absf(kat.pos.y - 250.0) < 2.0, "boş kamyon da gider: x %d y %d" % [int(kat.pos.x), int(kat.pos.y)])
+	# Tak: tut, kamyonun altına bırak.
+	var eye: Dictionary = kat._loose(kat._part(0), Vector2(520, 264))
+	drag.call(func() -> Vector2: return kat.sc(eye.at), func() -> Vector2: return kat.sc(kat.pos + kat.arm(1)))
+	check(kat.carried() == 1 and not kat.truck[1].is_empty() and kat.facing(1) == 0, "organ kamyonun altına takılır")
+	var bare: float = 78.0
+	check(kat.top_speed() > bare * 1.4, "altta göz teker olur, hızlanır: %d" % int(kat.top_speed()))
+	# Yer değiştir.
+	kat.truck[7] = kat._part(3)
+	drag.call(func() -> Vector2: return kat.sc(kat.pos + kat.arm(1)), func() -> Vector2: return kat.sc(kat.pos + kat.arm(7)))
+	check(int(kat.truck[7].t) == 0 and int(kat.truck[1].t) == 3, "dolu yere bırakınca ikisi yer değiştirir")
+	# Devril: yönler döner.
+	only.call({0: 0, 4: 1, 7: 2, 10: 3})
+	check([0, 4, 7, 10].map(func(slot: int) -> int: return kat.facing(slot)) == [0, 1, 2, 3], "dört yan dört yöne bakar")
+	kat.pad.clear()
+	kat.pad.aim = kat.sc(kat.pos)
+	kat.pad.tap = true
+	kat.pad.fire = true
+	kat.step(STEP)
+	tick.call(110)
+	check(kat._quarter == 1 and kat.facing(4) == 0 and kat.facing(0) == 3 and kat.grounded and p.job_count("nakliyat", "takla") == 1, "tıkla: bir yüz öne devrilir, ön alta gelir: %d" % kat._quarter)
+	# 16 iş: her organ her yönde kendi işini görür.
+	kat.sira.runs = Parca.OPEN_AT[3]
+	kat._opened_new()
+	for t in 4:
+		for face in 4:
+			only.call({face * 3 + 1: t})
+			kat.sira.done.fill(false)
+			for i in 14:
+				var x := 460.0 + i * 70.0
+				if t * 4 + face in [1, 3, 6, 10]:
+					kat._thing("koli", 0, Vector2(x, 230 if face != 2 else 120))
+				elif t * 4 + face in [5, 8, 9, 13]:
+					kat._thing("engel", i % 6, Vector2(460.0 + i * 150.0, 260))
+				elif t * 4 + face == 7:
+					kat._loose(kat._part(0), Vector2(x, 264))
+			if t * 4 + face == 3:
+				for i in 6:
+					kat._thing("koli", 0, Vector2(200 + i * 20, 120))
+			if t * 4 + face in [2, 15]:
+				kat.homes.append({"uid": 5, "x": 700.0, "t": 1, "body": 0, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+			if t * 4 + face in [12, 14]:
+				kat.pits.append({"x0": 560.0, "x1": 690.0, "bar": Vector2(619, 122), "used": false})
+			for i in 260:
+				if kat._quarter == 0:
+					kat.ang = clampf(kat.ang, -0.3, 0.3)
+				tick.call(1)
+			check(kat.sira.done[t * 4 + face], "%s %s: %s" % [Parca.ORGAN[t], Parca.YON[face], Parca.JOBS16[t * 4 + face].name])
+	# Çukur: trambolin geri atar, kimse düşüp kalmaz.
+	only.call({})
+	kat.pits.append({"x0": 480.0, "x1": 620.0, "bar": Vector2(550, 122), "used": false})
+	tick.call(400)
+	check(kat.pos.x > 640.0 and p.dex.has("nakliyat:trambolin"), "çukurdan trambolinle çıkar: %d" % int(kat.pos.x))
+	# Teslim: doğru organ gider, yanlış geri döner.
+	only.call({1: 0, 7: 1})
+	kat.homes.append({"uid": 9, "x": 560.0, "t": 0, "body": 0, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+	var runs: int = kat.sira.runs
+	var door := func() -> Vector2: return kat.sc(Vector2(kat.homes[0].x, 280) + kat.FACE[0])
+	drag.call(func() -> Vector2: return kat.sc(kat.pos + kat.arm(7)), door)
+	check(kat.homes[0].done == 0 and kat.carried() == 2, "yanlış organ kamyona geri döner")
+	kat.truck[1].km = 20.0
+	drag.call(func() -> Vector2: return kat.sc(kat.pos + kat.arm(1)), door)
+	check(kat.homes[0].done == 1 and kat.carried() == 1 and kat.sira.runs == runs + 1 and p.job_count("nakliyat", "tam") == 1, "doğru organ teslim edilir, kamyondan gider, tam fiyat sayılır")
+	check(kat.worth({"t": 0, "km": 8.0, "done": []}) > kat.worth({"t": 0, "km": 0.0, "done": []}) * 2.0 and kat.worth({"t": 0, "km": 80.0, "done": []}) == kat.worth({"t": 0, "km": 8.0, "done": []}), "uzun yol çok öder ama sınırı var")
+	# Fırlat: BASKET.
+	only.call({})
+	kat.homes.append({"uid": 9, "x": 620.0, "t": 0, "body": 0, "done": 0, "gold": false, "joy": 0.0, "tip": false, "got": {}})
+	kat._loose(kat._part(0), Vector2(520, 200), {"state": 1, "vel": Vector2(260, -40), "thrown": true})
+	tick.call(60)
+	check(kat.homes[0].done == 1 and p.dex.has("nakliyat:basket"), "kapıya fırlatılan organ da teslim olur")
+	# Korumasız kaza kimseyi durdurmaz.
+	only.call({1: 0, 2: 0})
+	for i in 8:
+		kat._thing("engel", i % 6, Vector2(500 + i * 90, 260))
+	tick.call(600)
+	check(kat.pos.x > 900.0 and is_finite(kat.pos.y) and is_finite(kat.ang), "çarpa çarpa da yol alır: %d" % int(kat.pos.x))
+	# Kamyon dolunca en eski düşer.
+	only.call({0: 0, 1: 0, 2: 0, 3: 0, 4: 0})
+	var sixth := {"part": kat._part(1), "from": -1, "age": 0.0}
+	kat._stick(sixth, 7)
+	check(kat.carried() == kat.room_for() and kat.truck[0].is_empty() and int(kat.truck[7].t) == 1, "dolu kamyonda en eski organ düşer")
+	# Karışımlar.
+	for kind in 10:
+		var pair: Array = Parca.PAIRS[kind] if kind < 6 else [kind - 6, kind - 6]
+		only.call({6: pair[0], 7: pair[1]})
+		check(kat.pairs_now().size() == 1 and int(kat.pairs_now()[0].kind) == kind, "yan yana iki organ %s eder" % Parca.entry_of(kind))
+		for i in 6:
+			kat._thing("engel", i, Vector2(520 + i * 60, 260))
+		var before: float = kat.gained
+		kat.horn = 0.0
+		kat.pad.clear()
+		kat.pad.alt = true
+		kat.step(STEP)
+		tick.call(330)
+		check(p.dex.has("nakliyat:" + Parca.entry_of(kind)) and kat.gained > before and not kat.acts.any(func(act: Dictionary) -> bool: return int(act.kind) == kind) and kat.pos.is_finite(), "%s çalar, öder, biter" % Parca.name_of(Parca.entry_of(kind)))
+	only.call({2: 0, 3: 1})
+	check(kat.pairs_now().size() == 1, "köşede de yan yana sayılır")
+	only.call({2: 0, 4: 1})
+	check(kat.pairs_now().is_empty(), "arada boş yer varsa karışmaz")
+	# Kaynaşma ve son.
+	only.call({6: 0, 7: 1})
+	kat.sira.xp.assign([Parca.XP[1], Parca.XP[1], 0, 0])
+	kat.sira.glue.fill(0)
+	for i in Parca.GLUE:
+		kat.truck[6] = kat._part(0) if kat.truck[6].is_empty() else kat.truck[6]
+		kat.honk(true)
+	check(kat.sira.saved == [0] and int(kat.truck[6].kay) == 0 and kat.truck[7].is_empty() and p.dex.has("nakliyat:kay_0"), "iki organ DEMİRBAŞ olur")
+	kat.sira.saved.append(5)
+	kat.truck[9] = kat._part(2, 5)
+	drag.call(func() -> Vector2: return kat.sc(kat.pos + kat.arm(6)), func() -> Vector2: return kat.sc(kat.pos + kat.arm(9)))
+	check(not kat.finale.is_empty() and int(kat.finale.kind) == 0 and p.dex.has("nakliyat:son_0") and kat.sira.saved.is_empty() and kat.carried() == 0, "karşı iki demirbaş SON olur ve harcanır")
+	tick.call(330)
+	check(kat.finale.is_empty(), "SON biter")
+	for kind in [1, 2]:
+		kat._last(kind)
+		tick.call(330)
+		check(kat.finale.is_empty() and kat.pos.is_finite(), "SON %d biter" % kind)
+	game.leave_kat()
+	# Olaylar: robotla hepsi başlar, biter.
+	for event: Dictionary in W3Kats.fact("nakliyat", "EVENTS"):
+		game.enter_kat(game.rooms[at])
+		kat = game.kat
+		kat.demo("dolu")
+		kat._start_event(event)
+		var from: float = kat.pos.x
+		for i in 60 * 7:
+			kat.pad.clear()
+			kat.bot(STEP)
+			kat.clock += STEP
+			kat.step(STEP)
+		kat._event_left = 0.0
+		tick.call(100)
+		check(kat._event.is_empty() and kat.giant.is_empty() and kat.pos.x > from + 400.0 and kat.things.size() < 140, "%s: olay başlar ve biter, yol %d" % [event.id, int(kat.pos.x - from)])
+		game.leave_kat()
+	game.enter_kat(game.rooms[at])
+	kat = game.kat
+	kat.sira.xp.assign([200, 50, 3, 40])
+	kat.sira.glue.assign([1, 2, 0, 4, 0, 6])
+	kat.sira.saved.assign([2, 4])
+	kat.sira.runs = 95
+	kat.sira.done[5] = true
+	kat.finish()
+	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	game.leave_kat()
+	var back := W3Progress.new()
+	back.on_disk = false
+	back.restore(kept)
+	game.progress = back
+	game.enter_kat(game.rooms[at])
+	check(game.kat.sira.xp == [200, 50, 3, 40] and game.kat.sira.glue == [1, 2, 0, 4, 0, 6] and game.kat.sira.saved == [2, 4] and game.kat.sira.done[5] and game.kat.truck.filter(func(part: Dictionary) -> bool: return int(part.get("kay", -1)) >= 0).size() == 2 and game.kat._open == 4, "organlar ve demirbaşlar kayıttan döner")
+	game.leave_kat()
+	var clean: Dictionary = Parca.new().pack()
+	var broken: Array = [{}, {"xp": [1]}, 7]
+	for part: Array in [["xp", [0, 0, 0, 9000]], ["xp", [0, "a", 0, 0]], ["glue", [0, 0]], ["saved", [9]], ["saved", [1, 1]], ["saved", [0, 1, 2, 3]], ["runs", -4], ["done", [1]], ["done", 5]]:
+		var bad := clean.duplicate(true)
+		bad[part[0]] = part[1]
+		broken.append(bad)
+	for bad: Variant in broken:
+		back.restore({"v": 2, "yuk": bad})
+		back.opened = W3Progress.COINS
+		game.enter_kat(game.rooms[at])
+		check(game.kat.sira.pack() == clean, "bozuk yük kaydı baştan kurulur: %s" % [bad])
+		game.leave_kat()
+	for demo: Dictionary in W3Kats.fact("nakliyat", "DEMOS"):
+		fresh(W3Progress.COINS)
+		game.enter_kat(game.rooms[at])
+		game.kat.demo(demo.id)
+		for i in 400:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(game.progress.feats.has("nakliyat") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
+		game.leave_kat()
+
+
+func _test_kale() -> void:
+	const Kadro := preload("res://scripts/w3/kat/w3_kale_kadro.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	var at := W3Progress.room_index("kale")
+	var dex: Array = W3Kats.fact("kale", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in Kadro.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for i in 4:
+		check(_plain(Kadro.RECIPES[14 + i].how).contains(_plain(W3Kats.row("kale", Kadro.NEED[i]).name)), Kadro.NEED[i] + ": evrim tarifi doğru geliştirmeyi yazar")
+	for i in 6:
+		check(str(Kadro.RECIPES[18 + i].how).contains(" %d kez" % Kadro.GLUE) and range(4).all(func(n: int) -> bool: return n in Kadro.PAIRS[i] + Kadro.PAIRS[5 - i]), "kaynaşma tarifi doğru sayıyı yazar, karşısı dört huyu tamamlar: %d" % i)
+	for i in range(1, 4):
+		check(str(Kadro.RECIPES[i].how).begins_with("%d gol" % Kadro.OPEN_AT[i]), "huyun açılma sayısı doğru yazılı: %d" % i)
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	check(kat.net.is_empty() and kat._open == 1 and kat.men.size() >= 7, "ilk girişte file boş, sahada altı oyuncu bir top var")
+	var tick := func(count: int, fire := false, aim := Vector2.INF) -> void:
+		for i in count:
+			game.kat.pad.clear()
+			game.kat.pad.fire = fire
+			if aim != Vector2.INF:
+				game.kat.pad.aim = aim
+			game.kat.clock += STEP
+			game.kat.step(STEP)
+	# Boş saha, kale verilen yerde; yedek gelmez.
+	var only := func(a: Vector2, b: Vector2) -> void:
+		kat.men.clear()
+		kat.shots.clear()
+		kat.acts.clear()
+		kat.net.clear()
+		kat.fly = {}
+		kat.grab = -1
+		kat.posts[0] = a
+		kat.posts[1] = b
+		kat._old_mid = kat.mid()
+		kat._idle = 0.0
+		kat._spawn = 999.0
+		kat._event_next = 999.0
+		kat.score_now = 0
+		kat.keeper.power = 1
+		kat.keeper.out = 0.0
+		kat.gate = Vector2(604, 212)
+	var hold := func(post: int) -> void:
+		kat.pad.clear()
+		kat.pad.aim = kat.posts[post]
+		kat.pad.tap = true
+		kat.pad.fire = true
+		kat.step(STEP)
+	var bag := func(kinds: Array) -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for t: int in kinds:
+			out.append({"t": t, "gold": false, "card": false, "at": kat.clock, "fan": false})
+		return out
+	# Tut, çek: öbür direk çakılı, aradaki yutulur.
+	only.call(Vector2(150, 180), Vector2(150, 240))
+	for i in 3:
+		kat._man(Vector2(220, 192 + i * 12), {"calm": 99.0})
+	kat._man(Vector2(400, 300), {"calm": 99.0})
+	hold.call(0)
+	check(kat.grab == 0, "yakın direk tutulur")
+	tick.call(30, true, Vector2(290, 200))
+	check(kat.posts[1].distance_to(Vector2(150, 240)) < 3.0 and kat.posts[0].distance_to(Vector2(290, 200)) < 3.0, "öbür direk yerinde kalır")
+	check(kat.net.size() == 3 and kat.men.size() == 1, "file üstünden geçtiği üç kişiyi yutar, uzaktakini değil: %d" % kat.net.size())
+	tick.call(60, true, Vector2(560, 200))
+	check(kat.posts[0].distance_to(kat.posts[1]) < kat.stretch() + 2.0 and kat.posts[1].x > 240.0, "lastik bitince öbür direk peşinden gelir")
+	# Bırak: çakılı direğe doğru uçar, içindekiler şut olur, gol sayılır.
+	only.call(Vector2(210, 212), Vector2(330, 212))
+	kat.net = bag.call([0, 0, 0])
+	hold.call(0)
+	tick.call(20, true, Vector2(200, 212))
+	var goals: int = kat.kadro.runs
+	tick.call(1)
+	check(not kat.fly.is_empty() and kat.fly.dir.x > 0.95, "kale çakılı direğe doğru fırlar")
+	tick.call(150)
+	check(kat.kadro.runs == goals + 1 and kat.net.is_empty() and kat.fly.is_empty() and p.job_count("kale", "gol") >= 1, "kaleye bırakınca gol olur")
+	# Boş file de uçar, yolda yutar.
+	only.call(Vector2(210, 212), Vector2(330, 212))
+	kat._man(Vector2(420, 212), {"calm": 99.0})
+	kat.launch(Vector2.RIGHT, 1.0)
+	tick.call(12)
+	check(kat.net.size() == 1 and kat.men.is_empty(), "uçan boş kale de yutar")
+	# Kaleci: yetersiz topak döner, yorulur, sonunda girer.
+	only.call(Vector2(210, 190), Vector2(210, 240))
+	kat.keeper.power = 4
+	kat._shot(Vector2(560, kat.keeper.y), Vector2(400, 0), bag.call([0]))
+	goals = kat.kadro.runs
+	tick.call(20)
+	check(kat.kadro.runs == goals and kat.keeper.power == 3 and kat.men.size() == 1, "kaleci cılız topağı tutar, yorulur; oyuncu yere düşer")
+	kat._shot(Vector2(560, kat.keeper.y), Vector2(400, 0), bag.call([0, 0, 0]))
+	tick.call(20)
+	check(kat.kadro.runs == goals + 1 and p.dex.has("kale:kaleci"), "kalabalık topak kaleciyle birlikte girer")
+	# Duvar ve ver kaç.
+	only.call(Vector2(300, 180), Vector2(300, 240))
+	kat._shot(Vector2(400, 130), Vector2(120, -420), bag.call([0, 0]))
+	tick.call(20)
+	check(int(kat.shots[0].bounce) == 1 if not kat.shots.is_empty() else true, "duvardan seker")
+	only.call(Vector2(300, 180), Vector2(300, 240))
+	var back_shot: Dictionary = kat._shot(Vector2(420, 210), Vector2(-420, 0), bag.call([0, 0]))
+	back_shot.age = 0.5
+	tick.call(30)
+	check(kat.net.size() == 2 and kat.passes == 1 and p.dex.has("kale:verkac"), "seken topak fileye dönerse ver kaç olur")
+	# Kaleye gitmeyen topak dağılır, oyuncular kaybolmaz.
+	only.call(Vector2(100, 180), Vector2(100, 240))
+	kat._shot(Vector2(300, 212), Vector2(60, 0), bag.call([0, 0, 0]))
+	tick.call(5)
+	check(kat.men.size() == 3 and kat.shots.is_empty(), "duran topak dağılır, üç oyuncu geri gelir")
+	# Düdük.
+	only.call(Vector2(200, 180), Vector2(200, 240))
+	for i in 4:
+		kat._man(Vector2(330, 150 + i * 40))
+	kat.pad.clear()
+	kat.pad.alt = true
+	kat.step(STEP)
+	check(kat.whistle > 4.0 and kat.pull > 0.0, "sağ tık düdük çalar")
+	tick.call(100)
+	check(kat.net.size() >= 2, "düdükle kaleye koşanlar fileye girer: %d" % kat.net.size())
+	# Kart ve huylar.
+	kat.kadro.runs = Kadro.OPEN_AT[3]
+	kat._opened_new()
+	check(kat._open == 4, "gol attıkça dört huy açılır")
+	only.call(Vector2(300, 180), Vector2(300, 240))
+	kat._man(Vector2(340, 210), {"t": 2, "think": 9.0})
+	hold.call(0)
+	tick.call(2, true, Vector2(306, 180))
+	check(p.dex.has("kale:kimse"), "YATAN kale yaklaşınca kendi düşer")
+	only.call(Vector2(100, 180), Vector2(100, 240))
+	kat._man(Vector2(400, 210), {"t": 3, "age": 6.0, "think": 9.0})
+	var near: Dictionary = kat._man(Vector2(430, 210), {"think": 9.0})
+	tick.call(3)
+	check(near.card, "HAKEM kart gösterir")
+	# Karışımlar: son iki oyuncu belirler.
+	for kind in 10:
+		var pair: Array = Kadro.PAIRS[kind] if kind < 6 else [kind - 6, kind - 6]
+		only.call(Vector2(210, 184), Vector2(210, 242))
+		for i in 8:
+			kat._man(Vector2(470 + (i % 4) * 26, 130 + (i / 4) * 165), {"t": i % 4, "calm": 1.0})
+		kat.net = bag.call([3, 0] + pair)
+		check(kat.mix_of(kat.net) == kind and kat.mix_of(bag.call(pair + [-1])) == kind, "son iki oyuncu %s eder, araya giren top sayılmaz" % Kadro.entry_of(kind))
+		var before: float = kat.gained
+		kat.launch(Vector2.RIGHT, 1.0)
+		tick.call(420)
+		check(p.dex.has("kale:" + Kadro.entry_of(kind)) and kat.gained > before and kat.acts.is_empty() and kat.shots.size() < 4, "%s çalışır, öder, biter" % Kadro.name_of(Kadro.entry_of(kind)))
+	# Transfer ve son.
+	only.call(Vector2(210, 184), Vector2(210, 242))
+	kat.kadro.xp.assign([Kadro.XP[1], Kadro.XP[1], 0, 0])
+	kat.kadro.glue.fill(0)
+	kat.kadro.saved.clear()
+	for i in Kadro.GLUE:
+		kat._kick_off(Vector2(210, 212), Vector2.RIGHT, bag.call([0, 1]), 1.0, 1.0)
+	check(kat.kadro.saved == [0] and p.dex.has("kale:kay_0"), "iki futbolcu TRANSFER olur")
+	for i in 5:
+		kat._man(Vector2(330 + i * 30, 200))
+	kat.shots.clear()
+	kat._auto[0] = 0.0
+	kat.step(STEP)
+	check(kat.shots.any(func(shot: Dictionary) -> bool: return shot.auto), "transfer kendi başına şut çeker")
+	kat.kadro.saved.append(5)
+	kat.grab = -1
+	kat.pad.clear()
+	kat.pad.aim = kat.SEATS[0]
+	kat.pad.tap = true
+	kat.pad.fire = true
+	kat.step(STEP)
+	check(kat.card == 0 and kat.grab == -1, "kulübedeki kart tutulur, direk tutulmaz")
+	kat.pad.clear()
+	kat.pad.aim = kat.SEATS[1]
+	kat.step(STEP)
+	check(not kat.finale.is_empty() and int(kat.finale.kind) == 0 and p.dex.has("kale:son_0") and kat.kadro.saved.is_empty(), "karşı iki transfer SON olur ve harcanır")
+	tick.call(310)
+	check(kat.finale.is_empty(), "SON biter")
+	for kind in [1, 2]:
+		kat._last(kind)
+		tick.call(310)
+		check(kat.finale.is_empty() and kat.mid().is_finite(), "SON %d biter" % kind)
+	# Maç: beş gol, saha değişir.
+	only.call(Vector2(210, 184), Vector2(210, 242))
+	var wins: int = kat.kadro.wins
+	for i in 5:
+		kat._goal(kat._shot(Vector2(590, 212), Vector2(300, 0), bag.call([0])))
+	check(kat.kadro.wins == wins + 1 and kat.score_now == 0 and kat.theme() == (wins + 1) % 4, "beş gol maçı bitirir, saha değişir")
+	kat.kadro.wins = 500
+	check(kat.need() <= kat.room_for(), "kaleci filenin aldığından fazlasını istemez")
+	game.leave_kat()
+	for event: Dictionary in W3Kats.fact("kale", "EVENTS"):
+		game.enter_kat(game.rooms[at])
+		kat = game.kat
+		kat.demo("dolu")
+		kat._start_event(event)
+		if event.id == "otobus":
+			for i in 4:
+				kat._hit_bus()
+			check(kat.bus.is_empty() and p.dex.has("kale:otobus"), "otobüs dört vuruşta patlar")
+		for i in 60 * 7:
+			kat.pad.clear()
+			kat.bot(STEP)
+			kat.clock += STEP
+			kat.step(STEP)
+		kat._event_left = 0.0
+		tick.call(100)
+		check(kat._event.is_empty() and kat.bus.is_empty() and kat.gained > 0.0 and kat.men.size() < 60 and kat.mid().is_finite(), "%s: olay başlar ve biter, adam %d" % [event.id, kat.men.size()])
+		game.leave_kat()
+	game.enter_kat(game.rooms[at])
+	kat = game.kat
+	kat.kadro.xp.assign([200, 50, 3, 40])
+	kat.kadro.glue.assign([1, 2, 0, 4, 0, 5])
+	kat.kadro.saved.assign([2, 4])
+	kat.kadro.runs = 95
+	kat.kadro.wins = 6
+	kat.finish()
+	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	game.leave_kat()
+	var back := W3Progress.new()
+	back.on_disk = false
+	back.restore(kept)
+	game.progress = back
+	game.enter_kat(game.rooms[at])
+	check(game.kat.kadro.xp == [200, 50, 3, 40] and game.kat.kadro.glue == [1, 2, 0, 4, 0, 5] and game.kat.kadro.saved == [2, 4] and game.kat.kadro.wins == 6 and game.kat._open == 4 and game.kat.theme() == 2, "huylar, transferler ve maç kayıttan döner")
+	game.leave_kat()
+	var clean: Dictionary = Kadro.new().pack()
+	var broken: Array = [{}, {"xp": [1]}, 7]
+	for part: Array in [["xp", [0, 0, 0, 9000]], ["xp", [0, "a", 0, 0]], ["glue", [0, 0]], ["saved", [9]], ["saved", [1, 1]], ["saved", [0, 1, 2, 3]], ["runs", -4], ["wins", "çok"]]:
+		var bad := clean.duplicate(true)
+		bad[part[0]] = part[1]
+		broken.append(bad)
+	for bad: Variant in broken:
+		back.restore({"v": 2, "fikstur": bad})
+		back.opened = W3Progress.COINS
+		game.enter_kat(game.rooms[at])
+		check(game.kat.kadro.pack() == clean, "bozuk fikstür kaydı baştan kurulur: %s" % [bad])
+		game.leave_kat()
+	for demo: Dictionary in W3Kats.fact("kale", "DEMOS"):
+		fresh(W3Progress.COINS)
+		game.enter_kat(game.rooms[at])
+		game.kat.demo(demo.id)
+		for i in 400:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(game.progress.feats.has("kale") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
+		game.leave_kat()
+
+
+func _test_gures() -> void:
+	const Ekip := preload("res://scripts/w3/kat/w3_gures_ekip.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	var at := W3Progress.room_index("gures")
+	var dex: Array = W3Kats.fact("gures", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in Ekip.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for i in 4:
+		check(_plain(Ekip.RECIPES[14 + i].how).contains(_plain(W3Kats.row("gures", Ekip.NEED[i]).name)), Ekip.NEED[i] + ": evrim tarifi doğru geliştirmeyi yazar")
+	for i in 6:
+		check(str(Ekip.RECIPES[18 + i].how).contains(" %d kez" % Ekip.GLUE) and range(4).all(func(n: int) -> bool: return n in Ekip.PAIRS[i] + Ekip.PAIRS[5 - i]), "kaynaşma tarifi doğru sayıyı yazar, karşısı dört huyu tamamlar: %d" % i)
+	for i in range(1, 4):
+		check(str(Ekip.RECIPES[i].how).begins_with("%d güreşçi" % Ekip.OPEN_AT[i]), "huyun açılma sayısı doğru yazılı: %d" % i)
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	check(kat.rope.men.is_empty() and kat._open == 1 and kat.men.size() == 7, "ilk girişte altı güreşçi, bir hakem")
+	var tick := func(count: int, fire := false, aim := Vector2.INF) -> void:
+		for i in count:
+			game.kat.pad.clear()
+			game.kat.pad.fire = fire
+			if aim != Vector2.INF:
+				game.kat.pad.aim = aim
+			game.kat.clock += STEP
+			game.kat.step(STEP)
+	# Boş ring: yalnız verilen güreşçiler durur, yenisi gelmez.
+	var only := func(plan: Array) -> void:
+		kat._drop_rope()
+		kat.men.clear()
+		kat.flocks.clear()
+		kat.acts.clear()
+		kat.champ = {}
+		kat.pin = {}
+		kat.finale = {}
+		kat._spawn = 9999.0
+		kat._event_next = 9999.0
+		kat._to_champ = 9999
+		kat._catch_wait = 0.0
+		kat._idle = 0.0
+		for i in plan.size():
+			kat._man(Vector2(200 + i * 60, 0), {"t": plan[i], "calm": 99.0})
+	# Fareyle yakala: ucu sıradakine götür.
+	var hook := func(count: int) -> void:
+		kat.pad.clear()
+		kat.pad.aim = kat.men[0].at - Vector2(0, 30)
+		kat.pad.tap = true
+		kat.pad.fire = true
+		kat.step(STEP)
+		for i in 400:
+			if kat.rope.men.size() >= count or kat.men.is_empty():
+				break
+			var way: Vector2 = kat.men[0].at - kat.tail()
+			tick.call(1, true, kat.pad.aim + way.normalized() * 5.0)
+	only.call([0, 0, 0, 0])
+	hook.call(1)
+	check(kat.rope.men.size() == 1 and kat.men.size() == 3, "tutunca güreşçi eline gelir")
+	tick.call(40, true, Vector2(200, 170))
+	check(kat.rope.pts[0].distance_to(Vector2(200, 170)) < 2.0 and kat.tail().y > 200.0 and kat.tail().y < 232.0, "güreşçi fareden sarkar: %d" % int(kat.tail().y))
+	hook.call(3)
+	check(kat.rope.men.size() == 3 and kat.men.size() == 1 and kat.pairs_of(kat.rope.men).size() == 2, "boş eli sıradakini tutar, zincir uzar: %d" % kat.rope.men.size())
+	for i in kat.rope.men.size():
+		check(absf(kat.rope.pts[i].distance_to(kat.rope.pts[i + 1]) - kat.length_of(kat.rope.men[i])) < 9.0, "zincir kopmaz, uzamaz: %d" % i)
+	# Savur, bırak: ringden uçar.
+	only.call([0, 0, 0])
+	hook.call(3)
+	tick.call(20, true, Vector2(180, 150))
+	for i in 24:
+		tick.call(1, true, Vector2(180 + i * 13, 150))
+	var before: int = kat.ekip.runs
+	tick.call(1)
+	check(kat.rope.men.is_empty() and kat.flocks.size() == 1, "bırakınca bütün zincir uçar")
+	tick.call(200)
+	check(kat.ekip.runs >= before + 2 and p.job_count("gures", "ring") >= 2 and kat.flocks.is_empty(), "hızlı savrulan zincir ringin dışına gider: %d" % (kat.ekip.runs - before))
+	# Yavaş bırakılan içeride kalır, kimse kaybolmaz.
+	only.call([0, 0, 0])
+	hook.call(3)
+	tick.call(60, true, Vector2(320, 170))
+	before = kat.ekip.runs
+	tick.call(160)
+	check(kat.ekip.runs == before and kat.men.size() == 3, "yavaş bırakılan yere düşer, geri tutulur")
+	# İp: yavaş gelen döner, hızlı gelen gider.
+	only.call([])
+	kat._man(Vector2(80, 260), {"state": 1, "vel": Vector2(-200, 0), "wait": 1.0})
+	tick.call(40)
+	check(kat.men.size() == 1 and p.dex.has("gures:ip"), "yavaş gelen ipten döner")
+	before = kat.ekip.runs
+	kat._man(Vector2(80, 260), {"state": 1, "vel": Vector2(-600, -50), "wait": 1.0})
+	tick.call(40)
+	check(kat.ekip.runs == before + 1, "hızlı gelen ipi aşar")
+	# Sağ tık yalnız uçtakini atar.
+	only.call([0, 0, 0])
+	hook.call(3)
+	kat.pad.clear()
+	kat.pad.fire = true
+	kat.pad.alt = true
+	kat.step(STEP)
+	check(kat.rope.men.size() == 2 and kat.flocks.size() == 1 and kat.flocks[0].men.size() == 1, "sağ tık yalnız uçtakini atar")
+	# Tokat.
+	only.call([0, 0])
+	var hit: Dictionary = kat.men[1]
+	kat.knock(hit, Vector2(300, -200))
+	check(int(hit.state) == 1 and p.job_count("gures", "tokat") >= 1, "tokat devirir, iş sayılır")
+	# Çember.
+	only.call([0, 0, 0, 0])
+	hook.call(4)
+	for i in 200:
+		if kat.rope.loop:
+			break
+		tick.call(1, true, kat.pad.aim.move_toward(kat.tail(), 8.0))
+	check(kat.rope.loop and p.dex.has("gures:cember"), "ucu kendi eline değince çember olur")
+	before = kat.ekip.runs
+	tick.call(240)
+	check(kat.ekip.runs == before + 4 and p.job_count("gures", "cember") == 1 and kat.acts.filter(func(act: Dictionary) -> bool: return int(act.kind) == 50).is_empty(), "çember yuvarlanır, dördü de gider")
+	# Tuş: altıya kadar sayar.
+	only.call([0])
+	kat.men[0].state = 2
+	kat.men[0].wait = 9.0
+	kat._man(kat.men[0].at - Vector2(0, 50), {"state": 1, "wait": 1.2, "hurt": 0.1, "age": 5.0})
+	tick.call(190)
+	check(p.dex.has("gures:tus"), "üstüne düşülen altıda tuş olur")
+	# Yolcu ve zamk.
+	only.call([])
+	kat.ekip.runs = Ekip.OPEN_AT[3]
+	kat._opened_new()
+	check(kat._open == 4, "adam uçtukça dört huy açılır")
+	only.call([3, 0])
+	kat.men[1].at.x = 420.0
+	hook.call(1)
+	tick.call(20, true, Vector2(250, 262))
+	for i in 30:
+		tick.call(1, true, Vector2(250 + i * 9, 262))
+	check(p.dex.has("gures:yolcu") or kat.rope.men.size() == 2, "ALTI KOL yoldan yolcu alır ya da eldiven yakalar")
+	# Karışımlar: el ele ikili patlar.
+	for kind in 10:
+		var pair: Array = Ekip.PAIRS[kind] if kind < 6 else [kind - 6, kind - 6]
+		check(kat.pairs_of([{"t": pair[0]}, {"t": pair[1]}, {"t": -1}]).size() == 1 and int(kat.pairs_of([{"t": pair[1]}, {"t": pair[0]}])[0].kind) == kind, "el ele iki güreşçi %s eder" % Ekip.entry_of(kind))
+		only.call([0, 1, 2, 3, 0, 1])
+		var gained: float = kat.gained
+		var one: Dictionary = {"uid": 9001, "t": pair[0]}
+		var list: Array = []
+		for t: int in pair:
+			list.append(kat._man(Vector2(320, 200), {"t": t}))
+			kat.men.pop_back()
+		kat._send(list, [Vector2(320, 120), Vector2(320, 166), Vector2(320, 212)], Vector2(200, -100), 1.0)
+		tick.call(360)
+		check(one.t == pair[0] and p.dex.has("gures:" + Ekip.entry_of(kind)) and kat.gained > gained and kat.acts.filter(func(act: Dictionary) -> bool: return int(act.kind) < 50).is_empty() and kat.flocks.is_empty(), "%s patlar, öder, biter" % Ekip.name_of(Ekip.entry_of(kind)))
+	# Ortak ve son.
+	only.call([0, 1])
+	kat.ekip.xp.assign([Ekip.XP[1], Ekip.XP[1], 0, 0])
+	kat.ekip.glue.fill(0)
+	kat.ekip.saved.clear()
+	for i in Ekip.GLUE:
+		kat.fuse(0, Vector2(320, 200), Vector2.RIGHT, 1.0, true)
+	check(kat.ekip.saved == [0] and p.dex.has("gures:kay_0"), "iki güreşçi ORTAK olur")
+	only.call([0, 0, 0, 0])
+	kat._auto[0] = 0.0
+	kat.step(STEP)
+	check(kat.acts.any(func(act: Dictionary) -> bool: return int(act.kind) == 70), "ortak kendi başına dalar")
+	kat.ekip.saved.append(5)
+	kat.pad.clear()
+	kat.pad.aim = kat.SEATS[0]
+	kat.pad.tap = true
+	kat.pad.fire = true
+	kat.step(STEP)
+	check(kat.card == 0 and kat.rope.men.is_empty(), "karttan tutulur, güreşçi tutulmaz")
+	kat.pad.clear()
+	kat.pad.aim = kat.SEATS[1]
+	kat.step(STEP)
+	check(not kat.finale.is_empty() and int(kat.finale.kind) == 0 and p.dex.has("gures:son_0") and kat.ekip.saved.is_empty(), "karşı iki ortak SON olur ve harcanır")
+	tick.call(310)
+	check(kat.finale.is_empty(), "SON biter")
+	for kind in [1, 2]:
+		kat._last(kind)
+		tick.call(310)
+		check(kat.finale.is_empty() and kat.men.size() < 60, "SON %d biter, adam %d" % [kind, kat.men.size()])
+	# Şampiyon: vur, başı dönsün, at.
+	only.call([])
+	kat._to_champ = 0
+	var wins: int = kat.ekip.wins
+	tick.call(90)
+	check(not kat.champ.is_empty() and kat.champ.at.y > 200.0, "şampiyon ringe iner")
+	for i in 80:
+		if not kat.champ.is_empty():
+			kat.champ.hurt = 0.0
+			kat._hurt_champ(2.0)
+	check(kat.champ.is_empty() and kat.men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon"), "canı bitince başı döner, tutulur")
+	kat._to_champ = 9999
+	tick.call(60 * 15)
+	check(not kat.champ.is_empty() and float(kat.champ.hp) == float(kat.champ.most) * 0.5, "zamanında atılmazsa yarı canla kalkar")
+	kat.champ.hurt = 0.0
+	kat.champ.hp = 0.1
+	kat._hurt_champ(1.0)
+	kat.pad.clear()
+	kat.pad.aim = kat.men[0].at
+	kat.pad.tap = true
+	kat.pad.fire = true
+	kat._catch_wait = 0.0
+	kat.step(STEP)
+	check(kat.rope.men.size() == 1 and kat.rope.men[0].kind == "sampiyon", "başı dönen şampiyon tutulur")
+	var spot: Vector2 = kat.pad.aim
+	for i in 60:
+		spot = spot.move_toward(Vector2(580, 150), 12.0)
+		tick.call(1, true, spot)
+		if spot.x > 500.0:
+			break
+	tick.call(160)
+	check(kat.ekip.wins == wins + 1 and kat.theme() == (wins + 1) % 4 and p.job_count("gures", "kemer") == 1, "şampiyon ringden uçar, kemer gelir, salon değişir")
+	game.leave_kat()
+	for event: Dictionary in W3Kats.fact("gures", "EVENTS"):
+		game.enter_kat(game.rooms[at])
+		kat = game.kat
+		kat.demo("dolu")
+		kat._start_event(event)
+		if event.id == "kola":
+			for i in 3:
+				kat.can.hurt = 0.0
+				kat._hit_can(kat.can.at, Vector2(400, 0))
+			check(kat.can.is_empty() and p.dex.has("gures:kola"), "kutu üç vuruşta patlar")
+		if event.id == "kemer":
+			kat.holding = true
+			kat.pad.aim = kat.belt.at
+			kat._step_belt(0.0)
+			check(kat.belt.is_empty() and p.dex.has("gures:kemer"), "uçan kemer eldivenle yakalanır")
+		for i in 60 * 7:
+			kat.pad.clear()
+			kat.bot(STEP)
+			kat.clock += STEP
+			kat.step(STEP)
+		kat._event_left = 0.0
+		tick.call(100)
+		check(kat._event.is_empty() and kat.belt.is_empty() and kat.can.is_empty() and kat.gained > 0.0 and kat.men.size() < 60, "%s: olay başlar ve biter, adam %d" % [event.id, kat.men.size()])
+		game.leave_kat()
+	game.enter_kat(game.rooms[at])
+	kat = game.kat
+	kat.ekip.xp.assign([200, 50, 3, 40])
+	kat.ekip.glue.assign([1, 2, 0, 4, 0, 6])
+	kat.ekip.saved.assign([2, 4])
+	kat.ekip.runs = 95
+	kat.ekip.wins = 6
+	kat.finish()
+	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	game.leave_kat()
+	var back := W3Progress.new()
+	back.on_disk = false
+	back.restore(kept)
+	game.progress = back
+	game.enter_kat(game.rooms[at])
+	check(game.kat.ekip.xp == [200, 50, 3, 40] and game.kat.ekip.glue == [1, 2, 0, 4, 0, 6] and game.kat.ekip.saved == [2, 4] and game.kat.ekip.wins == 6 and game.kat._open == 4 and game.kat.theme() == 2, "huylar, ortaklar ve kemerler kayıttan döner")
+	game.leave_kat()
+	var clean: Dictionary = Ekip.new().pack()
+	var broken: Array = [{}, {"xp": [1]}, 7]
+	for part: Array in [["xp", [0, 0, 0, 9000]], ["xp", [0, "a", 0, 0]], ["glue", [0, 0]], ["saved", [9]], ["saved", [1, 1]], ["saved", [0, 1, 2, 3]], ["runs", -4], ["wins", "çok"]]:
+		var bad := clean.duplicate(true)
+		bad[part[0]] = part[1]
+		broken.append(bad)
+	for bad: Variant in broken:
+		back.restore({"v": 2, "ring": bad})
+		back.opened = W3Progress.COINS
+		game.enter_kat(game.rooms[at])
+		check(game.kat.ekip.pack() == clean, "bozuk ring kaydı baştan kurulur: %s" % [bad])
+		game.leave_kat()
+	for demo: Dictionary in W3Kats.fact("gures", "DEMOS"):
+		fresh(W3Progress.COINS)
+		game.enter_kat(game.rooms[at])
+		game.kat.demo(demo.id)
+		for i in 400:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(game.progress.feats.has("gures") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
+		game.leave_kat()
+
+
+func _test_muze() -> void:
+	const Depo := preload("res://scripts/w3/kat/w3_muze_depo.gd")
+	fresh(W3Progress.COINS)
+	var p := game.progress
+	var at := W3Progress.room_index("muze")
+	check(at == W3Progress.COINS - 1 and p.door_cost() == INF and W3Progress.leg_steps(at) == 0, "en altta satılacak kapı yok")
+	var dex: Array = W3Kats.fact("muze", "DEX").map(func(item: Dictionary) -> String: return item.id)
+	for recipe: Dictionary in Depo.RECIPES:
+		check(str(recipe.id).begins_with("huy_") or recipe.id in dex, recipe.id + ": DEX satırı var")
+	for i in 4:
+		check(_plain(Depo.RECIPES[14 + i].how).contains(_plain(W3Kats.row("muze", Depo.NEED[i]).name)), Depo.NEED[i] + ": evrim tarifi doğru geliştirmeyi yazar")
+	for i in 6:
+		check(str(Depo.RECIPES[18 + i].how).contains(" %d kez" % Depo.GLUE) and range(4).all(func(n: int) -> bool: return n in Depo.PAIRS[i] + Depo.PAIRS[5 - i]), "kaynaşma tarifi doğru sayıyı yazar, karşısı dört cinsi tamamlar: %d" % i)
+	for i in range(1, 4):
+		check(str(Depo.RECIPES[i].how).begins_with("%d eser" % Depo.OPEN_AT[i]), "cinsin açılma sayısı doğru yazılı: %d" % i)
+	game.enter_kat(game.rooms[at])
+	var kat: Node2D = game.kat
+	check(kat.worn.is_empty() and kat._open == 1 and kat.slots.size() == 12, "ilk girişte on iki eser, boş kule")
+	var tick := func(count: int, fire := false, aim := Vector2.INF) -> void:
+		for i in count:
+			game.kat.pad.clear()
+			game.kat.pad.fire = fire
+			if aim != Vector2.INF:
+				game.kat.pad.aim = aim
+			game.kat.clock += STEP
+			game.kat.step(STEP)
+	# Boş salon: eser ve insan yalnız istenince.
+	var bare := func(spot: Vector2, pile: Array) -> void:
+		kat.men.clear()
+		kat.loose.clear()
+		kat.acts.clear()
+		kat.trail.clear()
+		kat.copies.clear()
+		kat.worn.clear()
+		kat.big = {}
+		kat.finale = {}
+		kat.alarm = 0.0
+		kat._spawn = 9999.0
+		kat._event_next = 9999.0
+		kat._to_big = 9999
+		kat._pose_wait = 0.0
+		kat.frozen = false
+		kat.me.at = spot
+		kat.me.vel = Vector2.ZERO
+		kat.me.safe = 0.0
+		kat.me.dizzy = 0.0
+		kat.pad.clear()
+		kat.pad.aim = spot
+		for slot: Dictionary in kat.slots:
+			slot.art = {}
+			slot.wait = 9999.0
+		for t: int in pile:
+			kat.worn.append(kat._art(t))
+	bare.call(Vector2(320, 300), [])
+	tick.call(60, false, Vector2(120, 260))
+	check(kat.me.at.distance_to(Vector2(120, 260)) < 60.0, "hırsız fareye koşar")
+	kat.slots[0].art = kat._art(0)
+	kat.slots[0].wait = 1.0
+	tick.call(60, false, Vector2(66, 170))
+	check(kat.worn.size() == 1 and kat.slots[0].art.is_empty(), "duvardaki esere değince kuleye gelir")
+	kat.slots[7].art = kat._art(0)
+	kat.slots[7].wait = 1.0
+	tick.call(60, false, kat.slots[7].home)
+	check(kat.worn.size() == 2, "kaidedeki esere değince kuleye gelir")
+	# Bekçi koşanı kovalar, heykeli görmez.
+	bare.call(Vector2(200, 260), [0])
+	var guard: Dictionary = kat._man("bekci", Vector2(290, 260), {"face": PI, "goal": Vector2(100, 260), "think": 9.0})
+	tick.call(30, true)
+	check(kat.frozen and int(guard.state) != 1, "duran heykeli bekçi kovalamaz")
+	tick.call(40, true)
+	check(int(guard.state) == 2, "bekçi heykele hayran kalır")
+	var gained: float = kat.gained + kat._bank
+	tick.call(90, true)
+	check(kat.gained + kat._bank > gained, "hayran bilet öder")
+	tick.call(1)
+	check(not kat.frozen and int(guard.state) == 3, "heykel koşunca hayranın ödü kopar")
+	bare.call(Vector2(200, 260), [0, 0])
+	guard = kat._man("bekci", Vector2(290, 260), {"face": PI, "goal": Vector2(100, 260), "think": 9.0})
+	tick.call(24)
+	check(int(guard.state) == 1, "koşan ya da duran insanı bekçi kovalar")
+	tick.call(120)
+	check(kat.worn.size() == 1 and p.dex.has("muze:yakala") and kat._revenge, "yakalayan yalnız en üsttekini geri alır")
+	# Son anda don: koşan bekçi heykele çarpar.
+	bare.call(Vector2(200, 260), [1, 1])
+	guard = kat._man("bekci", Vector2(330, 260), {"face": PI, "state": 1, "pace": 200.0, "wait": 7.0, "vel": Vector2(-200, 0)})
+	for i in 90:
+		if guard.at.distance_to(kat.me.at) < 50.0:
+			break
+		tick.call(1)
+	tick.call(24, true)
+	check(p.dex.has("muze:sonan") and p.job_count("muze", "sonan") == 1 and int(guard.state) == 3 and p.job_count("muze", "carp") >= 1, "son anda donunca bekçi duramaz, çarpar devrilir")
+	# Kapı.
+	bare.call(Vector2(560, 250), [0, 0, 0])
+	kat.door = 1
+	var before: int = kat.depo.runs
+	tick.call(70, false, Vector2(620, 250))
+	check(kat.worn.is_empty() and kat.depo.runs == before + 3 and p.job_count("muze", "kacir") == 3 and kat.door == 0, "ışıklı kapıda hepsi kaçar, öbür kapı yanar")
+	bare.call(Vector2(560, 250), [0])
+	kat.door = 0
+	tick.call(40, false, Vector2(620, 250))
+	check(kat.worn.size() == 1, "sönük kapı almaz")
+	# Fırlatma.
+	bare.call(Vector2(200, 260), [0, 0])
+	guard = kat._man("bekci", Vector2(300, 260), {"face": 0.0, "calm": 9.0, "think": 9.0, "goal": Vector2(300, 260)})
+	kat._throw_wait = 0.0
+	kat.pad.clear()
+	kat.pad.aim = Vector2(400, 260)
+	kat.pad.alt = true
+	kat.step(STEP)
+	check(kat.worn.size() == 1 and kat.loose.size() == 1, "sağ tık en üstteki eseri fırlatır")
+	tick.call(20, false, Vector2(200, 260))
+	check(int(guard.state) == 3, "fırlatılan eser bekçiyi devirir")
+	# Kule sınırı.
+	bare.call(Vector2(200, 260), [0, 0, 0, 0, 0])
+	check(kat.full(), "beş eserde kule dolar")
+	kat.worn.assign([kat._art(2), kat._art(2), kat._art(0), kat._art(0), kat._art(0)])
+	check(not kat.full(), "vazo yarım yer tutar")
+	kat.depo.runs = Depo.OPEN_AT[3]
+	kat._opened_new()
+	check(kat._open == 4, "eser kaçtıkça dört cins açılır")
+	# Karışımlar: üstteki iki eser, heykel olunca patlar.
+	for kind in 10:
+		var pair: Array = Depo.PAIRS[kind] if kind < 6 else [kind - 6, kind - 6]
+		bare.call(Vector2(320, 280), [0] + pair)
+		for i in 5:
+			kat._man("bekci", Vector2(240 + i * 40, 230 + i % 2 * 60), {"calm": 30.0, "think": 30.0, "goal": Vector2(240 + i * 40, 230 + i % 2 * 60)})
+		check(kat.ready_pair() == kind, "üstteki iki eser %s eder" % Depo.entry_of(kind))
+		var falls: int = kat._falls + p.job_count("muze", "carp")
+		tick.call(1, true, Vector2(420, 280))
+		check(kat.ready_pair() == -1 and p.dex.has("muze:" + Depo.entry_of(kind)), "%s bir kez patlar" % Depo.name_of(Depo.entry_of(kind)))
+		tick.call(170, true)
+		check(kat._falls + p.job_count("muze", "carp") > falls, "%s bekçi devirir" % Depo.name_of(Depo.entry_of(kind)))
+		tick.call(130)
+		check(kat.acts.filter(func(act: Dictionary) -> bool: return int(act.kind) < 50).is_empty(), "%s biter" % Depo.name_of(Depo.entry_of(kind)))
+	bare.call(Vector2(200, 260), [])
+	kat._man("bekci", Vector2(216, 260), {"state": 4, "wait": 5.0})
+	tick.call(2)
+	check(kat.worn.size() == 1 and kat.worn[0].man and p.dex.has("muze:tasbekci"), "taş bekçi de çalınır")
+	# Sergide kalan ve son.
+	bare.call(Vector2(320, 300), [])
+	kat.depo.xp.assign([Depo.XP[1], Depo.XP[1], 0, 0])
+	kat.depo.glue.fill(0)
+	kat.depo.saved.clear()
+	for i in Depo.GLUE:
+		kat.fuse(0, Vector2(320, 260), Vector2.RIGHT, 1.0, true)
+	check(kat.depo.saved == [0] and p.dex.has("muze:kay_0"), "iki eser birleşip SERGİDE KALIR")
+	bare.call(Vector2(320, 300), [])
+	for i in 3:
+		kat._man("bekci", Vector2(140 + i * 30, 220), {"calm": 9.0})
+	kat._auto[0] = 0.0
+	kat.step(STEP)
+	check(kat.acts.any(func(act: Dictionary) -> bool: return int(act.kind) == 70), "sergideki kendi başına çalışır")
+	kat.depo.saved.append(5)
+	kat.pad.clear()
+	kat.pad.aim = kat.SEATS[0]
+	kat.pad.tap = true
+	kat.pad.fire = true
+	kat.step(STEP)
+	check(kat.card == 0 and not kat.frozen, "karttan tutulur, heykel olunmaz")
+	kat.pad.clear()
+	kat.pad.aim = kat.SEATS[1]
+	kat.step(STEP)
+	check(not kat.finale.is_empty() and int(kat.finale.kind) == 0 and p.dex.has("muze:son_0") and kat.depo.saved.is_empty(), "karşı iki kart SON olur ve harcanır")
+	tick.call(310)
+	check(kat.finale.is_empty(), "SON biter")
+	for kind in [1, 2]:
+		for slot: Dictionary in kat.slots:
+			slot.art = kat._art(0)
+		before = kat.depo.runs
+		kat._last(kind)
+		tick.call(330)
+		check(kat.finale.is_empty() and kat.depo.runs > before and kat.men.size() < 60, "SON %d eser kaçırır, biter, adam %d" % [kind, kat.men.size()])
+	# Baş eser: camı bekçiyle kır, kap, kaçır.
+	bare.call(Vector2(320, 320), [0])
+	kat._to_big = 0
+	tick.call(2)
+	check(not kat.big.is_empty(), "baş eser salona gelir")
+	kat._to_big = 9999
+	var hp: float = kat.big.hp
+	guard = kat._man("bekci", Vector2(320, 175), {"face": PI * 0.5, "state": 1, "pace": 200.0, "wait": 7.0})
+	tick.call(60)
+	check(float(kat.big.get("hp", 0.0)) < hp and int(guard.state) == 3, "kovalayan bekçi cama çarpar, cam çatlar")
+	kat.men.clear()
+	for i in 60:
+		if not kat.big.is_empty():
+			kat.big.hurt = 0.0
+			kat._hit_big(kat.BIG_AT, 2.0)
+	tick.call(90, false, kat.BIG_AT)
+	check(kat.big.is_empty() and kat.has_big() and int(kat.worn[0].big) >= 0, "cam kırılınca baş eser kapılır, kulenin altına girer")
+	var wins: int = kat.depo.wins
+	tick.call(260, false, kat.door_at())
+	check(kat.depo.wins == wins + 1 and p.job_count("muze", "bas") == 1 and kat.theme() == (wins + 1) % 4, "baş eser kaçınca salon değişir")
+	game.leave_kat()
+	for event: Dictionary in W3Kats.fact("muze", "EVENTS"):
+		game.enter_kat(game.rooms[at])
+		kat = game.kat
+		kat.demo("karisim")
+		kat._start_event(event)
+		if event.id == "supurge":
+			for i in 3:
+				kat.robot.hurt = 0.0
+				kat._hit_robot(kat.robot.at)
+			check(kat.robot.is_empty() and p.dex.has("muze:supurge") and kat.loose.size() >= 6, "süpürge üç darbede kusar")
+		if event.id == "rakip":
+			for man: Dictionary in kat.men:
+				if man.kind == "rakip":
+					man.at = kat.me.at
+			tick.call(1)
+			check(p.dex.has("muze:rakip") and kat.worn.size() >= 4, "rakibin kulesi senin olur")
+		if event.id == "acik":
+			kat.worn.append(kat._art(0))
+			for i in 4:
+				kat._man("ziyaretci", kat.me.at + Vector2(40 + i * 10, 10))
+			tick.call(260, true)
+			check(p.dex.has("muze:tokmak"), "artırmada duran satılır")
+		for i in 60 * 7:
+			kat.pad.clear()
+			kat.bot(STEP)
+			kat.clock += STEP
+			kat.step(STEP)
+		kat._event_left = 0.0
+		tick.call(100)
+		check(kat._event.is_empty() and kat.robot.is_empty() and kat.gained > 0.0 and kat.men.size() < 60, "%s: olay başlar ve biter, adam %d" % [event.id, kat.men.size()])
+		game.leave_kat()
+	game.enter_kat(game.rooms[at])
+	kat = game.kat
+	kat.depo.xp.assign([200, 50, 3, 40])
+	kat.depo.glue.assign([1, 2, 0, 4, 0, 6])
+	kat.depo.saved.assign([2, 4])
+	kat.depo.runs = 95
+	kat.depo.wins = 6
+	kat.finish()
+	var kept: Variant = JSON.parse_string(JSON.stringify(p.state()))
+	game.leave_kat()
+	var back := W3Progress.new()
+	back.on_disk = false
+	back.restore(kept)
+	game.progress = back
+	game.enter_kat(game.rooms[at])
+	check(game.kat.depo.xp == [200, 50, 3, 40] and game.kat.depo.glue == [1, 2, 0, 4, 0, 6] and game.kat.depo.saved == [2, 4] and game.kat.depo.wins == 6 and game.kat._open == 4 and game.kat.theme() == 2, "cinsler, sergi ve baş eserler kayıttan döner")
+	game.leave_kat()
+	var clean: Dictionary = Depo.new().pack()
+	var broken: Array = [{}, {"xp": [1]}, 7]
+	for part: Array in [["xp", [0, 0, 0, 9000]], ["xp", [0, "a", 0, 0]], ["glue", [0, 0]], ["saved", [9]], ["saved", [1, 1]], ["saved", [0, 1, 2, 3]], ["runs", -4], ["wins", "çok"]]:
+		var bad := clean.duplicate(true)
+		bad[part[0]] = part[1]
+		broken.append(bad)
+	for bad: Variant in broken:
+		back.restore({"v": 2, "sergi": bad})
+		back.opened = W3Progress.COINS
+		game.enter_kat(game.rooms[at])
+		check(game.kat.depo.pack() == clean, "bozuk sergi kaydı baştan kurulur: %s" % [bad])
+		game.leave_kat()
+	for demo: Dictionary in W3Kats.fact("muze", "DEMOS"):
+		fresh(W3Progress.COINS)
+		game.enter_kat(game.rooms[at])
+		game.kat.demo(demo.id)
+		for i in 400:
+			game.kat.bot(STEP)
+			game.tick_kat(STEP)
+		check(game.progress.feats.has("muze") or game.kat.gained > 0.0, demo.id + ": F2 denemesi oynanır")
+		game.leave_kat()
+
+
 func _test_pastes() -> void:
 	fresh(W3Progress.COINS)
-	check(W3Rules.all_mixes().size() == 7 * 6 + 8 * 7, "98 karışım: kuralı olmayan sekiz katta yedisi de")
+	check(W3Rules.all_mixes().size() == 7 * 6 + 12 * 7, "126 karışım: kuralı olmayan on iki katta yedisi de")
 	put(1, W3Room.FILE_AT)
 	game.copy()
 	check(game.progress.carried == W3Progress.rooms()[1].rule, "dosya kopyalanır")

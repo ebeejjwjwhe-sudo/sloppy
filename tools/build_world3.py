@@ -29,7 +29,11 @@ hece|Hece Haczi|C:\\Sistem\\Sesler|HECE|hece|ff7496||-552,2240,500,240|4200|5|6a
 gulle|Buldok Güllesi|C:\\Sistem\\Yedekler\\buldok(2)|KEMİK|kemik|ffe2a0||52,2400,500,260|3200|5|7a5c80|ffe0c8|run_1|ornek|11|1.6|6
 ust|Üst Üste|C:\\Masaüstü\\pencere\\pencere|PİKSEL|piksel|7fd0ff||-552,2560,500,240|3600|5|5a5c98|e0d4ff|run_2|ekranlar|12|1.6|6
 ameliyat|Çift Tık Ameliyatı|C:\\Sistem\\Onarım\\hasta|HAP|hap|8fe0c8||52,2720,500,260|4000|5|4a7a80|d8fff4|run_0|klinik|13|1.6|6
-korku|Sen Bak Ben Korkayım|C:\\Sistem\\Kamera\\gece|PİL|pil|b79bff||-552,2880,500,240|4400|0|4a4478|e8dcff|run_1|nobet|14|1.6|6
+korku|Sen Bak Ben Korkayım|C:\\Sistem\\Kamera\\gece|PİL|pil|b79bff||-552,2880,500,240|4400|5|4a4478|e8dcff|run_1|nobet|14|1.6|6
+nakliyat|Kırık Dökük Nakliyat|C:\\Sistem\\Taşınanlar\\kargo|KOLİ|koli|f0b070||52,3040,500,260|4800|5|8a6a58|ffe8c8|run_2|depo|15|1.6|6
+kale|Bizim Kale Kaçtı|C:\\Sistem\\Fikstür\\deplasman|KUPA|kupa|ffd24a||-552,3200,500,240|5200|5|4a8a6a|e8ffd8|run_0|stad|16|1.6|6
+gures|Altı Parmak Serbest|C:\\Sistem\\Ring\\serbest|KEMER|kemer|ff8a5a||52,3360,500,250|5600|5|7a4a7e|ffd8e8|run_1|ring|17|1.6|6
+muze|Müze Hırsızı|C:\\Sistem\\Müze\\dokunma|MUZ|muz|ffe14a||-552,3530,500,240|6000|0|7a4a5e|ffe8c8|run_0|sergi|18|1.6|6
 """
 
 # Parkurların yeri ve rengi: eski odaların dış yanı (sıra W3Tracks.LIST). Yalnız alan, renk ve ışık okunur.
@@ -198,7 +202,7 @@ AREAS["kurulum"], TITLES["kurulum"] = (-330, 950, 660, 230), "ÜCRETSİZ_FULL_KU
 LOOK = {"otlak": ("3f8a3a", "6fb53f", "7a5234"), "bahce": ("c04a86", "b8674a", "6a3a3c"), "selale": ("1f6fae", "5f7f9a", "33486a"), "agiz": ("c0406a", "e27a96", "7c2c48"), "kurulum": ("2a2f9c", "8a5a4a", "4a2c3c")}
 # Raflar oyundakiyle ayni: iceri uzaklik, genislik, yukseklik
 ## Bu odalarin resimleri tools/build_kat3_oda.py'dedir; bant ve cakisma tools/build_kat4.py, gumruk tools/build_gumruk.py, garaj tools/build_garaj.py, reji tools/build_reji.py'dedir. Burada yalniz kesitteki delikleri acilir.
-ELSEWHERE = ("galeri", "tuval", "bant", "cakisma", "gumruk", "garaj", "reji", "ornek", "ekranlar", "klinik", "nobet")
+ELSEWHERE = ("galeri", "tuval", "bant", "cakisma", "gumruk", "garaj", "reji", "ornek", "ekranlar", "klinik", "nobet", "depo", "stad", "ring", "sergi")
 LEDGES = {"otlak": [(372, 84, 52)], "bahce": [(322, 68, 54)], "selale": [(182, 54, 54), (268, 104, 56), (354, 58, 54), (430, 112, 60), (346, 160, 50)],
           "agiz": [(212, 52, 52), (300, 100, 60), (392, 56, 50), (456, 104, 48)], "kurulum": [(125, 56, 76), (330, 84, 76), (535, 56, 76)]}
 

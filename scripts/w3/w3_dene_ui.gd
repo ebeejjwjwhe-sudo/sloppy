@@ -5,6 +5,38 @@ extends "res://scripts/menu_ui.gd"
 
 const Lock := preload("res://scripts/admin_lock_ui.gd")
 const NEWS: Array[Dictionary] = [
+	{"title": "5. BOSS: BENSİZ OYNAYIN (baştan, dersle)", "text": "Çatıdaki kuş. Sol tık kes, sağ tık karşıla, Boşluk atıl. Üç form; her form öncekinin saldırılarını da kullanır.", "kat": "kus", "run": "ders"},
+	{"title": "5. BOSS: YANINA GELMEK İSTİYOR", "text": "Minik kuş yaklaşır. Yanında dur: oynar, kalp verir. Kaçarsan ya da vurursan kaçılmaz darbe.", "kat": "kus", "run": "saldiri:minik"},
+	{"title": "5. BOSS: AKLINDAKİ KABARCIK", "text": "Kabarcığa kılıcını değdir: ekran boyu öfke. Dokunmazsan dalar gider, sersemler.", "kat": "kus", "run": "saldiri:ruya"},
+	{"title": "5. BOSS: JACKPOT DANSI", "text": "Yeşil aura: zırhı %35 geçirir. Dans ederken tam geçer ama her dans onu hızlandırır.", "kat": "kus", "run": "saldiri:jackpot"},
+	{"title": "5. BOSS: TÜKENMEZ GELİYOR", "text": "Sırıttığı yerden parlayıp geçer. Sağ tıkla karşıla ya da kaç; değerse kılıcın gider, sonra eski kayda dönersin.", "kat": "kus", "run": "saldiri:tukenmez"},
+	{"title": "5. BOSS: MÜZİK KUTUSU", "text": "Yanına git, fareyi etrafında çevir. Şarkı çaldıkça kuş uyur, o ara vur.", "kat": "kus", "run": "saldiri:kutu"},
+	{"title": "5. BOSS: GECE EFENDİSİ", "text": "Üçüncü form: BIG YAHU'yu arar (uçak, füze, tank), gözünden ışın, tutulma, gökten pençe.", "kat": "kus", "run": "form:2"},
+	{"title": "YENİ KAT 19: MÜZE HIRSIZI", "text": "Eserlere değ, başına yığ. Bekçi koşunca sol tıkı tut: heykel ol. Işığı yanan kapıya kaçır. Baştan, dersle.", "kat": "muze", "run": "oyna"},
+	{"title": "MÜZE: BEKÇİLER PEŞİNDE", "text": "Kulen hazır, altı bekçi koşuyor. Burnuna gelince sol tıkı tut: SON ANDA, hepsi çarpışsın.", "kat": "muze", "run": "tarif:dolu"},
+	{"title": "MÜZE: BAŞ ESERİN CAMI ÇATLAK", "text": "Camın arkasına geç, bekçi cama çarpsın. Kırılınca baş eseri kap, kapıya koş.", "kat": "muze", "run": "tarif:bas"},
+	{"title": "MÜZE: SON HAZIR", "text": "Üstteki iki karttan birini tut, öbürünün üstüne bırak: MÜZENİN SİFONU. Öbür ikisi sağdaki listede.", "kat": "muze", "run": "tarif:son0"},
+	{"title": "MÜZE: BEDAVA GECE", "text": "Çıldırma: herkes içeride, eserler yağıyor. Yığ, don, kaçır.", "kat": "muze", "run": "cildir"},
+	{"title": "YENİ KAT 18: ALTI PARMAK SERBEST", "text": "Birinin elini tut, boş eliyle ötekini yakala. Zincir uzayınca savur, bırak, ringden uçsunlar. Baştan, dersle.", "kat": "gures", "run": "oyna"},
+	{"title": "GÜREŞ: DÖRT HUY DİZİLİ", "text": "Birini tut, ötekilere değdir. El ele her ikili ayrı karışım: fırlatınca sırayla patlar.", "kat": "gures", "run": "tarif:dolu"},
+	{"title": "GÜREŞ: ŞAMPİYONUN BAŞI DÖNDÜ", "text": "Şampiyonu elinden tut, ringin dışına savur: kemer senin.", "kat": "gures", "run": "tarif:kemer"},
+	{"title": "GÜREŞ: SON HAZIR", "text": "Üstteki iki karttan birini tut, öbürünün üstüne bırak: DEV ELDİVEN. Öbür ikisi sağdaki listede.", "kat": "gures", "run": "tarif:son0"},
+	{"title": "GÜREŞ: RİNG TAHTEREVALLİ", "text": "Çıldırma: ring sallanır, seyirci sahaya iner. Eğim nereyeyse oraya savur.", "kat": "gures", "run": "cildir"},
+	{"title": "YENİ KAT 17: BİZİM KALE KAÇTI", "text": "Bir direği tut çek, file üstünden geçtiği futbolcuyu yutsun. Bırak: kale uçar, içindekiler şut olur. Baştan, dersle.", "kat": "kale", "run": "oyna"},
+	{"title": "KALE: DÖRT HUY SAHADA", "text": "Fileye son giren iki oyuncu şutu belirler. Kaleye çevirip bırak, ne olduğunu gör.", "kat": "kale", "run": "tarif:dolu"},
+	{"title": "KALE: ÜÇ TRANSFER SAHADA", "text": "Karışımını çok yapan ikili takıma girer, kendi başına şut çeker.", "kat": "kale", "run": "tarif:kay"},
+	{"title": "KALE: SON HAZIR", "text": "Üstteki iki karttan birini tut, öbürünün üstüne bırak: AÇ KALAN KALE. Öbür ikisi sağdaki listede.", "kat": "kale", "run": "tarif:son0"},
+	{"title": "KALE: SAHA LANGIRTA DÖNDÜ", "text": "Çıldırma: demirler sahaya girer. Fileyi üstlerinden geçir, adamları demirden kopar.", "kat": "kale", "run": "cildir"},
+	{"title": "YENİ KAT 16: KIRIK DÖKÜK NAKLİYAT", "text": "Yoldaki organı tut, kamyona tak: altta teker, önde far olur. Yüzü eksik eve o organı ver. Baştan, dersle.", "kat": "nakliyat", "run": "oyna"},
+	{"title": "NAKLİYAT: DEVRİL, HERKES İŞ DEĞİŞSİN", "text": "Sandığa tıkla: kamyon devrilir, dört organ da baktığı yöne göre yeni iş yapar.", "kat": "nakliyat", "run": "tarif:devril"},
+	{"title": "NAKLİYAT: KORNA HAZIR", "text": "Sağ tıkla korna çal: yan yana duran organlar karışır, üç karışım art arda gelir.", "kat": "nakliyat", "run": "tarif:korna"},
+	{"title": "NAKLİYAT: SON HAZIR", "text": "Kamyondaki iki vidalı parçadan birini tut, öbürünün üstüne bırak: ASFALT YİYEN KAMYON. Öbür ikisi sağdaki listede.", "kat": "nakliyat", "run": "tarif:son0"},
+	{"title": "NAKLİYAT: BİNALAR SIRTINA BİNDİ", "text": "Çıldırma: evler bacaklanıp kamyonun üstüne çıkar. Kuleye hangi organı bıraksan alır, sonunda kule yıkılır.", "kat": "nakliyat", "run": "cildir"},
+	{"title": "4. BOSS: HEP AÇIK (baştan, dersle)", "text": "Saldırıları pencere. Tıkla, görev çubuğuna küçülsün; orada büyür. Sonra Boss'un üstünde sağ tıkla, kafasında açılsın.", "kat": "acik", "run": "ders"},
+	{"title": "4. BOSS: İKİ PENCERE HAZIR", "text": "Çubukta iki saldırı da %300. Boss'un üstünde iki kere sağ tıkla: BİRLEŞİK İŞLEM çıkar.", "kat": "acik", "run": "saldiri:cift"},
+	{"title": "4. BOSS: GÖREV YÖNETİCİSİ", "text": "İkinci form: çubuğunu kilitler, sakladığını çalar, faresini üstünde çok bekletenden kaçar.", "kat": "acik", "run": "form:1"},
+	{"title": "4. BOSS: KAPATILIYOR", "text": "Üçüncü form: gövdesi üçe bölünür, ışık, ses ve zemin sırayla gider. Parçalar bir aradayken aç.", "kat": "acik", "run": "form:2"},
+	{"title": "4. BOSS: KAPATMA DÜĞMESİ", "text": "Son sahne: düğmeye bas, arkasından geleni küçült, ağırlaşınca düğmenin üstünde aç.", "kat": "acik", "run": "saldiri:son"},
 	{"title": "YENİ KAT 15: SEN BAK BEN KORKAYIM", "text": "Bir canavarı tut, görüntüsünü yanına bırak. Kendini gören ters yöne kaçar; çok oda koşan çok öder.", "kat": "korku", "run": "oyna"},
 	{"title": "KORKU: DÖRT HUY AÇIK", "text": "Ödlek kaçar, âşık gelir, kavgacı ekrana dalar, saklangaç kutuya girer. İki ekranı üst üste bırak: karışır.", "kat": "korku", "run": "tarif:acik"},
 	{"title": "KORKU: KENDİNDEN KAÇAN DÖNÜYOR", "text": "İki uçta aynı yüz var: ortadakiler arada gidip gelir, her oda parayı büyütür.", "kat": "korku", "run": "tarif:dongu"},
@@ -76,7 +108,7 @@ const KAT_ROW := 17.9
 const KATS_A_PAGE := 11
 const EVENT_SLOTS := 16
 ## Hazır sayılan oynatarak öğreten dersler.
-const LESSONS: Array[String] = ["gol_ders", "maden_ders3", "boss_makas", "boss_basyapit", "boss_duzelt", "koku"]
+const LESSONS: Array[String] = ["gol_ders", "maden_ders3", "boss_makas", "boss_basyapit", "boss_duzelt", "boss_acik", "boss_kus", "koku"]
 const GEAR: Array[String] = ["YOK", "YARI", "DOLU"]
 
 var game: W3Game
@@ -237,7 +269,7 @@ func _sync() -> void:
 	for i in _rows.size():
 		for button: Button in _rows[i]:
 			button.visible = i / KATS_A_PAGE == _page
-	_page_button.text = "SONRAKİ KATLAR >" if _page == 0 else "< İLK KATLAR"
+	_page_button.text = "SONRAKİ KATLAR >" if (_page + 1) * KATS_A_PAGE < _rows.size() else "< İLK KATLAR"
 	for i in EVENT_SLOTS:
 		_event_buttons[i].visible = i < _events.size()
 		if i < _events.size():
@@ -264,7 +296,11 @@ static func events_of(id: String) -> Array[Dictionary]:
 		for key: String in acts:
 			if key != "imza2":
 				list.append({"id": key, "name": acts[key].name, "run": "saldiri:" + key})
-		list.append({"id": "son", "name": "+ SON: " + ("SON CÜMLE" if id == "duzelt" else "İMZANI AT"), "run": "saldiri:son"})
+		var guests: Variant = W3Kats.fact(id, "GUEST_LIST")
+		if guests != null:
+			for key: String in guests:
+				list.append({"id": key, "name": "+ " + str(guests[key]), "run": "saldiri:" + key})
+		list.append({"id": "son", "name": "+ SON: " + str({"duzelt": "SON CÜMLE", "acik": "KAPATMA DÜĞMESİ", "kus": "BİR EL DAHA"}.get(id, "İMZANI AT")), "run": "saldiri:son"})
 	elif id != BOSS:
 		var all: Variant = W3Kats.fact(id, "EVENTS")
 		if all is Dictionary:

@@ -61,6 +61,10 @@ const KATS: Dictionary[String, Dictionary] = {
 	"ust": {"waves": ["reklam", "balik", "koyun"], "dev": "virus", "line": "BU PENCERE KAPANMIYOR"},
 	"ameliyat": {"waves": ["mikrop", "esya", "kopya"], "dev": "virus", "line": "HASTANIN İÇİNDEN BU ÇIKTI"},
 	"korku": {"waves": ["kopya", "koyun", "kagit"], "dev": "kafa", "line": "BOSS DA NÖBETE GELDİ"},
+	"nakliyat": {"waves": ["kagit", "kopya", "koyun"], "dev": "kafa", "line": "BU KARGO KENDİ GELDİ"},
+	"kale": {"waves": ["koyun", "kagit", "kopya"], "dev": "kafa", "line": "BOSS DA SAHAYA GİRDİ"},
+	"gures": {"waves": ["koyun", "inek", "kopya"], "dev": "kafa", "line": "BU ADAM KADRODA YOKTU"},
+	"muze": {"waves": ["kagit", "koyun", "kopya"], "dev": "kafa", "line": "BU ESER HAREKET EDİYOR"},
 }
 const DEV_TALL := 170.0
 const DEV_HP := 9

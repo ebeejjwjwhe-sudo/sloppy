@@ -6,7 +6,7 @@ extends RefCounted
 const PATH := "user://sloppy_world3.json"
 const ROOT := "res://resources/w3/"
 ## Para sayısı = oda sayısı (resources/w3/rooms).
-const COINS := 15
+const COINS := 19
 ## Parkur katının sırası; parkurların parası oradadır.
 const PARKUR := 1
 ## Parkur verisindeki tur değerleri bu payla ödenir (katların para dengesi).
@@ -27,7 +27,7 @@ const NEED := 5
 ## Biten iş, sıradaki kapının bu kadarını öder.
 const JOB_SHARE := 0.06
 ## Fişten önceki kayıtların kat hedefleri (yalnız eski kaydı çevirmek için).
-const OLD_GOALS: Array[float] = [125.0, 4.0, 560.0, 700.0, 1400.0, 420.0, 90.0, 900.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
+const OLD_GOALS: Array[float] = [125.0, 4.0, 560.0, 700.0, 1400.0, 420.0, 90.0, 900.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
 ## Bulunan karışımın payı: ilk MIX_FULL tanesi tam, sonrakiler MIX_REST kadar sayılır (karışım sayısı arttıkça ekonomi şişmesin).
 const MIX_FULL := 28
 const MIX_REST := 0.4
@@ -35,9 +35,12 @@ const MIX_REST := 0.4
 const ADMIN_GAIN := 2.0
 ## İlk Boss'tan sonrakiler: hangi odanın içinde (sıra), kaç çarpan verir. Odanın fişi (5 iş) yolu açınca belirir. Dövüş: scripts/w3/kat/w3_kat_<id>.gd (W3KatBoss).
 const SOZLUK := preload("res://scripts/w3/kat/w3_duzelt_sozluk.gd")
+const ISLEM := preload("res://scripts/w3/kat/w3_acik_islem.gd")
 const DEEP: Array[Dictionary] = [
 	{"id": "basyapit", "room": 6, "gain": 1.5},
 	{"id": "duzelt", "room": 10, "gain": 1.5},
+	{"id": "acik", "room": 14, "gain": 1.5},
+	{"id": "kus", "room": 18, "gain": 1.5},
 ]
 
 static var _rooms: Array[W3RoomData] = []
@@ -93,6 +96,14 @@ var pencere: Dictionary = {}
 var nakil: Dictionary = {}
 ## Sen Bak Ben Korkayım: huyların deneyimi, binadaki kameralar (w3_korku_huy.gd pack/unpack).
 var kamera: Dictionary = {}
+## Kırık Dökük Nakliyat: organların deneyimi, sökülmeyen demirbaşlar (w3_nakliyat_parca.gd pack/unpack).
+var yuk: Dictionary = {}
+## Bizim Kale Kaçtı: huyların deneyimi, transferler, kazanılan maç (w3_kale_kadro.gd pack/unpack).
+var fikstur: Dictionary = {}
+## Altı Parmak Serbest: huyların deneyimi, ortaklar, devrilen şampiyon (w3_gures_ekip.gd pack/unpack).
+var ring: Dictionary = {}
+## Müze Hırsızı: eser cinslerinin deneyimi, sergide kalanlar, kaçırılan baş eser (w3_muze_depo.gd pack/unpack).
+var sergi: Dictionary = {}
 var combos: Array[String] = []
 ## Parkurlar: bitirilen tur, en iyi süre, o turun kaydı, bulunan gizli altın.
 var laps: Array[int] = []
@@ -106,6 +117,8 @@ var boss_wins := 0
 var deep_wins := {}
 ## OTOMATİK DÜZELTME'de bulunan kelimeler (w3_duzelt_sozluk.gd); çoğaldıkça o Boss'ta kalp verir.
 var sozcuk: Array[String] = []
+## HEP AÇIK'ta bulunan birleşik işlemler (w3_acik_islem.gd PAIRS); çoğaldıkça o Boss'ta kalp verir.
+var islem: Array[String] = []
 ## BAŞYAPIT'tan sonra oyuncunun attığı imza: her çizgi [x, y, x, y...], ortası sıfırda, en çok 1 birim.
 var imza: Array = []
 var kills := 0
@@ -233,6 +246,10 @@ func restore(state: Dictionary) -> void:
 	for word: Variant in _list(state, "sozcuk"):
 		if word is String and SOZLUK.WORDS.has(word) and word not in sozcuk:
 			sozcuk.append(word)
+	islem.clear()
+	for key: Variant in _list(state, "islem"):
+		if key is String and ISLEM.PAIRS.has(key) and key not in islem:
+			islem.append(key)
 	imza.clear()
 	for line: Variant in _list(state, "imza").slice(0, 6):
 		if line is Array and line.size() >= 4:
@@ -275,6 +292,10 @@ func restore(state: Dictionary) -> void:
 	pencere = _table(state, "pencere").duplicate(true)
 	nakil = _table(state, "nakil").duplicate(true)
 	kamera = _table(state, "kamera").duplicate(true)
+	yuk = _table(state, "yuk").duplicate(true)
+	fikstur = _table(state, "fikstur").duplicate(true)
+	ring = _table(state, "ring").duplicate(true)
+	sergi = _table(state, "sergi").duplicate(true)
 	_restore_jobs(state)
 	wild.clear()
 	for id: Variant in _list(state, "wild"):
@@ -387,8 +408,8 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 
 func state() -> Dictionary:
-	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "rulo": rulo, "kase": kase, "asfalt": asfalt, "agiz": agiz, "tasma": tasma, "pencere": pencere, "nakil": nakil, "kamera": kamera, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
-		"boss_wins": boss_wins, "deep_wins": deep_wins, "imza": imza, "sozcuk": sozcuk, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
+	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "rulo": rulo, "kase": kase, "asfalt": asfalt, "agiz": agiz, "tasma": tasma, "pencere": pencere, "nakil": nakil, "kamera": kamera, "yuk": yuk, "fikstur": fikstur, "ring": ring, "sergi": sergi, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
+		"boss_wins": boss_wins, "deep_wins": deep_wins, "imza": imza, "sozcuk": sozcuk, "islem": islem, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "carried": carried, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}
 
