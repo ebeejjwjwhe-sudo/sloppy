@@ -623,7 +623,7 @@ func _panel() -> void:
 
 ## İlk ders: eldiven birini tutar, ucu ötekine değdirir, savurup bırakır.
 func _teach() -> void:
-	if k.ekip.runs > 6 or not k.finale.is_empty() or k.wild():
+	if k.guided() or k.ekip.runs > 6 or not k.finale.is_empty() or k.wild():
 		return
 	var words := ""
 	var n: int = k.rope.men.size()

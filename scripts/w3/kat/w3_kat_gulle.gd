@@ -26,14 +26,19 @@ const HOW: Array[String] = [
 	"Sağ tık: kemik at, köpek oraya kıvrılsın.",
 ]
 const COUNT := "Kırılan eşya"
+const SHOW := {
+	"verb": "KÖPEĞİ ÇEK, BIRAK, KIR", "pay": "Kırılan her eşya para verir.",
+	"steps": [["tut", "Köpeği tut"], ["surukle", "Geriye çek"], ["birak", "Bırak, ters yöne uçsun"]],
+	"time": 8.0, "warm": 8, "goal": "8 eşya kır",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "zincir", "text": "Tek savuruşta 16 eşya kır", "need": 16, "most": true},
-	{"id": "tur", "text": "Direkte tam tur at", "need": 80},
-	{"id": "oda", "text": "Oda yık", "need": 12},
-	{"id": "karisim", "text": "7 ayrı karışım bul", "need": 7, "most": true},
-	{"id": "kopar", "text": "Tasmayı kopar", "need": 16},
-	{"id": "carp", "text": "Eşyayı eşyayla kır", "need": 25},
-	{"id": "uzuv", "text": "Bir uzvu Sv.3 yap", "need": 3, "most": true},
+	{"id": "tur", "text": "Direkte 12 tam tur at", "need": 12, "did": "Tam tur", "how": [["birak", "Köpeği uçur"], ["tut", "Uçarken basılı tut, direğe dolansın"], ["birak", "Bırak, savrulsun"]]},
+	{"id": "zincir", "text": "Tek savuruşta 9 eşya kır", "need": 9, "most": true, "did": "Tek savuruşta kırılan", "how": [["surukle", "Kalabalık yere nişan al"], ["tut", "Direkte dolan, yolundakini kırar"]]},
+	{"id": "carp", "text": "4 eşyayı eşyayla kır", "need": 4, "did": "Eşyayla kırılan", "how": [["surukle", "Sonuna kadar çek"], ["birak", "Uçan eşya ötekine çarpsın"]]},
+	{"id": "oda", "text": "2 odayı yık", "need": 2, "did": "Yıkılan oda", "how": [["surukle", "Odada eşya bırakma"], ["bak", "Bitince yeni oda gelir"]]},
+	{"id": "kopar", "text": "Tasmayı 3 kez kopar", "need": 3, "did": "Kopan tasma", "how": [["tut", "Direğe dolan, bırakma"], ["bak", "Çok dönünce tasma kopar"]]},
+	{"id": "karisim", "text": "3 ayrı uzuv karışımı yap", "need": 3, "most": true, "did": "Ayrı karışım", "how": [["surukle", "Kokulu kutuya çarp, uzuv takılsın"], ["tut", "Direkte dön, iki uzuv karışsın"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "EV HORTUMA KAPILDI", "text": "Eşyalar odanın içinde dönüyor, köpek büyüdü, tasma kopmuyor. Dola, savur!", "wait": "KÖPEĞİ BIRAK, EV DÖNÜYOR"}
@@ -1115,10 +1120,8 @@ func _whole_turn() -> void:
 	job("tur")
 	play("ileri", 0.9 + 0.12 * int(orbit.turns), 30)
 	var row := tasma.turned(self, hut_of(pole), int(orbit.turns) == 1)
-	job("karisim", float(found()))
-	for i in 4:
-		job("uzuv", float(tasma.rank(i)))
 	if int(row.kind) >= 0:
+		job_kind("karisim", int(row.kind))
 		_effect(int(row.kind), spots[pole], mini(3, maxi(1, int(row.lv))), bool(row.fused), int(orbit.turns) == 1)
 	else:
 		_blast(spots[pole], 40.0, 0.6, shot, 120.0)
@@ -1127,15 +1130,6 @@ func _whole_turn() -> void:
 		tur.last_kind = int(row.last)
 	elif int(row.last) >= 0:
 		_last(int(row.last), spots[pole])
-
-
-## Bulunan çift ve karışım sayısı.
-func found() -> int:
-	var sum := 0
-	for i in range(4, 14):
-		if game.progress.dex.has("gulle:" + str(Tasma.RECIPES[i].id)):
-			sum += 1
-	return sum
 
 
 ## Kokulu kutu ve kemik toplama.
@@ -1555,7 +1549,7 @@ func _step_event(delta: float) -> void:
 				play("patla", 1.2)
 				jolt(7.0, 0.35)
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and tasma.runs >= 5:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

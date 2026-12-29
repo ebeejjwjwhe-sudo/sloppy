@@ -1,6 +1,6 @@
 # World 5: ZEMİN KAT, SAYIN APARTMANI (tasarım, 29.12.2026)
 
-Durum: yalnız tasarım, kodu yok, kullanıcı henüz onaylamadı. Şimdiki ZEMİN KAT (sıra tabanlı ada koparma) duruyor, silinmedi. Araştırması: [RAPOR.md](research/world5/RAPOR.md). Tempo hesabı: [sayi_robot.py](research/world5/sayi_robot.py). Kuralı gösteren oyuncak: [sayi_kilici.html](research/world5/sayi_kilici.html) (tarayıcıda aç).
+Durum: RAFA KALKTI (29.12.2026). Kullanıcı bu fikri istemedi, Dead Cells'e daha yakın üç yeni fikir istedi: [world5_fikirler.md](world5_fikirler.md). Bu belge yalnız arşivdir, kodu yazılmadı. Şimdiki ZEMİN KAT (sıra tabanlı ada koparma) duruyor, silinmedi. Araştırması: [RAPOR.md](research/world5/RAPOR.md). Tempo hesabı: [sayi_robot.py](research/world5/sayi_robot.py). Kuralı gösteren oyuncak: [sayi_kilici.html](research/world5/sayi_kilici.html) (tarayıcıda aç).
 
 ## Tek cümle
 

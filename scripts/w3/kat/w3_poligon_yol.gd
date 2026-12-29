@@ -147,7 +147,7 @@ func step(delta: float) -> void:
 	veil = maxf(0.0, veil - delta * 1.8)
 	if not active:
 		if k.wave_rest <= 0.0 and k.chain > 0.0:
-			wait -= delta
+			wait -= delta * k.event_pace()
 		if wait <= 0.0 and k.chain >= (STREAK if wait > -GRACE else 1.0) and ready():
 			start()
 		return

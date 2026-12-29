@@ -166,7 +166,7 @@ func step(delta: float) -> void:
 		_unload(delta)
 	if phase == 0:
 		if k.sira.runs >= 4 and not k.wild() and k.finale.is_empty():
-			next -= delta
+			next -= delta * k.event_pace()
 			if next <= 0.0 and k._event.is_empty() and k.giant.is_empty():
 				start()
 		return

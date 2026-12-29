@@ -26,14 +26,19 @@ const HOW: Array[String] = [
 	"Tabak giderken aletlerden geçer: yan yana iki tat LEZZET olur. [F]: kargo aç.",
 ]
 const COUNT := "Doyan müşteri"
+const SHOW := {
+	"verb": "SİPARİŞİ DİZ, MÜŞTERİYE VER", "pay": "Doğru tabak para verir. Çabuk verirsen çok verir.",
+	"steps": [["bak", "Balondaki yığına bak"], ["rakam", "Alttan üste aynısını diz"], ["tikla", "Müşteriye tıkla"]],
+	"time": 11.0, "warm": 3, "goal": "3 müşteri doyur",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "seri", "text": "15 kusursuz servis yap", "need": 15, "most": true},
-	{"id": "lezzet", "text": "5 ayrı lezzet bul", "need": 5, "most": true},
-	{"id": "gunun", "text": "Günün yemeğini ver", "need": 8},
-	{"id": "denetci", "text": "Denetçiyi geçir", "need": 1},
-	{"id": "unlu", "text": "Eleştirmeni doyur", "need": 1},
-	{"id": "pasta", "text": "Düğün pastasını yetiştir", "need": 1},
-	{"id": "fare", "text": "Hırsız fareyi yakala", "need": 6},
+	{"id": "seri", "text": "Üst üste 6 kusursuz servis", "need": 6, "most": true, "did": "Kusursuz seri", "how": [["rakam", "Balondakinin aynısını diz"], ["sag", "Yanlış mı oldu? Çöpe at"]]},
+	{"id": "gunun", "text": "Günün yemeğini 4 kez ver", "need": 4, "did": "Günün yemeği", "how": [["bak", "Adı yukarıda, isteyen x2 öder"], ["rakam", "Diz"], ["tikla", "Ver"]]},
+	{"id": "lezzet", "text": "3 ayrı lezzet bul", "need": 3, "most": true, "did": "Bilinen lezzet", "how": [["f", "Kargoyu aç, aleti hatta koy"], ["bak", "Yan yana iki alet LEZZET yapar"]]},
+	{"id": "fare", "text": "6 hırsız fareyi yakala", "need": 6, "event": "fare", "did": "Yakalanan fare", "how": [["bak", "Fareler malzeme çalıyor"], ["tikla", "Üstlerine tıkla"]]},
+	{"id": "unlu", "text": "Eleştirmeni doyur", "need": 1, "sec": 75, "event": "elestiri", "did": "Doyan eleştirmen", "how": [["bak", "Üç tabak ister"], ["rakam", "Sırayla diz"], ["tikla", "Ver"]]},
+	{"id": "pasta", "text": "Düğün pastasını yetiştir", "need": 1, "sec": 75, "event": "dugun", "did": "Yetişen pasta", "how": [["bak", "Katlar gelinin balonunda"], ["rakam", "Alttan üste diz"], ["tikla", "Geline ver"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "HERKES HER ŞEYİ YER", "text": "Tabağa ne koyarsan koy. Bir tabak bütün kuyruğu doyurur."}
@@ -796,6 +801,8 @@ func _pick_dish() -> int:
 	var pool := _pool()
 	if _is("otobus"):
 		return [0, 1, 2][randi() % 3]
+	if asks("gunun") and randf() < 0.55:
+		return _special
 	# Menü büyüdükçe pahalı yemekler sık istenir.
 	var best := pool[randi() % pool.size()]
 	if randf() < 0.25 + 0.15 * lv("menu"):
@@ -1156,7 +1163,6 @@ func _feed(guest: Dictionary, mult: float, clean: bool, by_hand := true) -> void
 	feat()
 	score()
 	_served += 1
-	job("lezzet", Hat.FLAVORS.values().filter(func(row: Dictionary) -> bool: return hat.known("lez_" + str(row.id))).size())
 	if _is("denetci") and clean:
 		_event_score += 1
 	note(data.id if data.id != "gelin" else "pasta", at)
@@ -1265,7 +1271,7 @@ func _step_waiter(delta: float) -> void:
 func _step_event(delta: float) -> void:
 	_dark = move_toward(_dark, 1.0 if _is("sigorta") else 0.0, delta * 3.0)
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and _served >= 4:
 			var pool: Array[Dictionary] = []
 			for item in EVENTS:
@@ -1283,7 +1289,6 @@ func _step_event(delta: float) -> void:
 		var left := randf() < 0.5
 		_mice.append({"at": Vector2(-10.0 if left else 650.0, goal.y), "to": goal, "slot": slot, "load": 0, "out": -30.0 if left else 670.0})
 	if _is("denetci") and _event_score >= 3:
-		job("denetci")
 		shout("MÜHÜR YOK, ÖDÜL VAR", GREEN_HOT)
 		pay(Vector2(600, 150), 9.0 * _side(), true)
 		_event_left = 0.0
@@ -1922,7 +1927,7 @@ func _draw_front() -> void:
 		box(Rect2(424, 311, 206, 26), Color("132a22"))
 		text(Vector2(527, 322), dish, 10, RetroUI.ACCENT_GREEN)
 		_small(Vector2(527, 333), "SIRADAKİ: %s" % FOOD[_next_food()] if _next_food() > 0 else "TABAK HAZIR", RetroUI.TEXT_LIGHT)
-	if _served < 4 and game.progress.feat(id) < 4.0 and _event.is_empty() and not guest.is_empty():
+	if not game.showing and _served < 4 and game.progress.feat(id) < 4.0 and _event.is_empty() and not guest.is_empty():
 		var words := "BALONDAKİ YIĞINI ALTTAN ÜSTE DİZ"
 		var next := _next_food()
 		if next == 2:

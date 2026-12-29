@@ -27,14 +27,19 @@ const HOW: Array[String] = [
 	"Sağ tık: dolu ruloyu eşyaya sal. [F]: iki ruloyu kaynaştır.",
 ]
 const COUNT := "Sökülen etiket"
+const SHOW := {
+	"verb": "ETİKETİ SÖK, YUMAK YAP", "pay": "Yumak ne kadar büyükse o kadar öder.",
+	"steps": [["tut", "Köşesinden tut"], ["surukle", "Yavaşça çek, sonra öbürlerine sür"], ["birak", "Bırak, para gelsin"]],
+	"time": 10.0, "warm": 10, "goal": "10 etiket sök",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "yumak", "text": "Tek yumakta 18 etiket", "need": 18, "most": true},
-	{"id": "temiz", "text": "Eşyaları tertemiz yap", "need": 10},
-	{"id": "tepki", "text": "5 ayrı tepkime bul", "need": 5, "most": true},
-	{"id": "rulo", "text": "Bir ruloyu Sv.3 yap", "need": 3, "most": true},
-	{"id": "indirim", "text": "İndirimi bitmeden sök", "need": 6},
-	{"id": "kedi", "text": "Çıkartma kediyi yakala", "need": 2},
-	{"id": "dev", "text": "Dev etiketi yırtmadan sök", "need": 1},
+	{"id": "yumak", "text": "Tek yumakta 8 etiket topla", "need": 8, "most": true, "did": "En büyük yumak", "how": [["surukle", "Bırakmadan etiketlere sür"], ["birak", "8 olunca bırak"]]},
+	{"id": "temiz", "text": "3 eşyayı tertemiz yap", "need": 3, "did": "Tertemiz eşya", "how": [["surukle", "Üstünde etiket kalmasın"], ["bak", "Bitince yeni eşya gelir"]]},
+	{"id": "tepki", "text": "3 ayrı tepkime bul", "need": 3, "most": true, "did": "Bilinen tepkime", "how": [["surukle", "Yumağa iki AYRI renk yapıştır"], ["bak", "Renkler karşılaşınca tepkir"]]},
+	{"id": "indirim", "text": "5 indirimi süresi bitmeden sök", "need": 5, "did": "Yetişen indirim", "how": [["bak", "% etiketinin saati var"], ["surukle", "Önce onu sök"]]},
+	{"id": "kedi", "text": "Çıkartma kediyi 2 kez yakala", "need": 2, "event": "kedi", "did": "Yakalanan kedi", "how": [["bak", "Eşyanın üstünde koşuyor"], ["tikla", "Üstüne tıkla"]]},
+	{"id": "dev", "text": "Dev etiketi yırtmadan sök", "need": 1, "event": "dev", "did": "Tek parça dev etiket", "how": [["tut", "Köşesinden tut"], ["surukle", "ÇOK yavaş çek"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "MASAÜSTÜ DE ETİKETMİŞ", "text": "Köşesi kalktı! Elin her şeye yapışıyor. Sür, sür, sür.", "wait": "ELİNDEKİ YUMAĞI BIRAK, KÖŞE KALKIYOR"}
@@ -244,8 +249,14 @@ func spare_roll() -> bool:
 	return combo("yedek") and randf() < 0.33
 
 
-func grew(level: int) -> void:
-	job("rulo", float(level))
+## İndirim avı: eldeki eşyaya hemen iki indirim yapışır.
+func asked(name_id: String) -> void:
+	if name_id == "indirim" and thing.get("state", "") == "durur":
+		for i in 2:
+			var tag := _stick(_spot(0), 1)
+			tag.tag = "indirim"
+			tag.left = 16.0
+		_stale = true
 
 
 func body() -> Rect2:
@@ -269,7 +280,7 @@ func _bring(again := false) -> void:
 	for i in mini(count, MOST_LABELS - 4):
 		var size := _roll_size(i, count)
 		_stick(_spot(size), size)
-	for i in 2 if combo("vitrin") else 1:
+	for i in 3 if asks("indirim") else 2 if combo("vitrin") else 1:
 		if _done >= 1:
 			var tag := _stick(_spot(0), 1)
 			tag.tag = "indirim"
@@ -802,10 +813,7 @@ func _react(before: String, label: Dictionary) -> void:
 	_react_wait = 0.55
 	var at: Vector2 = label.at
 	note("tep_" + str(row.id), at)
-	var known := 0
-	for other: Dictionary in Rulo.REACTS.values():
-		known += int(game.progress.dex.has("etiket:tep_" + str(other.id)))
-	job("tepki", float(known))
+	job_kind("tepki", row.id)
 	_word(at - Vector2(0, 14), row.name, row.tint, 12)
 	if _is("kampanya") and not wad.is_empty() and not wad.get("camp_done", false):
 		var seen: Dictionary = wad.get_or_add("camp", {})
@@ -1274,7 +1282,7 @@ func _step_creatures(delta: float) -> void:
 
 func _step_event(delta: float) -> void:
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and _done >= 1 and thing.state == "durur" and peel.is_empty():
 			var pool: Array = EVENTS.filter(func(item: Dictionary) -> bool: return item.id != _event_last and (item.id != "kampanya" or not rulo.shelf.is_empty()))
 			var which := fresh(pool.map(func(item: Dictionary) -> String: return item.id))

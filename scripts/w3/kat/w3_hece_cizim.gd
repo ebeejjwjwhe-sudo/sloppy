@@ -289,7 +289,7 @@ func _desk() -> void:
 	var tip := "Halka avuca oturunca bırak, prim kap!"
 	if count > 1:
 		tip = "1-%d veya sağ tıkla değiştir     /     Yeşil çizgi bitmeden birleştir" % count
-	if k.first:
+	if k.first or k.guided() and count < 2:
 		tip = ""
 	if not tip.is_empty():
 		_say(Vector2(320, 354), tip, R.TEXT_DIM, 9)

@@ -1,5 +1,7 @@
 # BEYAN ESASTIR · 10. kat teslimi
 
+> 29.12.2026: katın ana hareketi değişti (duvardaki deliğe uydur; docs/notlar/world3.md "BEYAN ESASTIR"). Aşağıdaki "İlk deneme" ve tuş tablosu eski halidir; tarifler, olaylar ve kayıt aynı.
+
 **Kat bağımsız çalışıyor.** Ana rotaya ekleme, F2 menüsü, Buldok satırları ve kalıcı kayıt bağlantısı Claude'a ait. Görev sınırı gereği ortak dosyalarda yalnız `w3_art.gd` içindeki `FRAMES` listesine Beyan satırını ekledim.
 
 ## İlk deneme

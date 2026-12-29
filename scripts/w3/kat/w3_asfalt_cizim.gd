@@ -432,6 +432,8 @@ func _items() -> Array[Dictionary]:
 		out.append({"rel": float(k.finale.front) - k.s, "roll": true})
 	if k.curl > 0.5:
 		out.append({"rel": 62.0, "twin": true})
+	if k.asks("birinci"):
+		out.append({"rel": k.race_left(), "gate": true})
 	out = out.filter(func(item: Dictionary) -> bool: return float(item.rel) < k.FAR and float(item.rel) > -3.0)
 	out.sort_custom(func(one: Dictionary, two: Dictionary) -> bool: return float(one.rel) > float(two.rel))
 	return out
@@ -505,6 +507,8 @@ func _item(item: Dictionary, shake: Vector2) -> void:
 		for i in int(k.giant.hp):
 			k.draw_rect(Rect2(at.x - 22 + i * 16, at.y - 10.2 * at.z - 8.0, 13, 5), RetroUI.INK_BLACK)
 			k.draw_rect(Rect2(at.x - 21 + i * 16, at.y - 10.2 * at.z - 7.0, 11, 3), Color("cbbcff"))
+	elif item.has("gate"):
+		_gate(rel)
 	elif item.has("roll"):
 		_roll(rel, shake)
 	elif item.has("twin"):
@@ -585,6 +589,24 @@ func _arch(bump: Dictionary, rel: float, shake: Vector2) -> void:
 		return
 	for side: float in [-1.22, 1.22]:
 		_sprite("asfalt_yol", Yol.frame_of(bump.kind), rel, side, 0.9, 1.6 + 0.25 * int(bump.lv), shake)
+
+
+## Yarış işinin bitiş kapısı: iki direk, arasında damalı pano.
+func _gate(rel: float) -> void:
+	var l := put(k.geo(rel), -HALF * 1.15, k.ridge(rel) + _bump_up(rel))
+	var r := put(k.geo(rel), HALF * 1.15, k.ridge(rel) + _bump_up(rel))
+	if l.z <= 0.0 or k.geo(rel) < 1.5:
+		return
+	var thick := maxf(2.0, l.z * 0.3)
+	var high := maxf(4.0, l.z * 1.3)
+	var top := minf(l.y, r.y) - l.z * 6.2
+	for post: Vector3 in [l, r]:
+		k.draw_rect(Rect2(post.x - thick * 0.5 - 1.0, top, thick + 2.0, post.y - top), RetroUI.INK_BLACK)
+		k.draw_rect(Rect2(post.x - thick * 0.5, top, thick, post.y - top), RetroUI.ACCENT_RED)
+	k.draw_rect(Rect2(l.x - 1.0, top - 1.0, r.x - l.x + 2.0, high + 2.0), RetroUI.INK_BLACK)
+	var cell := (r.x - l.x) / 14.0
+	for i in 28:
+		k.draw_rect(Rect2(l.x + cell * (i % 14), top + high * 0.5 * (i / 14), cell, high * 0.5), RetroUI.TEXT_LIGHT if (i + i / 14) % 2 == 0 else RetroUI.INK_BLACK)
 
 
 ## Yol rulosu: ufuktan gelen dev halı.
@@ -700,7 +722,7 @@ func _panel() -> void:
 	k.draw_rect(Rect2(here - Vector2(3, 3), Vector2(6, 6)), RetroUI.INK_BLACK)
 	k.draw_rect(Rect2(here - Vector2(2, 2), Vector2(4, 4)), RetroUI.TEXT_LIGHT)
 	k.text(mid + Vector2(0, 5 + 3 * cheer), "%d." % k.place, 16 + int(10 * cheer), RetroUI.ACCENT_AMBER if k.place == 1 else RetroUI.TEXT_LIGHT)
-	k.text(Vector2(52, 101), "TUR %d/%d" % [mini(k.laps + 1, k.RACE_LAPS), k.RACE_LAPS], 8, RetroUI.TEXT_LIGHT)
+	k.text(Vector2(52, 101), "BİTİŞ %d m" % ceili(k.race_left()) if k.asks("birinci") else "TUR %d/%d" % [mini(k.laps + 1, k.RACE_LAPS), k.RACE_LAPS], 8, RetroUI.TEXT_LIGHT)
 	if k._is("boya"):
 		var words: String = k._event.text
 		var wide: float = k.THIN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x

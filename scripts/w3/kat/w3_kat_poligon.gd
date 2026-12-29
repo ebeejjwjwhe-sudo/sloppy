@@ -30,14 +30,19 @@ const HOW: Array[String] = [
 	"Havalı vuruş NUMARADIR. İki numara şarjörü doldurur: ÖZEL ATIŞ.",
 ]
 const COUNT := "Vurulan slop"
+const SHOW := {
+	"verb": "SLOP VUR, PARA KAZAN", "pay": "Vurduğun her slop para verir. Beyaz bayraklıya ateş etme.",
+	"steps": [["fare", "Nişan al"], ["tikla", "Vur"], ["ad", "Kay, vurulma"]],
+	"time": 8.0, "warm": 12, "goal": "12 slop vur",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "sekti", "text": "Mermiyi havada vur", "need": 40},
-	{"id": "rehin", "text": "Rehineyi kurtar", "need": 8},
-	{"id": "patla", "text": "Tek patlamada 3 slop indir", "need": 10},
-	{"id": "kafa", "text": "Kafadan vur", "need": 150},
-	{"id": "seri", "text": "Seriyi 100 yap", "need": 100, "most": true},
-	{"id": "boss", "text": "Dalga patronunu devir", "need": 6},
-	{"id": "kasa", "text": "Uçan kasayı düşür", "need": 6},
+	{"id": "kafa", "text": "10 kafa vuruşu yap", "need": 10, "did": "Kafa vuruşu", "how": [["fare", "Kafasına nişan al"], ["tikla", "Vur"]]},
+	{"id": "sekti", "text": "6 mermiyi havada vur", "need": 6, "did": "Seken mermi", "how": [["bak", "Sana mermi geliyor"], ["tikla", "MERMİYİ vur, geri seksin"]]},
+	{"id": "patla", "text": "Tek bombayla 3 slop indir", "need": 2, "did": "Toplu patlama", "how": [["bak", "Üçü yan yana gelsin"], ["sag", "Bombayı ortalarına at"]]},
+	{"id": "rehin", "text": "2 rehine kurtar", "need": 2, "did": "Kurtarılan rehine", "how": [["bak", "Öndeki masum, ona vurma"], ["tikla", "Arkasındaki slop'u vur"]]},
+	{"id": "seri", "text": "40 seri yap", "need": 40, "most": true, "did": "En uzun seri", "how": [["tikla", "Ara vermeden vur"], ["bak", "3 saniye vuramazsan sıfırlanır"]]},
+	{"id": "boss", "text": "Dalga patronunu devir", "need": 1, "did": "Devrilen patron", "how": [["tikla", "Patrona durmadan ateş et"], ["shift", "Takla at, mermiden kaç"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 const WILD := {"name": "MÜZE YIKILIYOR", "text": "Canın gitmez, her mermin patlar. Dök içini."}
 const PEEK := {"sheet": "koyun_pembe", "frame": 0, "frames": 6, "line": "BİZİ REHİN ALDILAR! Burada silah da var. İmdat değil, davet."}
@@ -792,7 +797,7 @@ func _throw_bomb() -> void:
 
 
 func _bomb_time() -> float:
-	return 11.0 * (1.0 - up("bomba"))
+	return (5.0 if asks("patla") else 11.0) * (1.0 - up("bomba"))
 
 
 ## Ekrandaki noktanın yerdeki derinliği; ufkun üstündeyse nişanın altındaki slop'un derinliği.
@@ -862,14 +867,14 @@ func _step_event(delta: float) -> void:
 			dir_trick = ""
 			event_wait = EVENT_GAP * randf_range(0.8, 1.2) * rush()
 	else:
-		event_wait -= delta
+		event_wait -= delta * event_pace()
 		if event_wait <= 0.0 and down <= 0.0 and backwards <= 0.0:
 			_start_event()
 	if has_up("ters"):
 		if backwards > 0.0:
 			backwards -= delta
 		elif event < 0:
-			backwards_wait -= delta
+			backwards_wait -= delta * event_pace()
 			if backwards_wait <= 0.0:
 				backwards = 12.0
 				backwards_wait = 48.0
@@ -921,21 +926,25 @@ func _step_spawn(delta: float) -> void:
 		wave_rest -= delta
 		return
 	if not boss_on and wave_kills >= _quota():
-		_spawn_boss()
-		return
+		if asks("boss") or not game.vardiya.chain:
+			_spawn_boss()
+			return
+		# Zincirde patron, iş onu isteyince gelir: dalga onsuz geçer, kalabalık büyür.
+		wave += 1
+		wave_kills = 0
 	if duel_on:
 		return
-	crate_wait -= delta
+	crate_wait -= delta * push("kasa", 6.0)
 	if crate_wait <= 0.0:
 		crate_wait = randf_range(24.0, 34.0)
 		var crate := _spawn("kasa")
 		crate.y = 190.0
 		crate.z = randf_range(2.4, 3.2)
-	taker_wait -= delta
+	taker_wait -= delta * push("rehin", 3.0)
 	if taker_wait <= 0.0:
 		taker_wait = randf_range(20.0, 30.0)
 		_spawn_taker()
-	barrel_wait -= delta
+	barrel_wait -= delta * push("patla", 3.0)
 	if barrel_wait <= 0.0:
 		barrel_wait = randf_range(9.0, 15.0)
 		_spawn("varil")
@@ -950,8 +959,8 @@ func _step_spawn(delta: float) -> void:
 	if spawn_wait > 0.0 or crowd >= most:
 		return
 	spawn_wait = maxf(0.42, 1.0 - 0.05 * _heat())
-	# Slop'lar manga manga gelir.
-	var kind := _pick_kind()
+	# Slop'lar manga manga gelir. Mermi vurma işinde yarısı ateş eden türdendir.
+	var kind := "virus" if asks("sekti") and randf() < 0.55 else _pick_kind()
 	var pack := 1 if _event_id() != "ikizler" else 2
 	if kind in ["cikti", "parmak", "yarasa", "ray"]:
 		pack *= randi_range(2, 4 + mini(3, int(_heat() * 0.4)))
@@ -980,8 +989,19 @@ func _step_spawn(delta: float) -> void:
 			foe.x = randf_range(-1.0, 1.0) * (90.0 + 60.0 * foe.z)
 
 
+func asked(name_id: String) -> void:
+	match name_id:
+		"seri":
+			chain = 0.0
+		"rehin":
+			taker_wait = minf(taker_wait, 3.0)
+		"patla":
+			barrel_wait = 0.0
+			bomb_wait = 0.0
+
+
 func _quota() -> int:
-	return mini(56, 20 + wave * 3)
+	return 6 if asks("boss") else mini(56, 20 + wave * 3)
 
 
 ## Dalga ilerledikçe dayanıklılık.
@@ -1471,7 +1491,6 @@ func _kill(foe: Foe, head: bool, second: bool) -> void:
 			gift = randi() % GIFTS.size()
 			gift_left = GIFT_TIME
 			shout(GIFTS[gift].name, C_SPARK)
-			job("kasa")
 			play("dll_al")
 		elif foe.kind == "duello":
 			_end_duel(true)

@@ -29,14 +29,19 @@ const HOW: Array[String] = [
 	"Sandığa tıkla ya da [A] iki kez: devrilir, işler değişir. [A] [D] fren, gaz.",
 ]
 const COUNT := "Teslim edilen organ"
+const SHOW := {
+	"verb": "ORGANI TAK, EVE GÖTÜR", "pay": "Yüzü eksik ev, aldığı organa para verir.",
+	"steps": [["tut", "Yoldaki organı tut"], ["birak", "Kamyonun üstüne bırak, takılsın"], ["surukle", "Sök, yüzü eksik eve ver"]],
+	"time": 13.0, "warm": 2, "goal": "2 organ teslim et",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "teslim", "text": "25 organ teslim et", "need": 25},
-	{"id": "tam", "text": "6 kez TAM FİYAT al", "need": 6},
-	{"id": "is", "text": "Organlara 12 ayrı iş gördür", "need": 12, "most": true},
-	{"id": "takla", "text": "Kamyonu 30 kez devir", "need": 30},
-	{"id": "karisim", "text": "6 ayrı karışım yap", "need": 6, "most": true},
-	{"id": "semt", "text": "6 semt geç", "need": 6},
-	{"id": "uc", "text": "Bir organı Sv.3 yap", "need": 3, "most": true},
+	{"id": "teslim", "text": "5 organ teslim et", "need": 5, "did": "Teslim edilen", "how": [["bak", "Evin yüzünde ne eksik?"], ["surukle", "Kamyondan sök, yüzüne bırak"]]},
+	{"id": "is", "text": "Organlara 5 ayrı iş yaptır", "need": 5, "most": true, "did": "Bilinen iş", "how": [["surukle", "Alta tak: teker"], ["surukle", "Öne tak: far"], ["surukle", "Arkaya tak: motor"]]},
+	{"id": "takla", "text": "Kamyonu 8 kez devir", "need": 8, "did": "Takla", "how": [["tikla", "Kamyonun sandığına tıkla"], ["bak", "Devrilince organların işi değişir"]]},
+	{"id": "karisim", "text": "3 ayrı karışım yap", "need": 3, "most": true, "did": "Ayrı karışım", "how": [["surukle", "İki organı yan yana tak"], ["sag", "Korna çal, karışsınlar"]]},
+	{"id": "tam", "text": "3 kez TAM FİYAT al", "need": 3, "did": "Tam fiyat", "how": [["bak", "Organ kamyonda gezdikçe pahalanır"], ["surukle", "Halkası dolunca teslim et"]]},
+	{"id": "semt", "text": "2 semt geç", "need": 2, "did": "Geçilen semt", "how": [["ad", "[D] gaza bas"], ["surukle", "Alta organ tak, teker olsun"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "BİNALAR SIRTINA BİNDİ", "text": "Adresler bacaklandı, kamyonun üstüne çıkıyor! Kuleye hangi organı bıraksan alır. Sonunda kule yıkılacak.", "wait": "KAMYON DURULSUN, BİNALAR BİNECEK"}
@@ -240,7 +245,6 @@ func _clear_truck() -> void:
 
 func _learn(t: int, amount: int) -> void:
 	sira.gain(self, t, amount)
-	job("uc", float(sira.rank(t)))
 
 
 func _part(t: int, kay := -1) -> Dictionary:
@@ -418,6 +422,7 @@ func did(slot: int, t: int, value := 0.0, where := Vector2.INF) -> void:
 		return
 	var part := truck[slot]
 	var what := t * 4 + facing(slot)
+	job_kind("is", what)
 	part.beat = 1.0
 	if not what in part.done:
 		part.done.append(what)
@@ -427,7 +432,6 @@ func did(slot: int, t: int, value := 0.0, where := Vector2.INF) -> void:
 			fx.word(sc(pos + arm(slot) * 1.5), Parca.JOBS16[what].name, Parca.TINT[t], 11, 0.9)
 	if not sira.done[what]:
 		sira.done[what] = true
-		job("is", float(sira.done.count(true)))
 	_learn(t, 1 + int(up("staj") + randf()))
 	if value > 0.0:
 		_earn(pos if not where.is_finite() else where, value * power(part) * _rate())
@@ -1351,18 +1355,10 @@ func honk(by_hand: bool, weak := 1.0) -> void:
 		_say(pos, "İKİ ORGAN YAN YANA DURURSA KARIŞIR", RetroUI.TEXT_LIGHT)
 
 
-func found() -> int:
-	var sum := 0
-	for i in 10:
-		if game.progress.dex.has("nakliyat:" + Parca.entry_of(i)):
-			sum += 1
-	return sum
-
-
 func _effect(kind: int, strong: float, late := 0.0) -> void:
 	var entry := Parca.entry_of(kind)
 	note(entry)
-	job("karisim", float(found()))
+	job_kind("karisim", kind)
 	shout(Parca.name_of(entry), Parca.TINT[Parca.PAIRS[kind][1] if kind < 6 else kind - 6])
 	acts.append({"kind": kind, "at": pos, "t": -late, "life": [1.7, 1.9, 1.3, 1.4, 1.4, 2.2, 4.0, 1.0, 1.3, 0.9][kind], "force": strong, "beat": 0, "way": Vector2.RIGHT})
 	_spill(pos + Vector2(60, -40), 4)
@@ -1691,7 +1687,7 @@ func _step_event(delta: float) -> void:
 	if _event.is_empty():
 		if tasin.phase != 0 or tasin.next <= 0.0:
 			return
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and sira.runs >= 6:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

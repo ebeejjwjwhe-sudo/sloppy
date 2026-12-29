@@ -2,7 +2,7 @@ extends Node
 ## World 3 denetimi (ekransız). Kendi APPDATA kopyasında çalışır (yolu "sloppy_sim" içermeli).
 ##   ... --headless res://tools/w3_check.tscn -- test            kurallar, odalar, kayıt, Boss
 ##   ... --headless res://tools/w3_check.tscn -- test 0/4        denetimlerin dörtte biri (parçalar aynı anda, ayrı APPDATA ile koşar)
-##   ... --headless res://tools/w3_check.tscn -- test boss      yalnız adı böyle başlayan denetim
+##   ... --headless res://tools/w3_check.tscn -- test boss      yalnız adı böyle başlayan denetim (sonuna tohum yazılabilir)
 ##   ... --headless res://tools/w3_check.tscn -- denge [tohum]   bütün katları sırayla oynayan robot: kapıların, Boss'un dakikası. Tek katın dengesi: w3_kat_test
 
 const STEP := 1.0 / 60.0
@@ -30,6 +30,8 @@ func _ready() -> void:
 	var names := get_method_list().map(func(method: Dictionary) -> String: return method.name).filter(func(id: String) -> bool: return id.begins_with("_test_" + only))
 	for i in names.size():
 		if i % int(part[1]) == int(part[0]):
+			# Her denetim aynı zarla başlar: tek başına da ötekilerin yanında da aynı sonucu verir.
+			seed(int(args[2]) if args.size() > 2 else 7)
 			var from := Time.get_ticks_msec()
 			call(names[i])
 			print("%s %.1f sn" % [names[i], (Time.get_ticks_msec() - from) / 1000.0])
@@ -1572,7 +1574,11 @@ func _test_sheet() -> void:
 	for at in W3Progress.rooms().size():
 		var id := W3Progress.rooms()[at].id
 		var list := W3Progress.job_list(id)
-		var code := FileAccess.get_file_as_string("res://scripts/w3/kat/w3_kat_%s.gd" % id)
+		# İş, katın kendi dosyasında ya da yardımcılarından birinde sayılır.
+		var code := FileAccess.get_file_as_string("res://scripts/w3/w3_game.gd")
+		for file: String in DirAccess.get_files_at("res://scripts/w3/kat"):
+			if file.ends_with(".gd") and (file == "w3_kat_%s.gd" % id or file.begins_with("w3_%s_" % id)):
+				code += FileAccess.get_file_as_string("res://scripts/w3/kat/" + file)
 		# Katalogdaki yazı: resim 40, başlık 32 piksel, kalan yer nasıl oynanır + yedi iş + kazanç satırı.
 		var tall := 0.0
 		for words: String in W3Kats.fact(id, "HOW"):
@@ -1583,7 +1589,7 @@ func _test_sheet() -> void:
 		check(list.size() == 7 and W3Progress.leg_steps(at) == (0 if at == W3Progress.COINS - 1 else W3Progress.NEED), id + ": yedi iş, beş basamak")
 		for i in list.size():
 			var item: Dictionary = list[i]
-			check(code.contains("job(\"%s\"" % item.id) or FileAccess.get_file_as_string("res://scripts/w3/w3_game.gd").contains("work(\"%s\", \"%s\"" % [id, item.id]), "%s: %s işi sayılıyor" % [id, item.id])
+			check(item.id == "mesai" or ["job(\"%s\"" % item.id, "job_kind(\"%s\"" % item.id, "work(\"%s\", \"%s\"" % [id, item.id]].any(func(call_text: String) -> bool: return code.contains(call_text)), "%s: %s işi sayılıyor" % [id, item.id])
 			check(font.get_string_size("%s %d/%d" % [item.text, item.need, item.need], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x < 214.0 and thin.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x < 118.0, "%s: %s şeride ve fişe sığar" % [id, item.id])
 			check(p.jobs_done(at) == i and p.cleared(at) == (i >= W3Progress.NEED), "%s: %d iş" % [id, i])
 			var purse := p.wallet[at]
@@ -1757,8 +1763,20 @@ func _test_dene() -> void:
 	var panel: Node = load("res://scripts/w3/w3_dene_ui.gd").new()
 	panel.game = game
 	game.add_child(panel)
-	for item: Dictionary in panel.NEWS:
+	for i in panel.NEWS.size():
+		var item: Dictionary = panel.NEWS[i]
 		check(item.kat == "boss" or panel.is_deep(item.kat) or W3Progress.room_index(item.kat) >= 0, item.title + ": yeri var")
+		panel._new = i
+		panel._sync()
+		check(panel._news_text.get_line_count() <= 2, item.title + ": yazısı panele sığar")
+		if not W3Vardiya.has(item.kat) or not (item.run in ["oyna", "vardiya"] or str(item.run).begins_with("is:")):
+			continue
+		panel.run(item.kat, item.run)
+		var v := game.vardiya
+		if str(item.run).begins_with("is:"):
+			check(v.chain and v.phase == "tur" and v.goal.job == str(item.run).trim_prefix("is:"), item.title + ": F2 doğru işten başlar")
+		else:
+			check(v.phase == "bekle" and v.chain == (item.run == "oyna"), item.title + ": F2 doğru yerden başlar")
 	for data in W3Progress.rooms():
 		panel.run(data.id, "oyna")
 		check(game.kat != null and game.kat.id == data.id and (game.kat.wild_ready() or data.id in ["gol", "maden", "kuzu"]), data.id + ": doğrudan açılır")
@@ -2373,15 +2391,56 @@ func _test_beyan() -> void:
 		check(_plain(Kase.RECIPES[14 + i].how).contains(_plain(W3Kats.row("beyan", Kase.NEED[i]).name)), Kase.NEED[i] + ": evrim tarifi doğru geliştirmeyi yazar")
 	game.enter_kat(game.rooms[at])
 	var kat: Node2D = game.kat
+	# Duvar ilk yolcuda bekler; fazlası süpürülünce delik tutar.
 	check(kat.guest.body[0] == 8 and kat._first(), "ilk yolcu sekiz kollu")
+	for i in 60 * 3:
+		game.tick_kat(STEP)
+	check(kat.age == 0.0 and kat.served == 0, "ilk yolcuda duvar oyuncuyu bekler")
+	for i in 5:
+		kat._tear_at = Vector2(-99, -99)
+		kat._sweep(kat.TARGET + kat.spot(0, 0, kat.guest.body[0]) * kat.FRONT)
+	check(kat.guest.body[0] == 3 and kat.fault(kat.guest) == 1 and kat.tray.size() == 5, "süpürülen kol kopar, tepsiye düşer")
+	kat._tear(0, kat.TARGET)
+	check(kat.guest.body[0] == 2 and kat.fault(kat.guest) == -1 and kat.tray.size() == 6, "fazlalar bitince yolcu deliğe uyar")
+	var money: float = p.earned[at]
 	kat._imprint(0)
-	check(kat.guest.body[0] == 2 and kat.tray.size() == 6 and p.kase.xp[0] == 1, "beyan gerçek olur: altı kol tepside, kayda yazılır")
+	check(kat.fits and kat.seri == 1 and p.earned[at] > money and p.kase.xp[0] == 1, "tam geçiş para verir, seri başlar, kayda yazılır")
 	for i in 60 * 2:
 		game.tick_kat(STEP)
-	var had: int = kat.line[1].body[0]
-	kat.held = kat.tray.pop_back()
-	kat._put(kat.queue_at(1))
-	check(kat.line[1].body[0] == had + 1 and kat.held.is_empty(), "düşen kol bekleyene takılır")
+		if kat.delay <= 0.0:
+			break
+	# Eksik parça tepsiden takılır.
+	kat.guest.crowd = false
+	kat.guest.body = [1, 2, 2]
+	kat.guest.want = [2, 2, 2]
+	kat.tray.assign([{"kind": 0, "t": 1.0, "seed": 0.0, "start": kat.TARGET}])
+	check(kat._pick(kat.part_at(0)) and kat.held.kind == 0, "tepsideki parça tutulur")
+	kat._put(kat.TARGET)
+	check(kat.guest.body[0] == 2 and kat.held.is_empty() and kat.fault(kat.guest) == -1, "eksik kol takılınca yolcu tamamlanır")
+	# Sığmayan geri çevrilmez, ezilir: seri biter, para neredeyse yok.
+	kat.guest.body = [4, 2, 2]
+	kat.seri = 6
+	money = p.earned[at]
+	kat._imprint(0)
+	check(not kat.fits and kat.seri == 0 and kat.guest.body[0] == 2 and p.earned[at] - money < 1.0, "sığmayan ezilir, seri biter")
+	kat.delay = 0.0
+	kat._enter()
+	# Duvar kendi gelir: hiç dokunmayan da takılmaz.
+	kat.kit.wall = -1
+	var gone: int = kat.served
+	for i in 60 * 40:
+		game.tick_kat(STEP)
+		if kat.served > gone:
+			break
+	check(kat.served > gone, "dokunulmasa da duvar kapanır")
+	kat.delay = 0.0
+	kat._enter()
+	# Palto: otuz kişi tek tek çekilir.
+	kat._pack(kat.guest)
+	check(kat.fault(kat.guest) == 6 and kat.guest.people == kat.PEOPLE, "paltoda otuz kişi vardır")
+	for i in kat.PEOPLE:
+		kat._pull(kat.TARGET)
+	check(not kat.guest.crowd and p.dex.has("beyan:kalabalik"), "palto boşalınca tek kişi kalır")
 	# MÜFETTİŞ EMSALİ: tepside olan parçayı ister, takılınca emsal iki kat hızlı basar, oyuncunun kararına dokunmaz.
 	var visit: Dictionary = kat.EVENTS.filter(func(item: Dictionary) -> bool: return item.id == "mufettis")[0]
 	for wall: int in [-1, 3]:
@@ -2390,33 +2449,52 @@ func _test_beyan() -> void:
 		kat.kit.selected = 1
 		kat.tray.clear()
 		kat._start_event(visit)
+		kat.guest.crowd = false
+		kat.guest.flip = false
+		kat.guest.body = kat.guest.want.duplicate()
 		kat._inspect()
 		check(kat.tray.size() == 1 and kat.tray[0].kind == kat.ask, "tepsi boşsa istenen parça düşer")
 		var wrong: int = (kat.ask + 1) % 3
 		kat._attach(wrong, true)
 		check(not kat.approved and kat.emsal_pace() == 1.0, "yanlış parça onay getirmez")
+		kat.guest.body = kat.guest.want.duplicate()
 		kat.delay = 0.0
 		kat.held = kat.tray.pop_back()
 		kat._put(kat.TARGET)
-		check(kat.approved and kat.kit.under == kat.ask and kat.emsal_pace() == 2.0, "istenen parça izini bırakır, müfettiş onaylar")
+		check(kat.approved and kat.kit.under == kat.ask and kat.emsal_pace() == 2.0 and kat.fault(kat.guest) == -1, "istenen parça izini bırakır, müfettiş onaylar")
 		var stamped: int = kat.served
-		kat.age = 0.5
+		var due: float = kat.RULING / 2.0
+		kat.age = due + 0.2
 		kat._assist()
 		check(kat.served == stamped, "emsal erken basmaz")
-		kat.age = 0.56
+		kat.age = due + 0.32
 		kat._assist()
-		check(kat.served == stamped + 1, "emsal iki kat hızlı basar")
+		check(kat.served == stamped + 1 and kat.fits, "emsal iki kat hızlı basar")
 		check(kat.kit.wall == wall and kat.kit.order == 2 and int(p.kase.wall) == wall, "asılı karar ve kayıt aynen durur: %d" % wall)
 		kat.delay = 0.0
 		kat._events(20.0)
 		kat._enter()
 		kat.guest.flip = false
-		if kat.fault(kat.guest) == wall:
-			kat.guest.crowd = true
+		kat._pack(kat.guest)
 		stamped = kat.served
 		kat.age = 0.9
 		kat._assist()
 		check(kat._event.is_empty() and kat.emsal_pace() == 1.0 and kat.served == stamped and kat.kit.wall == wall, "müfettiş gidince hız ve emsal eski haline döner")
+	# Asılı karar aynı kusuru kendi düzeltir, sonra kendi basar.
+	kat.kit.wall = 1
+	kat.guest.crowd = false
+	kat.guest.want = [2, 2, 2]
+	kat.guest.body = [5, 2, 2]
+	kat._ruled = false
+	kat.age = kat.RULING + 0.05
+	kat._assist()
+	check(kat._ruled and kat.fault(kat.guest) == -1, "emsal asılı kusuru düzeltir")
+	var before: int = kat.served
+	kat.age = kat.RULING + 0.35
+	kat._assist()
+	check(kat.served == before + 1 and kat.fits, "emsal düzelttiğini kendi basar")
+	kat.delay = 0.0
+	kat._enter()
 	kat._start_event(visit)
 	kat.wild_start()
 	check(kat._event.is_empty(), "coşku başlayınca müfettiş gider")
@@ -4118,6 +4196,8 @@ func _test_kilif_yol() -> void:
 	check(yol.active and not kat.wild_ready(), "seri varken yürür, çılgınlık bekler")
 	# Hiç dokunmadan: üç koridor sırayla geçer, mermi can almaz, usta sıkılıp yol verir, para gelmez.
 	kat.hearts = 2
+	# Kurtarılmış yardımcı kendi vurur, boş durmayı bozmasın.
+	kat.pals.clear()
 	var earned: float = p.earned[room]
 	var halls: Array = []
 	var boxes: int = kat.dolap.boxes
@@ -4131,7 +4211,7 @@ func _test_kilif_yol() -> void:
 			halls.append(yol._hall)
 	check(halls == [0, 1, 2, 3] and spent < 65.0, "üç koridor ve usta sırayla, kendi biter (%.0f sn)" % spent)
 	check(kat.hearts == 2, "halı yürürken can gitmez")
-	check(is_equal_approx(p.earned[room], earned) and kat.dolap.boxes == boxes, "boş durana para ve balon yok")
+	check(is_equal_approx(p.earned[room], earned) and kat.dolap.boxes == boxes, "boş durana para ve balon yok (para %+.1f, balon %+d)" % [p.earned[room] - earned, kat.dolap.boxes - boxes])
 	check(kat.stones == kat.PLINTHS and not yol.inside() and yol.wait > 20.0, "salon eski yerine döner")
 	# Kapalı kapı: ilk mermi açar, içerdeki VURMA YAZIYORDU sayılır.
 	kat.dolap.belt.assign([Dolap.make("zimba", 2), {}, {}])
@@ -4956,14 +5036,14 @@ func _ameliyat_ic(at: int) -> void:
 	tick.call(int((kat.nest.ROOM_TIME + kat.nest.KAPI_TIME + kat.nest.DIVE) / STEP) + 5)
 	check(kat.nest.level == 3 and kat.nest.phase == "oyna" and kat.junk.is_empty(), "dipte yalnız bebek var")
 	var glue: int = kat.organ.glue[0]
-	var jobs := p.job_count("ameliyat", "hasta")
+	var jobs: float = game.vardiya.counts.get("hasta", 0.0)
 	var tries := 0
 	while kat.nest.phase == "oyna" and tries < 9:
 		press.call(kat.MID + Vector2(90, 0), 40)
 		tries += 1
 	check(kat.nest.phase == "hapsu" and tries in [2, 3, 4], "gıdıklanan bebek hapşırır: %d basış" % tries)
 	tick.call(int(kat.nest.BLAST / STEP) + 2)
-	check(not kat.nest.on and p.dex.has("ameliyat:matruska") and p.job_count("ameliyat", "hasta") == jobs + 4 and kat.organ.glue[0] == glue + tries + 1, "beş hasta taburcu olur, dikili karışım bir dikiş kazanır")
+	check(not kat.nest.on and p.dex.has("ameliyat:matruska") and game.vardiya.counts.get("hasta", 0.0) == jobs + 4 and kat.organ.glue[0] == glue + tries + 1, "beş hasta taburcu olur, dikili karışım bir dikiş kazanır")
 	tick.call(60)
 	var gifts: Array = kat.slots.filter(func(one: Dictionary) -> bool: return one.gift)
 	check(gifts.size() == 1 and int(gifts[0].what) == 1 and kat._gift == -1, "sonraki hastada elindekinin kaçak eşi bekler")
@@ -7044,7 +7124,7 @@ func _test_pastes() -> void:
 ## Vardiya: hedef, kural yığma, kasa, kaybetme, dört biçim; her katın özel işi ve belası gerçekten var mı.
 func _test_vardiya() -> void:
 	for id: String in W3Vardiya.PLAN:
-		check(W3Progress.room_index(id) >= 0 and W3KatDers.has(id), id + ": vardiyanın katı ve dersi var")
+		check(W3Progress.room_index(id) >= 0 and not W3KatDers.has(id), id + ": katı var, dersi yalnız gösteridir")
 		var all: Variant = W3Kats.fact(id, "EVENTS")
 		for which: String in W3Vardiya.PLAN[id].events:
 			check(all.has(which) if all is Dictionary else (all as Array).any(func(item: Dictionary) -> bool: return item.id == which), "%s: bela var: %s" % [id, which])
@@ -7060,14 +7140,12 @@ func _test_vardiya() -> void:
 		var jobs: Array = (W3Kats.fact(id, "JOBS") as Array).map(func(item: Dictionary) -> String: return item.id)
 		for step in W3KatDers.steps(id):
 			var when: String = step.when
-			check(when in ["tap", "hold", "alt", "move", "jump", "dash", "fill", "digit", "feat", "oku", "shop"] or when.begins_with("is:") and when.trim_prefix("is:") in jobs, "%s: ders koşulu: %s" % [id, when])
+			check(when in ["tap", "hold", "alt", "move", "jump", "dash", "fill", "digit", "feat", "oku", "shop"] or when.begins_with("is:") and when.trim_prefix("is:") in jobs, "%s: ders koşulu tanınır: %s" % [id, when])
+	# Fişi biten kat sonsuz vardiyaya geçer.
 	for id: String in ["piyango", "asfalt", "beyan", "bufe"]:
-		fresh(W3Progress.COINS)
+		var v := _chain(id, 7)
 		var room: W3Room = game.rooms[W3Progress.room_index(id)]
-		game.progress.seen.append("oyna_" + id)
-		game.play_kat(room)
-		var v := game.vardiya
-		check(v.phase == "bekle", id + ": önce kural kartı seçilir")
+		check(not v.chain and v.phase == "bekle", id + ": fiş bitince önce kural kartı seçilir")
 		game.set_rule(room, "kavga")
 		v.chosen()
 		check(v.phase == "tur" and v.turn == 1, id + ": vardiya başlar")
@@ -7092,6 +7170,167 @@ func _test_vardiya() -> void:
 		purse = game.progress.wallet[room.index]
 		game.leave_kat()
 		check(v.phase == "" and is_equal_approx(game.progress.wallet[room.index] - purse, 50.0 * W3Vardiya.LEAVE), id + ": yarıda çıkan kasanın yarısını alır")
+
+
+## Kata iş zincirinin istenen işinden girer: önceki işler bitmiş, gösteri izlenmiş sayılır.
+func _chain(id: String, from := 0) -> W3Vardiya:
+	fresh(W3Progress.COINS)
+	var list := W3Progress.job_list(id)
+	for i in from:
+		game.progress.jobs[id + ":" + str(list[i].id)] = float(list[i].need)
+	if from >= W3Progress.NEED:
+		game.progress.wild.append(id)
+	if from > 0:
+		game.progress.seen.append_array(["izle_" + id, "isin_" + id])
+	game.play_kat(game.rooms[W3Progress.room_index(id)])
+	return game.vardiya
+
+
+# Oyuncunun ilk hamlesi: iş ancak ondan sonra sayılır.
+func _touch(v: W3Vardiya) -> void:
+	v.kat.pad.aim += Vector2(40, 0)
+	v.kat.pad.tap = true
+	v.tick(STEP)
+	v.kat.pad.tap = false
+
+
+## İş zinciri: gösteri, ısınma, tek tek işler, saat ve can, çıldırma, MESAİ, sonsuz vardiya.
+func _test_zincir() -> void:
+	const KEYS: Array[String] = ["tut", "birak", "tikla", "cift", "surukle", "sag", "fare", "ad", "wasd", "f", "bosluk", "shift", "rakam", "bak"]
+	var bold: Font = preload("res://assets/fonts/sloppy_kalin.ttf")
+	for id: String in W3Vardiya.PLAN:
+		var show: Dictionary = W3Kats.fact(id, "SHOW")
+		check(show.steps.size() in [2, 3] and show.time >= 5.0 and show.time <= 15.0 and show.warm >= 1 and str(show.warm) in show.goal, id + ": gösteri ve ısınma tam")
+		check(bold.get_string_size(show.verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x < 610.0 and bold.get_string_size(show.pay, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < 580.0, id + ": başlık ekrana sığar")
+		var all: Variant = W3Kats.fact(id, "EVENTS")
+		var list := W3Progress.job_list(id)
+		check(list.size() == 7 and list[-1].id == "mesai", id + ": son iş MESAİ")
+		for i in list.size():
+			var row: Dictionary = list[i]
+			check(row.how.size() in [1, 2, 3] and str(row.did) != "" and row.need >= 1, "%s:%s nasıl yapılacağını söyler" % [id, row.id])
+			var wide := 0.0
+			for step: Array in row.how + (show.steps if i == 0 else []):
+				check(step[0] in KEYS and str(step[1]) != "", "%s:%s adımın tuşu var: %s" % [id, row.id, step])
+			for step: Array in row.how:
+				wide += bold.get_string_size(step[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 52.0
+			check(wide < 640.0, "%s:%s adımlar tek satıra sığar (%d)" % [id, row.id, wide])
+			var bad: String = row.get("event", "")
+			check(bad == "" or i >= W3Vardiya.CALM and (all.has(bad) if all is Dictionary else (all as Array).any(func(item: Dictionary) -> bool: return item.id == bad)), "%s:%s çağırdığı olay var" % [id, row.id])
+	var told: Array[Dictionary] = []
+	for id: String in ["piyango", "kale", "beyan", "poligon", "muze"]:
+		var v := _chain(id)
+		var p := game.progress
+		var at := W3Progress.room_index(id)
+		var list := W3Progress.job_list(id)
+		told.clear()
+		game.happened.connect(func(event: StringName, detail: Dictionary) -> void:
+			if event in [&"goal", &"goal_done", &"pick_rule"]:
+				told.append(detail.merged({"event": event})))
+		check(v.chain and v.phase == "bekle" and v.calm(), id + ": önce gösteri beklenir")
+		p.seen.append("izle_" + id)
+		v.ready()
+		check(v.warm and v.turn == 0 and v.untimed() and v.calm() and told[-1].warm and not told[-1].clock, id + ": sonra ısınma, saat ve olay yok")
+		game.kat.feat(50.0)
+		v.tick(STEP)
+		check(v.phase == "tur" and v.have == 0.0, id + ": oyuncu dokunmadan hiçbir şey sayılmaz")
+		_touch(v)
+		game.showing = true
+		game.kat.feat(50.0)
+		game.showing = false
+		v.tick(STEP)
+		check(v.phase == "tur" and v.have == 0.0, id + ": Buldok'un yaptığı sayılmaz")
+		game.kat.feat(v.need)
+		v.tick(STEP)
+		check(v.phase == "ara" and told[-1].event == &"goal_done" and told[-1].won and told[-1].warm and "isin_" + id in p.seen and p.jobs_done(at) == 0, id + ": ısınma biter, fişe yazılmaz")
+		for i in W3Progress.NEED:
+			v.next_job()
+			var row: Dictionary = list[i]
+			var other: Dictionary = list[(i + 1) % W3Progress.NEED]
+			check(v.turn == i + 1 and v.goal.job == row.id and v.untimed() == (i < W3Vardiya.CALM), "%s: %d. iş sırasıyla gelir" % [id, i + 1])
+			var full := v.time
+			game.kat.job(row.id, 999.0)
+			check(not p.job_done(id, row), "%s:%s dokunmadan bitmez" % [id, row.id])
+			_touch(v)
+			game.kat.job(other.id, 999.0)
+			check(p.job_done(id, other) == (i == W3Progress.NEED - 1), "%s: yalnız sıradaki iş sayılır (%s sayılmaz)" % [id, other.id])
+			if i == 2:
+				# Süresi (canı) biten iş kaybolmaz: yarım kaldığı yerden, daha uzun süreyle yeniden gelir.
+				if not row.get("most", false) and row.need > 1:
+					game.kat.job(row.id, 1.0)
+				var kept := p.job_count(id, row.id)
+				if v.uses_time():
+					v.left = 0.001
+				else:
+					v.hurt()
+					check(v.hearts == W3Vardiya.HEARTS, id + ": iş başlarken üç saniye can gitmez")
+					for n in W3Vardiya.HEARTS:
+						v._hurt_wait = 0.0
+						v.hurt()
+				v.tick(0.01)
+				check(v.phase == "ara" and not told[-1].won and p.job_count(id, row.id) == kept, id + ": süre (can) bitince sonuç gelir, ilerleme durur")
+				v.next_job()
+				check(v.turn == 3 and told[-1].again and is_equal_approx(v.time, full * 1.5) and v.hearts == W3Vardiya.HEARTS, id + ": yeniden denemede süre uzar, can dolar")
+				_touch(v)
+			game.kat.job(row.id, float(row.need))
+			v.tick(STEP)
+			check(p.job_done(id, row) and v.phase == ("cosku" if i == W3Progress.NEED - 1 else "ara"), "%s:%s biter" % [id, row.id])
+		check(p.wild_due(at) and v.phase == "cosku", id + ": beşinci işten sonra kat çıldırır, sonuç bekler")
+		p.wild.append(id)
+		for i in int(W3Vardiya.AFTER_WILD / STEP) + 4:
+			v.tick(STEP)
+		check(v.phase == "ara" and told[-1].event == &"goal_done" and told[-1].turn == W3Progress.NEED, id + ": çıldırma bitince sonuç açılır")
+		# Kazanç hızı: keşif ve iş ödülü sayılmaz.
+		v = _chain(id, 2)
+		_touch(v)
+		var before: float = game.progress.earned[at]
+		game.earn(at, 100.0)
+		var made: float = game.progress.earned[at] - before
+		v.windfall += 40.0
+		v.spent = 10.0
+		game.kat.job(list[2].id, float(list[2].need))
+		v.tick(STEP)
+		check(absf(game.progress.pace.get(id, 0.0) - (made - 40.0) / 10.0) < 0.2, "%s: hız keşifsiz ölçülür (%.2f)" % [id, game.progress.pace.get(id, 0.0)])
+		# MESAİ: ölçülen kazanç hızının üstü istenir, zorlanana iner, fiş biter.
+		v = _chain(id, 6)
+		p = game.progress
+		p.pace[id] = 5.0
+		v._tries = -1
+		v._quota = 0.0
+		v.next_job()
+		var asked := 5.0 * W3Vardiya.MESAI_SEC * W3Vardiya.MESAI_PUSH
+		check(v.goal.job == "mesai" and v.uses_time() and is_equal_approx(v.time, W3Vardiya.MESAI_SEC) and absf(v.need - asked) < asked * 0.05, "%s: MESAİ kazanç hızının üstünü ister (%d)" % [id, v.need])
+		var first := v.need
+		v.next_job()
+		check(v.need == first, id + ": MESAİ ilk yetişemeyişte aynı kalır")
+		v._shift_last = first * 0.7
+		v.next_job()
+		check(absf(v.need - first * 0.7) < first * 0.05, id + ": sonra son denemede yapılana iner")
+		v._shift_last = 0.0
+		v.next_job()
+		check(v.need > first * 0.3 and v.need < first * 0.4, id + ": bir seferde en çok yarıya iner")
+		_touch(v)
+		game.earn(at, v.need)
+		v.tick(STEP)
+		check(p.jobs_done(at) == 7 and v.phase == "ara", id + ": para gelince MESAİ biter, fiş dolar")
+		v.next_job()
+		check(not v.chain and v.phase == "bekle", id + ": sonra sonsuz vardiya")
+		var back := W3Progress.new()
+		back.on_disk = false
+		back.restore(JSON.parse_string(JSON.stringify(p.state())))
+		check(is_equal_approx(back.pace.get(id, 0.0), 5.0), id + ": kazanç hızı kayda yazılır")
+	# Olaylı iş olayını kendi çağırır.
+	for id: String in W3Vardiya.PLAN:
+		var list := W3Progress.job_list(id)
+		for i in list.size():
+			if not list[i].has("event"):
+				continue
+			var v := _chain(id, i)
+			for n in int(8.0 / STEP):
+				game.tick_kat(STEP)
+				if v._event_on():
+					break
+			check(v._event_on(), "%s:%s olayı sekiz saniyede gelir" % [id, list[i].id])
+
 
 ## Makas: atılan şey kesilir ve döner, kombo makası hızlandırır, pencere form arasında kesilir, soru, kurallar, ders.
 func _test_makas() -> void:

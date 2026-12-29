@@ -4,15 +4,23 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 
 Durum: docs/world3_durum.md, tasarım: docs/world3_tasarim.md, sıradaki 12 kat, 18 yedek ve 3 Boss için [ilk seçim](../world3_secim.md) ve [Codex seçimi](../world3_kat_secimi.md). İki önerinin ortak altı oyunu Codex seçiminde listeleniyor.
 
-## Vardiya, kat dersi ve kart seçimi (28.12.2026)
+## İş zinciri, vardiya ve kart seçimi (28-29.12.2026)
 
-Kullanıcı "minigame'ler random, 2 dakikada bitiyor, boş; her birinin kendi core loop'u olsun" dedi (Boss'lara laf etmedi, yeni oyun ya da kaynaşma istemedi).
+Kullanıcı 28.12.2026'da "minigame'ler random, 2 dakikada bitiyor, boş; her birinin kendi core loop'u olsun" dedi (Boss'lara laf etmedi, yeni oyun ya da kaynaşma istemedi). Ertesi gün "baya tırt, bazılarında ne yaptığını anlamadan geçiyorsun" dedi. Oynayınca çıkan sebepler: işler kaos sırasında kendiliğinden doluyordu, üst şeritte yedi iş 6 saniyede bir dönüyordu, ilk 10 saniyede 5-8 "YENİ" bildirimi çıkıyordu, tur bitince ne kazandığını söyleyen ekran yoktu. F2'nin OYNA düğmesi de dersi ve vardiyayı atlıyordu; kullanıcı katları hep açıklamasız görmüştü.
 
-- **VARDİYA** (`w3_vardiya.gd`, `PLAN`): 15 kat ortak iskelette 4 biçimden birini oynar: `sure` (süre bitmeden yetiştir), `ekle` (iş yaptıkça süre uzar), `ip` (çubuk kendi düşer, işle yükselir), `can` (üç can). Tur bitince kasayı al ya da bir kural daha bindirip devam et. Göl, Parkur, Maden ve Kuzu hariç. Tezgâh gücü hedefi 1-2 kat büyütür.
-- **Kat dersi** (`w3_kat_ders.gd` `LINES`, `w3_kat_ders_ui.gd`): Buldok adım adım oynatır, söyleneni yapınca geçer; sonunda fişi ve tezgâhı tanıtır. [H] yeniden açar. Kılık yeri masaüstündeki dolaptır (`W3Surface.CLOSET_AT`).
+- **İŞ ZİNCİRİ** (`w3_vardiya.gd` `chain`; vardiyalı 15 kat): fişin yedi işi TEK TEK oynanır. Sıra: BAŞLIK (katın fiili) > BULDOK GÖSTERİYOR (katın robotu birkaç saniye oynar, bastığı tuş üstte yanar, tıkla geç) > SIRA SENDE > ısınma > işler; her işten sonra SONUÇ penceresi (`w3_sonuc_ui.gd`: ne kazandın, ne buldun, üç geliştirme). [H] gösteriyi yeniden oynatır, 13 saniye boş duran oyuncuya da önerilir (`w3_goster_ui.gd`).
+  - Isınma ile ilk iki iş sakindir (`calm()`): saat, olay ve silah/alet seçme kartı yok. Üçüncüden sonra saat ya da üç can; yetişemeyen iş kaldığı yerden, yarım kat fazla süreyle sürer. Beşinci işten sonra kat çıldırır ve yol açılır.
+  - **İlk dokunuş kuralı** (`_awake`): oyuncu yeni bir hamle yapana dek ne saat işler ne iş sayılır. Bu olmadan bir önceki işten kalan top ya da gösterinin artığı yeni işi 0 saniyede bitiriyordu. Müzede hamle farenin kıpırdamasıdır (`BY_AIM`).
+  - **MESAİ** her fişin son işidir: 60 saniyede, o oturumda ölçülen kazanç hızının (`progress.pace`) 1,35 katı istenir. Hız bütün olaysız işlerin toplamından ölçülür, ilk keşif ve iş ödülü sayılmaz (`windfall`); tek işten ölçülünce patlamalı kazanan katta (güreş) hedef 3 kat şişiyordu. İlk yetişemeyişte hedef durur, sonra son denemede yapılana iner.
+  - Veri katın kendi dosyasında: `SHOW` (verb, steps, pay, time, warm, goal) ve `JOBS`'un `how`, `did`, `sec`, `event` alanları; açıklaması w3_kat.gd'nin başında. `event`'li iş olayını kendi çağırır. Kat `asks("iş")` ile sıradaki işi sorar, `asked("iş")` ile malzemesini hazırlar (ameliyatta eş organ, asfaltta yarışın çizgisi). Katın kendi ipucu yazıları `guided()` iken susar.
+  - İş yazısı en çok 27 harf, yoksa kâğıt fişe sığmaz (`_test_sheet`).
+- **VARDİYA** (`PLAN`): fiş bitince gelen sonsuz kip. 15 kat ortak iskelette 4 biçimden birini oynar: `sure` (süre bitmeden yetiştir), `ekle` (iş yaptıkça süre uzar), `ip` (çubuk kendi düşer, işle yükselir), `can` (üç can). Tur bitince kasayı al ya da bir kural daha bindirip devam et. Göl, Parkur, Maden ve Kuzu hariç. Tezgâh gücü hedefi 1-2 kat büyütür.
+- **Kat dersi** (`w3_kat_ders.gd` `LINES`, `w3_kat_ders_ui.gd`) yalnız göl, parkur, maden ve kuzuda kaldı: Buldok adım adım oynatır, söyleneni yapınca geçer; sonunda fişi ve tezgâhı tanıtır. [H] yeniden açar. Kılık yeri masaüstündeki dolaptır (`W3Surface.CLOSET_AT`).
 - **Kartlar:** Ctrl+C/V, kapasite ve kart fiyatı kalktı. İş bitirdikçe hak gelir, üç karttan biri seçilir (`w3_secim_ui.gd`, `progress.offer/buy_card`).
 - **Kuzu PAZARLIK** kartı şansla gelir, alınınca havuzdan çıkar.
-- Ölçüm: `w3_kat_test` `vardiya` kipi. Dev Madeni robotu şans işlerinde 4-37 dk takılıyor, toplam dengeyi o oynatıyor.
+- **Ölçüm:** `w3_kat_test.tscn -- <id> vardiya [sn] [tohum]` robotla zinciri oynar, her işin saniyesini ve takıldığı işi yazar (`W3_IZ=1` neden takıldığını). Robotta yol 40-160 saniyede açılır, fiş 1,5-6 dakikada biter; insan daha yavaştır. Dev Madeni robotu şans işlerinde 4-37 dk takılıyor, toplam dengeyi o oynatıyor.
+- **Denetim:** `w3_check` `_test_zincir`, `_test_vardiya`; gerçek pencere ve gerçek tıklama `w3_shots.tscn -- <klasör> vardiya <id>`.
+- **İlham:** [Nodebuster](https://store.steampowered.com/app/3107330) ve [Keep on Mining](https://store.steampowered.com/app/3769130/) (kısa tur, sonra geliştirme, sonraki tur gözle görülür güçlü), [Digseum](https://store.steampowered.com/app/3361470/Digseum) (elle yapılan iş, görünen ilerleme), WarioWare (tek fiil, anında anlama), [Gnorp Apologue](https://gamedeveloper.com/design/interview-the-gnorp-apologue) (her şey ekranda; en çok da anlaşılmayan mekaniği eleştirilmiş).
 
 ## Yeni düzen: 19 kat, 19 ayrı oyun (26.12.2026, 8-19. katlar 27-28.12.2026)
 
@@ -29,7 +37,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 | 6 | piyango | SİSTEM PİYANGOSU | çivili top tahtası, kova, slot, çivi seçme | HATA | miknatis |
 | 7 | bufe | SLOP BÜFE | sipariş yığını diz, pişir, sun | ÇEREZ | buyume |
 | 8 | etiket | ETİKET SÖKME | reklamı köşesinden soy, yapışkan yumak yap, eşyayı kurtar | LEKE | yok (duvarında dosya asılı değil, yuvası yedi kuralı da alır) |
-| 9 | beyan | BEYAN ESASTIR | kaşe bas, kâğıttaki gerçek olsun; düşen uzvu sıradakine tak | PUL | yok (8 gibi) |
+| 9 | beyan | BEYAN ESASTIR | duvardaki deliğe uydur: fazla uzvu süpürüp kopar, eksiği tepsiden tak, kapıyı indir | PUL | yok (8 gibi) |
 | 10 | asfalt | AKORDİYON ASFALT | basılı tut yolu katla, bırak, trafiği uçur | JANT | yok (8 gibi) |
 | 11 | hece | HECE HACZİ | avı göster, basılı tut, kol değince bırak; heceler birleşip kelime olur | HECE | yok (8 gibi) |
 | 12 | gulle | BULDOK GÜLLESİ | köpeği geri çek, bırak; uçarken basılı tut, tasma direğe dolansın | KEMİK | yok (8 gibi) |
@@ -57,6 +65,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - `wild_ready()` false iken saat durur (göl iskelesi, maden yüzeyi, kart seçimi). 4 dalgadan az görüp çıkan baştan görür. `progress.wild` kaydedilir; eski kayıtta geçilmiş katlar da bir kez coşar. Yol coşkuyu BEKLEMEZ, basamak beşinci işte hazırdır.
   - Görmek için: F2 ÇILDIRT ya da SONU; araçta `w3_kat_test -- <id> resim <klasör> 12 cosku +6 cosku-son +3`, parkur `w3_shots -- <klasör> cosku`; hız `w3_kat_test -- <id> hiz cosku`; test `_test_cosku`, `_test_kaos`.
 - **F2 HIZLI DENEME (w3_dene_ui.gd):** kullanıcı isteği: her yeni şey kapı ve Boss derdi olmadan tek tuşla denenebilsin. Kat başına OYNA, ÇILDIRT, SONU (son 5 sn ve alttan uzanan yaratık), Boss'un üç formu, katın tek tek olayları, parkurun 16 parkuru, geliştirme YOK / YARI / DOLU. İlk basışta kaydın kopyası alınır ve `on_disk` kapanır; KAYDIMA DÖN ya da oyundan çıkmak eski kaydı aynen bırakır.
+  - Vardiyalı katta OYNA iş zincirini gösteriden başlatır; `NEWS` satırındaki `is:<iş>` zincire o işten girer. Geliştirme düğmesi OTO iken zincir geliştirmesiz, olaylar ve Boss yarı dolu başlar.
   - **Yeni bir şey ekleyince `NEWS`'in başına satır yaz** (üstteki SON EKLENEN kutusu ve GÖSTER düğmesi). Yeni olay `EVENTS`'e girince panelde kendiliğinden çıkar (en çok 16). Test `_test_dene`, gerçek tıklama `w3_shots -- <klasör> dene`.
   - Fişten önceki kayıt `_restore_jobs()` ile çevrilir: geçilmiş katın ilk 5 işi bitmiş, dizilmiş basamak kadar iş yapılmış sayılır.
 - **UCUBE geliştirme:** `kind: "u"`, bedeli `bad`, sayaç dolmadan görünmüyorsa `need`. Her katta 6 tane.
@@ -98,8 +107,8 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
   - Kapı: `W3Progress.door_guard()` sıradaki kapıyı tutan derin Boss'u söyler; BAŞYAPIT yenilmeden 8. kapı satılmaz, merdiven bunu yazar. Kapıyı eskiden açmış kayıt etkilenmez.
   - Resim `python -X utf8 tools/build_etiket.py`. Test `w3_check test etiket`. Ölçüm: `W3_KAT=etiket w3_check denge <tohum>` yalnız o kattan başlar (1 dakikadan kısa); görüntüde `tarif:son` hazır eli kurar. Kare 0,1-0,16 ms.
   - İlham: Cozy Game Restoration (etiket soyup eşya kurtarma), PowerWash Simulator (biten parçanın sesi, son kalanın parlaması), Katamari Damacy (büyüdükçe daha büyüğünü alma).
-- **BEYAN ESASTIR (27.12.2026, Codex; w3_kat_beyan.gd, w3_beyan_kase.gd, w3_beyan_cizim.gd):** 9. kat. Oynanış, tarifler ve ilham: docs/gorevler/beyan_esastir_rapor.md.
-  - Kaşe takımı `W3Progress.kase`de; her onayda ve emsal inince `_keep()` yazar, `begin()` okur, bozuksa baştan kurulur. Kazanç çarpanı `PAY` (0,07; Codex 1 yazmıştı, tam oyunda 4 saniyede bir alım çıkıyordu). Süren olay `_event`dedir, F2 denetimi oraya bakar.
+- **BEYAN ESASTIR (27.12.2026, Codex; w3_kat_beyan.gd, w3_beyan_kase.gd, w3_beyan_cizim.gd):** 9. kat. **Ana hareketi 29.12.2026'da değişti:** kaşeye basıp beklemek yerine duvar yolcunun üstüne gelir, yolcu deliğe uymalı. Fazla kol, göz, ayak basılı tutup süpürülerek kopar, eksik parça tepsiden tıklanır, Boşluk kapıyı indirir; uymayan SIĞMADI olur, seri biter, seri uzadıkça duvar hızlanır. Kaşe tarifleri, olaylar, emsal ve COŞKU aynı kaldı: docs/gorevler/beyan_esastir_rapor.md (oradaki "İlk deneme" ve tuş tablosu eskidir).
+  - Kaşe takımı `W3Progress.kase`de; her onayda ve emsal inince `_keep()` yazar, `begin()` okur, bozuksa baştan kurulur. Kazanç çarpanı `PAY` 0,12: tek başına ölçünce komşularının on katını kazanıyor görünür, ama 0,03 denenince tam oyunda kat 2,5 dakikadan 7 dakikaya çıktı. Son söz `denge`nindir. Süren olay `_event`dedir, F2 denetimi oraya bakar.
   - Oda ve para `python -X utf8 tools/build_gumruk.py` (oda_gumruk_*, pul), kat resimleri `tools/build_beyan.py`. Test `w3_check test beyan`.
   - `build_world3.py` `AREAS` oda resmi adını ROOMS'un 13. sütunundan okur; sütun eklenirse orayı da düzelt (kaymıştı, soldaki odaların deliği kesitte açılmıyordu).
 - **KATALOG [I]:** w3_katalog_ui.gd. KATLAR, TARİFLER (poligon, kuzu, piyango ya da büfe açılınca), UCUBELER, KOMBOLAR, BAKİ KOMBO (yalnız tanışınca), KURALLAR, KARIŞIMLAR, BULUNANLAR, HAREKETLER. Bulunmayan "???" görünür, ipucu verir.
@@ -185,6 +194,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 
 ## Güncel denge
 
+- **İş zinciriyle** (29.12.2026, tohum 3 ve 8): son 74-75 dk, 229-255 geliştirme. Zincirli bir kat 1,7-4,5 dk sürer (Büfe, Hece ve Korku'nun ardından gelen Boss'a ayrıca 2,5 dk yazılır), yol 1-2,6 dk'da açılır, 11-38 sn'de bir alım. En uzunu Asfalt (4-4,5), Beyan 2,9-3,7. Dev Madeni robotu şansa takılınca toplam 82-90 dk'ya çıkar. Yalnız robotla ölçüldü.
 - 19 katla (tohum 1-2): 78-83 dk, 286-299 geliştirme; Müze Hırsızı'nda yol 1,5-1,6 dk'da açılır, hedef 2,3 dk'da dolar, 14 sn'de bir alım, ucube 5/6. Yalnız robotla ölçüldü.
 - 18 katla (tohum 1-2): 76-84 dk, 289-293 geliştirme; kat 2,1-5 dk sürdü, yol 1,3-1,7 dk, 11-12 sn'de bir alım, ucube 4-6/6. Yalnız robotla ölçüldü.
 - 17 katla (tohum 1-2): son 73-78 dk, 266-279 geliştirme; Bizim Kale Kaçtı 2,2-2,3 dk (15 sn'de bir alım, ucube 3-4/6). Yalnız robotla ölçüldü.
@@ -250,7 +260,7 @@ Kullanıcı "her katta parkur var, sıkıcı, katların derinliği yok" dedi; av
 - Parkur robotları gerçek fizikle bitirir; madalya süreleri `times` onlara göre seçildi. Kullanıcı üç sayfalık KOLAJ denemesini istemedi.
 
 ## 10. kat AKORDİYON ASFALT (27.12.2026)
-- Sahte 3B yarış: basılı tutunca yol önünde katlanır (`FOLD_TIME`), bırakınca dalga trafiği uçurur. Az katla uçanın altından geçilir, çok katla hurda kamyonu ve zeplin vurulur. Sağ tık korna. 5 rakip, 2 tur.
+- Sahte 3B yarış: basılı tutunca yol önünde katlanır (`FOLD_TIME`), bırakınca dalga trafiği uçurur. Az katla uçanın altından geçilir, çok katla hurda kamyonu ve zeplin vurulur. Sağ tık korna. 5 rakip, 2 tur; fişteki yarış işi yarım turdur, rakipler önünde dizilir, yolda damalı BİTİŞ kapısı durur (`race_length()`, `_line_up()`). `PAY` 0,08: iş zinciri katı 3,4 dakikadan 5 dakikaya çıkarmıştı, 0,055 iken.
 - `w3_asfalt_yol.gd` renk, tarif ve kasisler: 4 renk, 4 çift, 6 karışım, 4 evrim, 6 kaynaşma, 3 son. Karışım turda KASİS bırakır, her turda yeniden atar. Kayıt alanı `asfalt` (pack/unpack; bozuk kayıt baştan kurulur).
 - `w3_kat_asfalt.gd` oynanış, `w3_asfalt_cizim.gd` şerit şerit yol çizimi. Resimler `tools/build_asfalt.py`, oda ve JANT parası `tools/build_garaj.py`.
 - Bir arabanın değeri havada birleşince 40'ı geçmez, üst yol aynı arabayı bir kez yağdırır: ikisi birlikte sonsuz para veriyordu.

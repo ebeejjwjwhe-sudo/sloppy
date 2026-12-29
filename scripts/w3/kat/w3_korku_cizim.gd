@@ -432,7 +432,7 @@ func _aim() -> void:
 
 ## İlk derste bir el yaratığı tutar, yanına bırakır.
 func _teach() -> void:
-	if k.huy.runs > 14 or not k.finale.is_empty() or k.wild():
+	if k.guided() or k.huy.runs > 14 or not k.finale.is_empty() or k.wild():
 		return
 	if k.huy.runs < 6:
 		if k.held.is_empty() and k.shows.is_empty() and not k.beasts.is_empty():

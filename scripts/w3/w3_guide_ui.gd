@@ -150,8 +150,8 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 				if W3Progress.rooms()[item.room].id == detail.id and game.progress.boss_waiting(item.room) != "":
 					talk("cikti_" + str(item.id))
 		&"kat":
-			# Kat dersi (W3KatDersUI) verirken aynı şeyi bir de ipucu söylemez.
-			if W3KatDers.has(detail.id):
+			# Kat dersi (W3KatDersUI, W3GosterUI) verirken aynı şeyi bir de ipucu söylemez.
+			if W3KatDers.has(detail.id) or W3Vardiya.has(detail.id):
 				if "kat_" + str(detail.id) not in game.progress.seen and W3Lines.TALKS.has("kat_" + str(detail.id)):
 					game.progress.seen.append("kat_" + str(detail.id))
 			else:

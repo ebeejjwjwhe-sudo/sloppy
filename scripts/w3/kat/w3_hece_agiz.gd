@@ -127,12 +127,12 @@ func next_pair() -> int:
 
 
 func tick(k: W3Kat, delta: float) -> void:
-	var before := open_count()
-	age = minf(66.0, age + delta)
-	if before != open_count():
-		selected = before
-		half = -1
-		k.shout("YENİ KELİME: " + str(WORDS[before]))
+	# İş zincirinde kelimeyi saat değil iş açar (W3KatHece.asked).
+	if not k.game.vardiya.chain:
+		var before := open_count()
+		age = minf(66.0, age + delta)
+		if before != open_count():
+			_opened(k)
 	if not k.event("tekrar"):
 		left = maxf(0.0, left - delta)
 	if left <= 0.0:
@@ -141,6 +141,18 @@ func tick(k: W3Kat, delta: float) -> void:
 		selected = k.pad.digit - 1
 	elif k.pad.alt:
 		selected = (selected + 1) % open_count()
+
+
+func _opened(k: W3Kat) -> void:
+	selected = open_count() - 1
+	half = -1
+	k.shout("YENİ KELİME: " + str(WORDS[selected]))
+
+
+func unlock(k: W3Kat, count: int) -> void:
+	if open_count() < count:
+		age = GATES[count - 1]
+		_opened(k)
 
 
 ## Sabit tutulan ilk yarı, oyuncu basılıyken süresi dolsa da kaybolmaz.

@@ -1,16 +1,21 @@
 extends "res://scripts/menu_ui.gd"
 ## World 3'ün F2 HIZLI DENEME paneli: kapı, basamak ve Boss derdi olmadan istenen kata, olaya, çıldırmaya ya da Boss formuna gider.
 ## İlk basışta kaydın kopyası alınır ve diske yazma durur: burada ne olursa olsun oyuncunun kaydı değişmez. KAYDIMA DÖN kopyayı geri koyar.
-## Oyuna yeni bir şey eklenince NEWS'in BAŞINA bir satır yaz: {title, text, kat, run: "oyna" | "cildir" | "son" | "olay:<id>" | "tarif:<id>" | "form:<0-2>"}.
+## Oyuna yeni bir şey eklenince NEWS'in BAŞINA bir satır yaz: {title, text, kat, run: "oyna" | "cildir" | "son" | "olay:<id>" | "tarif:<id>" | "form:<0-2>" | "is:<iş>" (iş zincirine o işten girer)}.
 
 const Lock := preload("res://scripts/admin_lock_ui.gd")
 const NEWS: Array[Dictionary] = [
+	{"title": "İŞ ZİNCİRİ", "text": "Buldok gösterir, sıra sana geçer, ekranda tek iş yazar. Bitince SONUÇ açılır: geliştirmeni al, sıradakine geç. 15 katın [OYNA] düğmesi böyle başlar.", "kat": "kale", "run": "oyna"},
+	{"title": "BEYAN BAŞTAN YAPILDI", "text": "Üstünde insan boyu delik olan duvar yolcuya geliyor. Basılı tutup fazla kolları kopar, eksik olanı tak, deliğe uydur.", "kat": "beyan", "run": "oyna"},
+	{"title": "MESAİ: HER FİŞİN SON İŞİ", "text": "60 saniyede kendi kazancını geç. Yetmediyse SONUÇ'tan geliştirme al, yeniden dene.", "kat": "gures", "run": "is:mesai"},
+	{"title": "OLAYLI İŞ: KEDİ GELDİ", "text": "Bazı işler olayını kendi çağırır, sen beklemezsin. Eşyanın üstünde koşan kediyi iki kez tıkla.", "kat": "etiket", "run": "is:kedi"},
+	{"title": "ASFALT: BİTİŞ KAPISI", "text": "Yarış artık yarım tur. Beş rakibi uçur, damalı kapıdan ilk sen geç. Kaybedersen hemen baştan.", "kat": "asfalt", "run": "is:birinci"},
+	{"title": "ASFALT: UÇANIN ALTINDAN GEÇ", "text": "Yolu az katla, bırak: araba dümdüz havalanır. O düşmeden altından geç.", "kat": "asfalt", "run": "is:alt"},
 	{"title": "WORLD 4: YÜRÜ BAKALIM", "text": "Yol üçe ayrılır, sonundaki Boss'u sen seçersin (6 Boss, hepsi KABUKLU). Hamiler hediye getirir, köy MAHALLE oldu. Oradayken yine [F2]: Boss'lar, yol ayrımı, hami, huylu sürü.", "kat": "gol", "run": "dunya4"},
 	{"title": "WORLD 5: ZEMİN KAT", "text": "Can yok, zemin var. Köprüyü sil, ada kopsun, düşmanlar düşsün. Oradayken yine [F2]: koparma dersi, sofra, kaynaşma, Boss.", "kat": "gol", "run": "dunya5"},
 	{"title": "VARDİYA: ASFALT", "text": "Kural kartı seç, süre bitmeden arabaları uçur. Dolunca kasa birikir: al ya da bir kural daha bindirip devam et.", "kat": "asfalt", "run": "vardiya"},
 	{"title": "VARDİYA: AMELİYAT", "text": "Nabız kendi kendine düşer, parça çıkardıkça yükselir. Düz çizgi olursa kasa gider.", "kat": "ameliyat", "run": "vardiya"},
 	{"title": "VARDİYA: POLİGON", "text": "Süre yok, üç can var. Her üçüncü tur belalı olay getirir.", "kat": "poligon", "run": "vardiya"},
-	{"title": "BULDOK'UN KAT DERSİ", "text": "Katı adım adım oynatarak anlatır. Söyleneni yapınca geçer. Oyunda [H] ile her katta yeniden açılır.", "kat": "kale", "run": "ders"},
 	{"title": "BEDAVA KART SEÇİMİ", "text": "Üç iş bitmiş gibi: kattan çıkınca üç karttan birini seçersin.", "kat": "piyango", "run": "kart"},
 	{"title": "KILIK DOLABI", "text": "Masaüstünde duran dolap. Önünde [E].", "kat": "gol", "run": "dolap"},
 	{"title": "ÜST ÜSTE: EKRAN DELİNDİ", "text": "Ölü pikselin üstüne üç ayrı pencere yığ. Basılı tutup deliği gezdir: canlı, yazı, pencere, hepsini yutsun.", "kat": "ust", "run": "tarif:delik"},
@@ -175,14 +180,15 @@ const DEEP_EXTRA: Dictionary[String, Dictionary] = {
 }
 ## Hazır sayılan oynatarak öğreten dersler.
 const LESSONS: Array[String] = ["gol_ders", "maden_ders3", "boss_makas", "boss_basyapit", "boss_duzelt", "boss_acik", "boss_kus", "koku"]
-const GEAR: Array[String] = ["YOK", "YARI", "DOLU"]
+## OTO: iş zinciri geliştirmesiz başlar (oyuncunun ilk girdiği gibi), Boss ve olaylar yarı donanımla.
+const GEAR: Array[String] = ["OTO", "YOK", "YARI", "DOLU"]
 
 var game: W3Game
 ## Denemeden önceki kayıt (JSON); boşsa deneme yok.
 var _kept := ""
 var _disk := false
 var _pick := "gol"
-var _gear := 1
+var _gear := 0
 var _new := 0
 var _gear_buttons: Array[Button] = []
 var _event_buttons: Array[Button] = []
@@ -514,20 +520,17 @@ func _to_kat(id: String, what: String) -> void:
 	p.boss_wins = maxi(1, p.boss_wins)
 	p.opened = W3Progress.COINS
 	p.steps = W3Progress.all_steps()
-	_equip()
+	_equip(W3Vardiya.has(id) and (what == "oyna" or what.begins_with("is:")))
 	# Fiş baştan: kat kendi yoluyla da yeniden çıldırabilir.
-	p.wild.erase(id)
-	for item: Dictionary in W3Progress.job_list(id):
-		p.jobs.erase(id + ":" + item.id)
+	_fill_jobs(id, 0)
 	var room := game.rooms[at]
 	_stand(Vector2(room.data.inward(W3Room.PLAY_AT), room.data.floor_y()))
-	var mad := what in ["cildir", "son"]
-	if mad:
-		for item: Dictionary in W3Progress.job_list(id).slice(0, W3Progress.NEED):
-			p.jobs[id + ":" + item.id] = float(item.need)
+	if what in ["cildir", "son"]:
+		_fill_jobs(id, W3Progress.NEED)
+		p.wild.erase(id)
 	if id == "parkur" and what != "oyna":
 		game.enter_lane(int(what.trim_prefix("olay:")) if what.begins_with("olay:") else 0)
-	elif what in ["vardiya", "ders", "kart", "dolap"]:
+	elif what in ["vardiya", "kart", "dolap"] or what.begins_with("is:") or what == "oyna" and W3Vardiya.has(id):
 		_to_new(room, what)
 	else:
 		game.enter_kat(room)
@@ -537,19 +540,35 @@ func _to_kat(id: String, what: String) -> void:
 		_due = what
 
 
-# Kural kartı, vardiya, kat dersi, bedava kart ve dolap.
+# Fişin ilk n işini bitmiş sayar, gerisini siler. Yolu açılmış kat yeniden çıldırmaz.
+func _fill_jobs(id: String, count: int) -> void:
+	var p := game.progress
+	var list := W3Progress.job_list(id)
+	for i in list.size():
+		if i < count:
+			p.jobs[id + ":" + str(list[i].id)] = float(list[i].need)
+		else:
+			p.jobs.erase(id + ":" + str(list[i].id))
+	p.wild.erase(id)
+	if count >= W3Progress.NEED:
+		p.wild.append(id)
+
+
+# İş zinciri (baştan ya da istenen işten), sonsuz vardiya, bedava kart ve dolap.
 func _to_new(room: W3Room, what: String) -> void:
 	var p := game.progress
 	if what == "dolap":
 		_stand(W3Surface.CLOSET_AT + Vector2(14, 0))
 		return
-	var mark := "oyna_" + room.data.id
-	p.seen.erase(mark)
-	if what == "ders":
-		game.play_kat(room)
-		return
-	p.seen.append(mark)
-	if what == "vardiya":
+	var id := room.data.id
+	for mark: String in ["izle_" + id, "isin_" + id]:
+		p.seen.erase(mark)
+		if what != "oyna":
+			p.seen.append(mark)
+	if what == "vardiya" or what.begins_with("is:"):
+		var ids: Array = W3Progress.job_list(id).map(func(item: Dictionary) -> String: return item.id)
+		_fill_jobs(id, ids.size() if what == "vardiya" else maxi(0, ids.find(what.trim_prefix("is:"))))
+	if what == "vardiya" or what == "oyna" or what.begins_with("is:"):
 		game.play_kat(room)
 		return
 	p.picked = p.all_picks() - 3
@@ -580,13 +599,13 @@ func _process(_delta: float) -> void:
 
 
 ## Deneme kaydını seçilen geliştirme kadar donatır: konuşma ve ders araya girmez, bütün parkurlar açıktır.
-func _equip() -> void:
+func _equip(bare := false) -> void:
 	var p := game.progress
 	for id: String in W3Lines.ids() + LESSONS:
 		if id not in p.seen:
 			p.seen.append(id)
 	p.met_baki = true
-	var share: float = [0.0, 0.5, 1.0][_gear]
+	var share: float = [0.0 if bare else 0.5, 0.0, 0.5, 1.0][_gear]
 	for data in W3Progress.rooms():
 		p.feats[data.id] = maxf(p.feat(data.id), 999.0)
 		for item: Dictionary in W3Kats.fact(data.id, "BOARD"):

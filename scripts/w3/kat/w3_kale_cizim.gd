@@ -470,7 +470,7 @@ func _teach() -> void:
 	if k.rakip.phase != 0:
 		k.rakip.hint()
 		return
-	if k.kadro.runs > 3 or not k.finale.is_empty() or k.wild():
+	if k.guided() or k.kadro.runs > 3 or not k.finale.is_empty() or k.wild():
 		return
 	var words := ""
 	var ask: int = k.need()

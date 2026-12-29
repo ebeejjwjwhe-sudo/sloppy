@@ -6,8 +6,8 @@ extends Node
 ##   --headless res://tools/w3_kat_test.tscn -- kuzu eller [gece]              kaynaşmış silahlar, yapıldıkları iki Sv.3 silaha göre ne kadar güçlü (piyango eller, bufe eller, poligon eller: hazır tahtalar, hatlar, tek tek silahlar)
 ##   --headless res://tools/w3_kat_test.tscn -- <id> hiz                      bir adım kaç ms sürüyor (boş ve dolu)
 ##       W3_GORDU=maden_ders3 oynatarak öğreten dersi atlar; resimde "kip3" o kipe dek bekler, "+0.4" 0,4 sn sonrasını çeker
-##   --headless res://tools/w3_kat_test.tscn -- <id> vardiya [sn] [tohum] [dolu]  robot vardiya oynar: her tur kaç saniyede doldu, nerede bitti, dakikada kaç iş
-##   res://tools/w3_kat_test.tscn -- <id> resim <klasör> [saniyeler...] [dolu] gerçek çizimle oynar, o saniyelerde ekran görüntüsü alır; "dolu": bütün geliştirmeler alınmış
+##   --headless res://tools/w3_kat_test.tscn -- <id> vardiya [sn] [tohum] [dolu]  robot iş zincirini oynar: her iş kaç saniye, hangisinde takıldı (W3_SONSUZ=1: sonraki sonsuz turlar da)
+##   res://tools/w3_kat_test.tscn -- <id> resim <klasör> [saniyeler...] [dolu] gerçek çizimle oynar, o saniyelerde ekran görüntüsü alır; "dolu": bütün geliştirmeler alınmış, "is:<iş>": zincire o işten gir
 
 var _game: W3Game
 var _view := SubViewport.new()
@@ -275,22 +275,32 @@ func _guns() -> void:
 func _shift_step(event: StringName, detail: Dictionary, id: String, log: Array[String]) -> void:
 	var v := _game.vardiya
 	match event:
-		&"lesson":
-			v.ready()
+		&"goal_done":
+			var what := "ısınma" if detail.warm else str(v.goal.job)
+			log.append("%s %.0f" % [what, v.spent] if detail.won else "%s KALDI(%.0f sn %.0f/%.0f)" % [what, v.spent, detail.have, detail.need])
+			# Sonuç penceresindeki oyuncu gibi: parası yeten en ucuz üç şeyi alır.
+			for i in 3:
+				var able := W3Kats.board(id).filter(func(item: Dictionary) -> bool: return _game.progress.row_shown(id, item) and _game.progress.row_cost(id, item) <= _game.progress.wallet[W3Progress.room_index(id)])
+				if able.is_empty():
+					break
+				able.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _game.progress.row_cost(id, a) < _game.progress.row_cost(id, b))
+				_game.progress.buy_row(id, able[0])
+				_game.bought(id, able[0])
 		&"pick_rule":
 			_game.set_rule(v.kat.room, _game.progress.rule_cards(id)[0])
 			v.chosen()
 		&"shift_done":
-			log.append("%d:%.0f" % [detail.turn, v.spent])
+			log.append("| %d:%.0f" % [detail.turn, v.spent])
 			var more := _game.progress.rule_cards(id, true)
 			if not more.is_empty():
 				_game.set_rule(v.kat.room, more[0], true)
 			v.chosen()
 		&"shift_fail":
-			log.append("%d:BİTTİ(%.0f/%.0f %s)" % [detail.turn, v.have, v.need, v.goal.job])
+			log.append("| %d:BİTTİ(%.0f/%.0f %s)" % [detail.turn, v.have, v.need, v.goal.job])
+			v.chosen()
 
 
-## Vardiya: robot kural kartlarını rastgele seçip hep DEVAM der. Her tur kaç saniyede doldu, kaçıncıda bitti?
+## Vardiya: robot önce yedi işin zincirini, sonra sonsuz vardiyayı oynar. Her iş ve tur kaç saniye sürdü, nerede kaldı?
 func _shifts(id: String, seconds: float, full: bool) -> void:
 	_new_game(id, true)
 	if full:
@@ -298,12 +308,21 @@ func _shifts(id: String, seconds: float, full: bool) -> void:
 	var log: Array[String] = []
 	var v := _game.vardiya
 	_game.happened.connect(_shift_step.bind(id, log))
+	v.auto = true
 	v.arrive(_game.kat)
-	_run(seconds)
-	var rates := PackedStringArray()
-	for key: String in v.counts:
-		rates.append("%s %.1f" % [key if key != "" else "SAYAÇ", v.counts[key] * 60.0 / seconds])
-	print("%s %s  turlar %s\n    dakikada %s" % [id, "dolu" if full else "boş", " ".join(log), ", ".join(rates)])
+	var road := 0.0
+	var sheet := 0.0
+	for second in int(seconds):
+		_run(1.0)
+		if OS.has_environment("W3_IZ") and second % 6 == 0:
+			print("%d sn  %s %.1f/%.1f  %s" % [second, v.goal.get("job", ""), v.have, v.need, _game.kat.trace() if _game.kat.has_method("trace") else ""])
+		if road == 0.0 and _game.progress.cleared(W3Progress.room_index(id)):
+			road = second
+		if not v.chain:
+			sheet = second
+			if not OS.has_environment("W3_SONSUZ"):
+				break
+	print("%-9s yol %3.0f sn  fiş %3.0f sn  %s%s" % [id, road, sheet, "  ".join(log), "  !! şimdi: %s %.1f/%.1f" % [v.goal.job, v.have, v.need] if v.chain else ""])
 
 
 func _all(id: String) -> void:
@@ -390,6 +409,17 @@ func _shots(id: String, folder: String, times: Array) -> void:
 		# "tarif:son": F2 panelindeki hazır el.
 		if word.begins_with("tarif:"):
 			_game.kat.call("demo", word.trim_prefix("tarif:"))
+			continue
+		# "is:birinci": iş zincirine o işten gir, robot oynasın.
+		if word.begins_with("is:"):
+			for item: Dictionary in W3Progress.job_list(id):
+				if item.id == word.trim_prefix("is:"):
+					break
+				_game.progress.jobs[id + ":" + str(item.id)] = float(item.need)
+			_game.progress.wild.append(id)
+			_game.progress.seen.append_array(["izle_" + id, "isin_" + id])
+			_game.vardiya.auto = true
+			_game.vardiya.arrive(_game.kat)
 			continue
 		# "cosku": geçiş fişinin ilk beş işini bitirir, kat hazır olunca coşar; "cosku-son": coşkunun son anına atla.
 		if word == "cosku":

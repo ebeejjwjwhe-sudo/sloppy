@@ -353,7 +353,7 @@ func busy() -> bool:
 
 
 func can_open() -> bool:
-	return boxes > 0 and _box_age > BOX_REST and not busy() and not k.wild() and not k.duel_on and not k.boss_on and k.down <= 0.0 and k.wave_rest <= 0.5 and _acts.is_empty() and tour.is_empty() and not k.yol.active
+	return boxes > 0 and _box_age > BOX_REST and not k.game.vardiya.calm() and not busy() and not k.wild() and not k.duel_on and not k.boss_on and k.down <= 0.0 and k.wave_rest <= 0.5 and _acts.is_empty() and tour.is_empty() and not k.yol.active
 
 
 ## Açık balonlar kapanır, sıraya geri döner (F2, çıldırma).

@@ -285,7 +285,7 @@ func busy() -> bool:
 
 
 func can_open() -> bool:
-	return boxes > 0 and not busy() and not k.wild()
+	return boxes > 0 and not busy() and not k.wild() and not k.game.vardiya.calm()
 
 
 func open() -> void:
@@ -667,6 +667,7 @@ func taste(ride: Dictionary, tat: String, at: Vector2) -> void:
 		k.fx.word(at - Vector2(0, 14 + 9 * (ride.lez.size() % 2)), row.name, row.tint, 9)
 	ride.lez[key] = int(ride.lez.get(key, 0)) + 1
 	k.note("lez_" + str(row.id), at)
+	k.job_kind("lezzet", row.id)
 
 
 ## Aletin kendi işi.

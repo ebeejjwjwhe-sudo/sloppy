@@ -28,14 +28,19 @@ const HOW: Array[String] = [
 	"Sağ tık DÜDÜK: herkes kaleye koşar. Kaleci güçlüyse kalabalık yolla.",
 ]
 const COUNT := "Atılan gol"
+const SHOW := {
+	"verb": "KALEYİ ÇEK, GOL AT", "pay": "Her gol para verir. Çok oyunculu gol çok verir.",
+	"steps": [["tut", "Kalenin direğini tut"], ["surukle", "Çek, oyuncuları file yutsun"], ["birak", "Karşı kaleye doğru bırak"]],
+	"time": 10.0, "warm": 2, "goal": "2 gol at",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "gol", "text": "35 gol at", "need": 35},
-	{"id": "yut", "text": "120 oyuncu yut", "need": 120},
-	{"id": "dolu", "text": "Tek golde 5 oyuncu yolla", "need": 5, "most": true},
-	{"id": "duvar", "text": "3 golü duvardan sektir", "need": 3},
-	{"id": "karisim", "text": "6 ayrı karışım yap", "need": 6, "most": true},
-	{"id": "mac", "text": "6 maç kazan", "need": 6},
-	{"id": "uc", "text": "Bir huyu Sv.3 yap", "need": 3, "most": true},
+	{"id": "yut", "text": "25 oyuncu yut", "need": 25, "did": "Yutulan oyuncu", "how": [["tut", "Bir direği tut"], ["surukle", "Fileyi oyuncuların üstünden geçir"]]},
+	{"id": "dolu", "text": "5 oyunculu gol at", "need": 5, "most": true, "did": "Tek goldeki oyuncu", "how": [["surukle", "Önce beş oyuncu yut"], ["birak", "Sonra kaleye fırlat"]]},
+	{"id": "gol", "text": "8 gol at", "need": 8, "did": "Gol", "how": [["bak", "Kaleci her golde güçlenir"], ["sag", "Düdük çal, herkes gelsin"], ["birak", "Kalabalık yolla"]]},
+	{"id": "karisim", "text": "3 ayrı şut karışımı yap", "need": 3, "most": true, "did": "Ayrı karışım", "how": [["surukle", "İki AYRI renk oyuncu yut"], ["birak", "Fırlat, huyları karışsın"]]},
+	{"id": "mac", "text": "2 maçı 5-0 kazan", "need": 2, "sec": 75, "did": "Kazanılan maç", "how": [["birak", "Beş gol at"], ["bak", "Kazanınca stat değişir"]]},
+	{"id": "duvar", "text": "Duvardan sekip gol at", "need": 1, "sec": 90, "did": "Seken gol", "how": [["surukle", "Duvara doğru nişan al"], ["birak", "Sekip girsin"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "SAHA LANGIRTA DÖNDÜ", "text": "Demirler sahaya girdi, herkes şişte! Fileyi üstlerinden geçir, adamları demirden kopar. Topağa onlar da vurur.", "wait": "GÖSTERİ BİTSİN, SAHA LANGIRT OLACAK"}
@@ -211,7 +216,6 @@ func _keep() -> void:
 
 func _learn(t: int, amount: int) -> void:
 	kadro.gain(self, t, amount)
-	job("uc", float(kadro.rank(t)))
 
 
 # ---------------------------------------------------------------- sayılar
@@ -802,7 +806,7 @@ func _kick_off(at: Vector2, way: Vector2, list: Array[Dictionary], strong: float
 			strong_mix = (kadro.rank(Kadro.PAIRS[kind][0]) + kadro.rank(Kadro.PAIRS[kind][1])) * 0.25 + 0.5
 		_effect(kind, shot, strong_mix)
 		note(Kadro.entry_of(kind), at)
-		job("karisim", float(found()))
+		job_kind("karisim", kind)
 		shout(Kadro.name_of(Kadro.entry_of(kind)), Kadro.TINT[Kadro.PAIRS[kind][0] if kind < 6 else kind - 6])
 		if kadro.sewn(self, kind):
 			_signed(kind)
@@ -819,13 +823,6 @@ func _shot(at: Vector2, vel: Vector2, list: Array, kind := -1, weak := 1.0, ghos
 	var shot := {"uid": _uid, "at": _inside(at), "vel": vel, "men": list, "size": _size_of(list), "kind": kind, "age": 0.0, "hits": 0, "bounce": 0, "passes": 0, "weak": weak, "ghost": ghost, "big": 1.0, "turn": 0.0, "home": false, "hop": 0, "boom": false, "cards": 0.0, "rep": 0, "auto": false}
 	shots.append(shot)
 	return shot
-
-
-func found() -> int:
-	var sum := 0
-	for i in 10:
-		sum += int(game.progress.dex.has("kale:" + Kadro.entry_of(i)))
-	return sum
 
 
 func _step_shots(delta: float) -> void:
@@ -884,7 +881,10 @@ func _walls(shot: Dictionary) -> void:
 		shot.bounce = int(shot.bounce) + 1
 		if int(shot.bounce) <= 3 + lv("sut") / 2 and not shot.has("theirs"):
 			# Seken topak kaleye biraz daha döner.
-			shot.vel = helped(shot.at, shot.vel.normalized()) * maxf(shot.vel.length(), 240.0)
+			var way := helped(shot.at, shot.vel.normalized())
+			if asks("duvar"):
+				way = way.lerp((gate - shot.at).normalized(), 0.7).normalized()
+			shot.vel = way * maxf(shot.vel.length(), 240.0)
 		play("top", 0.9, 60)
 		jolt(1.5, 0.08)
 		if not quiet:
@@ -1449,7 +1449,7 @@ func _step_event(delta: float) -> void:
 	if _event.is_empty():
 		if rakip.phase != 0 or rakip.next <= 0.0:
 			return
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and kadro.runs >= 5:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])
@@ -1648,7 +1648,11 @@ func bot(delta: float) -> void:
 				pad.aim = pad.aim.move_toward(best.at, 430.0 * delta)
 		2:
 			var hold := posts[1 - grab] if grab >= 0 else mid()
-			var goal := _inside(hold - (gate - hold).normalized() * stretch() * 0.85)
+			var target := gate
+			# Duvar işinde kaleye değil, kalenin en yakın duvardaki aksine nişan alır.
+			if asks("duvar"):
+				target.y = 2.0 * (FIELD.position.y if hold.y < FIELD.get_center().y else FIELD.end.y) - gate.y
+			var goal := _inside(hold - (target - hold).normalized() * stretch() * 0.85)
 			pad.aim = pad.aim.move_toward(goal, 560.0 * delta)
 			if pad.aim.distance_to(goal) < 8.0 or _bot_time > 1.6:
 				pad.fire = false

@@ -527,6 +527,8 @@ func _aim(shake: Vector2) -> void:
 			var spot: Vector2 = k.at + shake + way * i * 13.0 - Vector2(0, 8)
 			k.draw_circle(spot, 4.2 - i * 0.3, Color(RetroUI.INK_BLACK, 0.7))
 			k.draw_circle(spot, 3.0 - i * 0.25, RetroUI.ACCENT_AMBER)
+	if k.guided():
+		return
 	if k.tasma.runs == 0 and k.mode != k.FLY:
 		# İlk ders: el çekiyor, köpek öbür yana bakıyor.
 		var t := fposmod(k.clock, 1.8) / 1.8

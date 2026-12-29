@@ -5,7 +5,11 @@ extends Node2D
 ##
 ## Alt sınıfın sabitleri:
 ##   NAME: String, HOW: Array[String] (nasıl oynanır, en çok 4 kısa satır), COUNT: String (feat() sayacının adı; ucubelerin "need"i buna bakar)
-##   JOBS: [{id, text, need, most?}]    geçiş fişi: yedi iş, beşi altındaki yolu açar; kod job("...") ile sayar, "most" işte en iyi sayı yazılır
+##   JOBS: [{id, text, need, most?, how, did, sec?, event?}]    geçiş fişi: yedi iş, beşi altındaki yolu açar; kod job("...") ile sayar, "most" işte en iyi sayı yazılır.
+##         Vardiyası olan katta bu sırayla TEK TEK oynanır (w3_vardiya.gd zincir). how: [[tuş, "kısa söz"]] iş kartındaki adımlar, did: sonuçta sayının adı,
+##         sec: süresi, event: iş başlayınca çağrılan olay. Tuşlar: W3GosterUI.KEYS.
+##   SHOW: {verb, steps: [[tuş, "kısa söz"]], pay, time, warm, goal}    ilk giriş (w3_goster_ui.gd): fiil, ana döngünün adımları, paranın nereden geldiği,
+##         robotun kaç saniye göstereceği, ısınmada istenen COUNT ve hedefin yazısı. Sözlerde şaka yok, ne yapılacağı yazar.
 ##   BOARD: [{id, name, text, cost, grow, most, value, unit, sheet, frame, base?, kind?: "u" (ucube: oyunu değiştirir), bad?: bedeli, need?: feat bu sayıya gelmeden görünmez}]
 ##   DEX: [{id, name, text, rare: 0-5, sheet, frame}]    bulunan şeyler (note() ile yazılır)
 ##   RULES: {kural: {name, text}}    yedi kural kartının bu kattaki gerçek etkisi; kod rule("...") ile sorar
@@ -31,8 +35,11 @@ var quiet := false
 var pad := W3Pad.new()
 var fx := W3Fx.new()
 var clock := 0.0
-## Bu girişte kazanılan para.
+## Bu girişte kazanılan para, turun tek seferdeki en büyük kazancı.
 var gained := 0.0
+var best := 0.0
+## Ekrana yazılmayı bekleyen kuruşlar: "+0.2" yerine birikince "+1" yazar.
+var _dust := 0.0
 var _count := 0
 var _sore := 0.0
 var _echoes: Array[Dictionary] = []
@@ -125,9 +132,54 @@ func fresh(ids: Array) -> String:
 	return pick
 
 
-## Olay arası çarpanı: yol açılana kadar olaylar daha sık gelir.
+## Olay arası çarpanı: yol açılana kadar olaylar daha sık gelir. Zincirde iş işi öğretir, olay araya sıkışmaz.
 func rush() -> float:
-	return (1.0 if game.progress.cleared(index) else 0.6) * game.vardiya.rush()
+	return (1.0 if game.progress.cleared(index) or game.vardiya.chain else 0.6) * game.vardiya.rush()
+
+
+## Olay sayacının hızı: Buldok gösterirken ve ilk işlerde durur. Kat sayacını bununla çarpar.
+func event_pace() -> float:
+	return 0.0 if game.vardiya.calm() else 1.0
+
+
+## Zincirde sıradaki iş bu mu? Kat, işin istediği şeyi o sırada bolca getirir.
+func asks(name_id: String) -> bool:
+	return game.vardiya.chain and game.vardiya.phase == "tur" and game.vardiya.goal.get("job", "") == name_id
+
+
+## Adımları ekranın üstündeki şerit mi söylüyor (gösteri ve iş zinciri)? O zaman katın kendi ders yazısı susar.
+func guided() -> bool:
+	return game.showing or game.vardiya.chain
+
+
+## Zincirde bu iş yeni başladı: kat onun malzemesini hemen hazırlar.
+func asked(_name_id: String) -> void:
+	pass
+
+
+## Bir işin malzemesini getiren sayacın hızı: iş oyken hızlı, zincirde başka iş varken yavaş (ilk işlerde hiç), zincir yoksa olağan.
+func push(name_id: String, fast := 4.0) -> float:
+	if not game.vardiya.chain:
+		return 1.0
+	return fast if asks(name_id) else 0.6 * event_pace()
+
+
+## "3 AYRI karışım yap" işi: iş başladığından beri kaç değişik şey çıktı?
+var _kinds := {}
+
+
+func job_kind(name_id: String, what: Variant) -> void:
+	if game.vardiya.asleep():
+		return
+	_kinds[what] = true
+	job(name_id, _kinds.size())
+
+
+## Vardiya yeni işi verdi. again: aynı işin yeni denemesi, bulunanlar durur.
+func begin_job(name_id: String, again: bool) -> void:
+	if not again:
+		_kinds.clear()
+	asked(name_id)
 
 
 ## W3Game çağırır.
@@ -170,10 +222,17 @@ func pay(at: Vector2, value: float, big := false) -> float:
 
 
 func _give(at: Vector2, value: float, loud: bool, tint: Color) -> float:
+	# Buldok yeniden gösterirken para basmaz; ilk gösteride kazandığı oyuncunundur.
+	if game.showing and "izle_" + id in game.progress.seen:
+		value = 0.0
 	var amount := game.earn(index, value)
 	gained += amount
+	best = maxf(best, amount)
 	if not quiet:
-		fx.word(at - Vector2(0, 10), "+" + (W3Progress.short(amount) if amount >= 10.0 else "%.1f" % amount), tint, 15 if loud else 10)
+		_dust += amount
+		if _dust >= 1.0:
+			fx.word(at - Vector2(0, 10), "+" + W3Progress.short(floorf(_dust)), tint, 15 if loud else 11)
+			_dust -= floorf(_dust)
 		fx.pay(at, room.data.coin_sheet, clampi(int(1.0 + value), 1, 8))
 	return amount
 
@@ -186,7 +245,8 @@ func feat(amount := 1.0) -> void:
 
 ## Geçiş fişindeki işe sayar (JOBS).
 func job(name_id: String, amount := 1.0) -> void:
-	game.work(id, name_id, amount)
+	if game.vardiya.takes(name_id):
+		game.work(id, name_id, amount)
 	game.vardiya.count(name_id, amount)
 
 
@@ -199,7 +259,7 @@ func note(entry: String, at := Vector2(320, 180)) -> bool:
 		return false
 	for item: Dictionary in W3Kats.fact(id, "DEX"):
 		if item.id == entry:
-			_give(at, 3.0 + 4.0 * float(item.rare), true, RetroUI.ACCENT_AMBER)
+			game.vardiya.windfall += _give(at, 3.0 + 4.0 * float(item.rare), true, RetroUI.ACCENT_AMBER)
 			game.tell(&"found", {"id": id, "name": item.name, "text": item.text, "rare": item.rare})
 	return true
 

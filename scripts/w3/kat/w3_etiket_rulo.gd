@@ -248,7 +248,6 @@ func _gain(at: int, amount: int) -> void:
 	while int(roll.lv) < MOST and int(roll.xp) >= XP_AT[int(roll.lv)]:
 		roll.lv = int(roll.lv) + 1
 		roll.load = 1.0
-		k.grew(int(roll.lv))
 		k.play("buyuk", 0.9 + 0.1 * int(roll.lv))
 		if not k.quiet:
 			k.fx.word(slot_area(at).get_center(), "%s Sv.%d" % [title_of(roll), roll.lv], tint_of(roll.kind), 11, 1.1)

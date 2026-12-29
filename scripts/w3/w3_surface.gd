@@ -94,7 +94,7 @@ func _draw_doors() -> void:
 			continue
 		var x := side * (W3Shaft.HALF + 4.0)
 		if room.is_open():
-			_name_plate(Vector2(side * 24.0, y - W3Shaft.DOOR - 6.0), room.data.title.to_upper(), room.data.coin_tint)
+			_name_plate(Vector2(side * 24.0, y - W3Shaft.DOOR - 6.0), MelezCatalog.upper(room.data.title), room.data.coin_tint)
 			if game.here == null and game.progress.boss_waiting(room.index) != "":
 				var words := "< BOSS BURADA" if side < 0.0 else "BOSS BURADA >"
 				var spot := Vector2(side * (30.0 + 3.0 * sin(_clock * 5.0)) - FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x * 0.5, y - W3Shaft.DOOR - 17.0).round()

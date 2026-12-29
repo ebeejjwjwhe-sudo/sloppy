@@ -32,7 +32,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if "vardiya" in want:
-		await _live_shift()
+		await _live_shift(want.slice(want.find("vardiya") + 1))
 		get_tree().quit()
 		return
 	if "kilik" in want:
@@ -134,67 +134,52 @@ func _save(title: String, frames := 45) -> void:
 	_view.get_texture().get_image().save_png(_folder + "/" + title + ".png")
 
 
-## Dolap, kat dersi, kural kartı, vardiya, kasa, kaybetme ve defter kartı: hepsi oyunun kendi pencereleriyle.
-func _live_shift() -> void:
-	GameManager.guide_seen.append_array(["w3_film", "w3_baki"])
-	seed(11)
-	_new_game(W3Progress.COINS)
-	var p := _game.progress
-	p.seen.erase("kilik_ders")
-	_game.player.position = Vector2(W3Surface.CLOSET_AT.x + 18.0, 0)
-	await _save("1_dolap_ders", 90)
-	(_game.get_node("Ders") as W3DersUI)._finish()
-	await _save("2_dolap", 40)
-	var at := W3Progress.room_index("asfalt")
-	_place(at, 200.0)
-	await _wait(0.4)
-	_game.play_kat(_game.rooms[at])
-	await _save("3_ders", 160)
-	(_game.get_node("Kat Ders") as W3KatDersUI)._at = 3
-	(_game.get_node("Kat Ders") as W3KatDersUI)._next()
-	await _save("4_ders_fis", 100)
-	var pick := _game.get_node("Secim") as W3SecimUI
-	_say("ders bitince kural kartı açılır", pick.visible and _game.held)
-	await _save("5_kural", 60)
-	pick._take(1)
-	await _wait(0.6)
-	(_game.get_node("Kat Ders") as W3KatDersUI).stop()
-	_say("kart seçilince vardiya başlar", not _game.held and _game.vardiya.phase == "tur")
-	await _save("6_vardiya", 70)
-	_game.earn(at, 900.0)
-	_game.vardiya.count("", _game.vardiya.need)
-	await _save("7_ara", 80)
-	_say("vardiya dolunca seçim açılır", pick.visible)
-	pick._take(0)
-	await _wait(0.7)
-	_game.vardiya.left = 5.0
-	await _save("8_iki", 40)
-	_game.vardiya.left = 0.01
-	await _save("9_bitti", 30)
-	p.picked = -2
-	_game.leave_kat()
-	await _save("10_defter", 80)
-	_say("kattan çıkınca bedava kart", pick.visible)
-	var had := p.levels.size()
-	pick._take(0)
-	await _wait(0.8)
-	_say("kart alındı", p.levels.size() == had + 1)
-	if pick.visible:
-		pick._press(0)
-	_game.get_node("Tree").toggle()
-	await _save("11_agac", 60)
-	_game.get_node("Tree").toggle()
-	await _wait(0.3)
-	_place(at, W3Room.SLOT_AT)
-	await _save("12_oda", 60)
-	for id: String in ["poligon", "ameliyat"]:
+## İş zinciri bir katta uçtan uca: başlık, Buldok'un gösterisi, iş kartı, oyun, sonuç penceresi, sıradaki iş. "vardiya <kat> ..."
+func _live_shift(kats: Array) -> void:
+	for id: String in kats:
+		GameManager.guide_seen.append_array(["w3_film", "w3_baki"])
+		seed(5)
 		_new_game(W3Progress.COINS)
-		_game.progress.seen.append("oyna_" + id)
-		_game.play_kat(_game.rooms[W3Progress.room_index(id)])
-		(_game.get_node("Secim") as W3SecimUI)._press(0)
-		await _wait(0.4)
-		(_game.get_node("Secim") as W3SecimUI)._press(0)
-		await _save("13_" + id, 60)
+		for mark: String in ["izle_" + id, "isin_" + id]:
+			_game.progress.seen.erase(mark)
+		var v := _game.vardiya
+		var at := W3Progress.room_index(id)
+		_place(at, 200.0)
+		await _wait(0.3)
+		_game.play_kat(_game.rooms[at])
+		var show := _game.get_node("Goster")
+		await _save(id + "_1_baslik", 50)
+		_say(id + ": başlık açılır", show.state == "baslik")
+		while show.state == "baslik":
+			await get_tree().process_frame
+		for n in 3:
+			await _wait(float(W3Kats.fact(id, "SHOW").time) * 0.29)
+			await _save("%s_2_goster%d" % [id, n + 1], 1)
+		while show.state == "goster":
+			await get_tree().process_frame
+		await _save(id + "_3_kart", 40)
+		_say(id + ": gösteri bitince iş kartı", show.state == "kart" and v.warm)
+		await _wait(2.6)
+		await _save(id + "_4_tur", 1)
+		v.count("", v.need)
+		await _wait(0.2)
+		_say(id + ": ısınma sürer, dokunmadan sayılmaz", v.phase == "tur" and not _game.showing and v.have == 0.0)
+		Input.action_press(&"attack")
+		await _wait(0.1)
+		Input.action_release(&"attack")
+		await _wait(0.1)
+		_say(id + ": ilk tıkla iş başlar", not v.asleep())
+		v.count("", v.need)
+		await _wait(1.7)
+		var end := _game.get_node("Sonuc")
+		await _save(id + "_5_sonuc", 1)
+		_say(id + ": sonuç penceresi", end.busy())
+		end._go()
+		await _wait(2.6)
+		await _save(id + "_6_is", 1)
+		_say(id + ": sıradaki iş", v.phase == "tur" and v.turn == 1)
+		_game.leave_kat()
+		await _wait(0.3)
 
 
 ## Gerçek kostüm, form ve iz seçimi. Oyuncunun dosyasına yazmadan kayıt dönüşünü de dene.

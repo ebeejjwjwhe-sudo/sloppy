@@ -39,6 +39,8 @@ const JOB_REST := 16.0
 var _job := ""
 var _job_age := 99.0
 var _job_shown := {}
+var _goal_have := 0.0
+var _goal_pop := 0.0
 
 
 func _ready() -> void:
@@ -95,9 +97,9 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 		&"gold":
 			_stamp = {"name": "GELİR +%%%d" % roundi(W3Tracks.GOLD_GAIN * 100.0), "joke": "Kalıcı. Hem de gizli. Kimseye söyleme.", "tint": RetroUI.ACCENT_AMBER, "top": "GİZLİ ALTIN KISAYOL  %d/%d" % [detail.count, W3Tracks.LIST.size()]}
 			_stamp_age = 0.0
-		&"combo":
+		&"combo" when not game.vardiya.chain:
 			_queue_stamp({"name": detail.name, "joke": detail.text, "tint": W3Forms.tint(game.progress.form) if detail.baki else Color("d79bff"), "top": "BAKİ KOMBOSU" if detail.baki else "YENİ KOMBO", "pile": "KOMBO", "more": "Hepsi KATALOG'da yazıyor."})
-		&"job":
+		&"job" when not game.vardiya.chain:
 			var row: Dictionary = W3Progress.job_list(detail.id).filter(func(item: Dictionary) -> bool: return item.id == detail.job)[0]
 			# Seri gibi hiç durmayan sayaçlar şeridi kapmasın: az önce gösterilen iş bir süre öne gelmez.
 			if detail.done or _clock - float(_job_shown.get(detail.job, -99.0)) > (JOB_REST if float(row.need) > 12.0 else 0.0):
@@ -121,7 +123,7 @@ func _on_event(event: StringName, detail: Dictionary) -> void:
 			if not detail.peek.is_empty():
 				_peek = detail.peek
 				_peek_age = 0.0
-		&"found":
+		&"found" when not game.vardiya.chain:
 			_push_find({"head": "YENİ: " + str(detail.name), "text": detail.text, "tint": RARE[mini(int(detail.rare), 5)]})
 		&"shout":
 			_shout = detail
@@ -178,6 +180,7 @@ func _process(delta: float) -> void:
 	_return_age += delta
 	_note_left -= delta
 	_job_age += delta
+	_goal_pop = maxf(0.0, _goal_pop - delta * 4.0)
 	if not _returning():
 		_stamp_age += delta
 		_shout_age += delta
@@ -340,6 +343,8 @@ func _draw_kat() -> void:
 	_text(Vector2(34 + BOLD.get_string_size(purse, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 14), "+%s/sn" % (W3Progress.short(game.rate[at]) if game.rate[at] >= 10.0 else "%.1f" % game.rate[at]), RetroUI.TEXT_DIM, 8, THIN)
 	if game.cosku.on(at) or p.wild_due(at):
 		_draw_countdown(data.id, Rect2(158, 3, 318, 14))
+	elif game.vardiya.chain:
+		_draw_goal(data.id, p.jobs_done(at))
 	else:
 		_draw_jobs(data.id, p.jobs_done(at))
 	var ready := 0
@@ -406,6 +411,47 @@ func _draw_peek() -> void:
 	_view.draw_rect(paper, RetroUI.TEXT_LIGHT)
 	_view.draw_colored_polygon(PackedVector2Array([Vector2(paper.end.x, 288), Vector2(paper.end.x + 16, 296), Vector2(paper.end.x, 300)]), RetroUI.TEXT_LIGHT)
 	_view.draw_multiline_string(THIN, paper.position + Vector2(7, 14), _peek.line, HORIZONTAL_ALIGNMENT_LEFT, 190, 12, -1, RetroUI.INK_BLACK)
+
+
+## İş zinciri: yedi kutu ve TEK hedef. İlerledikçe parlar; saat ya da can yalnız işliyorsa görünür.
+func _draw_goal(kat: String, count: int) -> void:
+	var v := game.vardiya
+	for i in W3Progress.job_list(kat).size():
+		var spot := Rect2(150 + i * 9 + (4 if i >= W3Progress.NEED else 0), 7, 7, 7)
+		_view.draw_rect(spot.grow(1.0), RetroUI.INK_BLACK)
+		_view.draw_rect(spot, (RetroUI.ACCENT_GREEN if i < W3Progress.NEED else RetroUI.ACCENT_AMBER) if i < count else (Color.WHITE.lerp(RetroUI.CHIP, 0.5 + 0.5 * sin(_clock * 5.0)) if i == count and not v.warm else RetroUI.CHIP))
+	var bar := Rect2(222, 2, 254, 16)
+	if v.phase != "tur":
+		_view.draw_rect(bar, RetroUI.INK_BLACK)
+		_say(bar.get_center() + Vector2(0, 4), "İZLE, SIRA SENDE" if game.showing else "", RetroUI.TEXT_LIGHT, 9)
+		return
+	if v.have > _goal_have:
+		_goal_pop = 1.0
+	_goal_have = v.have
+	var share := clampf(v.have / v.need, 0.0, 1.0)
+	var worry: bool = v.uses_time() and v.left < 8.0 or not v.untimed() and not v.uses_time() and v.hearts == 1
+	var tint := RetroUI.ACCENT_RED.lerp(RetroUI.ACCENT_AMBER, 0.5 + 0.5 * sin(_clock * 12.0)) if worry else RetroUI.PEN_GREEN
+	_view.draw_rect(bar.grow(1.0 + _goal_pop), RetroUI.ACCENT_AMBER if _goal_pop > 0.0 else RetroUI.INK_BLACK)
+	_view.draw_rect(bar, RetroUI.INK_BLACK)
+	_view.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), tint.lerp(Color.WHITE, 0.5 * _goal_pop))
+	var tally := "%d/%d" % [int(v.have), int(v.need)]
+	if v.uses_time():
+		tally += "   %d sn" % ceili(maxf(0.0, v.left))
+	var wide := BOLD.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	if not v.untimed() and not v.uses_time():
+		for i in W3Vardiya.HEARTS:
+			var spot := bar.end - Vector2(8.0 + i * 10.0, 8.0)
+			_view.draw_rect(Rect2(spot - Vector2(4, 4), Vector2(8, 8)), RetroUI.INK_BLACK)
+			_view.draw_rect(Rect2(spot - Vector2(3, 3), Vector2(6, 6)), RetroUI.ACCENT_RED if i < v.hearts else RetroUI.CHIP)
+		wide += 34.0
+	var words: String = v.goal.text
+	var size := 11
+	while size > 7 and BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > bar.size.x - wide - 16.0:
+		size -= 1
+	_text(Vector2(bar.position.x + 5, 14), words, RetroUI.TEXT_LIGHT, size)
+	_text(Vector2(bar.end.x - 5 - wide, 14), tally, RetroUI.ACCENT_AMBER.lerp(Color.WHITE, _goal_pop), 11)
+	if v.uses_time():
+		_view.draw_rect(Rect2(0, 20, 640.0 * clampf(v.left / v.time, 0.0, 1.0), 2), RetroUI.ACCENT_RED if worry else RetroUI.ACCENT_GREEN)
 
 
 # Geçiş fişinin şeridi: beş yeşil kutu yolu açar, son ikisi yavru içindir. Yanında tek bir iş yazar.
@@ -485,6 +531,9 @@ func _draw_sheet(kat: String) -> void:
 		_view.draw_colored_polygon(PackedVector2Array([Vector2(x, area.end.y), Vector2(x + area.size.x / 28.0, area.end.y + 4), Vector2(x + area.size.x / 14.0, area.end.y)]), RetroUI.STICKER)
 	_text(area.position + Vector2(8, 13), "GEÇİŞ FİŞİ", RetroUI.TEXT_DARK, 11)
 	var count := p.jobs_done(W3Progress.room_index(kat))
+	# Vardiyalı katta işler sırayla oynanır: sıradaki işaretlidir.
+	var open := list.filter(func(item: Dictionary) -> bool: return not p.job_done(kat, item))
+	var next: String = open[0].id if W3Vardiya.has(kat) and not open.is_empty() else ""
 	var tally := "%d/%d" % [count, list.size()]
 	_text(Vector2(area.end.x - 8 - BOLD.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, area.position.y + 13), tally, RetroUI.PEN_RED, 11)
 	_view.draw_dashed_line(area.position + Vector2(8, 18), Vector2(area.end.x - 8, area.position.y + 18), RetroUI.PENCIL, 1.0, 3.0)
@@ -492,6 +541,8 @@ func _draw_sheet(kat: String) -> void:
 		var item: Dictionary = list[i]
 		var done := p.job_done(kat, item)
 		var at := area.position + Vector2(8, 30 + i * 13)
+		if item.id == next:
+			_view.draw_rect(Rect2(area.position.x + 3, at.y - 10, area.size.x - 6, 13), Color(RetroUI.ACCENT_AMBER, 0.45 + 0.15 * sin(_clock * 4.0)))
 		_view.draw_rect(Rect2(at + Vector2(0, -7), Vector2(7, 7)), RetroUI.PENCIL, false, 1.0)
 		if done:
 			_view.draw_polyline(PackedVector2Array([at + Vector2(0, -5), at + Vector2(3, -1), at + Vector2(9, -10)]), RetroUI.PEN_RED, 2.0)

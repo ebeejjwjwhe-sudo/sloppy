@@ -28,14 +28,19 @@ const HOW: Array[String] = [
 	"Sağ tık: elindekini boş yerine geri koy.",
 ]
 const COUNT := "Çıkan parça"
+const SHOW := {
+	"verb": "HASTANIN İÇİNİ BOŞALT", "pay": "Kenardan dışarı çıkan her parça para verir.",
+	"steps": [["cift", "Organa çift tıkla, eline gelsin"], ["tut", "Eşyaların yanında tut"], ["birak", "Bırak, dışarı uçsunlar"]],
+	"time": 10.0, "warm": 12, "goal": "12 parça çıkar",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "hasta", "text": "14 hastayı taburcu et", "need": 14},
-	{"id": "karisim", "text": "6 ayrı karışım dik", "need": 6, "most": true},
-	{"id": "zincir", "text": "Tek basışta 20 parça çıkar", "need": 20, "most": true},
-	{"id": "dert", "text": "35 inatçı derdi çıkar", "need": 35},
-	{"id": "ye", "text": "Mideye 150 parça yedir", "need": 150},
-	{"id": "cift", "text": "3 kez aynı organı çift dik", "need": 3},
-	{"id": "uc", "text": "Bir organı Sv.3 yap", "need": 3, "most": true},
+	{"id": "zincir", "text": "Tek basışta 12 parça çıkar", "need": 12, "most": true, "did": "Tek basışta çıkan", "how": [["tut", "Halka büyüyene kadar tut"], ["birak", "Kalabalığın yanında bırak"]]},
+	{"id": "karisim", "text": "3 ayrı organ karışımı dik", "need": 3, "most": true, "did": "Ayrı karışım", "how": [["cift", "Bir organ al"], ["cift", "Elindeyken BAŞKA organa çift tıkla"], ["tut", "Yeni aleti kullan"]]},
+	{"id": "hasta", "text": "3 hastayı taburcu et", "need": 3, "did": "Taburcu hasta", "how": [["birak", "İçinde eşya bırakma"], ["bak", "Bitince yeni hasta yatar"]]},
+	{"id": "ye", "text": "MİDE'ye 25 parça yedir", "need": 25, "did": "Midenin yediği", "how": [["cift", "Yeşil MİDE'yi eline al"], ["tut", "Eşyaların üstünde tut, yutsun"]]},
+	{"id": "dert", "text": "6 inatçı derdi çıkar", "need": 6, "did": "Çıkan inatçı dert", "how": [["bak", "Tıkaç, gaz, sakız, mikrop, buz"], ["birak", "Üstüne üst üste bas"]]},
+	{"id": "cift", "text": "Aynı organdan ikisini dik", "need": 1, "did": "Çift dikiş", "how": [["cift", "Bir organı eline al"], ["cift", "Aynısının üstüne çift tıkla"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "HASTA KALKTI, SIRA SENDE", "text": "Hasta seni masaya yatırdı. Bu senin için! Durmadan bozuk dosya yağıyor, organların iki kat güçlü. Boşalt!", "wait": "GÖSTERİ BİTSİN, HASTA KALKACAK"}
@@ -254,6 +259,24 @@ func _spot() -> Vector2:
 	return rim(randf() * TAU, sqrt(randf()) * 0.84)
 
 
+## İşin malzemesi masada hazır olsun: tek basışlık kalabalık, dikilecek eş organ.
+func asked(name_id: String) -> void:
+	match name_id:
+		"zincir":
+			for i in maxi(0, 18 - left_inside()):
+				_piece(randi() % 14, _spot(), {"z": 60.0 + i * 5.0, "vz": -10.0})
+		"cift":
+			_twin()
+
+
+## Karında aynı organdan iki tane bulunur.
+func _twin() -> void:
+	var kinds: Array = slots.map(func(one: Dictionary) -> int: return int(one.what)).filter(func(what: int) -> bool: return what >= 0 and what < 4)
+	if kinds.is_empty() or slots.size() > SPOTS.size() or kinds.any(func(what: int) -> bool: return kinds.count(what) > 1):
+		return
+	slots.append({"what": kinds.pick_random(), "at": MID + Vector2(0, -6), "wait": randf_range(1.0, 3.0), "beat": 0.0, "gift": false})
+
+
 func _want() -> int:
 	return mini(MOST - 24, int((24.0 + up("dolu")) * (1.5 if has_up("ikiz") else 1.0)))
 
@@ -307,6 +330,8 @@ func _admit() -> void:
 	places.append(MID + Vector2(0, -6))
 	for i in inside.size():
 		slots.append({"what": inside[i], "at": places[i], "wait": randf_range(1.0, 3.0), "beat": 0.0, "gift": gift >= 0 and i == inside.size() - 1})
+	if asks("cift"):
+		_twin()
 	for i in _want():
 		_piece(randi() % 14, _spot(), {"z": 60.0 + i * 5.0, "vz": -10.0})
 	if organ.runs >= 20:
@@ -428,8 +453,6 @@ func _out(j: Dictionary, free := false, eaten := false) -> void:
 	if int(j.n) >= CORK and int(j.n) <= ICE and (int(j.n) != GERM or not j.guest):
 		job("dert")
 	organ.gain(self, hand, 1 + lv("staj") / 2)
-	for i in 4:
-		job("uc", float(organ.rank(i)))
 	if hits == 20:
 		note("yirmi", j.at)
 	if hits in [10, 20, 30, 50]:
@@ -498,7 +521,7 @@ func _flow(delta: float) -> void:
 	if nest.on:
 		nest.step(delta)
 		return
-	_nest_in -= delta
+	_nest_in -= delta * event_pace()
 	if cheer > 0.0:
 		cheer -= delta
 		if cheer <= 0.0:
@@ -707,18 +730,10 @@ func _take(what: Dictionary) -> void:
 	play("bant", 1.1)
 	jolt(2.0, 0.15)
 	note(Organ.entry_of(kind), where)
-	job("karisim", float(found()))
+	job_kind("karisim", kind)
 	if kind >= 6:
 		job("cift")
 	shout(Organ.name_of(Organ.entry_of(kind)), Organ.TINT[got])
-
-
-func found() -> int:
-	var sum := 0
-	for i in 10:
-		if game.progress.dex.has("ameliyat:" + Organ.entry_of(i)):
-			sum += 1
-	return sum
 
 
 ## Yalnız son dikilen organı bırakır.
@@ -1494,7 +1509,7 @@ func _step_event(delta: float) -> void:
 	if nest.on:
 		return
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and organ.runs >= 30:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

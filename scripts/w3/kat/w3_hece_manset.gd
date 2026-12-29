@@ -81,8 +81,8 @@ func tick(delta: float) -> void:
 	if not show.is_empty():
 		_play(delta)
 		return
-	wait -= delta
-	if wait > 0.0 or k.first:
+	wait -= delta * k.push("haber", 3.0)
+	if wait > 0.0 or k.first or k.game.vardiya.calm() and not k.asks("haber"):
 		return
 	_late -= delta
 	if _late <= 0.0:
@@ -138,6 +138,7 @@ func start(who: int, what: int, did: int, by: int) -> void:
 	k.play("duduk", 1.4)
 	k.jolt(2.5, 0.25)
 	k.note("manset", home)
+	k.job("haber")
 	k.note("did%d" % did, home)
 	if seen() >= 10:
 		k.note("yazar", home)

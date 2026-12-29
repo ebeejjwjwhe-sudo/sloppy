@@ -467,7 +467,7 @@ func _finale(shake: Vector2) -> void:
 
 ## İlk canlı sevinene kadar bir imleç ÇÖL'ü YAĞMUR'un üstüne taşıyıp gösterir.
 func _teach() -> void:
-	if k.masa.runs > 7 or not k.finale.is_empty() or k.windows.size() < 2:
+	if k.guided() or k.masa.runs > 7 or not k.finale.is_empty() or k.windows.size() < 2:
 		return
 	if k.masa.runs > 0:
 		k.text(Vector2(320, 342), "ŞERİT: KENARDAN AZICIK BİNDİR.   GENİŞ: İYİCE ÜSTÜNE GETİR.", 11)

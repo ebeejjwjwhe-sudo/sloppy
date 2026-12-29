@@ -401,7 +401,7 @@ func _hand() -> void:
 
 ## İlk dakikada bir el önce organa çift tıklar, sonra parçaların yanında basılı tutmayı gösterir.
 func _teach() -> void:
-	if k.organ.runs > 14 or not k.finale.is_empty() or k.swap > 0.0 or k.slots.is_empty():
+	if k.guided() or k.organ.runs > 14 or not k.finale.is_empty() or k.swap > 0.0 or k.slots.is_empty():
 		return
 	var t := fposmod(k.clock, 2.4)
 	if k.hand.is_empty():

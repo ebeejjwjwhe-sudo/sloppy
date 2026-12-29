@@ -63,6 +63,13 @@ var here: W3Room
 var quiet := false
 ## Giriş filmi, menü gibi şeyler oynarken adım durur.
 var held := false
+## BULDOK GÖSTERİYOR: katı kendi robotu oynar, oyuncunun girdisi okunmaz (w3_goster_ui.gd).
+var showing := false
+## Katta hangi tuş en son ne zaman kullanıldı (robot da oyuncu da): adım şeridi buna bakıp yanar. Adları W3GosterUI.KEYS'tedir.
+var touched: Dictionary[String, float] = {}
+var _held_fire := false
+var _last_tap := -9.0
+var _last_aim := Vector2.ZERO
 var time := 0.0
 var view := Rect2(-320, -180, 640, 360)
 ## Son saniyelerin gelir ölçümü (oda başına).
@@ -207,7 +214,10 @@ func _read_input() -> void:
 			kat.pad.clear()
 		return
 	if kat != null:
-		_read_kat()
+		if not showing:
+			_read_kat()
+		elif Input.is_action_just_pressed(&"w3_out"):
+			leave_kat()
 		return
 	if lane != null and Input.is_action_just_pressed(&"w3_out"):
 		leave_lane()
@@ -314,8 +324,44 @@ func tick_kat(delta: float) -> void:
 	if kaos.frozen():
 		kat.pad.settle()
 		return
+	if showing:
+		kat.bot(delta)
+	if not quiet:
+		_note_touch(kat.pad)
 	vardiya.tick(delta)
 	kat.tick(delta * kaos.pace())
+
+
+func _note_touch(pad: W3Pad) -> void:
+	if pad.fire:
+		touched["tut"] = time
+	elif _held_fire:
+		touched["birak"] = time
+	_held_fire = pad.fire
+	if pad.tap:
+		touched["tikla"] = time
+		if time - _last_tap < 0.4:
+			touched["cift"] = time
+		_last_tap = time
+	if pad.alt or pad.grip:
+		touched["sag"] = time
+	if pad.move.x != 0.0:
+		touched["ad"] = time
+	if pad.move != Vector2.ZERO:
+		touched["wasd"] = time
+	if pad.fill:
+		touched["f"] = time
+	if pad.hop:
+		touched["bosluk"] = time
+	if pad.dash:
+		touched["shift"] = time
+	if pad.digit > 0:
+		touched["rakam"] = time
+	if pad.aim.distance_to(_last_aim) > 1.5:
+		touched["fare"] = time
+		if pad.fire:
+			touched["surukle"] = time
+	_last_aim = pad.aim
 
 
 func _tick_income(delta: float) -> void:
@@ -471,6 +517,8 @@ func leave_kat() -> void:
 		return
 	cosku.stop()
 	vardiya.leave()
+	showing = false
+	touched.clear()
 	kat.finish()
 	if progress.stack.erase(kat.id):
 		kat.room.refresh_rules()
@@ -570,7 +618,7 @@ func _read_kat() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if kat == null or held:
+	if kat == null or held or showing:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		kat.pad.alt = true
@@ -874,6 +922,7 @@ func work(id: String, job: String, amount := 1.0) -> void:
 	if not done:
 		return
 	p.gain(at, prize)
+	vardiya.windfall += prize
 	audio.play("basamak", 0.8 + 0.06 * p.jobs_done(at), 60)
 	audio.play("al", 1.2, 60)
 	if p.jobs_done(at) == W3Progress.NEED:

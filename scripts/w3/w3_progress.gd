@@ -79,6 +79,8 @@ var found: Array[String] = []
 var feats: Dictionary[String, float] = {}
 ## Geçiş fişi: "kat:iş" -> sayaç (işler W3Kat JOBS'tadır).
 var jobs: Dictionary[String, float] = {}
+## Katın saatli işlerinde saniyede kazanılan, keşif ve iş ödülü hariç (W3Vardiya MESAİ hedefini buna göre kurar).
+var pace: Dictionary[String, float] = {}
 ## Coşkusu görülen katlar (w3_cosku.gd).
 var wild: Array[String] = []
 ## Bu oturumda hangi olay kaç kez görüldü ("kat:olay"); kaydedilmez, yalnız çeşit içindir.
@@ -369,6 +371,7 @@ func restore(state: Dictionary) -> void:
 
 func _restore_jobs(state: Dictionary) -> void:
 	jobs.clear()
+	pace.clear()
 	var sheet := _table(state, "jobs")
 	for i in rooms().size():
 		var id := rooms()[i].id
@@ -377,10 +380,18 @@ func _restore_jobs(state: Dictionary) -> void:
 			var count := clampf(_number(sheet, id + ":" + item.id), 0.0, float(item.need))
 			if count > 0.0:
 				jobs[id + ":" + item.id] = count
+		var rate := _number(_table(state, "pace"), id)
+		if rate > 0.0:
+			pace[id] = rate
 		# Fişten önceki kayıt: geçilmiş kat geçilmiş, dizilmiş basamak dizilmiş sayılır.
 		if not state.has("jobs"):
 			for k in NEED if i < opened - 1 or feat(id) >= OLD_GOALS[i] else laid(i):
 				jobs[id + ":" + list[k].id] = float(list[k].need)
+		# Fişin işleri sonradan değişse de bir kez çıldırmış kat geçilmiş kalır.
+		elif id in _list(state, "wild"):
+			for item: Dictionary in list:
+				if jobs_done(i) < NEED:
+					jobs[id + ":" + item.id] = float(item.need)
 
 
 func _restore_tracks(state: Dictionary) -> void:
@@ -431,7 +442,7 @@ static func _table(state: Dictionary, key: String) -> Dictionary:
 
 
 func state() -> Dictionary:
-	return {"v": VERSION, "feats": feats, "jobs": jobs, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "rulo": rulo, "kase": kase, "asfalt": asfalt, "agiz": agiz, "tasma": tasma, "pencere": pencere, "nakil": nakil, "kamera": kamera, "yuk": yuk, "fikstur": fikstur, "ring": ring, "sergi": sergi, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
+	return {"v": VERSION, "feats": feats, "jobs": jobs, "pace": pace, "wild": wild, "dex": dex, "tahta": tahta, "mutfak": mutfak, "silahlik": silahlik, "rulo": rulo, "kase": kase, "asfalt": asfalt, "agiz": agiz, "tasma": tasma, "pencere": pencere, "nakil": nakil, "kamera": kamera, "yuk": yuk, "fikstur": fikstur, "ring": ring, "sergi": sergi, "combos": combos, "wallet": wallet, "earned": earned, "pups": pups, "steps": steps, "opened": opened, "door_paid": door_paid, "hatch_open": hatch_open,
 		"boss_wins": boss_wins, "deep_wins": deep_wins, "imza": imza, "sozcuk": sozcuk, "islem": islem, "kills": kills, "seconds": seconds, "boards": boards, "levels": levels, "found": found, "pastes": pastes, "picked": picked, "offered": offered, "rekor": rekor, "seen": seen,
 		"laps": laps, "best": best, "tapes": tapes, "golds": golds, "pocket": pocket, "skin": skin, "trail": trail,
 		"met_baki": met_baki, "form": form, "memories": memories}

@@ -33,14 +33,19 @@ const HOW: Array[String] = [
 	"Işığı yanan kapıya koş, hepsini kamyonete at. Sağ tık: eser fırlat.",
 ]
 const COUNT := "Kaçırılan eser"
+const SHOW := {
+	"verb": "ESER ÇAL, KAPIYA KAÇ", "pay": "Kapıdan çıkardığın her eser para verir.",
+	"steps": [["fare", "Esere değ, başına yığılsın"], ["tut", "Bekçi gelince tut, heykel ol"], ["fare", "Işıklı kapıya koş"]],
+	"time": 11.0, "warm": 3, "goal": "3 eser kaçır",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "kacir", "text": "70 eser kaçır", "need": 70},
-	{"id": "kule", "text": "6 eserlik kule yap", "need": 6, "most": true},
-	{"id": "carp", "text": "90 bekçi devir", "need": 90},
-	{"id": "sonan", "text": "5 kez SON ANDA don", "need": 5},
-	{"id": "karisim", "text": "7 ayrı karışım yap", "need": 7, "most": true},
-	{"id": "bas", "text": "2 baş eser kaçır", "need": 2},
-	{"id": "uc", "text": "Bir cinsi Sv.3 yap", "need": 3, "most": true},
+	{"id": "kule", "text": "Başına 5 eser yığ", "need": 5, "most": true, "did": "En yüksek kule", "how": [["fare", "5 esere art arda değ"], ["bak", "Yığın büyüdükçe yavaşlarsın"]]},
+	{"id": "kacir", "text": "15 eser kaçır", "need": 15, "did": "Kaçırılan eser", "how": [["fare", "Eserleri topla"], ["fare", "Işığı yanan kapıya koş"]]},
+	{"id": "sonan", "text": "2 kez SON ANDA heykel ol", "need": 2, "did": "Son anda duruş", "how": [["bak", "Bekçi burnuna kadar gelsin"], ["tut", "O an basılı tut, çarpar geçer"]]},
+	{"id": "carp", "text": "15 bekçi devir", "need": 15, "did": "Devrilen bekçi", "how": [["tut", "Heykel ol, bekçiler çarpışsın"], ["sag", "Ya da eser fırlat"]]},
+	{"id": "karisim", "text": "3 ayrı karışım yap", "need": 3, "most": true, "did": "Ayrı karışım", "how": [["fare", "İki AYRI renk eseri üst üste al"], ["bak", "Yan yana duran ikili iş görür"]]},
+	{"id": "bas", "text": "Baş eseri kaçır", "need": 1, "sec": 80, "did": "Kaçan baş eser", "how": [["tut", "Camın önünde dur, bekçi cama çarpsın"], ["sag", "Eser fırlat"], ["fare", "Kırılınca al, kaç"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "BEDAVA MÜZE GECESİ", "text": "Kapılar açıldı, herkes içeride, eserler yağıyor! Yığ, don, kaçır.", "wait": "GÖSTERİ BİTSİN, KAPILAR AÇILACAK"}
@@ -225,7 +230,6 @@ func _keep() -> void:
 
 func _learn(t: int, amount: int) -> void:
 	depo.gain(self, t, amount)
-	job("uc", float(depo.rank(t)))
 
 
 # ---------------------------------------------------------------- sayılar
@@ -1046,17 +1050,10 @@ func fuse(kind: int, at: Vector2, way: Vector2, weak: float, by_hand: bool) -> v
 	if not by_hand:
 		return
 	note(Depo.entry_of(kind), at)
-	job("karisim", float(found()))
+	job_kind("karisim", kind)
 	shout(Depo.name_of(Depo.entry_of(kind)), Depo.TINT[Depo.PAIRS[kind][0] if kind < 6 else kind - 6])
 	if depo.sewn(self, kind):
 		_signed(kind)
-
-
-func found() -> int:
-	var sum := 0
-	for i in 10:
-		sum += int(game.progress.dex.has("muze:" + Depo.entry_of(i)))
-	return sum
 
 
 ## En kalabalık bekçi yeri.
@@ -1260,7 +1257,7 @@ func _step_big(delta: float) -> void:
 		big.hurt = maxf(0.0, float(big.hurt) - delta)
 		return
 	var about := has_big() or loose.any(func(item: Dictionary) -> bool: return int(item.art.big) >= 0) or acts.any(func(act: Dictionary) -> bool: return int(act.kind) == 80 and int(act.art.big) >= 0)
-	if _to_big <= 0 and not about and finale.is_empty():
+	if (_to_big <= 0 or asks("bas")) and not about and finale.is_empty() and not game.vardiya.calm():
 		_call_big()
 
 
@@ -1551,7 +1548,7 @@ func _step_event(delta: float) -> void:
 	if _is("lazer"):
 		_step_beams()
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and depo.runs >= 6:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

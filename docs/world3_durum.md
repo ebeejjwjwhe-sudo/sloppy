@@ -10,13 +10,13 @@ Tasarım: docs/world3_tasarim.md. Kurallar ve denetim komutları: docs/notlar/wo
 - İndirme Gölü'nde 4 derinlik, 24 balık (8 ayrı sürüş, 6 ayrı yutma huyu), 12 olay, 14 geliştirme, dev midesi ve gölün tıpası var. Tıpa çekilince daha pahalı yeni bir göl gelir.
 - Dev Madeni'nde beş katman, 14 yutulmuş dev eşya, 5 yaratık, 8 olay, 16 geliştirme, Hapşu ve Taş Kalp var. Kalbi çalınca başka renkte, daha sert bir dev gelir.
 - İlk Boss kurulum penceresi: attığı her şey sağ tıkla çizilip kesilir ve ona döner; kestikçe kombo uzar, makas hızlanır. Üç form, her formda pencere kesilir, sonunda deliren bir ekran kafa kalır. İlk girişte oynatarak öğretir.
-- Her katın 7 işlik GEÇİŞ FİŞİ var: 5 iş yolu açar, her iş bir basamak, 7 iş bir yavru verir. Kapı parayla açılır.
+- Her katın 7 işlik GEÇİŞ FİŞİ var: 5 iş yolu açar, her iş bir basamak, 7 iş bir yavru verir. Kapı parayla açılır. 15 katta işler tek tek oynanır (İŞ ZİNCİRİ): Buldok gösterir, sıra oyuncuya geçer, her işten sonra SONUÇ, en son MESAİ, sonra sonsuz VARDİYA.
 - Kuzuların İntikamı'nda silah tarifleri var: 4 huy, 6 tepkime, 4 çift, 8 evrim, 6 kaynaşma, 3 son kaynaşma. Hepsi KATALOG'un TARİFLER sekmesinde.
 - Sistem Piyangosu'nda çiviler topa iskambil kâğıdı takar: 4 takım, 7 el, 4 bağ, 12 evrim, 6 kaynaşma, 3 son çivi. Kurulan tahta kayda yazılır.
 - Slop Büfe'de tabak müşteriye giderken tezgâhtaki 5 aletin üstünden geçer: 4 tat, 6 lezzet, 4 çift, 3 tabak, 8 evrim, 6 kaynaşma, 3 son alet. Aletlerin sırası önemlidir, kurulan hat kayda yazılır.
 - Slop Poligonu'nda slop'u nasıl vurduğun önemlidir: 12 numara şarjöre 4 cins mermi koyar, iki mermi 10 özel atıştan birini açar. 8 silah balonla iner, 8 evrim, koli bandıyla 6 kaynaşma, 3 son silah var. Kılıf (3 silah) kayda yazılır.
 - Etiket Sökme'de kopan etiketin arkası yapışkandır, öbürlerine sürülür ve yumak olur; yumak rafta ruloya dönüşür: 4 yapışkan, 6 tepkime, 4 evrim, 6 kaynaşma, 3 son. 8 eşya, 8 olay. Kapısı 2. Boss yenilince satılır.
-- Beyan Esastır'da fazla uzuv tepsiye düşer, sıradakine takılır; karar duvara asılınca kendi basar (EMSAL). 4 mürekkep, 6 tepkime, 4 çift, 4 evrim, 6 kaynaşma, 3 son kaşe, 8 olay. Çıldırmada gişe cebe girer.
+- Beyan Esastır'da duvar gelir, yolcu deliğe uymalı: fazla uzuv süpürülüp kopar ve tepsiye düşer, eksik olan tepsiden takılır; karar duvara asılınca kendi basar (EMSAL). 4 mürekkep, 6 tepkime, 4 çift, 4 evrim, 6 kaynaşma, 3 son kaşe, 8 olay. Çıldırmada gişe cebe girer.
 - 5. işte kat bir kez 32 saniye çıldırır (COŞKU): ekran çatlar, başka katların yaratıkları basar, KAOS yükselir. Sonra alt katın yaratığı zeminden kafasını uzatır.
 - Merdivende BAKİ.BAK: 5 form, 7 kart, ders.
 - İkinci Boss BAŞYAPIT: Büfe odasındaki ıslak tuvalden girilir. Fareyle beş şekil çizilir, ressam çizdiklerini çalıp geri atar. Üç form; sonunda oyuncu kendi imzasını atar, imza odada asılı kalır.

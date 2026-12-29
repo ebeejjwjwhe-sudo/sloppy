@@ -70,7 +70,7 @@ func stop() -> void:
 func step(delta: float) -> void:
 	if phase == 0:
 		if k.kadro.runs >= 5 and not k.wild():
-			next -= delta
+			next -= delta * k.event_pace()
 			if next <= 0.0 and k._event.is_empty() and k.bus.is_empty() and k.shots.is_empty():
 				start()
 		return

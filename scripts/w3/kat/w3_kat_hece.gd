@@ -12,14 +12,19 @@ const HOW: Array[String] = [
 	"İki Sv.2 kaynaşır. Kalan ikisini de söyle, SON SÖZ gelsin!",
 ]
 const COUNT := "Yakalanan av"
+const SHOW := {
+	"verb": "KELİMEYLE AV YAKALA", "pay": "Yakaladığın her av para verir. Altın olan iki kat.",
+	"steps": [["fare", "Avı göster"], ["tut", "Basılı tut, KOL uzasın"], ["birak", "Ava değince bırak"]],
+	"time": 8.0, "warm": 5, "goal": "5 av yakala",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "av", "text": "120 av yakala", "need": 120},
-	{"id": "vur", "text": "50 tam vuruş", "need": 50},
-	{"id": "bir", "text": "80 söz birleştir", "need": 80},
-	{"id": "kay", "text": "40 av kaydır", "need": 40},
-	{"id": "dil", "text": "60 av yapıştır", "need": 60},
-	{"id": "olay", "text": "6 yayına katıl", "need": 6},
-	{"id": "son", "text": "15 son söz söyle", "need": 15},
+	{"id": "vur", "text": "5 kez TAM vuruşta bırak", "need": 5, "did": "Tam vuruş", "how": [["tut", "Kelimeyi ava uzat"], ["birak", "Halka YEŞİL olunca bırak"]]},
+	{"id": "haber", "text": "2 haberi tamamla", "need": 2, "did": "Yazılan haber", "how": [["bak", "Sırtında kelime olan avlar var"], ["birak", "Üç ayrı rengi de yakala"]]},
+	{"id": "kay", "text": "BURUN'dan 12 av kaydır", "need": 12, "did": "Kayan av", "how": [["rakam", "[2] BURUN'u seç"], ["birak", "Avların üstüne köprü kur"]]},
+	{"id": "dil", "text": "10 avı DİL'e yapıştır", "need": 10, "did": "Yapışan av", "how": [["rakam", "[3] DİL'i seç"], ["tut", "Yolda değdiği yapışır"], ["birak", "Hepsini çek"]]},
+	{"id": "bir", "text": "8 kez iki kelime birleştir", "need": 8, "did": "Birleşen kelime", "how": [["birak", "Nefesin varken bırak"], ["rakam", "Hemen başka kelime seç"], ["tut", "İkisi birleşir"]]},
+	{"id": "son", "text": "1 SON SÖZ söyle", "need": 1, "sec": 90, "did": "Son söz", "how": [["bak", "Sv.2 iki kelimeyi birleştir"], ["bak", "Kalan ikisini de birleştir"], ["birak", "Dördü birden çıkar"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 const WILD := {"name": "ALTYAZI FIRLADI", "text": "Dilin üstündeki kelimeleri tut, uzat, bırak!"}
 const PEEK := {"sheet": "hece_av", "frame": 20, "frames": 4, "line": "Altyazıydım. Ayaklandım."}
@@ -108,7 +113,6 @@ var label_left := 0.0
 var _event: Dictionary = {}
 var left := 0.0
 var wait := 31.0
-var _joined := false
 var _serial := 0
 var _said := 0
 var _rail_id := 0
@@ -155,11 +159,23 @@ func event(key: String) -> bool:
 func _start_event(row: Dictionary) -> void:
 	_event = row
 	left = row.time
-	_joined = false
 	shout(row.name)
 	if row.id == "altin":
 		for h in herd:
 			h.gold = true
+
+
+## Zincirde kelimeler işiyle açılır: önce KOL, BURUN'un işi gelince BURUN.
+func asked(name_id: String) -> void:
+	match name_id:
+		"haber":
+			manset.wait = 0.0
+		"kay":
+			agiz.unlock(self, 2)
+		"dil":
+			agiz.unlock(self, 3)
+		"bir", "son":
+			agiz.unlock(self, 4)
 
 
 func _events(delta: float) -> void:
@@ -171,7 +187,7 @@ func _events(delta: float) -> void:
 			_event = {}
 			wait = randf_range(15.0, 22.0) * rush()
 	else:
-		wait -= delta
+		wait -= delta * event_pace()
 		if wait <= 0.0:
 			var key := fresh(EVENTS.map(func(row: Dictionary) -> String: return row.id).filter(func(what: String) -> bool: return what != "tekrar" or agiz.open_count() > 1))
 			for row in EVENTS:
@@ -435,10 +451,6 @@ func _take(i: int) -> float:
 		note("altin", h.at)
 	score()
 	feat()
-	job("av")
-	if not _event.is_empty() and not _joined and not wild():
-		_joined = true
-		job("olay")
 	return float(h.worth) * float(h.size) * (1.85 if h.gold else 1.0) * (2.0 if h.balloon else 1.0) * (1.35 if rule("yercekimsiz") else 1.0)
 
 

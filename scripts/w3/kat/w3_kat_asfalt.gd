@@ -26,14 +26,19 @@ const HOW: Array[String] = [
 	"Katlanan renkler karışır. Sağ tık: korna, herkes önüne gelsin.",
 ]
 const COUNT := "Uçan araba"
+const SHOW := {
+	"verb": "YOLU KATLA, ARABA FIRLAT", "pay": "Uçan her araba para verir. Çok kat, uzak atış.",
+	"steps": [["tut", "Basılı tut, yol katlansın"], ["birak", "Bırak, arabalar uçsun"], ["fare", "Şerit değiştir"]],
+	"time": 8.0, "warm": 15, "goal": "15 araba uçur",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "dalga", "text": "Tek dalgada 16 araba", "need": 16, "most": true},
-	{"id": "alt", "text": "Uçanın altından geç", "need": 18},
-	{"id": "hedef", "text": "Kamyona, zepline at", "need": 28},
-	{"id": "karisim", "text": "8 ayrı karışım bul", "need": 8, "most": true},
-	{"id": "kasis", "text": "Kasisler 90 araç atsın", "need": 90},
-	{"id": "birinci", "text": "Yarışı birinci bitir", "need": 2},
-	{"id": "renk", "text": "Bir rengi Sv.3 yap", "need": 3, "most": true},
+	{"id": "dalga", "text": "Tek dalgada 10 araba uçur", "need": 10, "most": true, "did": "Tek dalgadaki araba", "how": [["tut", "Arabalar yığılana kadar tut"], ["birak", "Bırak"]]},
+	{"id": "karisim", "text": "4 ayrı renk karışımı yap", "need": 4, "most": true, "did": "Ayrı karışım", "how": [["fare", "Boyalı şeride geç"], ["tut", "İki rengi birlikte katla"], ["birak", "Bırak, karışsınlar"]]},
+	{"id": "alt", "text": "Uçanın altından 6 kez geç", "need": 6, "did": "Altından geçiş", "how": [["birak", "Tek kat bırak, araba dik uçar"], ["fare", "Altından geç, turbo gelir"]]},
+	{"id": "hedef", "text": "Kamyona, zepline 5 araba at", "need": 5, "did": "Hedefi vuran", "how": [["bak", "Hedef önünde gidiyor"], ["fare", "Onunla aynı hizaya gel"], ["birak", "Arabaları üstüne uçur"]]},
+	{"id": "kasis", "text": "Kasisler 10 araba uçursun", "need": 10, "did": "Kasisin uçurduğu", "how": [["birak", "Renk karıştır, yolda kasis kalır"], ["sag", "Korna çal, trafik toplansın"]]},
+	{"id": "birinci", "text": "Yarışı birinci bitir", "need": 1, "sec": 90, "did": "Birincilik", "how": [["tut", "Öndeki rakibi katla"], ["birak", "Uçur, yerine geç"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "UFUK KALKTI", "text": "Yol gökyüzüne kıvrıldı, trafik tavandan yağıyor. Katla, fırlat!", "wait": "KATI BIRAK, UFUK KALKIYOR"}
@@ -132,7 +137,7 @@ const PATCH := 25.0
 const FAR := 150.0
 const MOST_CARS := 62
 
-const PAY := 0.055
+const PAY := 0.08
 const G := 20.0
 const SPEED := 24.0
 ## Katlanan yol: burnun ZONE metre önünde başlar; bir kat FOLD metre yolu FLAT metreye sıkıştırır.
@@ -425,6 +430,10 @@ func _launch(car: Dictionary, power: int, wave: Dictionary, skew := 0.0) -> bool
 	car.hang = 0.0
 	car.wave = wave
 	car.under = float(car.s) - s > 1.5
+	if power == 1:
+		# Tek kat dümdüz yukarı atar: altından geçilsin.
+		car.vy = lift * 1.3
+		car.vs = float(car.v) * 0.25
 	wave.hits = int(wave.get("hits", 0)) + 1
 	if gripping():
 		car.vy = randf_range(3.5, 6.0) if on_wall() else 2.0
@@ -433,6 +442,9 @@ func _launch(car: Dictionary, power: int, wave: Dictionary, skew := 0.0) -> bool
 		car.bowl = 0
 	else:
 		_guide(car, power, bool(wave.get("sling", false)))
+	if int(car.rival) >= 0:
+		# Uçurduğun rakip arkada kalır, yerini alırsın.
+		car.vs = minf(float(car.vs), v * 0.35)
 	job("dalga", float(wave.hits))
 	if wave.hits == 20:
 		note("yirmi", _spot(car))
@@ -676,6 +688,8 @@ func _drive(car: Dictionary, rel: float, delta: float) -> void:
 	if int(car.rival) >= 0:
 		go = 27.0 if rel < -4.0 else 23.0 if rel < 55.0 else 15.0
 		go += 1.6 * sin(clock * 0.7 + int(car.rival) * 2.0)
+		if asks("birinci"):
+			go -= 3.0
 		# Yanından geçerken yol verir, üst üste binmez.
 		if absf(rel) < 11.0 and rel < 4.0 and lane_of(x) == lane_of(float(car.lane)):
 			car.lane = LANES[(lane_of(x) + 1 + int(car.rival) % 2) % 3]
@@ -795,9 +809,6 @@ func _release(power: int, colors: Array[int], own := true) -> void:
 		while own_paint.size() > 6:
 			own_paint.pop_front()
 		var rows := yol.mix(self, colors)
-		for m in colors:
-			if m >= 0:
-				job("renk", float(yol.rank(m)))
 		for i in rows.size():
 			_effect(rows[i], wave, i)
 		if not rows.is_empty():
@@ -807,7 +818,8 @@ func _release(power: int, colors: Array[int], own := true) -> void:
 					best = row
 			var bump := yol.leave(s + ZONE + 8.0, best, 2 + int(up("kasis")))
 			bump.fresh = 1.0
-			job("karisim", float(yol_found()))
+			for row in rows:
+				job_kind("karisim", int(row.kind))
 		_keep()
 		if not tail.is_empty():
 			for n in tail:
@@ -842,12 +854,13 @@ func _release(power: int, colors: Array[int], own := true) -> void:
 		art.flash = 1.0
 
 
-func yol_found() -> int:
-	var n := 0
-	for item in Yol.DEX:
-		if (item.id.begins_with("tep_") or item.id.begins_with("cift_")) and game.progress.dex.has(id + ":" + item.id):
-			n += 1
-	return n
+func asked(name_id: String) -> void:
+	match name_id:
+		"hedef":
+			_truck_next = minf(_truck_next, 1.5)
+		"birinci":
+			_race_from = s
+			_line_up()
 
 
 ## Karışımın işi. fused: aynı şeyin büyüğü; last: son gösteri.
@@ -1020,7 +1033,7 @@ func _step_things(delta: float) -> void:
 func _step_targets(delta: float) -> void:
 	if not stand.is_empty():
 		return
-	_truck_next -= delta * (2.0 if combo("servis") else 1.0)
+	_truck_next -= delta * (2.0 if combo("servis") else 1.0) * push("hedef")
 	if truck.is_empty() and _truck_next <= 0.0 and yol.runs >= 3:
 		truck = {"s": s + 110.0, "x": 0.0, "v": 21.0, "left": 20.0, "gulp": 0.0, "ate": 0}
 	elif not truck.is_empty():
@@ -1033,7 +1046,7 @@ func _step_targets(delta: float) -> void:
 		if float(truck.s) - s > 170.0 and float(truck.left) <= 0.0:
 			truck = {}
 			_truck_next = 11.0
-	_zep_next -= delta
+	_zep_next -= delta * push("hedef")
 	if zep.is_empty() and _zep_next <= 0.0 and most_folds() >= 3:
 		zep = {"s": s + 130.0, "x": 0.0, "v": 20.0, "hp": 5, "left": 20.0, "hurt": 0.0}
 	elif not zep.is_empty():
@@ -1251,7 +1264,7 @@ func _step_race() -> void:
 		art.cheer = 1.0
 	var run := s - _race_from
 	laps = int(run / LAP)
-	if run < LAP * RACE_LAPS:
+	if run < race_length():
 		return
 	_race_from = s
 	_earn(Vector2(320, 150), (26.0 if place == 1 else 9.0 / place) * _strength(), place == 1)
@@ -1260,7 +1273,22 @@ func _step_race() -> void:
 		note("kupa", Vector2(320, 150))
 		play("top", 0.8)
 	shout("%d. BİTİRDİN" % place, RetroUI.ACCENT_AMBER if place == 1 else RetroUI.TEXT_LIGHT)
-	for i in 5:
+	_line_up()
+
+
+## Yarış işi yarım turdur ve bitiş kapısı yolda durur: kaybeden hemen yeniden dener.
+func race_length() -> float:
+	return LAP * (0.5 if asks("birinci") else float(RACE_LAPS))
+
+
+## Bitişe kalan metre.
+func race_left() -> float:
+	return maxf(0.0, _race_from + race_length() - s)
+
+
+## Beş rakip önüne dizilir.
+func _line_up() -> void:
+	for i in rivals.size():
 		var car := rivals[i]
 		car.s = s + 40.0 + 22.0 * i
 		car.flat = 0.0
@@ -1541,7 +1569,7 @@ func _step_event(delta: float) -> void:
 	if _event.is_empty():
 		if not stand.is_empty():
 			return
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and yol.runs >= 4:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last and (what != "boya" or yol.opened() >= 3)))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])
@@ -1667,7 +1695,7 @@ func bot(delta: float) -> void:
 			for car in cars:
 				var rel := float(car.s) - s
 				if rel > 8.0 and rel < 75.0 and not car.air and lane_of(float(car.x)) == lane:
-					here += float(car.worth)
+					here += float(car.worth) + (6.0 if int(car.rival) >= 0 and asks("birinci") else 0.0)
 			if mat_at(s + 14.0, lane) >= 0:
 				here += 2.5
 			if here + randf() * 2.0 > best:

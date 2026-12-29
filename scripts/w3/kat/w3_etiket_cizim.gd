@@ -578,7 +578,7 @@ func _front() -> void:
 
 ## İlk yumaklarda ne yapılacağını oynatarak söyler.
 func _lesson() -> String:
-	if k.duvar.busy() or k.wild() or k.game.progress.feat("etiket") > 26.0 or not k._event.is_empty():
+	if k.game.showing or k.duvar.busy() or k.wild() or k.game.progress.feat("etiket") > 26.0 or not k._event.is_empty():
 		return ""
 	if not k.wad.is_empty():
 		if float(k.wad.stick) <= 0.0 or k.labels.is_empty():

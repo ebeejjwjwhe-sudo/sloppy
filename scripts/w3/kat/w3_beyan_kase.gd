@@ -1,13 +1,13 @@
 extends RefCounted
 ## Bir önceki belgenin karbon izi yeni belgenin altına geçer.
-## Parça takmak bu izi değiştirir. İki kaynaşma dört farklı renk taşıyorsa
+## Yolcuya parça takmak bu izi değiştirir. İki kaynaşma dört farklı renk taşıyorsa
 ## son mühür basılır. Bir daha basmak için her ikisini yeniden doldur.
 const PAIRS := [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
 const NEED := ["bant", "mercek", "bozuk", "astar"]
 const DEX: Array[Dictionary] = [
 	{"id": "tep_4", "name": "KARBON", "text": "Masaya kol ve göz düşer.", "rare": 1, "sheet": "beyan_kase", "frame": 4},
 	{"id": "tep_5", "name": "ALTIN EL", "text": "Sıradaki yolcu altın olur.", "rare": 1, "sheet": "beyan_kase", "frame": 5},
-	{"id": "tep_6", "name": "EL BAGAJI", "text": "Bavula fazladan bir kol girer.", "rare": 1, "sheet": "beyan_kase", "frame": 6},
+	{"id": "tep_6", "name": "EL BAGAJI", "text": "Sonraki yolcu kollu bavul taşır.", "rare": 1, "sheet": "beyan_kase", "frame": 6},
 	{"id": "tep_7", "name": "SARRAF", "text": "Her göz ek harç öder.", "rare": 1, "sheet": "beyan_kase", "frame": 7},
 	{"id": "tep_8", "name": "ÇİFT DİP", "text": "Bavuldaki gözleri çoğaltır.", "rare": 1, "sheet": "beyan_kase", "frame": 8},
 	{"id": "tep_9", "name": "FAZLA KİLO", "text": "Bavul sahibinin harcını katlar.", "rare": 1, "sheet": "beyan_kase", "frame": 9},
@@ -15,13 +15,13 @@ const DEX: Array[Dictionary] = [
 	{"id": "cift_11", "name": "GÖZ GÖZE", "text": "İki göz birden çıkar.", "rare": 2, "sheet": "beyan_kase", "frame": 11},
 	{"id": "cift_12", "name": "ÇİFTE VERGİ", "text": "Harç iki katına çıkar.", "rare": 2, "sheet": "beyan_kase", "frame": 12},
 	{"id": "cift_13", "name": "İÇ İÇE", "text": "Bavul ikinci taşıyıcıya da geçer.", "rare": 2, "sheet": "beyan_kase", "frame": 13},
-	{"id": "evrim_14", "name": "EL KOY", "text": "Sonraki yolcuya bir kol takar.", "rare": 3, "sheet": "beyan_kase", "frame": 14},
-	{"id": "evrim_15", "name": "ÜÇÜNCÜ GÖZ", "text": "Gelenin göz beyanı da artar.", "rare": 3, "sheet": "beyan_kase", "frame": 15},
+	{"id": "evrim_14", "name": "EL KOY", "text": "Sonraki yolcunun kolunu düzeltir.", "rare": 3, "sheet": "beyan_kase", "frame": 14},
+	{"id": "evrim_15", "name": "ÜÇÜNCÜ GÖZ", "text": "Sonraki yolcunun gözünü düzeltir.", "rare": 3, "sheet": "beyan_kase", "frame": 15},
 	{"id": "evrim_16", "name": "DARPHANE", "text": "Her üç baskıda bir altın müşteri.", "rare": 3, "sheet": "beyan_kase", "frame": 16},
-	{"id": "evrim_17", "name": "TEKERLEKLİ", "text": "Bavula iki ayak ekler.", "rare": 3, "sheet": "beyan_kase", "frame": 17},
-	{"id": "kay_18", "name": "FOTOKOPİ", "text": "Sonraki yolcu belgeyi kopyalar.", "rare": 4, "sheet": "beyan_kase", "frame": 18},
+	{"id": "evrim_17", "name": "TEKERLEKLİ", "text": "Sonraki yolcunun ayağını düzeltir.", "rare": 3, "sheet": "beyan_kase", "frame": 17},
+	{"id": "kay_18", "name": "FOTOKOPİ", "text": "Sonraki yolcu deliğe hazır gelir.", "rare": 4, "sheet": "beyan_kase", "frame": 18},
 	{"id": "kay_19", "name": "ELDEN ÖDE", "text": "Tepsideki her parça harç öder.", "rare": 4, "sheet": "beyan_kase", "frame": 19},
-	{"id": "kay_20", "name": "TUTACAK", "text": "Bavul taşıyıcısına kol takar.", "rare": 4, "sheet": "beyan_kase", "frame": 20},
+	{"id": "kay_20", "name": "TUTACAK", "text": "Sonraki yolcunun kolunu düzeltir.", "rare": 4, "sheet": "beyan_kase", "frame": 20},
 	{"id": "kay_21", "name": "NAZARLIK", "text": "İki yolcuya birden altın takar.", "rare": 4, "sheet": "beyan_kase", "frame": 21},
 	{"id": "kay_22", "name": "RÖNTGEN", "text": "Bavuldan gören gözler dökülür.", "rare": 4, "sheet": "beyan_kase", "frame": 22},
 	{"id": "kay_23", "name": "GÜMRÜKSÜZ", "text": "Sonraki iki yolcunun harcını katlar.", "rare": 4, "sheet": "beyan_kase", "frame": 23},
@@ -30,10 +30,10 @@ const DEX: Array[Dictionary] = [
 	{"id": "son_26", "name": "KAYIP VALİZ", "text": "Bir yolcuyu ve 30 kişiyi tek bavula koyar.", "rare": 5, "sheet": "beyan_kase", "frame": 26},
 ]
 const RECIPES: Array[Dictionary] = [
-	{"group": "MÜREKKEP", "id": "huy_0", "how": "1 ile seç ve belgeye bas.", "name": "ONAY", "does": "Bir yedek kol bırakır.", "sheet": "beyan_kase", "frame": 0},
-	{"group": "MÜREKKEP", "id": "huy_1", "how": "2 ile seç ve belgeye bas.", "name": "KOPYA", "does": "Sonraki yolcuya ek göz basar.", "sheet": "beyan_kase", "frame": 1},
-	{"group": "MÜREKKEP", "id": "huy_2", "how": "3 ile seç ve belgeye bas.", "name": "HARÇ", "does": "Fazla parçaları paraya çevirir.", "sheet": "beyan_kase", "frame": 2},
-	{"group": "MÜREKKEP", "id": "huy_3", "how": "4 ile seç ve belgeye bas.", "name": "BAVUL", "does": "Yolcuyu sonraki beyana ekler.", "sheet": "beyan_kase", "frame": 3},
+	{"group": "MÜREKKEP", "id": "huy_0", "how": "Kapıyı 1 ile indir.", "name": "ONAY", "does": "Bir yedek kol bırakır.", "sheet": "beyan_kase", "frame": 0},
+	{"group": "MÜREKKEP", "id": "huy_1", "how": "Kapıyı 2 ile indir.", "name": "KOPYA", "does": "Bir yedek göz bırakır.", "sheet": "beyan_kase", "frame": 1},
+	{"group": "MÜREKKEP", "id": "huy_2", "how": "Kapıyı 3 ile indir.", "name": "HARÇ", "does": "Koparılan parçaları paraya çevirir.", "sheet": "beyan_kase", "frame": 2},
+	{"group": "MÜREKKEP", "id": "huy_3", "how": "Kapıyı 4 ile indir.", "name": "BAVUL", "does": "Yolcuyu bavul yapar, sonraki taşır.", "sheet": "beyan_kase", "frame": 3},
 	{"group": "TEPKİME", "id": "tep_4", "how": "ONAY + KOPYA"},
 	{"group": "TEPKİME", "id": "tep_5", "how": "ONAY + HARÇ"},
 	{"group": "TEPKİME", "id": "tep_6", "how": "ONAY + BAVUL"},

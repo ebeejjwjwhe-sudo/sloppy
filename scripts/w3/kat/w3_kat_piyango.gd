@@ -29,14 +29,19 @@ const HOW: Array[String] = [
 	"Özel çivi topa kâğıt takar. Kâğıtlar el olur: PER, KARE, FLOŞ.",
 ]
 const COUNT := "Cebe giren top"
+const SHOW := {
+	"verb": "TOP AT, ÇİVİLERE ÇARPSIN", "pay": "Top her çivide değerlenir, cebe düşünce para olur.",
+	"steps": [["fare", "Nişan al"], ["tikla", "Topu at"], ["ad", "Kovayı altına getir"]],
+	"time": 9.0, "warm": 8, "goal": "8 topu cebe düşür",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "dort", "text": "Bir turda 4 top tut", "need": 4, "most": true},
-	{"id": "uclu", "text": "Makarada üçlü getir", "need": 3},
-	{"id": "birles", "text": "Çivi birleştir, kaynaştır", "need": 3},
-	{"id": "elli", "text": "Bir topu 60 çiviye çarptır", "need": 60, "most": true},
-	{"id": "kenar", "text": "Kenar cebe top sok", "need": 20},
-	{"id": "carpan", "text": "Tur çarpanını x3 yap", "need": 3, "most": true},
-	{"id": "cak", "text": "Tahtaya çivi çak", "need": 8},
+	{"id": "dort", "text": "Bir turda 3 topu kovayla tut", "need": 3, "most": true, "did": "Kovanın tuttuğu", "how": [["ad", "Kovayı topun altına getir"], ["bak", "Tutulan top 2 kat öder, geri gelir"]]},
+	{"id": "cak", "text": "Tahtaya 3 çivi çak", "need": 3, "did": "Çakılan çivi", "how": [["tikla", "Tur bitince bir çivi seç"], ["tikla", "Tahtada yerine çak"]]},
+	{"id": "elli", "text": "Bir topu 40 çiviye çarptır", "need": 40, "most": true, "did": "Bir topun çarpışı", "how": [["fare", "Çivilerin sık yerine at"], ["sag", "Top düşerken tahtayı dürt"]]},
+	{"id": "kenar", "text": "Kenar ceplere 4 top düşür", "need": 4, "did": "Kenar cebe giren", "how": [["fare", "Duvara doğru at"], ["sag", "Dürt, yana kaysın"]]},
+	{"id": "birles", "text": "Aynı çiviyi üst üste çak", "need": 1, "did": "Birleşen çivi", "how": [["tikla", "Tahtada olan çiviyi seç"], ["tikla", "Eşinin üstüne çak"]]},
+	{"id": "uclu", "text": "2 kez üç aynı resim getir", "need": 2, "did": "Üçlü", "how": [["fare", "Ortadaki MAKARA cebine at"], ["bak", "Düşen her top bir çevirir"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 const WILD := {"name": "MAKİNE BOZULDU", "text": "Top bitmez, basılı tut. Kasa ağlıyor."}
 const PEEK := {"sheet": "hata", "frame": 0, "frames": 4, "line": "BİR TOP AT. Sonra bir tane daha. Sonra ev, araba."}
@@ -449,10 +454,15 @@ func _skill(pin: Dictionary) -> float:
 	return (1.0 + up("usta")) * (0.6 + 0.4 * int(pin.lv))
 
 
+## Bir turda kaç top tuttuğun iş gelince sıfırdan sayılır.
+func asked(name_id: String) -> void:
+	if name_id == "dort":
+		_caught = 0
+
+
 ## Tur çarpanı yükseldikçe zor yükselir.
 func _raise(amount: float) -> void:
 	_mult += amount / (1.0 + 3.0 * (_mult - 1.0))
-	job("carpan", _mult)
 
 
 func _is(event: String) -> bool:
@@ -626,7 +636,7 @@ func _end_round() -> void:
 	_ammo = _ammo_max()
 	_nudges = _nudge_max()
 	_round_wait = 0.0
-	if _craft >= _craft_need:
+	if _craft >= (1 if asks("cak") or asks("birles") else _craft_need):
 		_craft = 0
 		_craft_need = mini(4, _craft_need + 1)
 		_rolls = 1
@@ -643,7 +653,7 @@ func _deal_offer() -> void:
 	if not plan.is_empty():
 		_offer.append(plan.key)
 	var mine: Array = _pins.filter(func(pin: Dictionary) -> bool: return PINS.has(pin.kind) and pin.life < 0.0 and pin.copy <= 0.0 and pin.lv < El.EVOLVE)
-	if not mine.is_empty() and randf() < 0.85:
+	if not mine.is_empty() and (randf() < 0.85 or asks("birles")):
 		_offer.append(mine.pick_random().kind)
 	while _offer.size() < 3:
 		var kind := _roll_pin()
@@ -1443,6 +1453,8 @@ func _step_slot(delta: float) -> void:
 func _roll_slot() -> Array:
 	var rich := (1.0 + 0.5 * up("makara")) * luck()
 	var roll := randf()
+	if asks("uclu"):
+		roll *= 0.5
 	if roll < 0.008 * rich:
 		return ["7", "7", "7"]
 	if roll < minf(0.4, 0.1 * rich):
@@ -1540,7 +1552,7 @@ func _herd(count: int) -> void:
 
 func _step_event(delta: float) -> void:
 	if _event.is_empty():
-		_next_event -= delta
+		_next_event -= delta * event_pace()
 		if _next_event <= 0.0 and _offer.is_empty() and _hold.is_empty():
 			_start_event()
 		return

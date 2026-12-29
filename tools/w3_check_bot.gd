@@ -42,6 +42,10 @@ func _ready() -> void:
 			game.leave_kat()
 			_extra += WALK
 			game.enter_kat(game.rooms[at])
+			# Zincirli katta oyuncu gibi sıradaki işi oynar (ders ve pencere beklemeden).
+			if W3Vardiya.has(game.kat.id):
+				game.vardiya.auto = true
+				game.vardiya.arrive(game.kat)
 		for i in 60:
 			game.kat.bot(TICK)
 			game.tick_kat(TICK)

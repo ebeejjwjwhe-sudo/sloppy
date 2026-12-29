@@ -27,14 +27,19 @@ const HOW: Array[String] = [
 	"Sağ tık: pencereyi kopyala. Kopyayı aslının üstüne bırak.",
 ]
 const COUNT := "Sevinen canlı"
+const SHOW := {
+	"verb": "PENCERELERİ ÜST ÜSTE BİNDİR", "pay": "Kesişen yere değen canlı sevinir, para verir.",
+	"steps": [["tut", "Pencereyi tut"], ["surukle", "Öbürünün üstüne sürükle"], ["bak", "Kesiştikleri yer canlanır"]],
+	"time": 10.0, "warm": 6, "goal": "6 canlı sevindir",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "zincir", "text": "Tek çekişte 10 canlı sevindir", "need": 10, "most": true},
-	{"id": "dilek", "text": "60 canlıya istediğini ver", "need": 60},
-	{"id": "karisim", "text": "8 ayrı kesişim bul", "need": 8, "most": true},
-	{"id": "masa", "text": "5 masaüstü bitir", "need": 5},
-	{"id": "don", "text": "Donan pencereyi 5 kez çöz", "need": 5},
-	{"id": "cift", "text": "Kopyayı aslına 5 kez bindir", "need": 5},
-	{"id": "uc", "text": "Bir pencereyi Sv.3 yap", "need": 3, "most": true},
+	{"id": "dilek", "text": "12 canlıya istediğini ver", "need": 12, "did": "Dileği olan canlı", "how": [["bak", "Balonda iki renk var"], ["surukle", "O iki pencereyi bindir"], ["surukle", "Kesişimi canlıya götür"]]},
+	{"id": "zincir", "text": "Tek çekişte 5 canlı sevindir", "need": 5, "most": true, "did": "Tek çekişte sevinen", "how": [["tut", "Pencereyi bırakma"], ["surukle", "Canlıların üstünde gezdir"]]},
+	{"id": "karisim", "text": "5 ayrı kesişim yap", "need": 5, "most": true, "did": "Ayrı kesişim", "how": [["surukle", "Azıcık bindir: ŞERİT"], ["surukle", "Çok bindir: GENİŞ"]]},
+	{"id": "cift", "text": "Kopyayı 2 kez aslına bindir", "need": 2, "did": "Bindirilen kopya", "how": [["sag", "Pencereye sağ tıkla, kopyası çıkar"], ["surukle", "Kopyayı aslının üstüne bırak"]]},
+	{"id": "masa", "text": "2 masaüstünü bitir", "need": 2, "sec": 75, "did": "Biten masaüstü", "how": [["surukle", "Canlıları sevindir"], ["bak", "Aşağıdaki çubuk dolunca masa biter"]]},
+	{"id": "don", "text": "Donan pencereyi 2 kez çöz", "need": 2, "did": "Çözülen pencere", "how": [["bak", "Kımıldamayan kesişim donar"], ["surukle", "Donan pencereyi oynat"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "OYUN DA PENCEREYMİŞ", "text": "Oyunun kendi penceresi küçülüyor, herkes içeride sıkıştı. Hiçbir şey donmuyor. Sürükle!", "wait": "GÖSTERİ BİTSİN, OYUN KÜÇÜLECEK"}
@@ -485,9 +490,7 @@ func _cheer(c: Dictionary, kind: int, fits: bool, zone: Dictionary) -> void:
 		note("yanlis", c.at)
 	if not zone.is_empty() and kind >= 0:
 		note("kes_%d" % kind, zone.area.get_center())
-		job("karisim", float(found()))
-	for i in 4:
-		job("uc", float(masa.rank(i)))
+		job_kind("karisim", kind)
 	if hits == 20:
 		note("yirmi", c.at)
 	if hits in [10, 20, 30, 50]:
@@ -509,16 +512,8 @@ func _cheer(c: Dictionary, kind: int, fits: bool, zone: Dictionary) -> void:
 	_opened_new()
 	if not c.guest:
 		done += 1
-	if done >= DESK and finale.is_empty() and not delik.on():
+	if done >= DESK and finale.is_empty() and not delik.on() and not game.vardiya.calm():
 		_next_desk()
-
-
-func found() -> int:
-	var sum := 0
-	for i in 12:
-		if game.progress.dex.has("ust:kes_%d" % i):
-			sum += 1
-	return sum
 
 
 ## Yeni pencere sırası geldiyse açılır, istekler de değişir.
@@ -789,7 +784,7 @@ func _zone(next: Dictionary, key: String, kind: int, space: Rect2, one: Dictiona
 	var land := area()
 	var corner := (space.position.x <= land.position.x + 18.0 or space.end.x >= land.end.x - 18.0) and (space.position.y <= land.position.y + 18.0 or space.end.y >= land.end.y - 18.0)
 	# KÖŞE: donma sayacı yarı hızda işler. Hiç donmasa boşa bırakılan masa para basardı.
-	var most := freeze_time() * (2.0 if corner else 1.0)
+	var most := freeze_time() * (2.0 if corner else 1.0) * (0.4 if asks("don") else 1.0)
 	var frozen: bool = still > most and not wild() and not sun and masa.runs > 6
 	var mind := {"age": float(old.age) + delta if int(old.kind) == kind or int(one.id) >= 10 else 0.0, "wait": maxf(0.0, float(old.wait) - delta), "frozen": frozen, "kind": kind, "corner": corner}
 	var zone := {"key": key, "kind": kind, "also": -1, "area": space, "along": _along(space, one, two), "age": mind.age, "frozen": frozen, "soup": false, "a": one, "b": two, "left": 1.0 - still / most}
@@ -1295,7 +1290,7 @@ func _step_event(delta: float) -> void:
 			jolt(5.0, 0.25)
 			break
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and masa.runs >= 12:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

@@ -619,7 +619,7 @@ func _flash() -> void:
 
 ## İlk ders: esere koş, bekçi gelince don, kapıya kaçır.
 func _teach() -> void:
-	if k.depo.runs > 5 or not k.finale.is_empty() or k.wild():
+	if k.guided() or k.depo.runs > 5 or not k.finale.is_empty() or k.wild():
 		return
 	var words := ""
 	var chased: bool = k.men.any(func(man: Dictionary) -> bool: return int(man.state) == 1)

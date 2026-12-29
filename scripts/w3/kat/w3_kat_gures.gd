@@ -29,14 +29,19 @@ const HOW: Array[String] = [
 	"Ucu kendi eline değdir: ÇEMBER olur, bırakınca yuvarlanır.",
 ]
 const COUNT := "Ringden uçan"
+const SHOW := {
+	"verb": "TUT, SAVUR, RİNGDEN AT", "pay": "Ringden uçan her güreşçi para verir.",
+	"steps": [["tut", "Bir güreşçiyi tut"], ["surukle", "Savur"], ["birak", "İpin dışına bırak"]],
+	"time": 8.0, "warm": 6, "goal": "6 güreşçiyi ringden at",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "ring", "text": "150 güreşçi fırlat", "need": 150},
-	{"id": "tokat", "text": "500 tokat at", "need": 500},
-	{"id": "zincir", "text": "6 kişilik zincir kur", "need": 6, "most": true},
-	{"id": "cember", "text": "4 çember yuvarla", "need": 4},
-	{"id": "karisim", "text": "8 ayrı karışım yap", "need": 8, "most": true},
-	{"id": "kemer", "text": "3 şampiyon devir", "need": 3},
-	{"id": "uc", "text": "Bir huyu Sv.3 yap", "need": 3, "most": true},
+	{"id": "zincir", "text": "4 kişilik zincir kur", "need": 4, "most": true, "did": "En uzun zincir", "how": [["tut", "Birini tut"], ["surukle", "Boş elini başkasına değdir, o da tutunsun"]]},
+	{"id": "tokat", "text": "80 tokat at", "need": 80, "did": "Tokat", "how": [["tut", "Birini tut"], ["surukle", "Hızlıca savur, ayaktakilere çarpsın"]]},
+	{"id": "ring", "text": "40 güreşçiyi ringden at", "need": 40, "did": "Ringden uçan", "how": [["surukle", "Zincir kur"], ["birak", "İpe doğru savururken bırak"], ["sag", "Yalnız uçtakini at"]]},
+	{"id": "karisim", "text": "4 ayrı karışım yap", "need": 4, "most": true, "did": "Ayrı karışım", "how": [["surukle", "İki AYRI rengi el ele tutuştur"], ["birak", "Fırlat, huyları patlasın"]]},
+	{"id": "cember", "text": "2 kez zincirden çember yap", "need": 2, "did": "Yuvarlanan çember", "how": [["surukle", "Zincirin ucunu kendi eline değdir"], ["birak", "Bırak, yuvarlansın"]]},
+	{"id": "kemer", "text": "Şampiyonu devir, kemeri al", "need": 1, "sec": 80, "did": "Alınan kemer", "how": [["surukle", "Zincirle şampiyona vur"], ["birak", "İpe doğru it"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "RİNG TAHTEREVALLİ", "text": "Ring sallanıyor, seyirci sahaya indi! Hepsini zincire tak, eğim hangi yanaysa oraya savur.", "wait": "GÖSTERİ BİTSİN, RİNG SALLANACAK"}
@@ -206,7 +211,6 @@ func _learn(t: int, amount: int) -> void:
 	if t < 0:
 		return
 	ekip.gain(self, t, amount)
-	job("uc", float(ekip.rank(t)))
 
 
 # ---------------------------------------------------------------- sayılar
@@ -1002,17 +1006,10 @@ func fuse(kind: int, at: Vector2, way: Vector2, weak: float, by_hand: bool) -> v
 	if not by_hand:
 		return
 	note(Ekip.entry_of(kind), spot)
-	job("karisim", float(found()))
+	job_kind("karisim", kind)
 	shout(Ekip.name_of(Ekip.entry_of(kind)), Ekip.TINT[Ekip.PAIRS[kind][0] if kind < 6 else kind - 6])
 	if ekip.sewn(self, kind):
 		_signed(kind)
-
-
-func found() -> int:
-	var sum := 0
-	for i in 10:
-		sum += int(game.progress.dex.has("gures:" + Ekip.entry_of(i)))
-	return sum
 
 
 ## En kalabalık yer.
@@ -1191,7 +1188,7 @@ func _roll(act: Dictionary, delta: float) -> void:
 func _step_champ(delta: float) -> void:
 	if champ.is_empty():
 		var waiting: bool = men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon") or rope.men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon") or flocks.any(func(flock: Dictionary) -> bool: return flock.men.any(func(man: Dictionary) -> bool: return man.kind == "sampiyon"))
-		if _to_champ <= 0 and not waiting and finale.is_empty() and not dev.on:
+		if (_to_champ <= 0 or asks("kemer")) and not waiting and finale.is_empty() and not dev.on and not game.vardiya.calm():
 			if _dev_turn():
 				_call_dev()
 			else:
@@ -1239,7 +1236,7 @@ func _step_champ(delta: float) -> void:
 
 ## Her üç çağrının ikincisinde şampiyon yerine DEV kurulur. Ağır oynayan da ilk 75 saniyede görür.
 func _dev_turn() -> bool:
-	return ekip.runs >= Ekip.OPEN_AT[2] and not wild() and _event.is_empty() and (_calls % 3 == 1 or dev.came == 0 and clock > 60.0)
+	return not asks("kemer") and ekip.runs >= Ekip.OPEN_AT[2] and not wild() and _event.is_empty() and (_calls % 3 == 1 or dev.came == 0 and clock > 60.0)
 
 
 func _call_dev() -> void:
@@ -1588,7 +1585,7 @@ func _step_event(delta: float) -> void:
 	if not can.is_empty():
 		_step_can(delta)
 	if _event.is_empty():
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and not dev.on and ekip.runs >= 8:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

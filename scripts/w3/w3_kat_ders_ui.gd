@@ -1,6 +1,7 @@
 class_name W3KatDersUI
 extends CanvasLayer
 ## BULDOK kat dersini OYUN SÜRERKEN verir: üstte küçük bir şerit durur, oyuncu söyleneni yapınca sıradaki adıma geçer (sözler W3KatDers'te).
+## Vardiyalı katları anlatmaz: onları W3GosterUI oynayarak gösterir. Burası Göl, Dev Madeni, Parkur ve Kuzular içindir.
 ## Takılan oyuncu bekletilmez: adım GIVE_UP saniyede kendiliğinden geçer. [H] dersi yeniden açar, açıkken adımı atlar.
 
 const BOLD := preload("res://assets/fonts/sloppy_kalin.ttf")

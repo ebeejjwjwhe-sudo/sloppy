@@ -1,6 +1,6 @@
 # World 5 araştırması: incremental + roguelike (29.12.2026)
 
-İstek: [itch.io'daki incremental + roguelike sayfasından](https://itch.io/games/tag-incremental/tag-roguelike) ilham al, tırtsa Dead Cells gibi oyunlara bak ve "bunu nasıl incremental yaparız"ı bul. Oyun kodu değişmedi. Buradan çıkan tasarım: [world5_tasarim.md](../../world5_tasarim.md).
+İstek: [itch.io'daki incremental + roguelike sayfasından](https://itch.io/games/tag-incremental/tag-roguelike) ilham al, tırtsa Dead Cells gibi oyunlara bak ve "bunu nasıl incremental yaparız"ı bul. Oyun kodu değişmedi. Buradan çıkan ilk tasarımı (sayı kılıcı, [world5_tasarim.md](../../world5_tasarim.md)) kullanıcı istemedi. Yerine gelen üç fikir ve onlara en yakın oyunlar: [world5_fikirler.md](../../world5_fikirler.md).
 
 ## Kısa sonuç
 
@@ -8,7 +8,7 @@
 2. **Yandan görünen, kılıçlı bir incremental neredeyse yok.** En yakını IGTAP: parkur var, dövüş yok. Boşluk gerçek.
 3. **Dead Cells'in içinde zaten bir incremental saklı.** Her parşömen hasarı 1,15 ile çarpar: 10. seviyede 3,5 kat, 20. seviyede 14 kat.
 4. **En büyük iki tuzak:** bekletmek ve yalnız sayı büyütmek. IGTAP'ın en çok aldığı şikâyet beklemek.
-5. **Kararım:** sayı köşede yazmasın, oyuncunun elindeki kılıç olsun. Kılıç vurdukça sayı Türkçe okunsun, her kelime bir vuruş olsun: 100 "yüz" der ve dalga gelir, 1.000 "bin" der ve üstüne binersin. Bunu yapan bir oyun bulamadım (7. bölüm).
+5. **İlk kararım (kullanıcı istemedi):** sayı köşede yazmasın, oyuncunun elindeki kılıç olsun. Kılıç vurdukça sayı Türkçe okunsun, her kelime bir vuruş olsun: 100 "yüz" der ve dalga gelir, 1.000 "bin" der ve üstüne binersin. Bunu yapan bir oyun bulamadım (7. bölüm).
 
 ## 1. itch.io'da öne çıkanlar
 

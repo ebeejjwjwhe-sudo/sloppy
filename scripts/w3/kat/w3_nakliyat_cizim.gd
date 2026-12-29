@@ -508,7 +508,7 @@ func _point(from: Vector2, to: Vector2, t: int) -> void:
 
 ## İlk ders: bir el organı tutar, kamyonun altına takar; sonra evdeki deliğe götürür; sonra korna.
 func _teach() -> void:
-	if k.sira.runs > 4 or not k.finale.is_empty() or k.wild() or k.tasin.on():
+	if k.guided() or k.sira.runs > 4 or not k.finale.is_empty() or k.wild() or k.tasin.on():
 		return
 	var words := ""
 	var at := Vector2(320, 62)

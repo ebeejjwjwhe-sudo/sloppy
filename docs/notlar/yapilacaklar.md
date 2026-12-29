@@ -9,8 +9,8 @@ Ayrıntı notlarıdır; kurallar ve güncel durum AGENTS.md'dedir. Yeni bilgi ge
 - İnsan kulağı onayı bekleyen sesler: Görev 73'ün 8 sesi, World 3'ün 44 sesi, 4. katın 26 sesi, koku sahnesinin 7 sesi (Disket'in sesi, koklama).
 - World 3'ün yeni halini kullanıcı 26.12.2026'da baştan sona oynadı, notları aşağıda "World 3" bölümünde. Kopya (Ctrl+C/V) ve kombolara hiç dokunmadı.
 
-- World 3'ün VARDİYA'sı, kat dersi ve kart seçimi; World 4'ün (Ucube Yolu: yol ayrımı, altı Boss, hamiler, kabuk, mahalle, kahramanlar) ve World 5'in (ada koparma) yeni hali: kullanıcının denemesi bekleniyor. Kalanlar world45.md "Eksikler"de.
-- World 5'in yeni yönü (sayı kılıcı, docs/world5_tasarim.md) kullanıcının onayını bekliyor. Onaylarsa yalnız İLK DİLİM yapılır; sevilmezse orada durulur.
+- World 3'ün İŞ ZİNCİRİ (Buldok'un gösterisi, tek tek işler, SONUÇ, MESAİ), yeni Beyan Esastır ve kart seçimi; World 4'ün (Ucube Yolu: yol ayrımı, altı Boss, hamiler, kabuk, mahalle, kahramanlar) ve World 5'in (ada koparma) yeni hali: kullanıcının denemesi bekleniyor. Kalanlar world45.md "Eksikler"de.
+- World 5 için üç fikir (docs/world5_fikirler.md, oyuncağı docs/research/world5/fikirler.html) kullanıcının seçimini bekliyor. Seçilenin yalnız İLK DİLİMİ yapılır; sevilmezse orada durulur. Oyuncakları insan denemedi, yalnız robot oynadı.
 
 ## World 1 ve 2
 
@@ -31,6 +31,7 @@ Kullanıcının oynama notları (26.12.2026), sırası onun verdiği sıradır. 
 7. **Kopya ve kombolar:** kullanıcı 28.12.2026'da TAB ve kopyala-yapıştırın yeniden yapılmasını istedi: Ctrl+C/V kalktı, yerine işle kazanılan bedava kart seçimi geldi (world3.md). Denemesi bekleniyor.
 8. **Katların derinliği** (27.12.2026): A/B SÜRÜMLER yapıldı, kullanıcı "yetersiz ve random" deyip kaldırttı. İstediği: W2'deki evrim, element, kaynaşma, index gibi birbirine bağlı sistem, benzer gerçek oyunlardan ilhamla. İlk örnek KUZU TARİFLERİ (world3.md); kullanıcı "aynen böyle devam" dedi, ikincisi PİYANGO TARİFLERİ yapıldı (kâğıt, el, bağ, evrim, kaynaşma). Üçüncüsü BÜFE TARİFLERİ (mutfak hattı) yapıldı. Dördüncüsü POLİGON TARİFLERİ (numara, şarjör, koli bandı) yapıldı. Piyango, Büfe ve Poligon'u F2'den denemesi bekleniyor. Dört savaş/yapım katı bitti; geriye yalnız beğenilen Göl, Maden, Parkur kaldı. Aynı kalıbı kopyalama, her katın türüne uygun biçim bul. Göl, Maden, Parkur oynanışı beğenildi, yalnız ekleme yapılır.
 9. **Beğendiği, bozma:** Slop Poligonu'nun kaosu ve olayları ("baya sardı"). Koyun geliştirmesi bedelini okumadan alınca canını yaktı ama "sorun değil, mermi sektirebiliyoruz" dedi.
+10. **"Baya tırt, ne yaptığını anlamadan geçiyorsun"** (29.12.2026, minigame'ler için): İŞ ZİNCİRİ yapıldı, Beyan Esastır'ın ana hareketi değişti (world3.md başı). Denemesi bekleniyor. Bir kat yine sıkıcı gelirse özellik ekleme, o katın ana hareketini değiştir.
 
 Yapıldı: müzede tablo ve eller Boşlukla da tutar ve tuşu yazar; Buldok oyun sürerken konuşmaz.
 

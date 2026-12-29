@@ -80,7 +80,7 @@ func open() -> void:
 func watch(delta: float) -> void:
 	if gate.is_empty():
 		if k.finale.is_empty() and not k.wild() and k.depo.runs >= 3:
-			next -= delta
+			next -= delta * k.event_pace()
 			if next <= 0.0:
 				open()
 		return

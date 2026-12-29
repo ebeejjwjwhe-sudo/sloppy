@@ -28,14 +28,19 @@ const HOW: Array[String] = [
 	"Sağ tık: FLAŞ, herkes bir saniye donar. Ekrana çakarsan yönü döner.",
 ]
 const COUNT := "Kaçan yaratık"
+const SHOW := {
+	"verb": "KORKUT, KAPIDAN KAÇSINLAR", "pay": "Kapıdan çıkan yaratık öder. Çok oda koşan çok öder.",
+	"steps": [["tut", "Yaratığı tut, görüntüsünü al"], ["surukle", "Yaratıkların yanına götür"], ["birak", "Bırak, görüp kaçsınlar"]],
+	"time": 10.0, "warm": 5, "goal": "5 yaratık kaçır",
+}
 const JOBS: Array[Dictionary] = [
-	{"id": "surat", "text": "60 yaratığa kendini göster", "need": 60},
-	{"id": "tur", "text": "Birini 6 oda koştur", "need": 6, "most": true},
-	{"id": "karisim", "text": "6 ayrı karışım yap", "need": 6, "most": true},
-	{"id": "panik", "text": "Tek ekranla 15 yaratık kaçır", "need": 15, "most": true},
-	{"id": "gece", "text": "8 geceyi bitir", "need": 8},
-	{"id": "cift", "text": "3 kez aynı huyu çift yap", "need": 3},
-	{"id": "uc", "text": "Bir huyu Sv.3 yap", "need": 3, "most": true},
+	{"id": "panik", "text": "Tek ekranla 10 yaratık kaçır", "need": 10, "most": true, "did": "Tek ekranla kaçan", "how": [["bak", "Kalabalık odayı bul"], ["birak", "Görüntüyü ortalarına bırak"]]},
+	{"id": "tur", "text": "Bir yaratığı 5 oda koştur", "need": 5, "most": true, "did": "En uzun koşu (oda)", "how": [["bak", "Ekrandan ters yöne kaçar"], ["birak", "Uzak kapıya doğru kaçır"]]},
+	{"id": "surat", "text": "20 yaratığa kendini göster", "need": 20, "did": "Kendini gören", "how": [["tut", "Aynı cinsten birini tut"], ["birak", "Onların yanına bırak: 2 kat öder"]]},
+	{"id": "karisim", "text": "3 ayrı görüntü karıştır", "need": 3, "most": true, "did": "Ayrı karışım", "how": [["birak", "Bir görüntü bırak"], ["tut", "Başka yaratığın görüntüsünü al"], ["birak", "Duran ekranın üstüne bırak"]]},
+	{"id": "gece", "text": "2 geceyi bitir", "need": 2, "did": "Biten gece", "how": [["birak", "Yaratıkları kaçır"], ["bak", "Çubuk dolunca sabah olur, bina değişir"]]},
+	{"id": "cift", "text": "Eş iki ekranı üst üste koy", "need": 2, "did": "Çift görüntü", "how": [["birak", "Bir görüntü bırak"], ["tut", "Aynı cinsten bir daha al"], ["birak", "Ekranının üstüne bırak"]]},
+	{"id": "mesai", "text": "60 saniyede parayı topla", "need": 1, "sec": 60, "did": "Mesai", "how": [["bak", "Önce geliştirme al"], ["bak", "Sonra bildiğin her şeyi kullan"]]},
 ]
 
 const WILD := {"name": "BİNANIN GÖZLERİ AÇILDI", "text": "Kameralar dev bir yaratığın gözleriymiş! Duvarlar yok: tek ekranı bütün bina görüyor. Sonunda o da kendini görecek.", "wait": "GÖSTERİ BİTSİN, BİNA UYANACAK"}
@@ -421,8 +426,6 @@ func _out(j: Dictionary) -> void:
 	var by: Array[int] = []
 	by.assign(j.by)
 	huy.gain(self, by, 1 + lv("staj") / 2)
-	for i in 4:
-		job("uc", float(huy.rank(i)))
 	if rooms >= 8:
 		note("tur", j.at)
 	if hits == 20:
@@ -442,7 +445,7 @@ func _out(j: Dictionary) -> void:
 	if has_up("ozcekim") and randf() < 0.07 and int(j.n) < 12 and shows.size() < 5:
 		_show(temper(j.n), int(j.n), _floor_spot(cell(j.at)), {"copy": true, "life": (2.0 + up("omur")) * (2.0 if combo("tripod") else 1.0)})
 	night_out += 1
-	if night_out >= NIGHT and not wild() and finale.is_empty() and not koca.on:
+	if night_out >= NIGHT and not game.vardiya.calm() and not wild() and finale.is_empty() and not koca.on:
 		_sunrise()
 	_opened_new()
 
@@ -648,21 +651,13 @@ func _join(old: Dictionary, item: Dictionary) -> void:
 	jolt(3.0, 0.18)
 	var entry := Huy.entry_of(kind)
 	note(entry, old.at)
-	job("karisim", float(found()))
+	job_kind("karisim", kind)
 	if kind >= 6:
 		job("cift")
 	shout(Huy.name_of(entry), Huy.TINT[b])
 	_effect(kind, old.at, [a, b], float(old.boost))
 	if huy.sewn(self, kind):
 		_born(kind, old.at)
-
-
-func found() -> int:
-	var sum := 0
-	for i in 10:
-		if game.progress.dex.has("korku:" + Huy.entry_of(i)):
-			sum += 1
-	return sum
 
 
 func _camera(kind: int, where := Vector2.INF) -> void:
@@ -1309,12 +1304,12 @@ func koca_done() -> void:
 
 
 func _step_event(delta: float) -> void:
-	_koca_in -= delta
+	_koca_in -= delta * event_pace()
 	if _event.is_empty():
 		if _koca_in <= 0.0 and not wild() and finale.is_empty() and huy.runs >= 24 and held.is_empty():
 			koca.start()
 			return
-		_event_next -= delta
+		_event_next -= delta * event_pace()
 		if _event_next <= 0.0 and not wild() and finale.is_empty() and huy.runs >= 30:
 			var pick := fresh(EVENTS.map(func(item: Dictionary) -> String: return item.id).filter(func(what: String) -> bool: return what != _event_last))
 			_start_event(EVENTS.filter(func(item: Dictionary) -> bool: return item.id == pick)[0])

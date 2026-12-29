@@ -3,13 +3,14 @@ extends RefCounted
 const R := preload("res://scripts/retro_ui_style.gd")
 const INK := R.INK_BLACK
 const PAPER := R.PANEL_BEIGE
+const DEED := Rect2(296, 55, 148, 202)
 const LIGHT := R.BEVEL_LIGHT
 const GOLD := R.ACCENT_AMBER
 const GREEN := R.ACCENT_GREEN
 const RED := R.ACCENT_RED
 const TEAL := R.PEN_TEAL
 const HUES := [GREEN, R.SHIELD_BLUE, GOLD, RED]
-const ACTION := ["Yedek kol", "Göz kopyala", "Harç al", "Yolcuyu katla"]
+const ACTION := ["Yedek kol", "Yedek göz", "Harç al", "Yolcuyu katla"]
 const INKS := ["ONAY", "KOPYA", "HARÇ", "BAVUL"]
 const NEEDED := ["Kol Bandı", "Mercek", "Bozukluk", "Astar"]
 const FAULTS := ["Az kol", "Çok kol", "Az göz", "Çok göz", "Az ayak", "Çok ayak", "Palto"]
@@ -38,8 +39,8 @@ func _pic(sheet: String, n: int, at: Vector2, scale := 1.0, flip := false, tint 
 	k.draw_texture_rect_region(page, dst, src, tint)
 
 
-func _piece(kind: int, at: Vector2, scale: float, flip := false) -> void:
-	_pic("beyan_parca", kind, at, scale, flip)
+func _piece(kind: int, at: Vector2, scale: float, flip := false, tint := Color.WHITE) -> void:
+	_pic("beyan_parca", kind, at, scale, flip, tint)
 
 
 func _r(x: float, y: float, w: float, h: float, color: Color) -> void:
@@ -94,16 +95,13 @@ func _hall() -> void:
 	else:
 		_txt(189, 51, "%s   %d" % [k._event.name, ceili(k.left)], 11, GOLD)
 		_r(89, 58, 200 * k.left / k._event.time, 2, GREEN)
-	# Çıkış lambaları ve çizgili bariyer.
+	# Çıkış lambaları.
 	k.box(Rect2(13, 107, 21, 94), R.HEADER_DARK)
 	for i in 3:
 		k.draw_circle(Vector2(23, 119 + i*17), 6, INK)
-		k.draw_circle(Vector2(23, 119 + i*17), 4, [RED, GOLD, GREEN][i] if i == (2 if k.delay > 0 else 0) else R.CHIP)
+		k.draw_circle(Vector2(23, 119 + i*17), 4, [RED, GOLD, GREEN][i] if i == (0 if k.delay <= 0 else 2 if k.fits else 0) else R.CHIP)
 	for i in 4:
 		_r(15, 166 + i*8, 17, 4, GOLD)
-	var lift := clampf(k.delay / k.duration * 2, 0, 1)
-	for i in 10:
-		_r(34 + 6*i, 155 - lift*i*5, 7, 9, RED if i % 2 else LIGHT)
 	for i in 3:
 		_r(458 + i*10, 184, 4, 4, GOLD)
 		_r(461 + i*10, 181, 4, 4, GOLD)
@@ -125,13 +123,13 @@ func _coat(g: Dictionary, at: Vector2, s: float) -> void:
 		var p := at + Vector2((j - 2)*13, -16 - absf(sin(t*4+j))*3)*s
 		_pic("beyan_yolcu", (g.face + j + 1)%8, p, s*0.32)
 		_piece(1, p - Vector2(0, 1)*s, s*0.21)
-	_txt(at.x + 25*s, at.y - 29*s, "x30", 11, GOLD, 3)
+	_txt(at.x + 25*s, at.y - 29*s, "x%d" % g.people, 11, GOLD, 3)
 
 
 func _person(g: Dictionary, center: Vector2, size: float, front: bool) -> void:
 	var phase: float = t*4 + g.tag
 	var jump := 1.5 * sin(phase)
-	if g.mood == 2 or g.boost or k._is("yay"):
+	if not front and (g.boost or k._is("yay")):
 		jump -= absf(sin(phase*1.7)) * 9
 	var at := center + Vector2(0, jump)
 	var done: float = 1.0 - float(k.delay) / k.duration
@@ -139,7 +137,9 @@ func _person(g: Dictionary, center: Vector2, size: float, front: bool) -> void:
 	if front:
 		if k.delay > 0:
 			s *= 1.0 - 0.24*sin(done*PI*2.0) * (1.0 - done)
-			at.x -= pow(maxf(0.0, (done - 0.65) / 0.35), 2) * 254
+			at.x -= pow(maxf(0.0, (done - 0.65) / 0.35), 2) * 270
+			if not k.fits:
+				at.x += 7.0 * sin(t * 55.0) * maxf(0.0, 0.6 - done)
 		else:
 			at.x += 70 * pow(k._slide / 0.24, 2)
 			if k.rule("buyume"):
@@ -153,29 +153,27 @@ func _person(g: Dictionary, center: Vector2, size: float, front: bool) -> void:
 		_piece(3, at, s*1.8)
 		_piece(1, at + Vector2(0, 3*s), s*0.42)
 		return
-	var legs: int = g.body[2]
-	for i in legs:
-		var a := Vector2((i - (legs - 1)*0.5) * minf(19, 42.0/legs), 26 + 1.6*sin(phase + i*3))
-		_piece(2, at + a*s, s*0.63, i%2 == 0)
-	var hands: int = g.body[0]
-	for i in hands:
-		var side := -1 if i%2 == 0 else 1
-		var h := floorf(i/2.0) - (ceilf(hands/2.0)-1)*0.5
-		var a := Vector2(side*(29 + 1.4*sin(phase+i)), h*11 + 5 + 1.4*cos(phase+i))
-		_piece(0, at + a*s, s*0.83, side < 0)
+	# Öndekinin fazlası kızarır, titrer: hangisi kopacak belli olsun.
+	var live: bool = front and k.delay <= 0 and not g.crowd
+	var hot := Color.WHITE.lerp(RED, 0.55 + 0.35 * sin(t * 11.0))
+	for i in int(g.body[2]):
+		var extra: bool = live and i >= g.want[2]
+		_piece(2, at + (k.spot(2, i, g.body[2]) + Vector2(0, (2.4 if extra else 1.6) * sin(phase * (4.0 if extra else 1.0) + i*3))) * s, s*0.63, i%2 == 0, hot if extra else Color.WHITE)
+	for i in int(g.body[0]):
+		var extra: bool = live and i >= g.want[0]
+		var sway := Vector2(1.4 * sin(phase + i), 1.4 * cos(phase + i)) * (Vector2(1.6, 1.6) if extra else Vector2.ONE)
+		_piece(0, at + (k.spot(0, i, g.body[0]) + sway) * s, s*0.83, i%2 == 0, hot if extra else Color.WHITE)
 	if g.crowd:
 		_coat(g, at, s)
 		s *= 0.59
 	_pic("beyan_yolcu", g.face, at, s)
 	var eyes: int = g.body[1]
-	var cols := clampi(eyes, 1, 3)
 	for i in eyes:
-		var col := i % cols - (cols-1)*0.5
-		var eye_at := at + Vector2(col * (11 if cols == 3 else 14), -3 + (floorf(i/3.0)*8.5 - 4 if eyes > 3 else 0)) * s
+		var eye_at: Vector2 = at + k.spot(1, i, eyes) * s
 		if fposmod(phase, 14.0) > 13.6:
 			_r(eye_at.x - 4*s, eye_at.y, 8*s, s, INK)
 		else:
-			_piece(1, eye_at, s * (0.38 if eyes > 3 else 0.52))
+			_piece(1, eye_at, s * (0.38 if eyes > 3 else 0.52), false, hot if live and i >= g.want[1] else Color.WHITE)
 	if g.gold:
 		_piece(5, at + Vector2(20, -16)*s, s*0.78)
 	if not g.bag.is_empty() and not (not front and k.guest.case and g.tag == k.line[1].tag):
@@ -184,59 +182,108 @@ func _person(g: Dictionary, center: Vector2, size: float, front: bool) -> void:
 		_piece(1, bag + Vector2(1, 3)*s, s*0.37)
 
 
-func _paper() -> void:
-	var a: Rect2 = k.PAPER
+## Deliğin kendisi: yolcuyla aynı yerleşim, düz renk.
+func _shape(want: Array, at: Vector2, tint: Color) -> void:
+	var s: float = k.FRONT
+	for i in int(want[2]):
+		_piece(2, at + k.spot(2, i, want[2]) * s, s * 0.63, i % 2 == 0, tint)
+	for i in int(want[0]):
+		_piece(0, at + k.spot(0, i, want[0]) * s, s * 0.83, i % 2 == 0, tint)
+	_pic("beyan_yolcu", k.guest.face, at, s, false, tint)
+
+
+## Gelen duvar. Üstündeki üç etiket yolcuyla karşılaştırır: yeşil uyuyor, kırmızı uymuyor.
+func _gate() -> void:
 	var g: Dictionary = k.guest
+	var mid := Vector2(k.gate_x(), k.TARGET.y)
+	var a := Rect2(mid - k.GATE * 0.5, k.GATE)
+	var good: bool = k.fits if k.delay > 0 else k.fault(g) < 0
+	var edge := GREEN.lerp(LIGHT, 0.5 + 0.5 * sin(t * 9.0)) if good else R.WOOD.darkened(0.45)
+	k.box(a.grow(5), edge, 2)
+	k.box(a, R.CARDBOARD.darkened(0.25), 1)
+	# Tuğla dizisi.
+	for row in 10:
+		var y := a.position.y + 24 + row * 13
+		if y < a.end.y - 2:
+			_r(a.position.x + 1, y, a.size.x - 2, 1, R.WOOD.darkened(0.2))
+			for n in 6:
+				var x := a.position.x + 14 + n * 30 + (15 if row % 2 else 0)
+				if x < a.end.x - 2:
+					_r(x, y, 1, minf(13, a.end.y - y - 1), R.WOOD.darkened(0.2))
+	# Ön kenar: sarı siyah uyarı şeridi.
+	for n in 12:
+		_r(a.position.x - 5, a.position.y + n * 13.2, 5, 6.6, GOLD)
+		_r(a.position.x - 5, a.position.y + n * 13.2 + 6.6, 5, 6.6, INK)
+	for off: Vector2 in [Vector2(-3, 0), Vector2(3, 0), Vector2(0, -3), Vector2(0, 3)]:
+		_shape(g.want, mid + off, LIGHT)
+	_shape(g.want, mid, INK)
+	var eyes: int = g.want[1]
+	for i in eyes:
+		_piece(1, mid + k.spot(1, i, eyes) * k.FRONT, k.FRONT * (0.38 if eyes > 3 else 0.52))
+	_r(a.position.x, a.position.y, a.size.x, 23, INK)
+	for j in 3:
+		var chip := Rect2(a.position.x + 4 + j * 56, a.position.y + 3, 52, 18)
+		var same: bool = k.delay > 0 or g.body[j] == g.want[j]
+		k.box(chip, (R.PEN_GREEN if same else R.PEN_RED), 1)
+		_piece(j, chip.position + Vector2(14, 9), 0.72)
+		_txt(chip.position.x + 36, chip.position.y + 14, str(g.want[j]), 13, LIGHT)
+
+
+## Yolcunun yanında ne kadar fazlası, ne kadar eksiği var?
+func _marks() -> void:
+	var g: Dictionary = k.guest
+	if k.delay > 0 or k.building:
+		return
+	if g.crowd:
+		_txt(k.TARGET.x, 80, "PALTOYU SÜPÜR", 13, GOLD, 4)
+		return
+	for j in 3:
+		var gap: int = g.body[j] - g.want[j]
+		if gap != 0:
+			var at: Vector2 = [Vector2(86, 142), Vector2(189, 92), Vector2(189, 222)][j]
+			_txt(at.x, at.y, "%d %s %s" % [absi(gap), "FAZLA" if gap > 0 else "EKSİK", PARTS[j]], 12, RED.lightened(0.25) if gap > 0 else GOLD, 4)
+
+
+func _runners() -> void:
+	for r: Dictionary in k.runners:
+		var f: float = r.t / 0.9
+		var at: Vector2 = r.at + Vector2(r.way * 150.0 * f, -90.0 * sin(f * PI) + 40.0 * f)
+		_piece(2, at + Vector2(0, 11), 0.42)
+		_pic("beyan_yolcu", r.face, at, 0.62)
+
+
+## Coşku kapısı: gişenin tapusuna basılır.
+func _deed() -> void:
+	var a := DEED
 	k.box(a.grow(5), R.WOOD.darkened(0.3), 2)
 	k.box(a, PAPER, 1)
 	_r(299, 57, 142, 22, TEAL)
 	_txt(369, 72, "BEYAN", 13, LIGHT)
-	for x in [302, 432]:
-		_r(x, 65, 4, 4, GOLD)
 	for i in 13:
 		_r(299 + i*11, 255, 6, 4, PAPER)
-	if k.building:
-		_piece(4, Vector2(369, 138 + 3*sin(t*4)), 3.3)
-		_txt(370, 197, "KİŞİSEL EŞYA", 11, INK)
-		var pulse := 0.5 + 0.5 * sin(t * 10.0)
-		k.draw_rect(a.grow(4.0 + 2.0 * pulse), GOLD.lerp(LIGHT, pulse), false, 3.0)
-		var banner := Rect2(266, 26, 208, 22)
-		k.box(banner, R.HEADER_DARK, 2)
-		k.draw_rect(banner.grow(1.5), GOLD.lerp(RED, pulse), false, 2.0)
-		_txt(370, 41, "GİŞEYE KAŞE BAS!", 12, GOLD.lerp(LIGHT, pulse))
-	else:
-		for j in 3:
-			var y := 102 + j*35
-			var many: int = g.want[j]
-			_r(302, y - 15, 136, 30, LIGHT if j%2 == 0 else R.CARDBOARD.lightened(0.32))
-			for n in many:
-				_piece(j, Vector2(355 + (n - (many-1)*0.5)*minf(25, 103.0/many), y), minf(1.02, 4.2/many))
-			_txt(422, y+5, str(many), 14, R.PEN_RED if g.body[j] != many else R.PEN_GREEN)
-		for j in 22:
-			_r(303 + j*6, 193, 4, 1, R.BEVEL_DARK)
-		if not g.bag.is_empty() or g.flip or g.crowd:
-			_txt(369, 206, "ORTAK" if not g.bag.is_empty() else ("TERS" if g.flip else "1 KİŞİ"), 10, R.PEN_RED)
-		else:
-			for i in 32:
-				_r(321 + 3*i, 197, 1 + (i*g.tag)%2, 8, R.PENCIL)
-	var pressed: bool = k.delay > 0 and not k.building
-	var color: Color = HUES[k.ink if pressed else k.kit.selected]
-	k.box(Rect2(304, 212, 132, 37), color.lightened(0.2) if a.has_point(aim) else color)
-	_r(304, 245, 132, 4, color.darkened(0.27))
-	_pic("beyan_kase", k.ink if pressed else k.kit.selected, Vector2(322, 227 + (3 if pressed else 0)), 0.89)
-	_txt(387, 235, "GEÇTİ" if pressed else "KAŞE BAS", 13, INK)
-	if pressed:
-		var progress: float = 1.0 - k.delay / float(k.duration)
-		var pos := Vector2(370, 144 - 49 * maxf(0.0, 1.0 - progress*8))
-		k.draw_circle(pos, 33, Color(PAPER, 0.93))
-		k.draw_circle(pos, 32, R.PEN_RED, false, 3)
-		k.draw_circle(pos, 27, R.PEN_RED, false, 1)
-		_txt(370, pos.y+4, INKS[k.ink], 12, R.PEN_RED)
-		if progress < 0.29:
-			_pic("beyan_kase", k.ink, pos - Vector2(0, 22), 2)
-	elif k._first():
-		var x := 288.0 + 5*sin(t*8)
-		_piece(0, Vector2(x, 230), 1.45)
+	_piece(4, Vector2(369, 138 + 3*sin(t*4)), 3.3)
+	_txt(370, 197, "KİŞİSEL EŞYA", 11, INK)
+	var pulse := 0.5 + 0.5 * sin(t * 10.0)
+	k.draw_rect(a.grow(4.0 + 2.0 * pulse), GOLD.lerp(LIGHT, pulse), false, 3.0)
+	var banner := Rect2(266, 26, 208, 22)
+	k.box(banner, R.HEADER_DARK, 2)
+	k.draw_rect(banner.grow(1.5), GOLD.lerp(RED, pulse), false, 2.0)
+	_txt(370, 41, "GİŞEYE KAŞE BAS!", 12, GOLD.lerp(LIGHT, pulse))
+
+
+## Kapı inince yolcunun üstüne vurulan mühür.
+func _seal() -> void:
+	if k.delay <= 0:
+		return
+	var done: float = 1.0 - k.delay / float(k.duration)
+	var slide := pow(maxf(0.0, (done - 0.65) / 0.35), 2.0) * 270.0
+	var pos: Vector2 = k.TARGET + Vector2(44 - slide, 26 - 40 * maxf(0.0, 1.0 - done * 8))
+	var tint := R.PEN_RED if k.fits else INK
+	k.draw_circle(pos, 25, Color(PAPER, 0.93))
+	k.draw_circle(pos, 24, tint, false, 3)
+	_txt(pos.x, pos.y + 4, INKS[k.ink] if k.fits else "RET", 11, tint)
+	if done < 0.22 and k.fits:
+		_pic("beyan_kase", k.ink, pos - Vector2(0, 20), 1.8)
 
 
 func _wall() -> void:
@@ -247,23 +294,23 @@ func _wall() -> void:
 		k.draw_rect(a.grow(-1), GOLD.lerp(LIGHT, 0.5 + 0.5 * sin(t * 9.0)), false, 2.0)
 		_piece(k.ask, Vector2(476, 254), 1.2)
 		_txt(552, 249, "MÜFETTİŞ: %s TAK" % PARTS[k.ask], 10, GOLD)
-		_txt(552, 265, "Tepsiden yolcuya sürükle", 8)
+		_txt(552, 265, "Tepsiden tıkla", 9)
 	elif k.emsal_pace() > 1.0 and (k.kit.wall < 0 or k.kit.wall != k.fault(k.guest)):
 		_pic("beyan_kase", k.kit.selected, Vector2(481, 254))
 		_txt(552, 249, "MÜFETTİŞ > " + INKS[k.kit.selected], 10, GOLD)
 		_txt(552, 265, "HERKESE 2x", 9, GOLD)
 		if k.delay <= 0 and not k.guest.flip:
-			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) * 2.0 / 1.06, GOLD)
+			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) * 2.0 / k.RULING, GOLD)
 	elif k.kit.wall < 0:
-		_txt(541, 250, "EMSAL AS", 11, GOLD)
-		_txt(541, 266, "Sağ tıkla kararı as", 9)
+		_txt(541, 250, "EMSAL AS: [SAĞ TIK]", 11, GOLD)
+		_txt(541, 266, "Bu kusuru duvar düzeltsin", 9)
 	else:
 		_pic("beyan_kase", k.kit.order, Vector2(481, 254))
-		_txt(552, 249, FAULTS[k.kit.wall] + " > " + INKS[k.kit.order], 10, GOLD)
+		_txt(552, 249, MelezCatalog.upper(FAULTS[k.kit.wall]) + " > DÜZELT", 10, GOLD)
 		_txt(552, 265, "İndir" if a.has_point(aim) else ("MÜFETTİŞ 2x" if k.emsal_pace() > 1.0 else "EMSAL ASILI"), 9, GOLD if k.emsal_pace() > 1.0 else GREEN)
-		if k.kit.wall == k.fault(k.guest) and k.delay <= 0 and not k.guest.flip:
+		if k.has_fault(k.guest, k.kit.wall) and k.delay <= 0 and not k.guest.flip:
 			var pace: float = k.emsal_pace()
-			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) * pace / 1.06, GOLD if pace > 1.0 else GREEN)
+			k.gauge(Rect2(466, 271, 150, 3), k.age * (1.0 + k.up("raptiye")) * pace / k.RULING, GOLD if pace > 1.0 else GREEN)
 
 
 func _tray() -> void:
@@ -277,6 +324,8 @@ func _tray() -> void:
 		var p: Dictionary = k.tray[i]
 		if k._is("mufettis") and not k.approved and p.kind == k.ask:
 			k.draw_circle(at, 14 + 2 * sin(t * 9.0), GOLD)
+		elif k.delay <= 0 and not k.guest.crowd and k.guest.body[p.kind] < k.guest.want[p.kind]:
+			k.draw_circle(at, 14 + 2 * sin(t * 9.0), GREEN)
 		if at.distance_to(aim) < 17:
 			k.draw_circle(at, 15, GOLD)
 		if p.t > 0.6:
@@ -316,15 +365,17 @@ func _plan() -> void:
 
 func _rack() -> void:
 	var kit: RefCounted = k.kit
-	var hint := "Belgeye tıkla. Sekiz koldan ikisi kalsın!"
-	var first: bool = k._first()
-	if not first:
-		hint = "Parçayı yolcuya sürükle. Mürekkebi değiştir, kaşeleri karıştır."
-		if k.served > 6:
-			hint = "1-4  Kaşe seç      •      Sağ tık  Kararı as      •      Parçayı yolcuya sürükle"
+	var hint := "Fazla kolları basılı tutup süpür. Yolcu duvardaki deliğe uysun!"
+	var first: bool = k.inks() < 2
+	if not k._first():
+		match k.fault(k.guest):
+			6: hint = "Paltoyu süpür, içindekiler insin."
+			0, 2, 4: hint = "Eksik parçayı tepsiden tıkla, yolcuya takılsın."
+			1, 3, 5: hint = "Fazlayı basılı tutup süpür, kopsun."
+			_: hint = "UYDU! Kapıyı indir."
 		if not k._event.is_empty():
 			hint = k._event.text
-		if k.delay <= 0 and kit.under >= 0:
+		elif not first and k.delay <= 0 and kit.under >= 0:
 			for p in 6:
 				if kit.ready[5-p]:
 					var a: int = Kase.PAIRS[p][0]
@@ -332,9 +383,7 @@ func _rack() -> void:
 					hint = "Son kaşe için " + INKS[a] + " + " + INKS[b] + (" kaynaştır." if kit.glue[p] < 1 else " bas!")
 					if kit.under in [a, b]:
 						break
-		if k.guest.mood >= 0:
-			hint = ["TUTKAL   •   Fazladan bir kol tepsiye döner.", "MERAKLI   •   Sıradaki yolcuya göz çıkar.", "ZIPZIP   •   Sıradakinin ayağı dörde çıkar."][k.guest.mood]
-	for i in (1 if first else 4):
+	for i in k.inks():
 		var a: Rect2 = k.slot(i)
 		var x := a.get_center().x
 		var y := a.position.y
@@ -350,6 +399,12 @@ func _rack() -> void:
 			_txt(x-65, y+17, str(i+1), 10, GOLD)
 			if mix >= 0 and mix < 6 and kit.ready[5-mix]:
 				_txt(x-65, y+33, "!", 12, GOLD, 2)
+		if first:
+			var ready: bool = k.delay <= 0 and k.fault(k.guest) < 0
+			_pic("beyan_kase", i, Vector2(x - 92, y + 23), 0.97)
+			_txt(x + 14, y + 22, "KAPIYI İNDİR", 14, GREEN.lerp(LIGHT, 0.5 + 0.5 * sin(t * 9.0)) if ready else R.TEXT_DIM)
+			_txt(x + 14, y + 37, "[BOŞLUK]", 10, GOLD if ready else R.TEXT_DIM)
+			continue
 		_pic("beyan_kase", 14 + i if kit.evolved[i] else i, Vector2(x-43, y+22), 0.97)
 		_txt(x+9, y+18, INKS[i], 11, color)
 		_txt(x+10, y+33, ACTION[i], 9, LIGHT)
@@ -390,25 +445,30 @@ func draw(host: Node2D) -> void:
 	_hall()
 	if not k._first():
 		for i in [2, 1]:
-			var place: Vector2 = k.queue_at(i)
-			_person(k.line[i], place, 0.96, false)
-			if k.line[i].pending >= 0:
-				_pic("beyan_kase", k.line[i].pending, place + Vector2(-25, -24), 0.6)
+			_person(k.line[i], k.queue_at(i), 0.96, false)
+	if k.building:
+		_deed()
+	else:
+		_gate()
 	if not k.guest.case:
-		_person(k.guest, k.TARGET, 1.74, true)
+		_person(k.guest, k.TARGET, k.FRONT, true)
 	if k.building:
 		_piece(4, Vector2(244, 117), 2.4)
+	_marks()
+	_seal()
+	_runners()
 	if not k.held.is_empty():
 		k.draw_rect(k.PERSON, GREEN, false, 2)
-		k.draw_rect(k.WAITING, GREEN, false, 2)
-	if k.label_time > 0 and (k.delay > 0 or not k.guest.crowd):
-		_txt(149, 80, k.label, 12, GOLD, 4)
-	elif not k.building:
+	if k.label_time > 0 and k.delay > 0:
+		_txt(k.TARGET.x, 84, k.label, 15, GOLD if k.fits else RED, 5)
+	elif not k.building and k.inks() > 1:
 		_plan()
-	_paper()
+	if k.seri > 1 and not k.building:
+		_txt(330 if k.gate_x() < 250.0 else 300, 52, "SERİ x%d" % k.seri, 12 + mini(k.seri, 6), GOLD, 4)
 	if k.guest.case:
-		_person(k.guest, k.TARGET, 1.74, true)
-	_wall()
+		_person(k.guest, k.TARGET, k.FRONT, true)
+	if k.shown("emsal") and not k._first():
+		_wall()
 	_rack()
 	_tray()
 	if not k.held.is_empty():
